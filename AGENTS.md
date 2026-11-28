@@ -1,0 +1,3 @@
+# Agent instructions
+Target only Olympus PEN-F E122 stock 3.1 build 3101. Preserve upstream files and HSL behavior. Read README.md, REPRODUCING.md, CONTRIBUTING.md and docs/boot/pen-f/RECOVERY.md before changes.
+Work offline first; never flash, connect to a camera, publish installable firmware or modify boot/update/calibration paths without explicit approval. Do not commit vendor binaries, dumps or proprietary disassembly. Pin hashes and record evidence, assumptions, unknowns and reproducible commands. Distinguish static analysis, modeled native execution and physical tests. Do not invent addresses or APIs. Use GNU MN103 tools and existing probes; stop on unknown hardware accesses. Keep changes on research branches and use tests. See ROADMAP.md, SPEC.md and RESEARCH.md.
