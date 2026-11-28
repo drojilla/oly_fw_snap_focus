@@ -1,0 +1,12 @@
+# Snap Focus roadmap
+- [x] Fork and research branch created.
+- [ ] SF-004: Run input-free upstream checks, obtain exact stock input and reproduce HSL build offline.
+- [ ] SF-005: Map manual-focus input and dispatch.
+- [ ] SF-006: Identify lens transport and focus commands.
+- [ ] SF-007: Establish whether focus distance or position feedback exists.
+- [ ] SF-008: Identify safe positioning contract, limits and completion semantics.
+- [ ] SF-009: Build offline controller and calibration model for M.Zuiko 17mm f/1.8.
+- [ ] SF-010: Validate bounded native probes, failure paths and patch preimages.
+- [ ] SF-011: Design UI and persistence without interfering with HSL.
+- [ ] SF-012: Separately approve physical validation after risk review; hardware evidence required before release.
+Full Press Snap and automatic depth-of-field priority are later milestones. No E-P5 support in initial scope.
