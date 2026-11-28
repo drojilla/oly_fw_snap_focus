@@ -1,0 +1,4 @@
+# Snap Focus MVP (proposed)
+Target PEN-F E122 build 3101 and M.Zuiko 17mm f/1.8. Provide an opt-in fixed-distance focus mode with presets 1, 1.5, 2, 2.5, 3.5, 5 m and infinity. Presets are requirements, not verified lens capabilities.
+On selection, request native lens positioning without AF search; verify completion before reporting ready. On unsupported lens, timeout, lens removal, or unknown position, show unavailable/error and do not claim focus readiness. Disable restores ordinary focus behavior. Default off. UI binding and persistence are TBD. No changes to normal AF, HSL, boot or updater intended.
+Acceptance: repeatable measured focus at each supported preset within a tolerance to be established through optical calibration; test approach from both directions, power cycle, lens change and error handling. Offline tests cannot establish physical focus accuracy. Full Press Snap and aperture automation excluded from MVP.
