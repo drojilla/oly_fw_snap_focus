@@ -65,9 +65,9 @@ def check_unmodeled_access(result, pc, address, access):
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
-def run_transport(prefix, encoded, *, model_mmio=True):
+def run_transport(prefix, encoded, *, operation=0xA3, model_mmio=True):
     entry, stop = 0x6017D6B6, 0x6017D6E5
-    packed = struct.pack("<BBH", prefix, 0xA3, encoded)
+    packed = struct.pack("<BBH", prefix, operation, encoded)
     stack = 0x18005000
     regions = [
         image_region("transport packing", entry, stop),
@@ -979,6 +979,62 @@ def run_mf_queue_consumer(message_type, request_pointer, expected_handoff):
                 inputs=result["inputs"])
 
 
+def parse_lens_focus_arguments(command, value, expected_command, expected_value):
+    entry, allocator = 0x60166AB1, 0x6017E4DC
+    command_pointer, value_pointer, stack = INPUT, INPUT + 32, 0x18005000
+    argv = struct.pack("<IIII", 0, 0, command_pointer, value_pointer)
+    result = execute([
+        image_region("lens focus argument handling", entry, 0x60166AE2),
+        image_region("stock hexadecimal parser", 0x60188BFA, 0x60188C4F),
+        Region("command arguments", MODE, argv),
+        Region("command token", command_pointer, command.encode("ascii") + bytes(1)),
+        Region("value token", value_pointer, value.encode("ascii") + bytes(1)),
+        Region("stack", stack - 64, bytes(96), "rw"),
+    ], dict(pc=entry, sp=stack, a0=MODE, d0=4), allocator, limit=500)
+    registers = result["registers"]
+    if (result["fault"] or registers["pc"] != allocator
+            or registers["a2"] != expected_command or registers["d2"] != expected_value):
+        raise AssertionError(result)
+    return result
+
+
+def run_lens_focus_arguments(command, value, expected_command, expected_value, encoded):
+    result = parse_lens_focus_arguments(command, value, expected_command, expected_value)
+    registers = result["registers"]
+    signed_value = struct.unpack("<i", struct.pack("<I", registers["d2"]))[0]
+    conversion = run_case(registers["a2"], signed_value, encoded)
+    return dict(command=command, value=value, decoded_command=registers["a2"],
+                decoded_value=registers["d2"], encoded=conversion["encoded"],
+                engine_sha256=result["engine_sha256"], inputs=[result["inputs"], conversion["inputs"]])
+
+
+def run_lens_focus_query(command, expected_selector, expected_entry, prefix):
+    arguments = parse_lens_focus_arguments(command, "0", expected_selector, 0)
+    selector = arguments["registers"]["a2"]
+    start = 0x601720B4
+    dispatch = execute([
+        image_region("lens command lookup", start, 0x601720F7),
+        image_region("lens command table", 0x601BD3D0, 0x601BD5D0, "r"),
+        Region("parsed command selector", MODE, struct.pack("<H", selector)),
+    ], dict(pc=start, a2=MODE), expected_entry, limit=130,
+        breakpoints=(0x6017273B,))
+    if dispatch["fault"] or dispatch["registers"]["pc"] != expected_entry:
+        raise AssertionError(dispatch)
+    descriptor = run_ad_request(dispatch["registers"]["pc"], prefix)
+    actual_prefix, operation, argument = struct.unpack(
+        "<BBH", bytes.fromhex(descriptor["descriptor_bytes"]),
+    )
+    transfer = run_transport(actual_prefix, argument, operation=operation)
+    expected_packet = bytes([prefix, 0xAD, 0, 0]).hex()
+    if transfer["register_bytes"] != expected_packet:
+        raise AssertionError(transfer)
+    return dict(command=command, value="0", selector=selector,
+                entry=hex(expected_entry), register_bytes=transfer["register_bytes"],
+                engine_sha256=arguments["engine_sha256"],
+                inputs=[arguments["inputs"], dispatch["inputs"],
+                        descriptor["inputs"], transfer["inputs"]])
+
+
 if __name__ == "__main__":
     cases = [(3, mm, mm // 5) for mm in (1000, 1500, 2000, 2500, 3500, 5000)]
     cases += [(3, -1, 65535), (3, 1004, 200), (3, -6, 65535),
@@ -1148,5 +1204,19 @@ if __name__ == "__main__":
                           mf_queue_consumer=[
                               run_mf_queue_consumer(*case) for case in (
                                   (1, INPUT, True), (0, INPUT, False), (1, 0, False),
+                              )],
+                          lens_focus_arguments=[
+                              run_lens_focus_arguments(*case) for case in (
+                                  ("0003", "000007D0", 3, 2000, 400),
+                                  ("3", "2000", 3, 8192, 1638),
+                                  ("3", "FFFFFFFF", 3, 0xFFFFFFFF, 0xFFFF),
+                                  ("3", "ffffffff", 3, 0xFFFFFFFF, 0xFFFF),
+                                  ("0x0003", "0x07d0", 0, 0, 0),
+                              )],
+                          lens_focus_queries=[
+                              run_lens_focus_query(*case) for case in (
+                                  ("b", 0x000B, 0x60172290, 0xB0),
+                                  ("b", 0x000B, 0x60172290, 0xB1),
+                                  ("1003", 0x1003, 0x6017230B, 0xD1),
                               )]),
                      indent=2))

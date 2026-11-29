@@ -11211,5 +11211,1218 @@
         ]
       }
     }
+  ],
+  "lens_focus_arguments": [
+    {
+      "command": "0003",
+      "value": "000007D0",
+      "decoded_command": 3,
+      "decoded_value": 2000,
+      "encoded": 400,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1612081841,
+            "sp": 402673664,
+            "a0": 402661376,
+            "d0": 4
+          },
+          "stop_pc": 1612178652,
+          "limit": 500,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens focus argument handling",
+              "address": 1612081841,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "f1bfb65f3efc2fc8fa07e49d983715a9b3776ad41e9fc0faedac7a35fd2d9405"
+            },
+            {
+              "name": "stock hexadecimal parser",
+              "address": 1612221434,
+              "size": 85,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ecc62ff09d80feba1092a2ade55b954ce844958c459cd2e1aadb86081aca8882"
+            },
+            {
+              "name": "command arguments",
+              "address": 402661376,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0f635a3724c1150a39c126df16a88ac991126848a76da8cbe0ca2a42a11f8a60"
+            },
+            {
+              "name": "command token",
+              "address": 402665472,
+              "size": 5,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0710fc151a49f82976d1f6800ed90c30a77cd26037a9a572655e78151876e259"
+            },
+            {
+              "name": "value token",
+              "address": 402665504,
+              "size": 9,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "05e65aea9029ecca846ab5224bb824be94b0f5d83108098aec7372af413696c6"
+            },
+            {
+              "name": "stack",
+              "address": 402673600,
+              "size": 96,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612168385,
+            "a1": 402661376,
+            "a2": 402665472,
+            "a3": 402669568
+          },
+          "stop_pc": 1612168416,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "distance conversion",
+              "address": 1612168385,
+              "size": 31,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "daf88f7113400361c766f4626dfbcd5ffaf8a83827cf2b180e239814251b62e2"
+            },
+            {
+              "name": "mode",
+              "address": 402661376,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "9b4fb24edd6d1d8830e272398263cdbf026b97392cc35387b991dc0248a628f9"
+            },
+            {
+              "name": "request",
+              "address": 402665484,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0f4883ca37f6fe136e22f484c31212bf55f1aba09734e1ec29ec753d9b63a17d"
+            },
+            {
+              "name": "destination",
+              "address": 402669570,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "3",
+      "value": "2000",
+      "decoded_command": 3,
+      "decoded_value": 8192,
+      "encoded": 1638,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1612081841,
+            "sp": 402673664,
+            "a0": 402661376,
+            "d0": 4
+          },
+          "stop_pc": 1612178652,
+          "limit": 500,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens focus argument handling",
+              "address": 1612081841,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "f1bfb65f3efc2fc8fa07e49d983715a9b3776ad41e9fc0faedac7a35fd2d9405"
+            },
+            {
+              "name": "stock hexadecimal parser",
+              "address": 1612221434,
+              "size": 85,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ecc62ff09d80feba1092a2ade55b954ce844958c459cd2e1aadb86081aca8882"
+            },
+            {
+              "name": "command arguments",
+              "address": 402661376,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0f635a3724c1150a39c126df16a88ac991126848a76da8cbe0ca2a42a11f8a60"
+            },
+            {
+              "name": "command token",
+              "address": 402665472,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "ac11339ffa8f270c4f781e0a3922bb1c80d9dee6e4b6911ca34538ed9ae03caa"
+            },
+            {
+              "name": "value token",
+              "address": 402665504,
+              "size": 5,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "f9f44fb80c170fcb6e04715ee5671e93cd215dc9b2ca017f9d73a3e59e7cc95d"
+            },
+            {
+              "name": "stack",
+              "address": 402673600,
+              "size": 96,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612168385,
+            "a1": 402661376,
+            "a2": 402665472,
+            "a3": 402669568
+          },
+          "stop_pc": 1612168416,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "distance conversion",
+              "address": 1612168385,
+              "size": 31,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "daf88f7113400361c766f4626dfbcd5ffaf8a83827cf2b180e239814251b62e2"
+            },
+            {
+              "name": "mode",
+              "address": 402661376,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "9b4fb24edd6d1d8830e272398263cdbf026b97392cc35387b991dc0248a628f9"
+            },
+            {
+              "name": "request",
+              "address": 402665484,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "5e4af92d1b61923dfb73d2bb1f11c68b0be4b47ac2e0ed8390962c74df7aa6c1"
+            },
+            {
+              "name": "destination",
+              "address": 402669570,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "3",
+      "value": "FFFFFFFF",
+      "decoded_command": 3,
+      "decoded_value": 4294967295,
+      "encoded": 65535,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1612081841,
+            "sp": 402673664,
+            "a0": 402661376,
+            "d0": 4
+          },
+          "stop_pc": 1612178652,
+          "limit": 500,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens focus argument handling",
+              "address": 1612081841,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "f1bfb65f3efc2fc8fa07e49d983715a9b3776ad41e9fc0faedac7a35fd2d9405"
+            },
+            {
+              "name": "stock hexadecimal parser",
+              "address": 1612221434,
+              "size": 85,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ecc62ff09d80feba1092a2ade55b954ce844958c459cd2e1aadb86081aca8882"
+            },
+            {
+              "name": "command arguments",
+              "address": 402661376,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0f635a3724c1150a39c126df16a88ac991126848a76da8cbe0ca2a42a11f8a60"
+            },
+            {
+              "name": "command token",
+              "address": 402665472,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "ac11339ffa8f270c4f781e0a3922bb1c80d9dee6e4b6911ca34538ed9ae03caa"
+            },
+            {
+              "name": "value token",
+              "address": 402665504,
+              "size": 9,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "664557c86cd519cbd721cc7b409c2efdde4132f442603266b2ec5a5542790bd7"
+            },
+            {
+              "name": "stack",
+              "address": 402673600,
+              "size": 96,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612168385,
+            "a1": 402661376,
+            "a2": 402665472,
+            "a3": 402669568
+          },
+          "stop_pc": 1612168416,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "distance conversion",
+              "address": 1612168385,
+              "size": 31,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "daf88f7113400361c766f4626dfbcd5ffaf8a83827cf2b180e239814251b62e2"
+            },
+            {
+              "name": "mode",
+              "address": 402661376,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "9b4fb24edd6d1d8830e272398263cdbf026b97392cc35387b991dc0248a628f9"
+            },
+            {
+              "name": "request",
+              "address": 402665484,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "ad95131bc0b799c0b1af477fb14fcf26a6a9f76079e48bf090acb7e8367bfd0e"
+            },
+            {
+              "name": "destination",
+              "address": 402669570,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "3",
+      "value": "ffffffff",
+      "decoded_command": 3,
+      "decoded_value": 4294967295,
+      "encoded": 65535,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1612081841,
+            "sp": 402673664,
+            "a0": 402661376,
+            "d0": 4
+          },
+          "stop_pc": 1612178652,
+          "limit": 500,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens focus argument handling",
+              "address": 1612081841,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "f1bfb65f3efc2fc8fa07e49d983715a9b3776ad41e9fc0faedac7a35fd2d9405"
+            },
+            {
+              "name": "stock hexadecimal parser",
+              "address": 1612221434,
+              "size": 85,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ecc62ff09d80feba1092a2ade55b954ce844958c459cd2e1aadb86081aca8882"
+            },
+            {
+              "name": "command arguments",
+              "address": 402661376,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0f635a3724c1150a39c126df16a88ac991126848a76da8cbe0ca2a42a11f8a60"
+            },
+            {
+              "name": "command token",
+              "address": 402665472,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "ac11339ffa8f270c4f781e0a3922bb1c80d9dee6e4b6911ca34538ed9ae03caa"
+            },
+            {
+              "name": "value token",
+              "address": 402665504,
+              "size": 9,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "1f7c03afe65ff0a43f88fb017316c52cb4b1434f4fb5a4c8bc5d24f7b3ce3d35"
+            },
+            {
+              "name": "stack",
+              "address": 402673600,
+              "size": 96,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612168385,
+            "a1": 402661376,
+            "a2": 402665472,
+            "a3": 402669568
+          },
+          "stop_pc": 1612168416,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "distance conversion",
+              "address": 1612168385,
+              "size": 31,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "daf88f7113400361c766f4626dfbcd5ffaf8a83827cf2b180e239814251b62e2"
+            },
+            {
+              "name": "mode",
+              "address": 402661376,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "9b4fb24edd6d1d8830e272398263cdbf026b97392cc35387b991dc0248a628f9"
+            },
+            {
+              "name": "request",
+              "address": 402665484,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "ad95131bc0b799c0b1af477fb14fcf26a6a9f76079e48bf090acb7e8367bfd0e"
+            },
+            {
+              "name": "destination",
+              "address": 402669570,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "0x0003",
+      "value": "0x07d0",
+      "decoded_command": 0,
+      "decoded_value": 0,
+      "encoded": 0,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1612081841,
+            "sp": 402673664,
+            "a0": 402661376,
+            "d0": 4
+          },
+          "stop_pc": 1612178652,
+          "limit": 500,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens focus argument handling",
+              "address": 1612081841,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "f1bfb65f3efc2fc8fa07e49d983715a9b3776ad41e9fc0faedac7a35fd2d9405"
+            },
+            {
+              "name": "stock hexadecimal parser",
+              "address": 1612221434,
+              "size": 85,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ecc62ff09d80feba1092a2ade55b954ce844958c459cd2e1aadb86081aca8882"
+            },
+            {
+              "name": "command arguments",
+              "address": 402661376,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0f635a3724c1150a39c126df16a88ac991126848a76da8cbe0ca2a42a11f8a60"
+            },
+            {
+              "name": "command token",
+              "address": 402665472,
+              "size": 7,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "4cd842ae68f0b5f6d532a06ef9e4a5f6ab3363854e7c6f396136386facbd7b9e"
+            },
+            {
+              "name": "value token",
+              "address": 402665504,
+              "size": 7,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "411098b9f06ec84696db0f43de1b1aea054f6a1c83cd99bc483b517e80746a1b"
+            },
+            {
+              "name": "stack",
+              "address": 402673600,
+              "size": 96,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612168385,
+            "a1": 402661376,
+            "a2": 402665472,
+            "a3": 402669568
+          },
+          "stop_pc": 1612168416,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "distance conversion",
+              "address": 1612168385,
+              "size": 31,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "daf88f7113400361c766f4626dfbcd5ffaf8a83827cf2b180e239814251b62e2"
+            },
+            {
+              "name": "mode",
+              "address": 402661376,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+            },
+            {
+              "name": "request",
+              "address": 402665484,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            },
+            {
+              "name": "destination",
+              "address": 402669570,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "lens_focus_queries": [
+    {
+      "command": "b",
+      "value": "0",
+      "selector": 11,
+      "entry": "0x60172290",
+      "register_bytes": "b0ad0000",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1612081841,
+            "sp": 402673664,
+            "a0": 402661376,
+            "d0": 4
+          },
+          "stop_pc": 1612178652,
+          "limit": 500,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens focus argument handling",
+              "address": 1612081841,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "f1bfb65f3efc2fc8fa07e49d983715a9b3776ad41e9fc0faedac7a35fd2d9405"
+            },
+            {
+              "name": "stock hexadecimal parser",
+              "address": 1612221434,
+              "size": 85,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ecc62ff09d80feba1092a2ade55b954ce844958c459cd2e1aadb86081aca8882"
+            },
+            {
+              "name": "command arguments",
+              "address": 402661376,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0f635a3724c1150a39c126df16a88ac991126848a76da8cbe0ca2a42a11f8a60"
+            },
+            {
+              "name": "command token",
+              "address": 402665472,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "1e57b933b0a78203e21d41cc4b16d731b255b04058d48a4ac2731f0089312129"
+            },
+            {
+              "name": "value token",
+              "address": 402665504,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "e4f60d0aa6d7f3d3b6a6494b1c861b99f649c6f9ec51abaf201b20f297327c95"
+            },
+            {
+              "name": "stack",
+              "address": 402673600,
+              "size": 96,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612128436,
+            "a2": 402661376
+          },
+          "stop_pc": 1612128912,
+          "limit": 130,
+          "breakpoints": [
+            1612130107
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens command lookup",
+              "address": 1612128436,
+              "size": 67,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "a6105012f8d1385eb1ca435d1d36844b1baec10ec17f9d0e153de5785bf95c1f"
+            },
+            {
+              "name": "lens command table",
+              "address": 1612436432,
+              "size": 512,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "67e934b40dbe9deae7df19f9d360fe338068504da83cccb36cf6658d3e71aa1e"
+            },
+            {
+              "name": "parsed command selector",
+              "address": 402661376,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "cbe2268747c9c8072c7f9926f2288f270637dc55bb9d14d3368361d5e47d25be"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612128912,
+            "sp": 402673664,
+            "d2": 176
+          },
+          "stop_pc": 1612130113,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "AD constructor branches",
+              "address": 1612128912,
+              "size": 151,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "701dcceb308719b700dc17836084c7fc6094ba351854d23ab071b57c73f3232b"
+            },
+            {
+              "name": "stack arguments",
+              "address": 402673664,
+              "size": 28,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "b16a007aac40434c138732896f5b80b5000e00bc7b2fbd28f97ec8500738edbf"
+            },
+            {
+              "name": "descriptor",
+              "address": 402669568,
+              "size": 22,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "7a4fae696d21d22f173a2071267d296e31dfe2167f13563992b94ac790d5c765"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612175030,
+            "sp": 402673664
+          },
+          "stop_pc": 1612175077,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "transport packing",
+              "address": 1612175030,
+              "size": 47,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ff301936ba00c71ab4e3da06b89b54e8c9f29fe56fac5315e129523b3b0ed8c5"
+            },
+            {
+              "name": "active descriptor pointer",
+              "address": 1636098876,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "request bytes",
+              "address": 402665482,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "ab14e4726ea5b58a6a110f7a04154b00499c5d96f30147792673eb72d4b956c0"
+            },
+            {
+              "name": "stack spill",
+              "address": 402673684,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            },
+            {
+              "name": "modeled MMIO register",
+              "address": 2612002884,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "b",
+      "value": "0",
+      "selector": 11,
+      "entry": "0x60172290",
+      "register_bytes": "b1ad0000",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1612081841,
+            "sp": 402673664,
+            "a0": 402661376,
+            "d0": 4
+          },
+          "stop_pc": 1612178652,
+          "limit": 500,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens focus argument handling",
+              "address": 1612081841,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "f1bfb65f3efc2fc8fa07e49d983715a9b3776ad41e9fc0faedac7a35fd2d9405"
+            },
+            {
+              "name": "stock hexadecimal parser",
+              "address": 1612221434,
+              "size": 85,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ecc62ff09d80feba1092a2ade55b954ce844958c459cd2e1aadb86081aca8882"
+            },
+            {
+              "name": "command arguments",
+              "address": 402661376,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0f635a3724c1150a39c126df16a88ac991126848a76da8cbe0ca2a42a11f8a60"
+            },
+            {
+              "name": "command token",
+              "address": 402665472,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "1e57b933b0a78203e21d41cc4b16d731b255b04058d48a4ac2731f0089312129"
+            },
+            {
+              "name": "value token",
+              "address": 402665504,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "e4f60d0aa6d7f3d3b6a6494b1c861b99f649c6f9ec51abaf201b20f297327c95"
+            },
+            {
+              "name": "stack",
+              "address": 402673600,
+              "size": 96,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612128436,
+            "a2": 402661376
+          },
+          "stop_pc": 1612128912,
+          "limit": 130,
+          "breakpoints": [
+            1612130107
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens command lookup",
+              "address": 1612128436,
+              "size": 67,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "a6105012f8d1385eb1ca435d1d36844b1baec10ec17f9d0e153de5785bf95c1f"
+            },
+            {
+              "name": "lens command table",
+              "address": 1612436432,
+              "size": 512,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "67e934b40dbe9deae7df19f9d360fe338068504da83cccb36cf6658d3e71aa1e"
+            },
+            {
+              "name": "parsed command selector",
+              "address": 402661376,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "cbe2268747c9c8072c7f9926f2288f270637dc55bb9d14d3368361d5e47d25be"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612128912,
+            "sp": 402673664,
+            "d2": 177
+          },
+          "stop_pc": 1612130113,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "AD constructor branches",
+              "address": 1612128912,
+              "size": 151,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "701dcceb308719b700dc17836084c7fc6094ba351854d23ab071b57c73f3232b"
+            },
+            {
+              "name": "stack arguments",
+              "address": 402673664,
+              "size": 28,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "b16a007aac40434c138732896f5b80b5000e00bc7b2fbd28f97ec8500738edbf"
+            },
+            {
+              "name": "descriptor",
+              "address": 402669568,
+              "size": 22,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "7a4fae696d21d22f173a2071267d296e31dfe2167f13563992b94ac790d5c765"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612175030,
+            "sp": 402673664
+          },
+          "stop_pc": 1612175077,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "transport packing",
+              "address": 1612175030,
+              "size": 47,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ff301936ba00c71ab4e3da06b89b54e8c9f29fe56fac5315e129523b3b0ed8c5"
+            },
+            {
+              "name": "active descriptor pointer",
+              "address": 1636098876,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "request bytes",
+              "address": 402665482,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "6da97023831730c328768d648c098df2ed8764ee82dc478d1d3781c23c40f025"
+            },
+            {
+              "name": "stack spill",
+              "address": 402673684,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            },
+            {
+              "name": "modeled MMIO register",
+              "address": 2612002884,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "command": "1003",
+      "value": "0",
+      "selector": 4099,
+      "entry": "0x6017230b",
+      "register_bytes": "d1ad0000",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1612081841,
+            "sp": 402673664,
+            "a0": 402661376,
+            "d0": 4
+          },
+          "stop_pc": 1612178652,
+          "limit": 500,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens focus argument handling",
+              "address": 1612081841,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "f1bfb65f3efc2fc8fa07e49d983715a9b3776ad41e9fc0faedac7a35fd2d9405"
+            },
+            {
+              "name": "stock hexadecimal parser",
+              "address": 1612221434,
+              "size": 85,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ecc62ff09d80feba1092a2ade55b954ce844958c459cd2e1aadb86081aca8882"
+            },
+            {
+              "name": "command arguments",
+              "address": 402661376,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "0f635a3724c1150a39c126df16a88ac991126848a76da8cbe0ca2a42a11f8a60"
+            },
+            {
+              "name": "command token",
+              "address": 402665472,
+              "size": 5,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "4b73a5c85da9e66cd135beb093cf231d3fda3eda1948e19395dc3fe2be211d9a"
+            },
+            {
+              "name": "value token",
+              "address": 402665504,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "e4f60d0aa6d7f3d3b6a6494b1c861b99f649c6f9ec51abaf201b20f297327c95"
+            },
+            {
+              "name": "stack",
+              "address": 402673600,
+              "size": 96,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612128436,
+            "a2": 402661376
+          },
+          "stop_pc": 1612129035,
+          "limit": 130,
+          "breakpoints": [
+            1612130107
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "lens command lookup",
+              "address": 1612128436,
+              "size": 67,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "a6105012f8d1385eb1ca435d1d36844b1baec10ec17f9d0e153de5785bf95c1f"
+            },
+            {
+              "name": "lens command table",
+              "address": 1612436432,
+              "size": 512,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "67e934b40dbe9deae7df19f9d360fe338068504da83cccb36cf6658d3e71aa1e"
+            },
+            {
+              "name": "parsed command selector",
+              "address": 402661376,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "b8ce192fec479e51b95a746611010a1c45c336949d218e75c634b034eca0c0d6"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612129035,
+            "sp": 402673664,
+            "d2": 209
+          },
+          "stop_pc": 1612130113,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "AD constructor branches",
+              "address": 1612128912,
+              "size": 151,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "701dcceb308719b700dc17836084c7fc6094ba351854d23ab071b57c73f3232b"
+            },
+            {
+              "name": "stack arguments",
+              "address": 402673664,
+              "size": 28,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "b16a007aac40434c138732896f5b80b5000e00bc7b2fbd28f97ec8500738edbf"
+            },
+            {
+              "name": "descriptor",
+              "address": 402669568,
+              "size": 22,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "7a4fae696d21d22f173a2071267d296e31dfe2167f13563992b94ac790d5c765"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1612175030,
+            "sp": 402673664
+          },
+          "stop_pc": 1612175077,
+          "limit": 30,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "transport packing",
+              "address": 1612175030,
+              "size": 47,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ff301936ba00c71ab4e3da06b89b54e8c9f29fe56fac5315e129523b3b0ed8c5"
+            },
+            {
+              "name": "active descriptor pointer",
+              "address": 1636098876,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "request bytes",
+              "address": 402665482,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "2cee2c23add5df4f5ccd65666af8756a18ed6ad2c24ad00484af14832b98d502"
+            },
+            {
+              "name": "stack spill",
+              "address": 402673684,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            },
+            {
+              "name": "modeled MMIO register",
+              "address": 2612002884,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            }
+          ]
+        }
+      ]
+    }
   ]
 }

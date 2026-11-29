@@ -4,4 +4,4 @@
 
 Desde la raíz del repositorio, ejecuta `sh research/penf_snap_focus/run_focus_checks.sh`. Las pruebas de los modelos usan Python y datos sintéticos. Las pruebas de instrucciones originales usan la imagen principal decodificada y el motor MN10300 en las rutas que espera `tools/penf_emulator.py`. Consulta [REPRODUCING.md](../../REPRODUCING.md) y la [guía del emulador](../../docs/tooling/EMULATOR.md) para obtener y preparar esas dependencias localmente.
 
-[Resultados de emulación](focus-native-results.json) y [procedencia del motor utilizado](penf-build-verified.json). La ejecución guardada contiene 157 casos de emulación y 29 pruebas de modelos y verificación. El catálogo incluye hashes del firmware original para verificar las entradas locales.
+[Resultados de emulación](focus-native-results.json) y [procedencia del motor utilizado](penf-build-verified.json). La ejecución guardada contiene 165 casos de emulación y 29 pruebas de modelos y verificación. El catálogo incluye hashes del firmware original para verificar las entradas locales.
