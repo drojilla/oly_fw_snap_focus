@@ -850,6 +850,21 @@ def run_focus_stop_decision(iterations, old_marker, current_marker, elapsed, exp
                 engine_sha256=time_check["engine_sha256"])
 
 
+def run_focus_stop_cached_status(status, expected_branch):
+    entry = 0x6046D74A
+    status_branch, other_branch = 0x6046D793, 0x6046D755
+    result = execute([
+        image_region("stop routine's cached state test", entry, other_branch),
+        Region("stop object pointer", MODE, struct.pack("<I", INPUT)),
+        Region("cached state word", INPUT + 4, struct.pack("<I", status)),
+    ], dict(pc=entry, a2=MODE), other_branch, limit=15, breakpoints=(status_branch,))
+    actual = result["registers"]["pc"]
+    if result["fault"] or actual != expected_branch:
+        raise AssertionError(result)
+    return dict(status=status, destination=hex(actual),
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
 if __name__ == "__main__":
     cases = [(3, mm, mm // 5) for mm in (1000, 1500, 2000, 2500, 3500, 5000)]
     cases += [(3, -1, 65535), (3, 1004, 200), (3, -6, 65535),
@@ -997,5 +1012,10 @@ if __name__ == "__main__":
                                   (10, 1, 2, 3999999, "changed"),
                                   (10, 1, 1, 3999999, "repeat"),
                                   (10, 1, 1, 4000000, "timeout"),
+                              )],
+                          focus_stop_cached_status=[
+                              run_focus_stop_cached_status(*case) for case in (
+                                  (0, 0x6046D755), (0x100, 0x6046D793),
+                                  (0x8000, 0x6046D755),
                               )]),
                      indent=2))

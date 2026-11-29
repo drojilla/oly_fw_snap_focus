@@ -8,7 +8,7 @@
 | SF-005 | Parcial. Se trazaron callbacks del anillo y el despacho de movimiento MF. Sigue abierto el vínculo con la entrada física y el consumidor del selector 40. |
 | SF-006 | Ruta A3 trazada hasta el registro del controlador y retorno de transporte rastreado al callback. Capacidad del 17 mm y comportamiento físico pendientes. |
 | SF-007 | Identificación offline completada. D1/AD con `0x1003` aporta pulsos y el extractor permite observar la copia efectiva. La asociación con una A3 en el adaptador y la semántica de parada quedan en SF-008. Compatibilidad y validación física en SF-012. |
-| SF-008 | Contrato provisional abajo. Límites y semántica de parada del 17 mm pendientes. |
+| SF-008 | [Contrato offline](SF-008.md) implementado y probado. El cierre completo queda pendiente de identificar y validar la señal de parada y los límites físicos del 17 mm. |
 | SF-009 | Modelos offline de disponibilidad y calificación de preajustes probados con entradas sintéticas. Faltan mediciones del objetivo. |
 | SF-010 | Pasó la suite nativa upstream y pasaron 86 casos nativos acotados de codificación de distancia, decodificación A1 y escritura a un registro simulado. Siguen pendientes el contrato de feedback y los preimages de un futuro parche. |
 | SF-011 | Propuesta funcional abajo. Integración y verificación pendientes. |

@@ -10417,5 +10417,139 @@
       ],
       "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267"
     }
+  ],
+  "focus_stop_cached_status": [
+    {
+      "status": 0,
+      "destination": "0x6046d755",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1615255370,
+          "a2": 402661376
+        },
+        "stop_pc": 1615255381,
+        "limit": 15,
+        "breakpoints": [
+          1615255443
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "stop routine's cached state test",
+            "address": 1615255370,
+            "size": 11,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "f000b716be27a8040d33f9f143c24dd30879ccabc88411daa496679c84928791"
+          },
+          {
+            "name": "stop object pointer",
+            "address": 402661376,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "cached state word",
+            "address": 402665476,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          }
+        ]
+      }
+    },
+    {
+      "status": 256,
+      "destination": "0x6046d793",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1615255370,
+          "a2": 402661376
+        },
+        "stop_pc": 1615255381,
+        "limit": 15,
+        "breakpoints": [
+          1615255443
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "stop routine's cached state test",
+            "address": 1615255370,
+            "size": 11,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "f000b716be27a8040d33f9f143c24dd30879ccabc88411daa496679c84928791"
+          },
+          {
+            "name": "stop object pointer",
+            "address": 402661376,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "cached state word",
+            "address": 402665476,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "bf5e8ffa51a9e748985800c1d3d7f1a2a6ae7435136593ca8d9637e3f87c699c"
+          }
+        ]
+      }
+    },
+    {
+      "status": 32768,
+      "destination": "0x6046d755",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1615255370,
+          "a2": 402661376
+        },
+        "stop_pc": 1615255381,
+        "limit": 15,
+        "breakpoints": [
+          1615255443
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "stop routine's cached state test",
+            "address": 1615255370,
+            "size": 11,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "f000b716be27a8040d33f9f143c24dd30879ccabc88411daa496679c84928791"
+          },
+          {
+            "name": "stop object pointer",
+            "address": 402661376,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "cached state word",
+            "address": 402665476,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "94751be059d25844fadecb89656e16fe3ec44058475017859ec762f26173f014"
+          }
+        ]
+      }
+    }
   ]
 }

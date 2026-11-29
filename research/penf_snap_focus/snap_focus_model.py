@@ -1,6 +1,34 @@
 """Offline readiness model. Feedback fields are requirements for an adapter."""
 from dataclasses import dataclass
 
+from snap_focus_calibration import Calibration, PRESETS_MM
+
+
+def encode_a3_distance(distance_mm):
+    """Encode an exact finite millimetre value, or None for infinity."""
+    if distance_mm is None:
+        return 0xFFFF
+    if (type(distance_mm) is not int
+            or not 0 < distance_mm <= 327670
+            or distance_mm % 5):
+        raise ValueError("A3 distance must be a positive multiple of 5 mm up to 327670 mm")
+    return distance_mm // 5
+
+
+def prepare_a3(lens_id, lens_session, request_id, distance_mm, calibration, *,
+               tolerance, now, deadline, submitted_sequence):
+    """Prepare a modeled A3 only for a calibrated preset in the active session."""
+    encoded = encode_a3_distance(distance_mm)
+    if (not lens_id or not lens_session or not isinstance(calibration, Calibration)
+            or calibration.lens_id != lens_id or distance_mm not in PRESETS_MM
+            or calibration.preset_mm != distance_mm):
+        raise ValueError("A3 requires calibration for the active lens and selected preset")
+    if type(tolerance) is not int or tolerance < 0 or deadline <= now:
+        raise ValueError("A3 requires a nonnegative pulse tolerance and an open deadline")
+    target = Target(lens_session, request_id, calibration.nominal_pulse,
+                    tolerance, deadline, submitted_sequence)
+    return encoded, target
+
 
 @dataclass(frozen=True)
 class Target:
@@ -17,14 +45,22 @@ class Target:
 
     def bind_query(self, transfer, activation_sequence):
         """Capture a D1/AD activation issued after this A3 completed successfully."""
-        if (transfer != self.transfer_completed(0)
-                or activation_sequence <= self.submitted_sequence):
+        if (transfer is None or transfer.lens_session != self.lens_session
+                or transfer.request_id != self.request_id or transfer.status != 0
+                or transfer.completed_sequence is None
+                or not self.submitted_sequence < transfer.completed_sequence < activation_sequence):
             raise ValueError("Query requires a successful A3 and a later activation")
         return PositionQuery(self, activation_sequence)
 
-    def transfer_completed(self, status):
+    def transfer_completed(self, status, completed_sequence=None):
         """Bind a callback result to the immutable target captured at submission."""
-        return Transfer(self.lens_session, self.request_id, status)
+        return Transfer(self.lens_session, self.request_id, status, completed_sequence)
+
+    def motion_stopped(self, observed_sequence):
+        """Record an independently qualified stop for this movement."""
+        if observed_sequence <= self.submitted_sequence:
+            return None
+        return StopObservation(self, observed_sequence)
 
 
 @dataclass(frozen=True)
@@ -32,6 +68,13 @@ class Transfer:
     lens_session: str
     request_id: int
     status: int
+    completed_sequence: int | None = None
+
+
+@dataclass(frozen=True)
+class StopObservation:
+    target: Target
+    observed_sequence: int
 
 
 @dataclass(frozen=True)
@@ -55,10 +98,14 @@ class PositionQuery:
             return None
         return PositionCopy(self, acquired_sequence, position)
 
-    def complete(self, status, observation, *, stopped):
+    def complete(self, status, observation, *, stop=None):
         """Accept only the copy that belongs to this particular query."""
         if status != 0 or observation is None or observation.query is not self:
             return None
+        stopped = (
+            stop is not None and stop.target is self.target
+            and self.target.submitted_sequence < stop.observed_sequence <= observation.acquired_sequence
+        )
         return Feedback(
             self.target.lens_session, self.target.request_id, observation.position,
             observation.acquired_sequence, stopped, response_copy_confirmed=True,

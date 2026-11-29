@@ -1,7 +1,10 @@
 from dataclasses import replace
 import unittest
 
-from snap_focus_model import Feedback, LensSessions, Target, Transfer, readiness
+from snap_focus_calibration import Calibration
+from snap_focus_model import (
+    Feedback, LensSessions, Target, Transfer, encode_a3_distance, prepare_a3, readiness,
+)
 
 
 class ReadinessTests(unittest.TestCase):
@@ -80,26 +83,89 @@ class CallbackContextTests(unittest.TestCase):
 class PositionQueryTests(unittest.TestCase):
     def test_retry_rejects_previous_query_copy_even_with_same_position(self):
         target = Target("lens-session-2", 4, 100, 2, 1000, 10)
-        transfer = target.transfer_completed(0)
-        first = target.bind_query(transfer, 11)
-        retry = target.bind_query(transfer, 12)
+        transfer = target.transfer_completed(0, 11)
+        first = target.bind_query(transfer, 12)
+        retry = target.bind_query(transfer, 13)
         previous_copy = first.response_copied(13, 4, 100)
         self.assertIsNotNone(previous_copy)
-        self.assertIsNone(retry.complete(0, previous_copy, stopped=True))
+        self.assertIsNone(retry.complete(0, previous_copy, stop=target.motion_stopped(12)))
         self.assertIsNone(retry.response_copied(13, 0, 100))
 
         current_copy = retry.response_copied(14, 4, 100)
-        self.assertIsNone(retry.complete(1, current_copy, stopped=True))
-        feedback = retry.complete(0, current_copy, stopped=True)
+        self.assertIsNone(retry.complete(1, current_copy, stop=target.motion_stopped(12)))
+        feedback = retry.complete(0, current_copy, stop=target.motion_stopped(12))
         self.assertEqual("ready", readiness(target, target.lens_session, 900, transfer, feedback))
 
     def test_query_rejects_wrong_a3_and_copy_before_activation(self):
         target = Target("lens-session-2", 4, 100, 2, 1000, 10)
-        transfer = target.transfer_completed(0)
-        for invalid in (replace(transfer, request_id=3), replace(transfer, status=1)):
+        transfer = target.transfer_completed(0, 11)
+        for invalid in (replace(transfer, request_id=3), replace(transfer, status=1),
+                        replace(transfer, completed_sequence=None)):
             with self.subTest(transfer=invalid), self.assertRaises(ValueError):
                 target.bind_query(invalid, 12)
         with self.assertRaises(ValueError):
-            target.bind_query(transfer, 10)
+            target.bind_query(transfer, 11)
         query = target.bind_query(transfer, 12)
         self.assertIsNone(query.response_copied(11, 4, 100))
+
+
+    def test_ready_requires_its_own_stop_observed_before_the_sample(self):
+        target = Target("lens-session-2", 4, 100, 2, 1000, 10)
+        transfer = target.transfer_completed(0, 11)
+        query = target.bind_query(transfer, 13)
+        copied = query.response_copied(14, 4, 100)
+        other_target = replace(target, request_id=3)
+        for stop in (None, other_target.motion_stopped(12),
+                     target.motion_stopped(10), target.motion_stopped(15)):
+            with self.subTest(stop=stop):
+                feedback = query.complete(0, copied, stop=stop)
+                self.assertEqual("pending", readiness(target, target.lens_session, 900, transfer, feedback))
+        feedback = query.complete(0, copied, stop=target.motion_stopped(12))
+        self.assertEqual("ready", readiness(target, target.lens_session, 900, transfer, feedback))
+
+
+class A3DistanceTests(unittest.TestCase):
+    def test_encodes_presets_and_largest_finite_value(self):
+        for distance, expected in ((1000, 200), (2000, 400), (327670, 0xFFFE), (None, 0xFFFF)):
+            with self.subTest(distance=distance):
+                self.assertEqual(expected, encode_a3_distance(distance))
+
+    def test_rejects_truncation_wrap_and_implicit_infinity(self):
+        for distance in (-6, -1, 0, 1004, 327675, 327680, 1000.0, float("inf"), float("nan"), True):
+            with self.subTest(distance=distance), self.assertRaises(ValueError):
+                encode_a3_distance(distance)
+
+
+class A3PreparationTests(unittest.TestCase):
+    def prepare(self, calibration, **overrides):
+        arguments = dict(lens_id="fixture", lens_session="session-1", request_id=4,
+                         distance_mm=1500, tolerance=3, now=100, deadline=200,
+                         submitted_sequence=10)
+        arguments.update(overrides)
+        return prepare_a3(calibration=calibration, **arguments)
+
+    def test_uses_calibrated_pulses_and_explicit_tolerance(self):
+        encoded, target = self.prepare(Calibration("fixture", 1500, 120, 1))
+        self.assertEqual(300, encoded)
+        self.assertEqual(Target("session-1", 4, 120, 3, 200, 10), target)
+        transfer = target.transfer_completed(0, 11)
+        query = target.bind_query(transfer, 13)
+        observation = query.response_copied(14, 4, 120)
+        feedback = query.complete(0, observation, stop=target.motion_stopped(12))
+        self.assertEqual("ready", readiness(target, "session-1", 150, transfer, feedback))
+        self.assertEqual("unavailable", readiness(target, "session-2", 150, transfer, feedback))
+        self.assertEqual("timeout", readiness(target, "session-1", 200, transfer, feedback))
+
+        encoded, _ = self.prepare(Calibration("fixture", None, 160, 1), distance_mm=None)
+        self.assertEqual(0xFFFF, encoded)
+
+    def test_rejects_missing_or_mismatched_calibration_and_expired_requests(self):
+        calibration = Calibration("fixture", 1500, 120, 1)
+        cases = (
+            (None, {}), (calibration, {"lens_id": "other"}),
+            (calibration, {"lens_session": None}), (calibration, {"distance_mm": None}),
+            (calibration, {"deadline": 100}), (calibration, {"tolerance": -1}),
+        )
+        for record, overrides in cases:
+            with self.subTest(record=record, overrides=overrides), self.assertRaises(ValueError):
+                self.prepare(record, **overrides)
