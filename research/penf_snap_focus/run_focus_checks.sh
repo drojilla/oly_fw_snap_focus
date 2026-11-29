@@ -4,7 +4,7 @@ research_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_dir=$(CDPATH= cd -- "$research_dir/../.." && pwd)
 cd "$research_dir"
 
-python3 -B -m unittest -v test_snap_focus_model test_snap_focus_calibration test_snap_focus_controller
+python3 -B -m unittest -v test_snap_focus_model test_snap_focus_calibration test_snap_focus_controller test_focus_landmarks
 python3 -B check_focus_landmarks.py "$repo_dir/analysis/penf_3.1/00_0100_403a0020.decoded.bin"
 
 results=$(mktemp)

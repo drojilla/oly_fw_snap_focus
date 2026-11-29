@@ -1,0 +1,38 @@
+[
+  {
+    "name": "A3 distance encoding",
+    "start": "0x6017bcc1",
+    "end": "0x6017bce0",
+    "sha256": "daf88f7113400361c766f4626dfbcd5ffaf8a83827cf2b180e239814251b62e2"
+  },
+  {
+    "name": "A3 controller register write",
+    "start": "0x6017d6b6",
+    "end": "0x6017d6e5",
+    "sha256": "ff301936ba00c71ab4e3da06b89b54e8c9f29fe56fac5315e129523b3b0ed8c5"
+  },
+  {
+    "name": "Controller descriptor activation",
+    "start": "0x6017ce43",
+    "end": "0x6017ce7a",
+    "sha256": "9e6b9f5d635baca4e7d2f63d0c9dee823b37caaa3a86f283c8a3a5cffe4138d0"
+  },
+  {
+    "name": "Controller callback handoff",
+    "start": "0x6017d43c",
+    "end": "0x6017d462",
+    "sha256": "4194ac42bcd7c3f56ed8ff78a69c85e11f5a66d72945d3db667394a207e2f41e"
+  },
+  {
+    "name": "D1/AD reply copy and exit",
+    "start": "0x6017de5b",
+    "end": "0x6017de8d",
+    "sha256": "48d4f1e00ccc5fba877af0286d94f681612ef8995b870c0faa1c4dd0d8cc86b0"
+  },
+  {
+    "name": "D1/AD pulse parser",
+    "start": "0x60162810",
+    "end": "0x60162875",
+    "sha256": "8cbfc04120384fa2bf1234c61eff30bbae9864f3ca7711a1a7d3a8341b2b8b5b"
+  }
+]

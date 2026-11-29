@@ -1,8 +1,10 @@
-"""Execute only the stock distance-value conversion up to the dispatch call."""
+"""Run bounded PEN-F 3101 stock focus probes with synthetic hardware state."""
 import json
 import struct
 
 from penf_emulator import Region, call_function, execute, image_region
+from snap_focus_calibration import Calibration
+from snap_focus_controller import SnapFocusController
 
 ENTRY = 0x6017BCC1
 STOP = 0x6017BCE0
@@ -54,7 +56,16 @@ def run_distance_response(raw, expected):
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
-def run_transport(prefix, encoded):
+def check_unmodeled_access(result, pc, address, access):
+    fault = result["fault"]
+    if (result["status"] != "memory_fault" or result["registers"]["pc"] != pc
+            or fault["address"] != address or fault["access"] != access):
+        raise AssertionError(result)
+    return dict(pc=hex(pc), address=hex(address), access=access,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_transport(prefix, encoded, *, model_mmio=True):
     entry, stop = 0x6017D6B6, 0x6017D6E5
     packed = struct.pack("<BBH", prefix, 0xA3, encoded)
     stack = 0x18005000
@@ -63,9 +74,12 @@ def run_transport(prefix, encoded):
         Region("active descriptor pointer", 0x6184E33C, struct.pack("<I", INPUT)),
         Region("request bytes", INPUT + 10, packed),
         Region("stack spill", stack + 20, bytes(4), "rw"),
-        Region("modeled MMIO register", 0x9BB00044, bytes(4), "rw", True),
     ]
+    if model_mmio:
+        regions.append(Region("modeled MMIO register", 0x9BB00044, bytes(4), "rw", True))
     result = execute(regions, dict(pc=entry, sp=stack), stop, limit=30)
+    if not model_mmio:
+        return check_unmodeled_access(result, 0x6017D6DF, 0x9BB00044, "write")
     if result["fault"] or result["registers"]["pc"] != stop:
         raise AssertionError(result)
     capture = next(row for row in result["memory"] if row["name"] == "modeled MMIO register")
@@ -585,15 +599,19 @@ def run_d1_receive_copy(copy_inhibited, expected, *,
     struct.pack_into("<I", descriptor, 0, MODE)
     descriptor[10:12] = bytes.fromhex("d1ad")
     struct.pack_into("<I", descriptor, 40, OUTPUT)
-    result = execute([
+    regions = [
         image_region("receive extraction", entry, stop),
         Region("stack", stack, bytes(16), "rw"),
         Region("active descriptor pointer", 0x6184E33C, struct.pack("<I", INPUT)),
         Region("trace flags", 0x6184E044, bytes(4)),
         Region("active descriptor", INPUT, bytes(descriptor), "rw", True),
-        Region("simulated receive registers", 0x9BB000D8, wire),
         Region("reply destination", OUTPUT, initial, "rw", True),
-    ], dict(pc=entry, sp=stack, d0=int(copy_inhibited)), stop, limit=150)
+    ]
+    if wire is not None:
+        regions.append(Region("simulated receive registers", 0x9BB000D8, wire))
+    result = execute(regions, dict(pc=entry, sp=stack, d0=int(copy_inhibited)), stop, limit=150)
+    if wire is None:
+        return check_unmodeled_access(result, 0x6017DE71, 0x9BB000D8, "read")
     if result["fault"] or result["registers"]["pc"] != stop:
         raise AssertionError(result)
     captures = {row["name"]: bytes.fromhex(row["hex"]) for row in result["memory"]}
@@ -734,8 +752,24 @@ def run_d1_reply_after_completion(controller_status, expected_copy_argument, exp
     parsed = run_d1_pulse_update(0x60162810, 0x60162875, reply, 0x100)
     if parsed["pulse"] != expected_pulse:
         raise AssertionError((controller_status, parsed["pulse"], expected_pulse))
+    # Both variants match their synthetic target pulse. Copy evidence is what
+    # decides whether the controller may accept the parser's result.
+    controller = SnapFocusController()
+    controller.observe_lens("fixture", "session-1")
+    _, target = controller.begin(
+        2000, Calibration("fixture", 2000, expected_pulse, 0),
+        tolerance=0, now=0, deadline=100, sequence=1,
+    )
+    controller.complete_a3(target, 0, 2)
+    query = controller.activate_query(target, 3, now=1)
+    copied = query.response_copied(5, extraction["copied_count"], parsed["pulse"])
+    controller.complete_query(query, dispatch["status"], copied, stop=target.motion_stopped(4))
+    readiness_state = controller.state(2)
+    expected_state = "pending" if expected_copy_argument else "ready"
+    if readiness_state != expected_state:
+        raise AssertionError((controller_status, readiness_state, expected_state))
     return dict(gate=gate, extraction=extraction, completion=completion,
-                upper=upper, dispatch=dispatch, parsed=parsed)
+                upper=upper, dispatch=dispatch, parsed=parsed, readiness=readiness_state)
 
 
 def run_transport_activation(prefix, operation, busy):
@@ -1017,5 +1051,9 @@ if __name__ == "__main__":
                               run_focus_stop_cached_status(*case) for case in (
                                   (0, 0x6046D755), (0x100, 0x6046D793),
                                   (0x8000, 0x6046D755),
-                              )]),
+                              )],
+                          unmodeled_mmio=[
+                              run_transport(0xB0, 400, model_mmio=False),
+                              run_d1_receive_copy(False, None, wire=None),
+                          ]),
                      indent=2))

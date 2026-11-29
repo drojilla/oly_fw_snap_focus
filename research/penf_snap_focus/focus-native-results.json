@@ -6648,20 +6648,20 @@
             "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
           },
           {
-            "name": "simulated receive registers",
-            "address": 2612003032,
-            "size": 6,
-            "alias_of": null,
-            "permissions": "r",
-            "sha256": "6b20140612b587a9f23eb78752e938a67cdcb07d0cafcfc688dd0e19fa9e80f8"
-          },
-          {
             "name": "reply destination",
             "address": 402669568,
             "size": 6,
             "alias_of": null,
             "permissions": "rw",
             "sha256": "3d5b20fffe67bcf5798cb24c130c9f8049cfb48bd1954eb761ea951c8f3cd881"
+          },
+          {
+            "name": "simulated receive registers",
+            "address": 2612003032,
+            "size": 6,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "6b20140612b587a9f23eb78752e938a67cdcb07d0cafcfc688dd0e19fa9e80f8"
           }
         ]
       }
@@ -6727,20 +6727,20 @@
             "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
           },
           {
-            "name": "simulated receive registers",
-            "address": 2612003032,
-            "size": 6,
-            "alias_of": null,
-            "permissions": "r",
-            "sha256": "6b20140612b587a9f23eb78752e938a67cdcb07d0cafcfc688dd0e19fa9e80f8"
-          },
-          {
             "name": "reply destination",
             "address": 402669568,
             "size": 6,
             "alias_of": null,
             "permissions": "rw",
             "sha256": "3d5b20fffe67bcf5798cb24c130c9f8049cfb48bd1954eb761ea951c8f3cd881"
+          },
+          {
+            "name": "simulated receive registers",
+            "address": 2612003032,
+            "size": 6,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "6b20140612b587a9f23eb78752e938a67cdcb07d0cafcfc688dd0e19fa9e80f8"
           }
         ]
       }
@@ -7997,20 +7997,20 @@
               "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
             },
             {
-              "name": "simulated receive registers",
-              "address": 2612003032,
-              "size": 4,
-              "alias_of": null,
-              "permissions": "r",
-              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
-            },
-            {
               "name": "reply destination",
               "address": 402669568,
               "size": 4,
               "alias_of": null,
               "permissions": "rw",
               "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
+            },
+            {
+              "name": "simulated receive registers",
+              "address": 2612003032,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
             }
           ]
         }
@@ -8176,20 +8176,20 @@
               "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
             },
             {
-              "name": "simulated receive registers",
-              "address": 2612003032,
-              "size": 4,
-              "alias_of": null,
-              "permissions": "r",
-              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
-            },
-            {
               "name": "reply destination",
               "address": 402669568,
               "size": 4,
               "alias_of": null,
               "permissions": "rw",
               "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
+            },
+            {
+              "name": "simulated receive registers",
+              "address": 2612003032,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
             }
           ]
         }
@@ -8355,19 +8355,19 @@
               "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
             },
             {
-              "name": "simulated receive registers",
-              "address": 2612003032,
-              "size": 4,
-              "alias_of": null,
-              "permissions": "r",
-              "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
-            },
-            {
               "name": "reply destination",
               "address": 402669568,
               "size": 4,
               "alias_of": null,
               "permissions": "rw",
+              "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
+            },
+            {
+              "name": "simulated receive registers",
+              "address": 2612003032,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
               "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
             }
           ]
@@ -8600,20 +8600,20 @@
               "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
             },
             {
-              "name": "simulated receive registers",
-              "address": 2612003032,
-              "size": 4,
-              "alias_of": null,
-              "permissions": "r",
-              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
-            },
-            {
               "name": "reply destination",
               "address": 402669568,
               "size": 4,
               "alias_of": null,
               "permissions": "rw",
               "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
+            },
+            {
+              "name": "simulated receive registers",
+              "address": 2612003032,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
             }
           ]
         }
@@ -8928,7 +8928,8 @@
             }
           ]
         }
-      }
+      },
+      "readiness": "ready"
     },
     {
       "gate": {
@@ -9056,20 +9057,20 @@
               "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
             },
             {
-              "name": "simulated receive registers",
-              "address": 2612003032,
-              "size": 4,
-              "alias_of": null,
-              "permissions": "r",
-              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
-            },
-            {
               "name": "reply destination",
               "address": 402669568,
               "size": 4,
               "alias_of": null,
               "permissions": "rw",
               "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
+            },
+            {
+              "name": "simulated receive registers",
+              "address": 2612003032,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
             }
           ]
         }
@@ -9384,7 +9385,8 @@
             }
           ]
         }
-      }
+      },
+      "readiness": "pending"
     }
   ],
   "transport_activation": [
@@ -10547,6 +10549,127 @@
             "alias_of": null,
             "permissions": "r",
             "sha256": "94751be059d25844fadecb89656e16fe3ec44058475017859ec762f26173f014"
+          }
+        ]
+      }
+    }
+  ],
+  "unmodeled_mmio": [
+    {
+      "pc": "0x6017d6df",
+      "address": "0x9bb00044",
+      "access": "write",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612175030,
+          "sp": 402673664
+        },
+        "stop_pc": 1612175077,
+        "limit": 30,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "transport packing",
+            "address": 1612175030,
+            "size": 47,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "ff301936ba00c71ab4e3da06b89b54e8c9f29fe56fac5315e129523b3b0ed8c5"
+          },
+          {
+            "name": "active descriptor pointer",
+            "address": 1636098876,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "request bytes",
+            "address": 402665482,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "4d1516354559fcc510a7134d74fc97da7fd47da317888b714a72a553e642945f"
+          },
+          {
+            "name": "stack spill",
+            "address": 402673684,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          }
+        ]
+      }
+    },
+    {
+      "pc": "0x6017de71",
+      "address": "0x9bb000d8",
+      "access": "read",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612176769,
+          "sp": 402673664,
+          "d0": 0
+        },
+        "stop_pc": 1612177034,
+        "limit": 150,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "receive extraction",
+            "address": 1612176769,
+            "size": 265,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "c63dad40034d10bff08b8b066fe6f04f6c5da71de1e7142aac527be85c5ce895"
+          },
+          {
+            "name": "stack",
+            "address": 402673664,
+            "size": 16,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb"
+          },
+          {
+            "name": "active descriptor pointer",
+            "address": 1636098876,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "trace flags",
+            "address": 1636098116,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          {
+            "name": "active descriptor",
+            "address": 402665472,
+            "size": 44,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
+          },
+          {
+            "name": "reply destination",
+            "address": 402669568,
+            "size": 6,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "3d5b20fffe67bcf5798cb24c130c9f8049cfb48bd1954eb761ea951c8f3cd881"
           }
         ]
       }
