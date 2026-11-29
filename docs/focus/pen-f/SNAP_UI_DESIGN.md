@@ -34,3 +34,9 @@ Power-up defaults off; remember last selected distance if safe persistence is es
 
 ## Visual provenance
 SVGs are static reconstructions of the chat UI concepts, not screenshots of a real PEN-F or copies of the external camera photograph. Interactive controls are not implemented. See SPEC.md and ROADMAP.md for project scope.
+
+## Original PEN-F interface concept
+
+Original supplied SVG with graphical focus-distance and depth-of-field scale (illustrative, not calibrated).
+
+![Original Snap UI concept](assets/snap-ui-concept.svg)
