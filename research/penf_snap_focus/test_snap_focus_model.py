@@ -75,3 +75,31 @@ class CallbackContextTests(unittest.TestCase):
                                               late_callback(0), sample))
         self.assertEqual("ready", readiness(active, active.lens_session, 900,
                                             active.transfer_completed(0), sample))
+
+
+class PositionQueryTests(unittest.TestCase):
+    def test_retry_rejects_previous_query_copy_even_with_same_position(self):
+        target = Target("lens-session-2", 4, 100, 2, 1000, 10)
+        transfer = target.transfer_completed(0)
+        first = target.bind_query(transfer, 11)
+        retry = target.bind_query(transfer, 12)
+        previous_copy = first.response_copied(13, 4, 100)
+        self.assertIsNotNone(previous_copy)
+        self.assertIsNone(retry.complete(0, previous_copy, stopped=True))
+        self.assertIsNone(retry.response_copied(13, 0, 100))
+
+        current_copy = retry.response_copied(14, 4, 100)
+        self.assertIsNone(retry.complete(1, current_copy, stopped=True))
+        feedback = retry.complete(0, current_copy, stopped=True)
+        self.assertEqual("ready", readiness(target, target.lens_session, 900, transfer, feedback))
+
+    def test_query_rejects_wrong_a3_and_copy_before_activation(self):
+        target = Target("lens-session-2", 4, 100, 2, 1000, 10)
+        transfer = target.transfer_completed(0)
+        for invalid in (replace(transfer, request_id=3), replace(transfer, status=1)):
+            with self.subTest(transfer=invalid), self.assertRaises(ValueError):
+                target.bind_query(invalid, 12)
+        with self.assertRaises(ValueError):
+            target.bind_query(transfer, 10)
+        query = target.bind_query(transfer, 12)
+        self.assertIsNone(query.response_copied(11, 4, 100))

@@ -15,6 +15,13 @@ class Target:
         if self.tolerance < 0:
             raise ValueError("Tolerance must be nonnegative")
 
+    def bind_query(self, transfer, activation_sequence):
+        """Capture a D1/AD activation issued after this A3 completed successfully."""
+        if (transfer != self.transfer_completed(0)
+                or activation_sequence <= self.submitted_sequence):
+            raise ValueError("Query requires a successful A3 and a later activation")
+        return PositionQuery(self, activation_sequence)
+
     def transfer_completed(self, status):
         """Bind a callback result to the immutable target captured at submission."""
         return Transfer(self.lens_session, self.request_id, status)
@@ -35,6 +42,34 @@ class Feedback:
     acquired_sequence: int | None
     stopped: bool
     response_copy_confirmed: bool = False
+
+
+@dataclass(frozen=True, eq=False)
+class PositionQuery:
+    target: Target
+    activation_sequence: int
+
+    def response_copied(self, acquired_sequence, copied_count, position):
+        """Record the observation while this transfer's descriptor is live."""
+        if copied_count != 4 or acquired_sequence < self.activation_sequence:
+            return None
+        return PositionCopy(self, acquired_sequence, position)
+
+    def complete(self, status, observation, *, stopped):
+        """Accept only the copy that belongs to this particular query."""
+        if status != 0 or observation is None or observation.query is not self:
+            return None
+        return Feedback(
+            self.target.lens_session, self.target.request_id, observation.position,
+            observation.acquired_sequence, stopped, response_copy_confirmed=True,
+        )
+
+
+@dataclass(frozen=True)
+class PositionCopy:
+    query: PositionQuery
+    acquired_sequence: int
+    position: int
 
 
 def readiness(target, current_lens_session, now, transfer=None, feedback=None):

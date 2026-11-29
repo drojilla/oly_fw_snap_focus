@@ -1,9 +1,9 @@
 # Snap Focus roadmap
 - [x] Fork and research branch created.
-- [ ] SF-004: Run input-free upstream checks, obtain exact stock input and reproduce HSL build offline.
+- [x] SF-004: Run input-free upstream checks, obtain exact stock input and reproduce HSL build offline.
 - [ ] SF-005: Map manual-focus input and dispatch.
 - [ ] SF-006: Identify lens transport and focus commands.
-- [ ] SF-007: Establish whether focus distance or position feedback exists.
+- [x] SF-007: Establish whether focus distance or position feedback exists. See [offline findings](research/penf_snap_focus/SF-007.md).
 - [ ] SF-008: Identify safe positioning contract, limits and completion semantics.
 - [ ] SF-009: Build offline controller and calibration model for M.Zuiko 17mm f/1.8.
 - [ ] SF-010: Validate bounded native probes, failure paths and patch preimages.

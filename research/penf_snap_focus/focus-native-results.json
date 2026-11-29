@@ -6590,6 +6590,9 @@
     {
       "copy_inhibited": false,
       "count": 4,
+      "copied_count": 4,
+      "active_parent": 402661376,
+      "active_reply": 402669568,
       "reply": "7d004781a5a5",
       "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
       "inputs": {
@@ -6642,7 +6645,7 @@
             "size": 44,
             "alias_of": null,
             "permissions": "rw",
-            "sha256": "2e6fd200ad292b4e2d8fea66af7e3e31e5d82368f21b1fc3c554a9d95e1cb60c"
+            "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
           },
           {
             "name": "simulated receive registers",
@@ -6666,6 +6669,9 @@
     {
       "copy_inhibited": true,
       "count": 4,
+      "copied_count": 0,
+      "active_parent": 402661376,
+      "active_reply": 402669568,
       "reply": "a5a5a5a5a5a5",
       "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
       "inputs": {
@@ -6718,7 +6724,7 @@
             "size": 44,
             "alias_of": null,
             "permissions": "rw",
-            "sha256": "2e6fd200ad292b4e2d8fea66af7e3e31e5d82368f21b1fc3c554a9d95e1cb60c"
+            "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
           },
           {
             "name": "simulated receive registers",
@@ -7933,6 +7939,9 @@
       "extraction": {
         "copy_inhibited": true,
         "count": 4,
+        "copied_count": 0,
+        "active_parent": 402661376,
+        "active_reply": 402669568,
         "reply": "64004781",
         "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
         "inputs": {
@@ -7985,7 +7994,7 @@
               "size": 44,
               "alias_of": null,
               "permissions": "rw",
-              "sha256": "2e6fd200ad292b4e2d8fea66af7e3e31e5d82368f21b1fc3c554a9d95e1cb60c"
+              "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
             },
             {
               "name": "simulated receive registers",
@@ -8109,6 +8118,9 @@
       "extraction": {
         "copy_inhibited": false,
         "count": 4,
+        "copied_count": 4,
+        "active_parent": 402661376,
+        "active_reply": 402669568,
         "reply": "7d004781",
         "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
         "inputs": {
@@ -8161,7 +8173,7 @@
               "size": 44,
               "alias_of": null,
               "permissions": "rw",
-              "sha256": "2e6fd200ad292b4e2d8fea66af7e3e31e5d82368f21b1fc3c554a9d95e1cb60c"
+              "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
             },
             {
               "name": "simulated receive registers",
@@ -8285,6 +8297,9 @@
       "extraction": {
         "copy_inhibited": false,
         "count": 4,
+        "copied_count": 4,
+        "active_parent": 402661376,
+        "active_reply": 402669568,
         "reply": "64004781",
         "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
         "inputs": {
@@ -8337,7 +8352,7 @@
               "size": 44,
               "alias_of": null,
               "permissions": "rw",
-              "sha256": "2e6fd200ad292b4e2d8fea66af7e3e31e5d82368f21b1fc3c554a9d95e1cb60c"
+              "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
             },
             {
               "name": "simulated receive registers",
@@ -8456,6 +8471,1951 @@
           ]
         }
       }
+    }
+  ],
+  "d1_reply_after_completion": [
+    {
+      "gate": {
+        "status": 1048576,
+        "controller_state": 0,
+        "extraction_argument": 0,
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612173539,
+            "sp": 402673664,
+            "d0": 1048576
+          },
+          "stop_pc": 1612173669,
+          "limit": 80,
+          "breakpoints": [
+            1612176769,
+            1612173564,
+            1612173585
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "D1 receive dispatch",
+              "address": 1612173539,
+              "size": 130,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "9fd5b360182997949f6cde62f6a1acc0b3567283a1d4c90a64e5bff382059290"
+            },
+            {
+              "name": "stack",
+              "address": 402673632,
+              "size": 48,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+            },
+            {
+              "name": "active descriptor pointer",
+              "address": 1636098876,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "active command",
+              "address": 402665482,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "8cd523c9c7ae59dcbd7fe7a6d4907ed8465de7d8cdc8371f03b4f1ab0eb1d60b"
+            },
+            {
+              "name": "simulated controller state",
+              "address": 2612002836,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            }
+          ]
+        }
+      },
+      "extraction": {
+        "copy_inhibited": 0,
+        "count": 4,
+        "copied_count": 4,
+        "active_parent": 402661376,
+        "active_reply": 402669568,
+        "reply": "7d004781",
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612176769,
+            "sp": 402673664,
+            "d0": 0
+          },
+          "stop_pc": 1612177034,
+          "limit": 150,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "receive extraction",
+              "address": 1612176769,
+              "size": 265,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "c63dad40034d10bff08b8b066fe6f04f6c5da71de1e7142aac527be85c5ce895"
+            },
+            {
+              "name": "stack",
+              "address": 402673664,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb"
+            },
+            {
+              "name": "active descriptor pointer",
+              "address": 1636098876,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "trace flags",
+              "address": 1636098116,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            },
+            {
+              "name": "active descriptor",
+              "address": 402665472,
+              "size": 44,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
+            },
+            {
+              "name": "simulated receive registers",
+              "address": 2612003032,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
+            },
+            {
+              "name": "reply destination",
+              "address": 402669568,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
+            }
+          ]
+        }
+      },
+      "completion": {
+        "status": 1048576,
+        "controller_state": 0,
+        "completion_code": 0,
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612173279,
+            "sp": 402673664,
+            "d2": 0,
+            "d3": 4355,
+            "a2": 2612002824
+          },
+          "stop_pc": 1612173315,
+          "limit": 120,
+          "breakpoints": [
+            1612174158
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "D1 completion dispatch",
+              "address": 1612173279,
+              "size": 146,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "fba4e4987146c9f00674c657a31016a7298b7555fd9f47aa5db60443919d9786"
+            },
+            {
+              "name": "stack",
+              "address": 402673632,
+              "size": 48,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+            },
+            {
+              "name": "active descriptor pointer",
+              "address": 1636098876,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "accumulated status",
+              "address": 1636098916,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "6e90b5d2b8ce7b775b3f74bafd0a28d18344b287eff41d0cf938f18344ea8fa2"
+            },
+            {
+              "name": "active command",
+              "address": 402665472,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "e9920d3ec802e4ff578c3e9b2fe74c0bc7a2d55882da985304e3cb10092f4ec2"
+            },
+            {
+              "name": "simulated controller registers",
+              "address": 2612002824,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb"
+            }
+          ]
+        }
+      },
+      "upper": {
+        "raw_status": 0,
+        "count": 4,
+        "callback_status": 0,
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612189537,
+            "sp": 402673664,
+            "a0": 402665472,
+            "d0": 0
+          },
+          "stop_pc": 1612130201,
+          "limit": 120,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "upper completion",
+              "address": 1612189537,
+              "size": 490,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "6f2ece308f9642027fbea18f047fe8fea76009e458b6912348e8ad22422e9139"
+            },
+            {
+              "name": "stack",
+              "address": 402673568,
+              "size": 128,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca"
+            },
+            {
+              "name": "request descriptor",
+              "address": 402665472,
+              "size": 44,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "b41e2aa6bc81e64c4d559a7fa82453938e8a4a22dfc848a01a9fc248ffa61e76"
+            },
+            {
+              "name": "debug flags",
+              "address": 1636098116,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            },
+            {
+              "name": "completion options",
+              "address": 1636099588,
+              "size": 20,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "21fc3f955c14305ed66b2f6064de082e8447f29048da3ab7c5c01090c1b722ab"
+            }
+          ]
+        }
+      },
+      "dispatch": {
+        "status": 0,
+        "has_reply": true,
+        "destination": "0x60162810",
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612130245,
+            "sp": 402673664,
+            "d3": 0
+          },
+          "stop_pc": 1612130547,
+          "limit": 220,
+          "breakpoints": [
+            1612064784,
+            1612131092,
+            1612131195
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "callback and D1 parser dispatch",
+              "address": 1612130245,
+              "size": 302,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "5a24ad79d536076a0c7bb2f5ffe73cc59c039290e50e40934f70d9b5321a7a5c"
+            },
+            {
+              "name": "stack",
+              "address": 402673632,
+              "size": 64,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "8b66647d8c7d51907ae0dfa7346555910fea1889f0cf18b973a82d85e2261199"
+            },
+            {
+              "name": "transfer descriptor",
+              "address": 402661376,
+              "size": 44,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "2ae81b94db7748d9b66cdcee8094344c197d408914de17e5516c5b64b601fbc8"
+            },
+            {
+              "name": "parent descriptor",
+              "address": 402665472,
+              "size": 24,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "38ce267d58f7df9b85d15ea29cafb4cde442c2366f6ef32a315e854b19e57fa1"
+            },
+            {
+              "name": "response",
+              "address": 402677760,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
+            },
+            {
+              "name": "retry counter",
+              "address": 1636098152,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+            },
+            {
+              "name": "result",
+              "address": 402669568,
+              "size": 120,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ceb2b6c32b1f7b7a86754a760225a89bec153efed211d430a5547cc24f89d3c"
+            }
+          ]
+        }
+      },
+      "parsed": {
+        "entry": "0x60162810",
+        "reply": "7d004781",
+        "state": 385,
+        "distance": 123456,
+        "pulse": 125,
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "d2": 573785173,
+            "d3": 1719109785,
+            "a2": 2864434397,
+            "a3": 287454020,
+            "sp": 402722816,
+            "pc": 402784256,
+            "d0": 402665472
+          },
+          "stop_pc": 402784263,
+          "limit": 150,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "caller",
+              "address": 402784256,
+              "size": 7,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ce2dfb8f172ac94d18af8c13164e8069e5a3492d6bf259adec7cca09e5068010"
+            },
+            {
+              "name": "function",
+              "address": 1612064784,
+              "size": 101,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "8cbfc04120384fa2bf1234c61eff30bbae9864f3ca7711a1a7d3a8341b2b8b5b"
+            },
+            {
+              "name": "stack",
+              "address": 402718720,
+              "size": 4352,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "6fc74890c52aef57c0b98ace4a7dec52972c8498fbe56e84e68d40b7c8087e4e"
+            },
+            {
+              "name": "little-endian reader",
+              "address": 1612221639,
+              "size": 13,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "21191f8ec03d4da988282d56d0ad6432f17f3f3fc61a0066d9e76689ca674814"
+            },
+            {
+              "name": "clock reader",
+              "address": 1610755815,
+              "size": 25,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "9e843e440d91a5e7ddfb2151b30b2301bc89da52d340542d0514e20805ee885a"
+            },
+            {
+              "name": "response",
+              "address": 402665472,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
+            },
+            {
+              "name": "lens pointer",
+              "address": 2713976976,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "b2bc2eb73f409368d4e920da1dbc07030fc546842349286e9f24044e01694c28"
+            },
+            {
+              "name": "lens descriptor",
+              "address": 402669568,
+              "size": 556,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "4c4a47f287ecd16b0ab8e7faf20ab84cd7ca20ba891a7b48bd9b94d61c21aed4"
+            },
+            {
+              "name": "modeled clock",
+              "address": 2559574132,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "gate": {
+        "status": 17825792,
+        "controller_state": 0,
+        "extraction_argument": 1,
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612173539,
+            "sp": 402673664,
+            "d0": 17825792
+          },
+          "stop_pc": 1612173669,
+          "limit": 80,
+          "breakpoints": [
+            1612176769,
+            1612173564,
+            1612173585
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "D1 receive dispatch",
+              "address": 1612173539,
+              "size": 130,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "9fd5b360182997949f6cde62f6a1acc0b3567283a1d4c90a64e5bff382059290"
+            },
+            {
+              "name": "stack",
+              "address": 402673632,
+              "size": 48,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+            },
+            {
+              "name": "active descriptor pointer",
+              "address": 1636098876,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "active command",
+              "address": 402665482,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "8cd523c9c7ae59dcbd7fe7a6d4907ed8465de7d8cdc8371f03b4f1ab0eb1d60b"
+            },
+            {
+              "name": "simulated controller state",
+              "address": 2612002836,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            }
+          ]
+        }
+      },
+      "extraction": {
+        "copy_inhibited": 1,
+        "count": 4,
+        "copied_count": 0,
+        "active_parent": 402661376,
+        "active_reply": 402669568,
+        "reply": "64004781",
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612176769,
+            "sp": 402673664,
+            "d0": 1
+          },
+          "stop_pc": 1612177034,
+          "limit": 150,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "receive extraction",
+              "address": 1612176769,
+              "size": 265,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "c63dad40034d10bff08b8b066fe6f04f6c5da71de1e7142aac527be85c5ce895"
+            },
+            {
+              "name": "stack",
+              "address": 402673664,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb"
+            },
+            {
+              "name": "active descriptor pointer",
+              "address": 1636098876,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "trace flags",
+              "address": 1636098116,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            },
+            {
+              "name": "active descriptor",
+              "address": 402665472,
+              "size": 44,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "ab2aac3970078e6fe1af65f98f215f7d6b57d37159b069a3aae9b94efcc1efa2"
+            },
+            {
+              "name": "simulated receive registers",
+              "address": 2612003032,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "78845b618fad0d257c3d903d32e25b3df9b413c4d2bb47a48b5453c0f17cfc9f"
+            },
+            {
+              "name": "reply destination",
+              "address": 402669568,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
+            }
+          ]
+        }
+      },
+      "completion": {
+        "status": 17825792,
+        "controller_state": 0,
+        "completion_code": 0,
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612173279,
+            "sp": 402673664,
+            "d2": 0,
+            "d3": 4355,
+            "a2": 2612002824
+          },
+          "stop_pc": 1612173315,
+          "limit": 120,
+          "breakpoints": [
+            1612174158
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "D1 completion dispatch",
+              "address": 1612173279,
+              "size": 146,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "fba4e4987146c9f00674c657a31016a7298b7555fd9f47aa5db60443919d9786"
+            },
+            {
+              "name": "stack",
+              "address": 402673632,
+              "size": 48,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+            },
+            {
+              "name": "active descriptor pointer",
+              "address": 1636098876,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "accumulated status",
+              "address": 1636098916,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "f61784e1c765f6d6e60a3af16ce607f343cffbd3864d462f5d2c19ebe7325167"
+            },
+            {
+              "name": "active command",
+              "address": 402665472,
+              "size": 49,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "e9920d3ec802e4ff578c3e9b2fe74c0bc7a2d55882da985304e3cb10092f4ec2"
+            },
+            {
+              "name": "simulated controller registers",
+              "address": 2612002824,
+              "size": 16,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "374708fff7719dd5979ec875d56cd2286f6d3cf7ec317a3b25632aab28ec37bb"
+            }
+          ]
+        }
+      },
+      "upper": {
+        "raw_status": 0,
+        "count": 4,
+        "callback_status": 0,
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612189537,
+            "sp": 402673664,
+            "a0": 402665472,
+            "d0": 0
+          },
+          "stop_pc": 1612130201,
+          "limit": 120,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "upper completion",
+              "address": 1612189537,
+              "size": 490,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "6f2ece308f9642027fbea18f047fe8fea76009e458b6912348e8ad22422e9139"
+            },
+            {
+              "name": "stack",
+              "address": 402673568,
+              "size": 128,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "38723a2e5e8a17aa7950dc008209944e898f69a7bd10a23c839d341e935fd5ca"
+            },
+            {
+              "name": "request descriptor",
+              "address": 402665472,
+              "size": 44,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "b41e2aa6bc81e64c4d559a7fa82453938e8a4a22dfc848a01a9fc248ffa61e76"
+            },
+            {
+              "name": "debug flags",
+              "address": 1636098116,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            },
+            {
+              "name": "completion options",
+              "address": 1636099588,
+              "size": 20,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "21fc3f955c14305ed66b2f6064de082e8447f29048da3ab7c5c01090c1b722ab"
+            }
+          ]
+        }
+      },
+      "dispatch": {
+        "status": 0,
+        "has_reply": true,
+        "destination": "0x60162810",
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "pc": 1612130245,
+            "sp": 402673664,
+            "d3": 0
+          },
+          "stop_pc": 1612130547,
+          "limit": 220,
+          "breakpoints": [
+            1612064784,
+            1612131092,
+            1612131195
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "callback and D1 parser dispatch",
+              "address": 1612130245,
+              "size": 302,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "5a24ad79d536076a0c7bb2f5ffe73cc59c039290e50e40934f70d9b5321a7a5c"
+            },
+            {
+              "name": "stack",
+              "address": 402673632,
+              "size": 64,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "8b66647d8c7d51907ae0dfa7346555910fea1889f0cf18b973a82d85e2261199"
+            },
+            {
+              "name": "transfer descriptor",
+              "address": 402661376,
+              "size": 44,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "2ae81b94db7748d9b66cdcee8094344c197d408914de17e5516c5b64b601fbc8"
+            },
+            {
+              "name": "parent descriptor",
+              "address": 402665472,
+              "size": 24,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "38ce267d58f7df9b85d15ea29cafb4cde442c2366f6ef32a315e854b19e57fa1"
+            },
+            {
+              "name": "response",
+              "address": 402677760,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
+            },
+            {
+              "name": "retry counter",
+              "address": 1636098152,
+              "size": 2,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+            },
+            {
+              "name": "result",
+              "address": 402669568,
+              "size": 120,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "2ceb2b6c32b1f7b7a86754a760225a89bec153efed211d430a5547cc24f89d3c"
+            }
+          ]
+        }
+      },
+      "parsed": {
+        "entry": "0x60162810",
+        "reply": "64004781",
+        "state": 385,
+        "distance": 123456,
+        "pulse": 100,
+        "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+        "inputs": {
+          "registers": {
+            "d2": 573785173,
+            "d3": 1719109785,
+            "a2": 2864434397,
+            "a3": 287454020,
+            "sp": 402722816,
+            "pc": 402784256,
+            "d0": 402665472
+          },
+          "stop_pc": 402784263,
+          "limit": 150,
+          "breakpoints": [],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "caller",
+              "address": 402784256,
+              "size": 7,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "ce2dfb8f172ac94d18af8c13164e8069e5a3492d6bf259adec7cca09e5068010"
+            },
+            {
+              "name": "function",
+              "address": 1612064784,
+              "size": 101,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "8cbfc04120384fa2bf1234c61eff30bbae9864f3ca7711a1a7d3a8341b2b8b5b"
+            },
+            {
+              "name": "stack",
+              "address": 402718720,
+              "size": 4352,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "6fc74890c52aef57c0b98ace4a7dec52972c8498fbe56e84e68d40b7c8087e4e"
+            },
+            {
+              "name": "little-endian reader",
+              "address": 1612221639,
+              "size": 13,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "21191f8ec03d4da988282d56d0ad6432f17f3f3fc61a0066d9e76689ca674814"
+            },
+            {
+              "name": "clock reader",
+              "address": 1610755815,
+              "size": 25,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "9e843e440d91a5e7ddfb2151b30b2301bc89da52d340542d0514e20805ee885a"
+            },
+            {
+              "name": "response",
+              "address": 402665472,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "e7e1d13fb06468cf015ec7a83025c561a2a687440fcca453a46b43859468dd96"
+            },
+            {
+              "name": "lens pointer",
+              "address": 2713976976,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "b2bc2eb73f409368d4e920da1dbc07030fc546842349286e9f24044e01694c28"
+            },
+            {
+              "name": "lens descriptor",
+              "address": 402669568,
+              "size": 556,
+              "alias_of": null,
+              "permissions": "rw",
+              "sha256": "4c4a47f287ecd16b0ab8e7faf20ab84cd7ca20ba891a7b48bd9b94d61c21aed4"
+            },
+            {
+              "name": "modeled clock",
+              "address": 2559574132,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "42f4aeb81c1ef81f771f3de8abca9dcf66901c575530e7672e4b1146474ae650"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "transport_activation": [
+    {
+      "prefix": 176,
+      "operation": 163,
+      "busy": false,
+      "active": 402665472,
+      "owner": 402665472,
+      "status": 0,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612172760,
+          "a2": 402665472
+        },
+        "stop_pc": 1612172922,
+        "limit": 60,
+        "breakpoints": [
+          1612172813
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "transport activation",
+            "address": 1612172760,
+            "size": 162,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "a3b59cc6053da05992a695002e3325d7486e3f4f78fedd88b7a5309156240f98"
+          },
+          {
+            "name": "active descriptor pointer",
+            "address": 1636098876,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "5e0ca8dd5a2640a87086623d6d02ffe71b3d4a54d0006db153816b2baefbdfed"
+          },
+          {
+            "name": "busy pointer and accumulated status",
+            "address": 1636098912,
+            "size": 8,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "e0c0b434cb601faba960262ab057b8d5ee7e4a07a89f5187da82bf8f21a74c0f"
+          },
+          {
+            "name": "transfer bookkeeping",
+            "address": 1636098929,
+            "size": 9,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "ae8cec2c24a536e0dcd21a59040578fc89821d05db856349a7373bc31e4a6f12"
+          },
+          {
+            "name": "debug flags",
+            "address": 1636098116,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          {
+            "name": "incoming command",
+            "address": 402665482,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "aa4db284b0f257706e180bbd219bac3484ad13875cb434ee63f73734a917b6c3"
+          }
+        ]
+      }
+    },
+    {
+      "prefix": 209,
+      "operation": 173,
+      "busy": false,
+      "active": 402665472,
+      "owner": 402665472,
+      "status": 0,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612172760,
+          "a2": 402665472
+        },
+        "stop_pc": 1612172922,
+        "limit": 60,
+        "breakpoints": [
+          1612172813
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "transport activation",
+            "address": 1612172760,
+            "size": 162,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "a3b59cc6053da05992a695002e3325d7486e3f4f78fedd88b7a5309156240f98"
+          },
+          {
+            "name": "active descriptor pointer",
+            "address": 1636098876,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "5e0ca8dd5a2640a87086623d6d02ffe71b3d4a54d0006db153816b2baefbdfed"
+          },
+          {
+            "name": "busy pointer and accumulated status",
+            "address": 1636098912,
+            "size": 8,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "e0c0b434cb601faba960262ab057b8d5ee7e4a07a89f5187da82bf8f21a74c0f"
+          },
+          {
+            "name": "transfer bookkeeping",
+            "address": 1636098929,
+            "size": 9,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "ae8cec2c24a536e0dcd21a59040578fc89821d05db856349a7373bc31e4a6f12"
+          },
+          {
+            "name": "debug flags",
+            "address": 1636098116,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          {
+            "name": "incoming command",
+            "address": 402665482,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "8cd523c9c7ae59dcbd7fe7a6d4907ed8465de7d8cdc8371f03b4f1ab0eb1d60b"
+          }
+        ]
+      }
+    },
+    {
+      "prefix": 209,
+      "operation": 173,
+      "busy": true,
+      "active": 402661376,
+      "owner": 402661376,
+      "status": 17825792,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612172760,
+          "a2": 402665472
+        },
+        "stop_pc": 1612172922,
+        "limit": 60,
+        "breakpoints": [
+          1612172813
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "transport activation",
+            "address": 1612172760,
+            "size": 162,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "a3b59cc6053da05992a695002e3325d7486e3f4f78fedd88b7a5309156240f98"
+          },
+          {
+            "name": "active descriptor pointer",
+            "address": 1636098876,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "5e0ca8dd5a2640a87086623d6d02ffe71b3d4a54d0006db153816b2baefbdfed"
+          },
+          {
+            "name": "busy pointer and accumulated status",
+            "address": 1636098912,
+            "size": 8,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "41dd01a64102838379c2972828a5f0ace9a51bde0cc9c9bd1739ae6d2b863f37"
+          },
+          {
+            "name": "transfer bookkeeping",
+            "address": 1636098929,
+            "size": 9,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "ae8cec2c24a536e0dcd21a59040578fc89821d05db856349a7373bc31e4a6f12"
+          },
+          {
+            "name": "debug flags",
+            "address": 1636098116,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          {
+            "name": "incoming command",
+            "address": 402665482,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "8cd523c9c7ae59dcbd7fe7a6d4907ed8465de7d8cdc8371f03b4f1ab0eb1d60b"
+          }
+        ]
+      }
+    }
+  ],
+  "transport_callback_handoff": [
+    {
+      "prefix": 176,
+      "operation": 163,
+      "status": 0,
+      "callback_descriptor": 402665472,
+      "busy_pointer_cleared": true,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612174396,
+          "sp": 402673664,
+          "d2": 0
+        },
+        "stop_pc": 1612190873,
+        "limit": 30,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "controller callback handoff",
+            "address": 1612174396,
+            "size": 38,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "4194ac42bcd7c3f56ed8ff78a69c85e11f5a66d72945d3db667394a207e2f41e"
+          },
+          {
+            "name": "stack",
+            "address": 402673648,
+            "size": 32,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"
+          },
+          {
+            "name": "active descriptor pointer",
+            "address": 1636098876,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "controller busy pointer",
+            "address": 1636098912,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "last command",
+            "address": 1636098924,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+          },
+          {
+            "name": "active descriptor",
+            "address": 402665472,
+            "size": 12,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "748a08f33c1494b0869ec66f0a392312f0440721f4048c511933f97977b5cca4"
+          }
+        ]
+      }
+    },
+    {
+      "prefix": 209,
+      "operation": 173,
+      "status": 0,
+      "callback_descriptor": 402665472,
+      "busy_pointer_cleared": true,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612174396,
+          "sp": 402673664,
+          "d2": 0
+        },
+        "stop_pc": 1612190873,
+        "limit": 30,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "controller callback handoff",
+            "address": 1612174396,
+            "size": 38,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "4194ac42bcd7c3f56ed8ff78a69c85e11f5a66d72945d3db667394a207e2f41e"
+          },
+          {
+            "name": "stack",
+            "address": 402673648,
+            "size": 32,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"
+          },
+          {
+            "name": "active descriptor pointer",
+            "address": 1636098876,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "controller busy pointer",
+            "address": 1636098912,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "last command",
+            "address": 1636098924,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+          },
+          {
+            "name": "active descriptor",
+            "address": 402665472,
+            "size": 12,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "1861958a90a896d187bbdb93f1f06eb28c8b4dd912030e7deed863485e46180f"
+          }
+        ]
+      }
+    },
+    {
+      "prefix": 209,
+      "operation": 173,
+      "status": 1,
+      "callback_descriptor": 402665472,
+      "busy_pointer_cleared": true,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612174396,
+          "sp": 402673664,
+          "d2": 1
+        },
+        "stop_pc": 1612190873,
+        "limit": 30,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "controller callback handoff",
+            "address": 1612174396,
+            "size": 38,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "4194ac42bcd7c3f56ed8ff78a69c85e11f5a66d72945d3db667394a207e2f41e"
+          },
+          {
+            "name": "stack",
+            "address": 402673648,
+            "size": 32,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "66687aadf862bd776c8fc18b8e9f8e20089714856ee233b3902a591d0d5f2925"
+          },
+          {
+            "name": "active descriptor pointer",
+            "address": 1636098876,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "controller busy pointer",
+            "address": 1636098912,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+          },
+          {
+            "name": "last command",
+            "address": 1636098924,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+          },
+          {
+            "name": "active descriptor",
+            "address": 402665472,
+            "size": 12,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "1861958a90a896d187bbdb93f1f06eb28c8b4dd912030e7deed863485e46180f"
+          }
+        ]
+      }
+    }
+  ],
+  "a3_callback": [
+    {
+      "prefix": 176,
+      "copied_response": "7d0000000000000000000000000000000000000000000000",
+      "value_compared_in_d1_branch": 3,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612130254,
+          "sp": 402673664,
+          "d3": 0
+        },
+        "stop_pc": 1612131085,
+        "limit": 300,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "response callback",
+            "address": 1612130254,
+            "size": 831,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "d2db9ae5796d611e1116968deb1a270e17a069c2ef83313882671d326ddd0d00"
+          },
+          {
+            "name": "stack",
+            "address": 402673664,
+            "size": 32,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "e8ccdfa6c2404349b60dbee90feb98c20e49cec0ad8d8dbd534ab8c3d8ce78e0"
+          },
+          {
+            "name": "transfer descriptor",
+            "address": 402661376,
+            "size": 44,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "cfdb4386c208bdfb4c6e0c550eb93a41e106f30c2bb9e5bdd58966b3d623230f"
+          },
+          {
+            "name": "parent descriptor",
+            "address": 402665472,
+            "size": 24,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "38ce267d58f7df9b85d15ea29cafb4cde442c2366f6ef32a315e854b19e57fa1"
+          },
+          {
+            "name": "response buffer",
+            "address": 402677760,
+            "size": 8,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "44a1ac0f2c033cad05c948d41a2886a8a032c8b03294e4f770eb203e4e1f1347"
+          },
+          {
+            "name": "retry counter",
+            "address": 1636098152,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+          },
+          {
+            "name": "result",
+            "address": 402669568,
+            "size": 120,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "c4a3523bfc048397a2ebf26bfeeae403f12caf739c737e5f4670376fa6d91017"
+          }
+        ]
+      }
+    },
+    {
+      "prefix": 177,
+      "copied_response": "7d0000000000000000000000000000000000000000000000",
+      "value_compared_in_d1_branch": 3,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612130254,
+          "sp": 402673664,
+          "d3": 0
+        },
+        "stop_pc": 1612131085,
+        "limit": 300,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "response callback",
+            "address": 1612130254,
+            "size": 831,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "d2db9ae5796d611e1116968deb1a270e17a069c2ef83313882671d326ddd0d00"
+          },
+          {
+            "name": "stack",
+            "address": 402673664,
+            "size": 32,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "e8ccdfa6c2404349b60dbee90feb98c20e49cec0ad8d8dbd534ab8c3d8ce78e0"
+          },
+          {
+            "name": "transfer descriptor",
+            "address": 402661376,
+            "size": 44,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "e612333bd105d46bd4cbe33309319ae399b40d848cfcad401ec0fc2fbd3d5f37"
+          },
+          {
+            "name": "parent descriptor",
+            "address": 402665472,
+            "size": 24,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "38ce267d58f7df9b85d15ea29cafb4cde442c2366f6ef32a315e854b19e57fa1"
+          },
+          {
+            "name": "response buffer",
+            "address": 402677760,
+            "size": 8,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "44a1ac0f2c033cad05c948d41a2886a8a032c8b03294e4f770eb203e4e1f1347"
+          },
+          {
+            "name": "retry counter",
+            "address": 1636098152,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "79ee250219c953c2f2410e7ae113caac39596bf776e00bb7e4d34e2b4f46dc15"
+          },
+          {
+            "name": "result",
+            "address": 402669568,
+            "size": 120,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "c4a3523bfc048397a2ebf26bfeeae403f12caf739c737e5f4670376fa6d91017"
+          }
+        ]
+      }
+    }
+  ],
+  "stock_d1_request": [
+    {
+      "enabled": 0,
+      "descriptor": "a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612186885,
+          "sp": 402673664
+        },
+        "stop_pc": 1612186895,
+        "limit": 60,
+        "breakpoints": [
+          1612058545
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "stock D1 query builder",
+            "address": 1612186885,
+            "size": 94,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "fcd96a10b91efefd6ad3d27a99d64deec04d95d7dca889da9f1a482a116b45dc"
+          },
+          {
+            "name": "stack",
+            "address": 402673632,
+            "size": 48,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+          },
+          {
+            "name": "stock query enable",
+            "address": 1636099196,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+          },
+          {
+            "name": "stock query descriptor",
+            "address": 1636099000,
+            "size": 72,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "1ed0c1e97ac91edaf890a6d80b1d0fe6b976cbd09952d70c510a6e92aa7e971b"
+          }
+        ]
+      }
+    },
+    {
+      "enabled": 1,
+      "descriptor": "0000000091051860a5a5030000a5a5a5fce384610000a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a503100000",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612186885,
+          "sp": 402673664
+        },
+        "stop_pc": 1612186895,
+        "limit": 60,
+        "breakpoints": [
+          1612058545
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "stock D1 query builder",
+            "address": 1612186885,
+            "size": 94,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "fcd96a10b91efefd6ad3d27a99d64deec04d95d7dca889da9f1a482a116b45dc"
+          },
+          {
+            "name": "stack",
+            "address": 402673632,
+            "size": 48,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+          },
+          {
+            "name": "stock query enable",
+            "address": 1636099196,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "47dc540c94ceb704a23875c11273e16bb0b8a87aed84de911f2133568115f254"
+          },
+          {
+            "name": "stock query descriptor",
+            "address": 1636099000,
+            "size": 72,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "1ed0c1e97ac91edaf890a6d80b1d0fe6b976cbd09952d70c510a6e92aa7e971b"
+          }
+        ]
+      }
+    }
+  ],
+  "focus_stop_decision": [
+    {
+      "iterations": 9,
+      "old_marker": 1,
+      "current_marker": 2,
+      "elapsed": 3999999,
+      "decision": "repeat",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1615255989,
+            "sp": 402673664,
+            "a2": 402661376,
+            "d3": 9
+          },
+          "stop_pc": 1615256086,
+          "limit": 30,
+          "breakpoints": [
+            1615256053
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "stop marker decision",
+              "address": 1615255989,
+              "size": 97,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "6a8bb0e8142c5c4bcf54f8e695457d95768f9d55afc1c376d760ee43775c2bf4"
+            },
+            {
+              "name": "stop object pointer",
+              "address": 402661376,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "initial marker",
+              "address": 402673716,
+              "size": 1,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            {
+              "name": "current marker",
+              "address": 402665480,
+              "size": 1,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            {
+              "name": "diagnostic flags",
+              "address": 1636447904,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1615256103,
+            "d0": 3999999,
+            "d3": 9
+          },
+          "stop_pc": 1615256115,
+          "limit": 20,
+          "breakpoints": [
+            1615254945
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "stop deadline decision",
+              "address": 1615256103,
+              "size": 12,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "dd1220079904cd82f85d3962be50c778c91a9f3a48f93cacdbab155a3d10dc21"
+            }
+          ]
+        }
+      ],
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267"
+    },
+    {
+      "iterations": 10,
+      "old_marker": 1,
+      "current_marker": 2,
+      "decision": "changed",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1615255989,
+            "sp": 402673664,
+            "a2": 402661376,
+            "d3": 10
+          },
+          "stop_pc": 1615256086,
+          "limit": 30,
+          "breakpoints": [
+            1615256053
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "stop marker decision",
+              "address": 1615255989,
+              "size": 97,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "6a8bb0e8142c5c4bcf54f8e695457d95768f9d55afc1c376d760ee43775c2bf4"
+            },
+            {
+              "name": "stop object pointer",
+              "address": 402661376,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "initial marker",
+              "address": 402673716,
+              "size": 1,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            {
+              "name": "current marker",
+              "address": 402665480,
+              "size": 1,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "dbc1b4c900ffe48d575b5da5c638040125f65db0fe3e24494b76ea986457d986"
+            },
+            {
+              "name": "diagnostic flags",
+              "address": 1636447904,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            }
+          ]
+        }
+      ],
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267"
+    },
+    {
+      "iterations": 10,
+      "old_marker": 1,
+      "current_marker": 1,
+      "elapsed": 3999999,
+      "decision": "repeat",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1615255989,
+            "sp": 402673664,
+            "a2": 402661376,
+            "d3": 10
+          },
+          "stop_pc": 1615256086,
+          "limit": 30,
+          "breakpoints": [
+            1615256053
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "stop marker decision",
+              "address": 1615255989,
+              "size": 97,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "6a8bb0e8142c5c4bcf54f8e695457d95768f9d55afc1c376d760ee43775c2bf4"
+            },
+            {
+              "name": "stop object pointer",
+              "address": 402661376,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "initial marker",
+              "address": 402673716,
+              "size": 1,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            {
+              "name": "current marker",
+              "address": 402665480,
+              "size": 1,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            {
+              "name": "diagnostic flags",
+              "address": 1636447904,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1615256103,
+            "d0": 3999999,
+            "d3": 10
+          },
+          "stop_pc": 1615256115,
+          "limit": 20,
+          "breakpoints": [
+            1615254945
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "stop deadline decision",
+              "address": 1615256103,
+              "size": 12,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "dd1220079904cd82f85d3962be50c778c91a9f3a48f93cacdbab155a3d10dc21"
+            }
+          ]
+        }
+      ],
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267"
+    },
+    {
+      "iterations": 10,
+      "old_marker": 1,
+      "current_marker": 1,
+      "elapsed": 4000000,
+      "decision": "timeout",
+      "inputs": [
+        {
+          "registers": {
+            "pc": 1615255989,
+            "sp": 402673664,
+            "a2": 402661376,
+            "d3": 10
+          },
+          "stop_pc": 1615256086,
+          "limit": 30,
+          "breakpoints": [
+            1615256053
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "stop marker decision",
+              "address": 1615255989,
+              "size": 97,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "6a8bb0e8142c5c4bcf54f8e695457d95768f9d55afc1c376d760ee43775c2bf4"
+            },
+            {
+              "name": "stop object pointer",
+              "address": 402661376,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "36808ce56b82c6310e4417eaa032c6d39255c9b45231d590251d5fe5a269becc"
+            },
+            {
+              "name": "initial marker",
+              "address": 402673716,
+              "size": 1,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            {
+              "name": "current marker",
+              "address": 402665480,
+              "size": 1,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a"
+            },
+            {
+              "name": "diagnostic flags",
+              "address": 1636447904,
+              "size": 4,
+              "alias_of": null,
+              "permissions": "r",
+              "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+            }
+          ]
+        },
+        {
+          "registers": {
+            "pc": 1615256103,
+            "d0": 4000000,
+            "d3": 10
+          },
+          "stop_pc": 1615256115,
+          "limit": 20,
+          "breakpoints": [
+            1615254945
+          ],
+          "trace_tail": false,
+          "changed_captures": false,
+          "regions": [
+            {
+              "name": "stop deadline decision",
+              "address": 1615256103,
+              "size": 12,
+              "alias_of": null,
+              "permissions": "rx",
+              "sha256": "dd1220079904cd82f85d3962be50c778c91a9f3a48f93cacdbab155a3d10dc21"
+            }
+          ]
+        }
+      ],
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267"
     }
   ]
 }

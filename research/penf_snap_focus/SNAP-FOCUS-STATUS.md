@@ -7,7 +7,7 @@
 | SF-004 | Completada. Pasaron 63 pruebas sin entradas propietarias. El contenedor oficial y su carga principal coinciden con los hashes fijados. HSL y restauración se reprodujeron byte por byte. |
 | SF-005 | Parcial. Se trazaron callbacks del anillo y el despacho de movimiento MF. Sigue abierto el vínculo con la entrada física y el consumidor del selector 40. |
 | SF-006 | Ruta A3 trazada hasta el registro del controlador y retorno de transporte rastreado al callback. Capacidad del 17 mm y comportamiento físico pendientes. |
-| SF-007 | Confirmados campos de distancia y pulsos en el firmware. Sigue pendiente cualificar una lectura pasiva y fresca después de A3. |
+| SF-007 | Identificación offline completada. D1/AD con `0x1003` aporta pulsos y el extractor permite observar la copia efectiva. La asociación con una A3 en el adaptador y la semántica de parada quedan en SF-008. Compatibilidad y validación física en SF-012. |
 | SF-008 | Contrato provisional abajo. Límites y semántica de parada del 17 mm pendientes. |
 | SF-009 | Modelos offline de disponibilidad y calificación de preajustes probados con entradas sintéticas. Faltan mediciones del objetivo. |
 | SF-010 | Pasó la suite nativa upstream y pasaron 86 casos nativos acotados de codificación de distancia, decodificación A1 y escritura a un registro simulado. Siguen pendientes el contrato de feedback y los preimages de un futuro parche. |
@@ -160,3 +160,13 @@ La muestra incorpora `response_copy_confirmed`, con valor inicial falso. El futu
 Se verificó que el destino del copiador del controlador y el origen del parser D1/AD se enlazan mediante el puntero del descriptor superior. Tres casos de emulación cubren la asignación. Total: 122 casos de emulación y 10 pruebas de modelos.
 
 La emulación enlazó extractor y parser mediante los bytes del búfer reutilizado. El parser puede volver a marcar como válida una posición anterior cuando se omite la copia, y una copia nueva puede producir los mismos pulsos que la anterior. Total: 125 casos de emulación y 10 pruebas de modelos.
+
+Dos casos enlazan las ventanas desde la decisión de extracción hasta el parser. En ambos llega código cero con recuento cuatro. El parser registra los pulsos previos en la rama que omite la copia y los nuevos en la rama que la ejecuta. Total reproducido: 127 casos de emulación y 10 pruebas de modelos.
+
+La salida del extractor D1/AD conserva en `a3` el número de bytes efectivamente copiados. Los casos comprueban cuatro tras la copia y cero al omitirla, con el descriptor superior y el destino todavía accesibles. Sigue pendiente enlazar esta observación con una consulta emitida después de la orden A3.
+
+Se verificó el alta del descriptor activo para A3 y D1/AD. El controlador libre instala el descriptor entrante y reinicia el estado acumulado. Si está ocupado, conserva el descriptor anterior al entrar en esa rama. Total: 130 casos de emulación y 10 pruebas de modelos.
+
+La finalización libera la ocupación del controlador antes de entrar al callback. El callback recibe como argumento el descriptor de esa transferencia aunque el puntero global siga conservando la misma dirección en esa frontera. Tres casos verifican la entrega. Total: 133 casos de emulación y 10 pruebas de modelos.
+
+El modelo offline distingue consultas D1/AD repetidas para una misma A3. Una copia tardía de la primera no confirma la segunda aunque la posición coincida. Las pruebas también cubren una A3 incorrecta o fallida y una observación anterior al alta. Total reproducido: 133 casos de emulación y 12 pruebas de modelos.
