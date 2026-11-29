@@ -10674,5 +10674,542 @@
         ]
       }
     }
+  ],
+  "ring_delta": [
+    {
+      "previous": 100,
+      "current": 100,
+      "inhibited": 0,
+      "event": null,
+      "destination": "0x601636db",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612043400,
+          "sp": 402673664,
+          "a2": 100,
+          "d2": 100
+        },
+        "stop_pc": 1612043465,
+        "limit": 40,
+        "breakpoints": [
+          1612046565,
+          1612068571
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "ring state comparison",
+            "address": 1612043400,
+            "size": 65,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "30f4dc320f3c98da1faed43d75872797bbc8a28aefb291dd7b458839883c3251"
+          },
+          {
+            "name": "ring event inhibit",
+            "address": 1636095800,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+          },
+          {
+            "name": "stack",
+            "address": 402673632,
+            "size": 48,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+          }
+        ]
+      }
+    },
+    {
+      "previous": 100,
+      "current": 101,
+      "inhibited": 0,
+      "event": null,
+      "destination": "0x601636db",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612043400,
+          "sp": 402673664,
+          "a2": 100,
+          "d2": 101
+        },
+        "stop_pc": 1612043465,
+        "limit": 40,
+        "breakpoints": [
+          1612046565,
+          1612068571
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "ring state comparison",
+            "address": 1612043400,
+            "size": 65,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "30f4dc320f3c98da1faed43d75872797bbc8a28aefb291dd7b458839883c3251"
+          },
+          {
+            "name": "ring event inhibit",
+            "address": 1636095800,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+          },
+          {
+            "name": "stack",
+            "address": 402673632,
+            "size": 48,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+          }
+        ]
+      }
+    },
+    {
+      "previous": 100,
+      "current": 102,
+      "inhibited": 0,
+      "event": 67502163,
+      "destination": "0x6015e0e5",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612043400,
+          "sp": 402673664,
+          "a2": 100,
+          "d2": 102
+        },
+        "stop_pc": 1612043465,
+        "limit": 40,
+        "breakpoints": [
+          1612046565,
+          1612068571
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "ring state comparison",
+            "address": 1612043400,
+            "size": 65,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "30f4dc320f3c98da1faed43d75872797bbc8a28aefb291dd7b458839883c3251"
+          },
+          {
+            "name": "ring event inhibit",
+            "address": 1636095800,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+          },
+          {
+            "name": "stack",
+            "address": 402673632,
+            "size": 48,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+          }
+        ]
+      }
+    },
+    {
+      "previous": 102,
+      "current": 100,
+      "inhibited": 0,
+      "event": 67502163,
+      "destination": "0x6015e0e5",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612043400,
+          "sp": 402673664,
+          "a2": 102,
+          "d2": 100
+        },
+        "stop_pc": 1612043465,
+        "limit": 40,
+        "breakpoints": [
+          1612046565,
+          1612068571
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "ring state comparison",
+            "address": 1612043400,
+            "size": 65,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "30f4dc320f3c98da1faed43d75872797bbc8a28aefb291dd7b458839883c3251"
+          },
+          {
+            "name": "ring event inhibit",
+            "address": 1636095800,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7"
+          },
+          {
+            "name": "stack",
+            "address": 402673632,
+            "size": 48,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+          }
+        ]
+      }
+    },
+    {
+      "previous": 100,
+      "current": 102,
+      "inhibited": 1,
+      "event": null,
+      "destination": "0x6015d4c9",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612043400,
+          "sp": 402673664,
+          "a2": 100,
+          "d2": 102
+        },
+        "stop_pc": 1612043465,
+        "limit": 40,
+        "breakpoints": [
+          1612046565,
+          1612068571
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "ring state comparison",
+            "address": 1612043400,
+            "size": 65,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "30f4dc320f3c98da1faed43d75872797bbc8a28aefb291dd7b458839883c3251"
+          },
+          {
+            "name": "ring event inhibit",
+            "address": 1636095800,
+            "size": 2,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "47dc540c94ceb704a23875c11273e16bb0b8a87aed84de911f2133568115f254"
+          },
+          {
+            "name": "stack",
+            "address": 402673632,
+            "size": 48,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "17b0761f87b081d5cf10757ccc89f12be355c70e2e29df288b65b30710dcbcd1"
+          }
+        ]
+      }
+    }
+  ],
+  "ring_dispatch": [
+    {
+      "event": 67502163,
+      "handler": "0x6015e3ca",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612047244,
+          "d2": 67502163
+        },
+        "stop_pc": 1612047306,
+        "limit": 80,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "ring event lookup",
+            "address": 1612047244,
+            "size": 54,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "6d323bb8581e667a5d4846fa3c83c0f9e0c2aeeb4e5497720ac02d9799da8a43"
+          },
+          {
+            "name": "event look-up table",
+            "address": 1612374460,
+            "size": 128,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "d719640a7e003dd1712fdb2f5bf67d39b667bf5305106fc608f7547fe96a0930"
+          }
+        ]
+      }
+    },
+    {
+      "event": 67502164,
+      "handler": "0x6015e409",
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612047244,
+          "d2": 67502164
+        },
+        "stop_pc": 1612047369,
+        "limit": 80,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "ring event lookup",
+            "address": 1612047244,
+            "size": 54,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "6d323bb8581e667a5d4846fa3c83c0f9e0c2aeeb4e5497720ac02d9799da8a43"
+          },
+          {
+            "name": "event look-up table",
+            "address": 1612374460,
+            "size": 128,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "d719640a7e003dd1712fdb2f5bf67d39b667bf5305106fc608f7547fe96a0930"
+          }
+        ]
+      }
+    }
+  ],
+  "mf_queue": [
+    {
+      "selector": 40,
+      "queue": 52,
+      "message": [
+        402665472,
+        16
+      ],
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1613687231,
+          "sp": 402673664,
+          "a2": 1614779932,
+          "a3": 402665472,
+          "d2": 16
+        },
+        "stop_pc": 1611043881,
+        "limit": 20,
+        "breakpoints": [],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "MF queue message",
+            "address": 1613687231,
+            "size": 17,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "85203c1d8a4764ea01882bbb4850529f1d98a2fc628b9ef970a08abd9d403456"
+          },
+          {
+            "name": "selector 40 queue slot",
+            "address": 1614779932,
+            "size": 4,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "77f906b94309dc84a1d71649eeac2d708182919f62d74580340943d6d8014bf9"
+          },
+          {
+            "name": "stack",
+            "address": 402673616,
+            "size": 96,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4"
+          }
+        ]
+      }
+    }
+  ],
+  "mf_queue_consumer": [
+    {
+      "message_type": 1,
+      "request_pointer": 402665472,
+      "scheduled": true,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612035846,
+          "sp": 402673664,
+          "a3": 402673704
+        },
+        "stop_pc": 1612035888,
+        "limit": 24,
+        "breakpoints": [
+          1612207744
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "MF queue consumer",
+            "address": 1612035846,
+            "size": 42,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "8b7754aa0d30c74b71601b42e149f04bd31e0f7c32054a1f2049e5df37bf020a"
+          },
+          {
+            "name": "modeled received message",
+            "address": 402673700,
+            "size": 8,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "3cc02660985fc5fa06fb1975cbacd6e075dfa8d4914758d39834b385cd4e7c96"
+          },
+          {
+            "name": "stack spill",
+            "address": 402673616,
+            "size": 84,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "4fea5e6a3ec5f5474a26d858bc77b6d7bd3ab864ea02d988683fdc648602b248"
+          },
+          {
+            "name": "active MF request",
+            "address": 1636095780,
+            "size": 5,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4"
+          }
+        ]
+      }
+    },
+    {
+      "message_type": 0,
+      "request_pointer": 402665472,
+      "scheduled": false,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612035846,
+          "sp": 402673664,
+          "a3": 402673704
+        },
+        "stop_pc": 1612035888,
+        "limit": 24,
+        "breakpoints": [
+          1612207744
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "MF queue consumer",
+            "address": 1612035846,
+            "size": 42,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "8b7754aa0d30c74b71601b42e149f04bd31e0f7c32054a1f2049e5df37bf020a"
+          },
+          {
+            "name": "modeled received message",
+            "address": 402673700,
+            "size": 8,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "d4e3b60cc865fb51a763173a1f58d08e444318b0b344f5f22ad95dc3618f886e"
+          },
+          {
+            "name": "stack spill",
+            "address": 402673616,
+            "size": 84,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "4fea5e6a3ec5f5474a26d858bc77b6d7bd3ab864ea02d988683fdc648602b248"
+          },
+          {
+            "name": "active MF request",
+            "address": 1636095780,
+            "size": 5,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4"
+          }
+        ]
+      }
+    },
+    {
+      "message_type": 1,
+      "request_pointer": 0,
+      "scheduled": false,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs": {
+        "registers": {
+          "pc": 1612035846,
+          "sp": 402673664,
+          "a3": 402673704
+        },
+        "stop_pc": 1612035888,
+        "limit": 24,
+        "breakpoints": [
+          1612207744
+        ],
+        "trace_tail": false,
+        "changed_captures": false,
+        "regions": [
+          {
+            "name": "MF queue consumer",
+            "address": 1612035846,
+            "size": 42,
+            "alias_of": null,
+            "permissions": "rx",
+            "sha256": "8b7754aa0d30c74b71601b42e149f04bd31e0f7c32054a1f2049e5df37bf020a"
+          },
+          {
+            "name": "modeled received message",
+            "address": 402673700,
+            "size": 8,
+            "alias_of": null,
+            "permissions": "r",
+            "sha256": "7c9fa136d4413fa6173637e883b6998d32e1d675f88cddff9dcbcf331820f4b8"
+          },
+          {
+            "name": "stack spill",
+            "address": 402673616,
+            "size": 84,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "4fea5e6a3ec5f5474a26d858bc77b6d7bd3ab864ea02d988683fdc648602b248"
+          },
+          {
+            "name": "active MF request",
+            "address": 1636095780,
+            "size": 5,
+            "alias_of": null,
+            "permissions": "rw",
+            "sha256": "8855508aade16ec573d21e6a485dfd0a7624085c1a14b5ecdd6485de0c6839a4"
+          }
+        ]
+      }
+    }
   ]
 }

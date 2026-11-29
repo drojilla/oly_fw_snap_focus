@@ -34,5 +34,23 @@
     "start": "0x60162810",
     "end": "0x60162875",
     "sha256": "8cbfc04120384fa2bf1234c61eff30bbae9864f3ca7711a1a7d3a8341b2b8b5b"
+  },
+  {
+    "name": "MF selector 40 queue send",
+    "start": "0x602ee9bf",
+    "end": "0x602ee9d0",
+    "sha256": "85203c1d8a4764ea01882bbb4850529f1d98a2fc628b9ef970a08abd9d403456"
+  },
+  {
+    "name": "MF queue receive and deferred handoff",
+    "start": "0x6015b6f4",
+    "end": "0x6015b730",
+    "sha256": "fbf70968e3315d5bda9e23779cc2fd636cc13080cd489bd4b47547438e74bef0"
+  },
+  {
+    "name": "Lens ring event comparison",
+    "start": "0x6015d488",
+    "end": "0x6015d4c9",
+    "sha256": "30f4dc320f3c98da1faed43d75872797bbc8a28aefb291dd7b458839883c3251"
   }
 ]

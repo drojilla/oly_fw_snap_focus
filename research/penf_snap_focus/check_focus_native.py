@@ -899,6 +899,86 @@ def run_focus_stop_cached_status(status, expected_branch):
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
+def run_ring_delta(previous, current, inhibited, expected_event):
+    entry, stop, dispatch = 0x6015D488, 0x6015D4C9, 0x6015E0E5
+    stack = 0x18005000
+    result = execute([
+        image_region("ring state comparison", entry, stop),
+        Region("ring event inhibit", 0x6184D738, struct.pack("<H", inhibited)),
+        Region("stack", stack - 32, bytes(48), "rw"),
+    ], dict(pc=entry, sp=stack, a2=previous, d2=current),
+        stop, limit=40, breakpoints=(dispatch, 0x601636DB))
+    registers = result["registers"]
+    expected_pc = dispatch if expected_event is not None else (
+        0x601636DB if abs(previous - current) <= 1 else stop
+    )
+    if result["fault"] or registers["pc"] != expected_pc:
+        raise AssertionError(result)
+    event = registers["d0"] if registers["pc"] == dispatch else None
+    if event != expected_event:
+        raise AssertionError((previous, current, inhibited, event))
+    return dict(previous=previous, current=current, inhibited=inhibited, event=event,
+                destination=hex(registers["pc"]),
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_ring_dispatch(event, expected_handler):
+    entry, stop = 0x6015E38C, 0x6015E3C2
+    result = execute([
+        image_region("ring event lookup", entry, stop),
+        image_region("event look-up table", 0x601AE1BC, 0x601AE23C, "r"),
+    ], dict(pc=entry, d2=event), expected_handler, limit=80)
+    if result["fault"] or result["registers"]["pc"] != expected_handler:
+        raise AssertionError(result)
+    return dict(event=event, handler=hex(expected_handler),
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_mf_queue_boundary(length):
+    entry, stop, send = 0x602EE9BF, 0x602EE9D0, 0x60069429
+    table_slot, stack = 0x603F961C, 0x18005000
+    result = execute([
+        image_region("MF queue message", entry, stop),
+        image_region("selector 40 queue slot", table_slot, table_slot + 4, "r"),
+        Region("stack", stack - 48, bytes(96), "rw", True),
+    ], dict(pc=entry, sp=stack, a2=table_slot, a3=INPUT, d2=length),
+        send, limit=20)
+    registers = result["registers"]
+    if (result["fault"] or registers["pc"] != send or registers["d0"] != 0x34
+            or registers["a0"] != stack + 24 or registers["d1"] != 0xFFFFFFFF):
+        raise AssertionError(result)
+    capture = next(row for row in result["memory"] if row["name"] == "stack")
+    message = struct.unpack_from("<II", bytes.fromhex(capture["hex"]), 48 + 24)
+    if message != (INPUT, length):
+        raise AssertionError(message)
+    return dict(selector=40, queue=registers["d0"], message=message,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_mf_queue_consumer(message_type, request_pointer, expected_handoff):
+    entry, handoff, reject = 0x6015B706, 0x60185680, 0x6015B730
+    stack = 0x18005000
+    message = struct.pack("<II", message_type, request_pointer)
+    result = execute([
+        image_region("MF queue consumer", entry, reject),
+        Region("modeled received message", stack + 36, message),
+        Region("stack spill", stack - 48, bytes(84), "rw"),
+        Region("active MF request", 0x6184D724, bytes(5), "rw", True),
+    ], dict(pc=entry, sp=stack, a3=stack + 40),
+        reject, limit=24, breakpoints=(handoff,))
+    registers = result["registers"]
+    if result["fault"] or registers["pc"] != (handoff if expected_handoff else reject):
+        raise AssertionError(result)
+    capture = next(row for row in result["memory"] if row["name"] == "active MF request")
+    expected = struct.pack("<IB", request_pointer, 1) if expected_handoff else bytes(5)
+    if (bytes.fromhex(capture["hex"]) != expected
+            or (expected_handoff and (registers["a0"], registers["a1"]) != (0x6015B7F3, 0))):
+        raise AssertionError(result)
+    return dict(message_type=message_type, request_pointer=request_pointer,
+                scheduled=expected_handoff, engine_sha256=result["engine_sha256"],
+                inputs=result["inputs"])
+
+
 if __name__ == "__main__":
     cases = [(3, mm, mm // 5) for mm in (1000, 1500, 2000, 2500, 3500, 5000)]
     cases += [(3, -1, 65535), (3, 1004, 200), (3, -6, 65535),
@@ -1055,5 +1135,18 @@ if __name__ == "__main__":
                           unmodeled_mmio=[
                               run_transport(0xB0, 400, model_mmio=False),
                               run_d1_receive_copy(False, None, wire=None),
-                          ]),
+                          ],
+                          ring_delta=[run_ring_delta(*case) for case in (
+                              (100, 100, 0, None), (100, 101, 0, None),
+                              (100, 102, 0, 0x04060053), (102, 100, 0, 0x04060053),
+                              (100, 102, 1, None),
+                          )],
+                          ring_dispatch=[run_ring_dispatch(*case) for case in (
+                              (0x04060053, 0x6015E3CA), (0x04060054, 0x6015E409),
+                          )],
+                          mf_queue=[run_mf_queue_boundary(16)],
+                          mf_queue_consumer=[
+                              run_mf_queue_consumer(*case) for case in (
+                                  (1, INPUT, True), (0, INPUT, False), (1, 0, False),
+                              )]),
                      indent=2))

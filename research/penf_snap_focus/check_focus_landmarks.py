@@ -41,6 +41,14 @@ def check(main):
     type_three = struct.unpack_from("<I", main, 0x601BD2A4 - BASE + 3 * 4)[0]
     if type_three != 0x60170D7A:
         raise ValueError("Unexpected dispatcher for request type 3")
+    ring_event = struct.unpack_from("<II", main, 0x609B522C - BASE)
+    ring_event_id, ring_name = struct.unpack_from("<II", main, 0x6095AF80 - BASE)
+    name_start = ring_name - BASE
+    name_end = name_start + len(b"EV_CHANGE_FOCUS_RING\0")
+    if (ring_event != (0x04060053, 0xAF) or ring_event_id != ring_event[1]
+            or main[name_start:name_end] != b"EV_CHANGE_FOCUS_RING\0"):
+        raise ValueError("Unexpected application mapping for the focus-ring event")
+    print("0x04060053 -> 0xaf (EV_CHANGE_FOCUS_RING)")
     windows = json.loads(Path(__file__).with_name("focus-preimages.json").read_text())
     verify_preimages(main, windows)
     print(f"Verified exact-image table entries and {len(windows)} stock preimage hashes.")

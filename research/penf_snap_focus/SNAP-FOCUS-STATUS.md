@@ -5,7 +5,7 @@
 | Fase | Resultado |
 | --- | --- |
 | SF-004 | Completada. Pasaron 63 pruebas sin entradas propietarias. El contenedor oficial y su carga principal coinciden con los hashes fijados. HSL y restauración se reprodujeron byte por byte. |
-| SF-005 | Parcial. Se trazaron callbacks del anillo y el despacho de movimiento MF. Sigue abierto el vínculo con la entrada física y el consumidor del selector 40. |
+| SF-005 | [Despacho offline ampliado](SF-005.md). Identificados el emisor y el receptor de la cola MF y una ruta que publica el evento del anillo a partir del estado del objetivo. Falta seguir el origen físico y la ejecución del movimiento. |
 | SF-006 | Ruta A3 trazada hasta el registro del controlador y retorno de transporte rastreado al callback. Capacidad del 17 mm y comportamiento físico pendientes. |
 | SF-007 | Identificación offline completada. D1/AD con `0x1003` aporta pulsos y el extractor permite observar la copia efectiva. La asociación con una A3 en el adaptador y la semántica de parada quedan en SF-008. Compatibilidad y validación física en SF-012. |
 | SF-008 | [Contrato offline](SF-008.md) implementado y probado. El cierre completo queda pendiente de identificar y validar la señal de parada y los límites físicos del 17 mm. |
@@ -170,3 +170,7 @@ Se verificó el alta del descriptor activo para A3 y D1/AD. El controlador libre
 La finalización libera la ocupación del controlador antes de entrar al callback. El callback recibe como argumento el descriptor de esa transferencia aunque el puntero global siga conservando la misma dirección en esa frontera. Tres casos verifican la entrega. Total: 133 casos de emulación y 10 pruebas de modelos.
 
 El modelo offline distingue consultas D1/AD repetidas para una misma A3. Una copia tardía de la primera no confirma la segunda aunque la posición coincida. Las pruebas también cubren una A3 incorrecta o fallida y una observación anterior al alta. Total reproducido: 133 casos de emulación y 12 pruebas de modelos.
+
+## Ampliación offline posterior a SF-012
+
+SF-005 identifica ahora la ruta receptora de la cola `0x34` y una rama del productor del evento del anillo basada en una diferencia del estado del objetivo. Se añadió cobertura de envío, recepción, inhibición y selección de manejador. El total actual es de 157 casos acotados de emulación, 29 pruebas de modelos y verificación y nueve hashes de ventanas originales. La entrada física, los límites del 17 mm y la validación de SF-012 siguen pendientes.

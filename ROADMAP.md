@@ -1,7 +1,7 @@
 # Snap Focus roadmap
 - [x] Fork and research branch created.
 - [x] SF-004: Run input-free upstream checks, obtain exact stock input and reproduce HSL build offline.
-- [ ] SF-005: Map manual-focus input and dispatch.
+- [ ] SF-005: Map manual-focus input and dispatch. See [ring events and MF queue](research/penf_snap_focus/SF-005.md).
 - [ ] SF-006: Identify lens transport and focus commands.
 - [x] SF-007: Establish whether focus distance or position feedback exists. See [offline findings](research/penf_snap_focus/SF-007.md).
 - [ ] SF-008: Identify safe positioning contract, limits and completion semantics.
