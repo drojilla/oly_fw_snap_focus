@@ -40,3 +40,7 @@ SVGs are static reconstructions of the chat UI concepts, not screenshots of a re
 Original supplied SVG with graphical focus-distance and depth-of-field scale (illustrative, not calibrated).
 
 ![Original Snap UI concept](assets/snap-ui-concept.svg)
+
+## SF-011 offline contract
+
+See the [interaction and persistence contract](../../../research/penf_snap_focus/SF-011.md) for the MVP state transitions, preference format, and offline checks.

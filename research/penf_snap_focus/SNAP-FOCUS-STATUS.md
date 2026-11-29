@@ -11,7 +11,7 @@
 | SF-008 | [Contrato offline](SF-008.md) implementado y probado. El cierre completo queda pendiente de identificar y validar la señal de parada y los límites físicos del 17 mm. |
 | SF-009 | [Completada offline](SF-009.md). Controlador y calibración integrados con datos sintéticos. Faltan mediciones del objetivo en SF-012. |
 | SF-010 | [Validación offline completada](SF-010.md). Pasaron la suite nativa, 146 casos de Snap Focus y 25 pruebas de modelos y verificación. Se verificaron seis preimágenes de ventanas candidatas. Un futuro parche deberá fijar las instrucciones que modifique. |
-| SF-011 | Propuesta funcional abajo. Integración y verificación pendientes. |
+| SF-011 | [Diseño offline completado](SF-011.md). Presentación y formato de preferencias verificados en el modelo. Integración LCD/EVF, Fn y almacenamiento del firmware pendientes. |
 | SF-012 | Validación física pendiente de autorización separada y del cierre de los criterios offline. |
 
 ## Contrato provisional
