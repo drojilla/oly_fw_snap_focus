@@ -1,0 +1,837 @@
+"""Execute only the stock distance-value conversion up to the dispatch call."""
+import json
+import struct
+
+from penf_emulator import Region, call_function, execute, image_region
+
+ENTRY = 0x6017BCC1
+STOP = 0x6017BCE0
+MODE = 0x18002000
+INPUT = 0x18003000
+OUTPUT = 0x18004000
+
+
+def run_case(mode, value, expected):
+    regions = [
+        image_region("distance conversion", ENTRY, STOP),
+        Region("mode", MODE, struct.pack("<H", mode)),
+        Region("request", INPUT + 12, struct.pack("<i", value)),
+        Region("destination", OUTPUT + 2, b"\xa5\xa5", "rw", True),
+    ]
+    result = execute(regions, dict(pc=ENTRY, a1=MODE, a2=INPUT, a3=OUTPUT),
+                     STOP, limit=30)
+    if result["fault"] or result["registers"]["pc"] != STOP:
+        raise AssertionError(result)
+    capture = next(row for row in result["memory"] if row["name"] == "destination")
+    actual = int.from_bytes(bytes.fromhex(capture["hex"]), "little")
+    if actual != expected:
+        raise AssertionError((mode, value, actual, expected))
+    return dict(mode=mode, value=value, encoded=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_distance_response(raw, expected):
+    entry = 0x6017296D
+    stop = 0x60172994
+    response_pointer = INPUT + 0x100
+    stack = 0x18005000
+    regions = [
+        image_region("distance response decode", entry, stop),
+        Region("stack argument", stack + 8, struct.pack("<I", response_pointer)),
+        Region("response pointer", response_pointer, struct.pack("<I", INPUT)),
+        Region("response distance", INPUT + 4, struct.pack("<H", raw)),
+        Region("output pointer", MODE, struct.pack("<I", OUTPUT)),
+        Region("decoded distance", OUTPUT + 84, bytes(4), "rw", True),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack, a3=MODE), stop, limit=30)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    capture = next(row for row in result["memory"] if row["name"] == "decoded distance")
+    actual = int.from_bytes(bytes.fromhex(capture["hex"]), "little", signed=True)
+    if actual != expected:
+        raise AssertionError((raw, actual, expected))
+    return dict(raw=raw, millimeters=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_transport(prefix, encoded):
+    entry, stop = 0x6017D6B6, 0x6017D6E5
+    packed = struct.pack("<BBH", prefix, 0xA3, encoded)
+    stack = 0x18005000
+    regions = [
+        image_region("transport packing", entry, stop),
+        Region("active descriptor pointer", 0x6184E33C, struct.pack("<I", INPUT)),
+        Region("request bytes", INPUT + 10, packed),
+        Region("stack spill", stack + 20, bytes(4), "rw"),
+        Region("modeled MMIO register", 0x9BB00044, bytes(4), "rw", True),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack), stop, limit=30)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    capture = next(row for row in result["memory"] if row["name"] == "modeled MMIO register")
+    if bytes.fromhex(capture["hex"]) != packed:
+        raise AssertionError((prefix, encoded, capture))
+    return dict(prefix=prefix, encoded=encoded, register_bytes=capture["hex"],
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_transport_status(raw, expected):
+    entry, stop = 0x601810EC, 0x60181141
+    stack = 0x18005000
+    regions = [
+        image_region("transport status conversion", entry, stop),
+        Region("status slot", stack + 28, struct.pack("<H", raw), "rw", True),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack), stop, limit=50)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    capture = result["memory"][0]
+    actual = int.from_bytes(bytes.fromhex(capture["hex"]), "little")
+    if actual != expected:
+        raise AssertionError((raw, actual, expected))
+    return dict(raw_status=raw, callback_status=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_a1_sample(pulse, flags, raw_distance, prior_state, clock_register):
+    entry, stop = 0x60162875, 0x60162929
+    stack, clock = 0x18005000, 0x98900074
+    descriptor = bytearray(0x22c)
+    struct.pack_into("<I", descriptor, 4, prior_state)
+    reply = struct.pack("<HBBHB", pulse, flags, 0x12, raw_distance, 0x34)
+    regions = [
+        image_region("A1 parser prefix", entry, stop),
+        image_region("little-endian reader", 0x60188CC7, 0x60188CD4),
+        image_region("clock reader", 0x60022EE7, 0x60022F00),
+        Region("stack", stack, bytes(0x100), "rw"),
+        Region("response", INPUT, reply),
+        Region("lens descriptor pointer", 0xA1C40090, struct.pack("<I", OUTPUT)),
+        Region("lens descriptor", OUTPUT, bytes(descriptor), "rw", True),
+        Region("modeled clock register", clock, struct.pack("<I", clock_register)),
+    ]
+    result = execute(regions, dict(pc=entry, d0=INPUT, sp=stack + 0x80),
+                     stop, limit=150)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    data = bytes.fromhex(result["memory"][0]["hex"])
+    actual = dict(
+        pulse=struct.unpack_from("<H", data, 0x26)[0],
+        valid_pulses=data[0x24],
+        distance=struct.unpack_from("<i", data, 0x0c)[0],
+        state=struct.unpack_from("<I", data, 4)[0],
+        private=struct.unpack_from("<I", data, 0x228)[0],
+    )
+    expected = dict(pulse=pulse, valid_pulses=1,
+                    distance=-1 if raw_distance == 0xffff else raw_distance * 5,
+                    state=(prior_state & ~8) | (flags << 3),
+                    private=0x3fffffff - clock_register)
+    if actual != expected:
+        raise AssertionError((actual, expected))
+    return dict(reply=reply.hex(), fields=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_ad_request(entry, prefix):
+    stop, stack = 0x60172741, 0x18005000
+    frame = bytearray(28)
+    struct.pack_into("<I", frame, 8, OUTPUT)
+    struct.pack_into("<I", frame, 20, OUTPUT + 20)
+    struct.pack_into("<I", frame, 24, OUTPUT + 21)
+    descriptor = bytes([0xa5]) * 22
+    regions = [
+        image_region("AD constructor branches", 0x60172290, 0x60172327),
+        Region("stack arguments", stack, bytes(frame)),
+        Region("descriptor", OUTPUT, descriptor, "rw", True),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack, d2=prefix),
+                     stop, limit=30)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    data = bytes.fromhex(result["memory"][0]["hex"])
+    expected = descriptor[:18] + bytes([prefix, 0xad, 0, 0])
+    if data != expected:
+        raise AssertionError((entry, data.hex(), expected.hex()))
+    return dict(entry=hex(entry), descriptor_bytes=data[18:].hex(),
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_d1_ad_reply(flag):
+    entry, stop = 0x601728D7, 0x6015E5E2
+    stack = 0x18005000
+    frame = bytearray(20)
+    struct.pack_into("<I", frame, 8, MODE)
+    struct.pack_into("<I", frame, 16, MODE + 4)
+    regions = [
+        image_region("D1 reply handler", entry, 0x60172925),
+        Region("stack", stack, bytes(frame), "rw"),
+        Region("request and reply pointer", MODE, struct.pack("<I", INPUT) + b"\xd1"),
+        Region("reply", INPUT, bytes([0, 0, 0x47, flag])),
+        Region("result pointer", MODE + 8, struct.pack("<I", OUTPUT)),
+        Region("result bytes", OUTPUT + 82, bytes(2), "rw", True),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack, a3=MODE + 8), stop, limit=50)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    copied = bytes.fromhex(result["memory"][0]["hex"])
+    if copied != bytes([0x47, flag]) or result["registers"]["d0"] != flag & 1:
+        raise AssertionError((flag, copied, result["registers"]["d0"]))
+    return dict(raw_flag=flag, forwarded_bit=result["registers"]["d0"],
+                copied=copied.hex(), engine_sha256=result["engine_sha256"],
+                inputs=result["inputs"])
+
+
+def run_prefix_selection(channel_word, channel_flag, expected):
+    entry, stop = 0x60172092, 0x601720B4
+    stack = 0x18005000
+    regions = [
+        image_region("prefix decision", entry, stop),
+        image_region("channel state predicate", 0x601636DB, 0x601636FA),
+        image_region("channel flag getter", 0x60161313, 0x60161325),
+        Region("stack", stack, bytes(0x100), "rw"),
+        Region("descriptor channel", INPUT, bytes(2)),
+        Region("channel state", 0xA1C492D0, struct.pack("<H", channel_word)),
+        Region("channel flag", 0x6184E01C, bytes([channel_flag])),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack + 0x80, a3=INPUT),
+                     stop, limit=50)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    actual = result["registers"]["d2"]
+    if actual != expected:
+        raise AssertionError((channel_word, channel_flag, actual, expected))
+    return dict(channel_word=channel_word, channel_flag=channel_flag, prefix=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_transport_gate(prefix, operation, request_type, lens_flags, expected):
+    entry, stop = 0x60175F6B, 0x60175FD7
+    request = struct.pack("<H2xBB", request_type, prefix, operation)
+    regions = [
+        image_region("transport gate", entry, stop),
+        Region("request fields", INPUT + 14, request),
+        Region("lens flags", MODE + 4, struct.pack("<I", lens_flags)),
+    ]
+    result = execute(regions, dict(pc=entry, a3=INPUT, a2=MODE, d2=0),
+                     stop, limit=65)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    actual = result["registers"]["d2"]
+    if actual != expected:
+        raise AssertionError((prefix, operation, request_type, lens_flags, actual, expected))
+    return dict(prefix=prefix, operation=operation, request_type=request_type,
+                lens_flags=lens_flags, decision=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_lens_status_flag(raw, channel_argument):
+    entry, stop = 0x60161188, 0x601611C4
+    stack = 0x18005000
+    alternate = 0x6184DD94
+    regions = [
+        image_region("lens status prefix", entry, stop),
+        image_region("little-endian reader", 0x60188CC7, 0x60188CD4),
+        Region("stack", stack, bytes(0x100), "rw"),
+        Region("lens pointer", 0xA1C40090, struct.pack("<I", OUTPUT)),
+        Region("main status", OUTPUT + 4, bytes(4), "rw", True),
+        Region("alternate status", alternate, bytes(4), "rw", True),
+        Region("modeled response", INPUT, struct.pack("<H", raw)),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack + 0x80, a2=INPUT,
+                                   d3=channel_argument), stop, limit=70)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    fields = {r["name"]: int.from_bytes(bytes.fromhex(r["hex"]), "little")
+              for r in result["memory"]}
+    expected = raw | 0x8000
+    if fields != ({"main status": 0, "alternate status": expected}
+                  if channel_argument else
+                  {"main status": expected, "alternate status": 0}):
+        raise AssertionError((raw, channel_argument, fields))
+    return dict(raw=raw, channel_argument=channel_argument, fields=fields,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_lens_getter(channel, presence, expected):
+    regions = [
+        image_region("presence getter", 0x60158FE1, 0x60158FEE),
+        Region("presence states", 0xA1C3FDEC, struct.pack("<HH", *presence)),
+        Region("primary pointer", 0xA1C40090, struct.pack("<I", INPUT)),
+        Region("secondary pointer", 0xA1C492D4, struct.pack("<I", OUTPUT)),
+    ]
+    result = call_function(0x60160FB1, 0x60160FDF, 0x80, 8,
+                           regions, {"d0": channel}, limit=70)
+    actual = result["registers"]["a0"]
+    if result["fault"] or result["status"] != "returned" or actual != expected:
+        raise AssertionError((channel, presence, actual, expected, result["fault"]))
+    return dict(channel=channel, presence=presence, descriptor=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_clear_presence(channel, expected):
+    presence_address = 0xA1C3FDEC
+    inputs = [Region("presence states", presence_address,
+                     struct.pack("<HH", 1, 1), "rw", True)]
+    result = call_function(0x60159005, 0x60159013, 0, 0, inputs,
+                           {"d0": channel}, limit=30)
+    if result["fault"] or result["status"] != "returned":
+        raise AssertionError(result)
+    actual = struct.unpack("<HH", bytes.fromhex(result["memory"][0]["hex"]))
+    if actual != expected:
+        raise AssertionError((channel, actual, expected))
+    return dict(channel=channel, presence=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_lens_descriptor_reset():
+    template = bytes(range(256)) * 2 + bytes(range(56))
+    original = bytes([0xa5]) * (len(template) + 8)
+    regions = [
+        Region("main lens pointer", 0xA1C40090, struct.pack("<I", OUTPUT)),
+        Region("descriptor template", 0xA1C3FE04, template),
+        Region("lens descriptor", OUTPUT, original, "rw", True),
+    ]
+    result = call_function(0x601612A4, 0x601612BE, 0, 0, regions, {}, limit=1000)
+    if result["fault"] or result["status"] != "returned":
+        raise AssertionError(result)
+    updated = bytes.fromhex(result["memory"][0]["hex"])
+    expected = original[:4] + template + original[-4:]
+    if updated != expected:
+        raise AssertionError("Descriptor copy extent or boundary bytes changed")
+    return dict(copied_bytes=len(template), start_offset=4,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_completion_boundary(status):
+    entry, stop = 0x6017D43C, 0x6017D460
+    request = struct.pack("<IIHBB", 0, MODE, 0, 0xb1, 0xa3)
+    regions = [
+        image_region("completion before callback", entry, stop),
+        Region("descriptor pointer", 0x6184E33C, struct.pack("<I", INPUT)),
+        Region("active marker", 0x6184E360, struct.pack("<I", INPUT), "rw", True),
+        Region("last command", 0x6184E36C, bytes(2), "rw", True),
+        Region("request", INPUT, request),
+    ]
+    result = execute(regions, dict(pc=entry, d2=status), stop, limit=40)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    captures = {row["name"]: row["hex"] for row in result["memory"]}
+    regs = result["registers"]
+    if captures != {"active marker": "00000000", "last command": "b1a3"}:
+        raise AssertionError(captures)
+    if (regs["a0"], regs["a1"], regs["d0"]) != (INPUT, MODE, status):
+        raise AssertionError(regs)
+    return dict(status=status, captures=captures, callback=regs["a1"],
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_request_callback_boundary(status):
+    entry, stop = 0x6015C5E4, 0x6015C5F0
+    regions = [
+        image_region("request callback lookup", entry, stop),
+        Region("parent callback field", INPUT + 4, struct.pack("<I", MODE)),
+    ]
+    result = execute(regions, dict(pc=entry, a2=INPUT, d2=status),
+                     stop, limit=20)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    regs = result["registers"]
+    if (regs["a0"], regs["a1"], regs["d0"]) != (INPUT, MODE, status & 0xffff):
+        raise AssertionError(regs)
+    return dict(status=status, callback_status=regs["d0"],
+                parent=regs["a0"], callback=regs["a1"],
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_reused_request_payload(first_halfword, second_halfword):
+    entry, stop = 0x601607A4, 0x6016084E
+    regions = [
+        image_region("copy queued focus parameters", entry, 0x601607BF),
+        Region("pending request pointer", 0x6184D9B8, struct.pack("<I", INPUT)),
+        Region("pending request fields", INPUT + 36,
+               struct.pack("<HH", first_halfword, second_halfword)),
+        Region("new request parameters", OUTPUT + 12, b"\xa5" * 4, "rw", True),
+    ]
+    result = execute(regions, dict(pc=entry, a2=OUTPUT), stop, limit=30)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    data = bytes.fromhex(result["memory"][0]["hex"])
+    if struct.unpack("<HH", data) != (first_halfword, second_halfword):
+        raise AssertionError(data.hex())
+    return dict(copied=data.hex(), engine_sha256=result["engine_sha256"],
+                inputs=result["inputs"])
+
+
+def run_d1_pulse_update(entry, end, reply, prior_state):
+    descriptor = bytearray(0x22c)
+    struct.pack_into("<I", descriptor, 4, prior_state)
+    struct.pack_into("<i", descriptor, 12, 123456)
+    regions = [
+        image_region("little-endian reader", 0x60188CC7, 0x60188CD4),
+        image_region("clock reader", 0x60022EE7, 0x60022F00),
+        Region("response", INPUT, reply),
+        Region("lens pointer", 0xA1C40090, struct.pack("<I", OUTPUT)),
+        Region("lens descriptor", OUTPUT, bytes(descriptor), "rw", True),
+        Region("modeled clock", 0x98900074, struct.pack("<I", 12)),
+    ]
+    result = call_function(entry, end, 0x80, 8, regions, {"d0": INPUT}, limit=150)
+    if result["fault"] or result["status"] != "returned":
+        raise AssertionError(result)
+    data = bytes.fromhex(result["memory"][0]["hex"])
+    actual = (struct.unpack_from("<I", data, 4)[0], data[8],
+              struct.unpack_from("<i", data, 12)[0], data[36],
+              struct.unpack_from("<H", data, 38)[0],
+              struct.unpack_from("<I", data, 0x228)[0])
+    pulse, encoder, flags = struct.unpack("<HBB", reply)
+    expected = ((prior_state & ~0xff) | flags, encoder, 123456, 1,
+                pulse, 0x3fffffff - 12)
+    if actual != expected:
+        raise AssertionError((hex(entry), actual, expected))
+    return dict(entry=hex(entry), reply=reply.hex(), state=actual[0],
+                distance=actual[2], pulse=actual[4],
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_d1_feedback_dispatch(prefix, selector, expected):
+    entry, exit_pc = 0x601728D7, 0x60172925
+    stack = 0x18005000
+    frame = bytearray(20)
+    struct.pack_into("<I", frame, 8, MODE)
+    struct.pack_into("<I", frame, 16, MODE + 4)
+    regions = [
+        image_region("feedback dispatch", entry, exit_pc),
+        Region("stack", stack - 16, bytes(16) + bytes(frame), "rw"),
+        Region("request and reply pointer", MODE,
+               struct.pack("<I", INPUT) + bytes([prefix])),
+        Region("reply bytes", INPUT, bytes.fromhex("7d004701")),
+        Region("result pointer", MODE + 8, struct.pack("<I", OUTPUT)),
+        Region("reply result bytes", OUTPUT + 82, bytes(2), "rw", True),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack, d2=selector, a3=MODE + 8),
+                     exit_pc, limit=50, breakpoints=(0x60162875, 0x60162810,
+                                                    0x6015E5E2))
+    actual = result["registers"]["pc"]
+    if result["fault"] or actual != expected:
+        raise AssertionError((prefix, selector, actual, result["fault"]))
+    return dict(prefix=prefix, selector=selector, destination=hex(actual),
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_b0_b1_ad_callback(prefix):
+    entry, stop = 0x601727CE, 0x60172B0D
+    stack, wire, parent, response = 0x18005000, MODE, INPUT, 0x18006000
+    frame = bytearray(32)
+    struct.pack_into("<I", frame, 12, wire)
+    transfer = bytearray(44)
+    struct.pack_into("<I", transfer, 0, parent)
+    transfer[18:22] = bytes([prefix, 0xad, 0, 0])
+    struct.pack_into("<I", transfer, 28, response)
+    owner = bytearray(24)
+    struct.pack_into("<I", owner, 16, OUTPUT)
+    regions = [
+        image_region("response callback", entry, stop),
+        Region("stack", stack, bytes(frame), "rw"),
+        Region("transfer descriptor", wire, bytes(transfer)),
+        Region("parent descriptor", parent, bytes(owner), "rw"),
+        Region("response buffer", response, bytes.fromhex("7d004781aabbccdd")),
+        Region("retry counter", 0x6184E068, b"\xa5\xa5", "rw", True),
+        Region("result", OUTPUT, struct.pack("<H", 11) + b"\xa5" * 118, "rw", True),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack, d3=0), stop, limit=300)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    captures = {row["name"]: bytes.fromhex(row["hex"]) for row in result["memory"]}
+    data = captures["result"]
+    if (data[80:84] != bytes.fromhex("7d000000")
+            or data[84:88] != bytes(4) or data[88:104] != bytes(16)
+            or captures["retry counter"] != bytes(2)
+            or result["registers"]["d2"] != 11):
+        raise AssertionError(data.hex())
+    return dict(prefix=prefix, copied_response=data[80:104].hex(),
+                value_compared_in_d1_branch=result["registers"]["d2"],
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_ad_transport_parameter(prefix, operation, parameter, expected):
+    entry, stop = 0x60181334, 0x601813A7
+    getter = 0x601864F7
+    stack = 0x18005000
+    regions = [
+        image_region("transport parameter dispatch", entry, stop),
+        image_region("transport parameter getter", getter, 0x60186500),
+        Region("transport prefix", MODE, bytes([prefix])),
+        Region("operation", INPUT, bytes([operation])),
+        Region("stack", stack - 32, bytes(44) + struct.pack("<I", INPUT), "rw"),
+        Region("stored parameter", 0x6184EF88, struct.pack("<H", parameter)),
+        Region("transfer parameter", MODE + 18, b"\xa5\xa5", "rw", True),
+    ]
+    result = execute(regions, dict(pc=entry, sp=stack, d3=MODE, a3=MODE),
+                     stop, limit=70)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    capture = next(row for row in result["memory"] if row["name"] == "transfer parameter")
+    actual = int.from_bytes(bytes.fromhex(capture["hex"]), "little")
+    if actual != expected:
+        raise AssertionError((prefix, operation, actual, expected))
+    return dict(prefix=prefix, operation=operation, parameter=parameter, actual=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_transport_parameter_mmio(parameter, delay):
+    entry, boundary = 0x6017D913, 0x6017DB17
+    stack = 0x18005000
+    stack_base = stack - 64
+    result = execute([
+        image_region("transport call", entry, 0x6017D92B),
+        image_region("callee prologue", 0x6017DB0D, boundary),
+        Region("transport parameter", INPUT + 18, struct.pack("<H", parameter)),
+        Region("stack", stack_base, bytes(88), "rw", True),
+    ], dict(pc=entry, sp=stack, a0=INPUT), boundary, limit=40)
+    if result["fault"] or result["registers"]["pc"] != boundary:
+        raise AssertionError(result)
+    callee_sp = result["registers"]["sp"]
+    stack_capture = next(row for row in result["memory"] if row["name"] == "stack")
+    stack_bytes = bytes.fromhex(stack_capture["hex"])
+    actual_parameter = struct.unpack_from("<H", stack_bytes, callee_sp + 32 - stack_base)[0]
+    if actual_parameter != parameter:
+        raise AssertionError((parameter, actual_parameter))
+
+    # Resume with synthetic elapsed ticks and a baseline delay of one.
+    pack, stop = 0x6017DB3C, 0x6017DB6D
+    packed = execute([
+        image_region("delay calculation and register packing", pack, stop),
+        Region("callee stack after prologue", stack_base, stack_bytes),
+        Region("active descriptor pointer", 0x6184E33C, struct.pack("<I", INPUT)),
+        Region("descriptor delay", INPUT + 50, bytes(2), "rw", True),
+        Region("isolated register", 0x9BB0015C, bytes(4), "rw", True),
+    ], dict(pc=pack, sp=callee_sp, d0=100, d2=delay + 100, a2=1),
+        stop, limit=50)
+    if packed["fault"] or packed["registers"]["pc"] != stop:
+        raise AssertionError(packed)
+    captures = {row["name"]: bytes.fromhex(row["hex"]) for row in packed["memory"]}
+    value = int.from_bytes(captures["isolated register"], "little")
+    expected = max(parameter, delay, 1)
+    if value != expected or captures["descriptor delay"] != struct.pack("<H", expected):
+        raise AssertionError((parameter, delay, value))
+    return dict(parameter=parameter, remaining_delay=delay, register=value,
+                engine_sha256=packed["engine_sha256"],
+                inputs=[result["inputs"], packed["inputs"]])
+
+
+def run_af_stop_transition(previous, active, expected_event):
+    entry, stop, publish = 0x6015D690, 0x6015D6CE, 0x6015E0E5
+    stack = 0x18005000
+    result = execute([
+        image_region("AF stop transition", entry, stop),
+        Region("stack", stack - 32, bytes(48), "rw"),
+        Region("cached switch state", 0xA1C3FE00,
+               struct.pack("<H", previous), "rw", True),
+    ], dict(pc=entry, sp=stack, d0=0x20000000 if active else 0),
+        stop, limit=40, breakpoints=(publish,))
+    registers = result["registers"]
+    expected_pc = publish if expected_event is not None else stop
+    if result["fault"] or registers["pc"] != expected_pc:
+        raise AssertionError(result)
+    capture = next(row for row in result["memory"] if row["name"] == "cached switch state")
+    state = int.from_bytes(bytes.fromhex(capture["hex"]), "little")
+    event = registers["d0"] if registers["pc"] == publish else None
+    if state != int(active) or event != expected_event:
+        raise AssertionError((previous, active, state, event))
+    return dict(previous=previous, active=active, state=state, event=event,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_d1_callback_gate(status, has_reply, expected_pc):
+    entry = 0x601727C5
+    parser, no_reply, transport_error = 0x60162810, 0x60172B14, 0x60172B7B
+    stack, wire, parent, response = 0x18005000, MODE, INPUT, 0x18006000
+    frame = bytearray(32)
+    struct.pack_into("<I", frame, 12, wire)
+    transfer = bytearray(44)
+    struct.pack_into("<I", transfer, 0, parent)
+    transfer[18:22] = bytes.fromhex("d1ad0000")
+    struct.pack_into("<I", transfer, 28, response if has_reply else 0)
+    owner = bytearray(24)
+    struct.pack_into("<I", owner, 16, OUTPUT)
+    initial = struct.pack("<H", 0x1003) + b"\xa5" * 118
+    result = execute([
+        image_region("callback and D1 parser dispatch", entry, 0x601728F3),
+        Region("stack", stack - 32, bytes(32) + bytes(frame), "rw"),
+        Region("transfer descriptor", wire, bytes(transfer)),
+        Region("parent descriptor", parent, bytes(owner), "rw"),
+        Region("response", response, bytes.fromhex("7d004781")),
+        Region("retry counter", 0x6184E068, b"\xa5\xa5", "rw"),
+        Region("result", OUTPUT, initial, "rw", True),
+    ], dict(pc=entry, sp=stack, d3=status), 0x601728F3,
+        limit=220, breakpoints=(parser, no_reply, transport_error))
+    actual = result["registers"]["pc"]
+    if result["fault"] or actual != expected_pc:
+        raise AssertionError(result)
+    capture = next(row for row in result["memory"] if row["name"] == "result")
+    data = bytes.fromhex(capture["hex"])
+    if actual == parser:
+        if data[80:84] != bytes.fromhex("7d000000"):
+            raise AssertionError(data.hex())
+    elif data != initial:
+        raise AssertionError(data.hex())
+    return dict(status=status, has_reply=has_reply, destination=hex(actual),
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_d1_receive_copy(copy_inhibited, expected, *,
+                        initial=b"\xa5" * 6, wire=bytes.fromhex("7d004781fefe")):
+    entry, stop = 0x6017DD81, 0x6017DE8A
+    stack = 0x18005000
+    descriptor = bytearray(44)
+    descriptor[10:12] = bytes.fromhex("d1ad")
+    struct.pack_into("<I", descriptor, 40, OUTPUT)
+    result = execute([
+        image_region("receive extraction", entry, stop),
+        Region("stack", stack, bytes(16), "rw"),
+        Region("active descriptor pointer", 0x6184E33C, struct.pack("<I", INPUT)),
+        Region("trace flags", 0x6184E044, bytes(4)),
+        Region("active descriptor", INPUT, bytes(descriptor), "rw", True),
+        Region("simulated receive registers", 0x9BB000D8, wire),
+        Region("reply destination", OUTPUT, initial, "rw", True),
+    ], dict(pc=entry, sp=stack, d0=int(copy_inhibited)), stop, limit=150)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    captures = {row["name"]: bytes.fromhex(row["hex"]) for row in result["memory"]}
+    count = struct.unpack_from("<H", captures["active descriptor"], 36)[0]
+    reply = captures["reply destination"].hex()
+    if count != 4 or reply != expected:
+        raise AssertionError((count, reply))
+    return dict(copy_inhibited=copy_inhibited, count=count, reply=reply,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_d1_receive_gate(status, controller_state, expected):
+    entry, extract = 0x6017D0E3, 0x6017DD81
+    stop, stack = 0x6017D165, 0x18005000
+    result = execute([
+        image_region("D1 receive dispatch", entry, stop),
+        Region("stack", stack - 32, bytes(48), "rw"),
+        Region("active descriptor pointer", 0x6184E33C, struct.pack("<I", INPUT)),
+        Region("active command", INPUT + 10, bytes.fromhex("d1ad")),
+        Region("simulated controller state", 0x9BB00014, struct.pack("<I", controller_state)),
+    ], dict(pc=entry, sp=stack, d0=status), stop, limit=80,
+        breakpoints=(extract, 0x6017D0FC, 0x6017D111))
+    registers = result["registers"]
+    actual = registers["d0"] if registers["pc"] == extract else None
+    expected_pcs = (extract,) if expected is not None else (0x6017D0FC, 0x6017D111)
+    if result["fault"] or registers["pc"] not in expected_pcs or actual != expected:
+        raise AssertionError((status, controller_state, expected, result))
+    return dict(status=status, controller_state=controller_state, extraction_argument=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_d1_completion_dispatch(status, controller_state, code, completes):
+    entry, complete, early_return = 0x6017CFDF, 0x6017D34E, 0x6017D003
+    stack = 0x18005000
+    result = execute([
+        image_region("D1 completion dispatch", entry, 0x6017D071),
+        Region("stack", stack - 32, bytes(48), "rw"),
+        Region("active descriptor pointer", 0x6184E33C, struct.pack("<I", INPUT)),
+        Region("accumulated status", 0x6184E364, struct.pack("<I", status), "rw"),
+        Region("active command", INPUT, bytes(10) + bytes.fromhex("d1ad") + bytes(37)),
+        Region("simulated controller registers", 0x9BB00008,
+               bytes(12) + struct.pack("<I", controller_state), "rw"),
+    ], dict(pc=entry, sp=stack, d2=code, d3=0x1103, a2=0x9BB00008),
+        early_return, limit=120, breakpoints=(complete,))
+    registers = result["registers"]
+    expected_pc = complete if completes else early_return
+    if result["fault"] or registers["pc"] != expected_pc:
+        raise AssertionError(result)
+    actual = registers["d0"] if completes else None
+    if completes and actual != code:
+        raise AssertionError((status, controller_state, code, actual))
+    return dict(status=status, controller_state=controller_state, completion_code=actual,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_d1_upper_completion(raw, count, expected):
+    entry, callback = 0x60180F61, 0x60172799
+    stack = 0x18005000
+    descriptor = bytearray(44)
+    struct.pack_into("<I", descriptor, 8, callback)
+    descriptor[18:20] = bytes.fromhex("d1ad")
+    struct.pack_into("<H", descriptor, 24, count)
+    result = execute([
+        image_region("upper completion", entry, 0x6018114B),
+        Region("stack", stack - 96, bytes(128), "rw"),
+        Region("request descriptor", INPUT, bytes(descriptor)),
+        Region("debug flags", 0x6184E044, bytes(4)),
+        Region("completion options", 0x6184E604, struct.pack("<H", 1) + bytes(18)),
+    ], dict(pc=entry, sp=stack, a0=INPUT, d0=raw), callback, limit=120)
+    registers = result["registers"]
+    if (result["fault"] or registers["pc"] != callback
+            or registers["d0"] != expected or registers["a0"] != INPUT):
+        raise AssertionError(result)
+    return dict(raw_status=raw, count=count, callback_status=expected,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_d1_reply_pointer_binding(reply_address):
+    entry, stop = 0x601813B0, 0x6018140F
+    stack = 0x18005000
+    parent = bytearray(44)
+    struct.pack_into("<I", parent, 28, reply_address)
+    # Keep the parent's other pointer distinct to detect offset confusion.
+    struct.pack_into("<I", parent, 36, MODE + 0x100)
+    result = execute([
+        image_region("transport buffer binding", entry, stop),
+        Region("stack argument", stack + 16, struct.pack("<I", INPUT)),
+        Region("parent descriptor", INPUT, bytes(parent)),
+        Region("active descriptor", OUTPUT, bytes(52), "rw", True),
+        Region("command prefix", MODE, b"\xd1"),
+    ], dict(pc=entry, sp=stack, a3=OUTPUT, d3=MODE), stop, limit=70)
+    if result["fault"] or result["registers"]["pc"] != stop:
+        raise AssertionError(result)
+    capture = next(row for row in result["memory"] if row["name"] == "active descriptor")
+    active = bytes.fromhex(capture["hex"])
+    pointers = tuple(struct.unpack_from("<I", active, offset)[0] for offset in (24, 32, 40))
+    if pointers != (reply_address, MODE + 0x100, reply_address):
+        raise AssertionError((reply_address, pointers))
+    return dict(reply_address=reply_address, active_pointers=pointers,
+                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+
+
+def run_d1_reused_reply(copy_inhibited, wire_hex, expected_pulse):
+    previous_reply = bytes.fromhex("64004781")
+    wire = bytes.fromhex(wire_hex)
+    expected_reply = previous_reply if copy_inhibited else wire
+    extraction = run_d1_receive_copy(
+        copy_inhibited, expected_reply.hex(), initial=previous_reply, wire=wire,
+    )
+    parsed = run_d1_pulse_update(
+        0x60162810, 0x60162875, bytes.fromhex(extraction["reply"]), 0x100,
+    )
+    if parsed["pulse"] != expected_pulse:
+        raise AssertionError((extraction, parsed))
+    return dict(extraction=extraction, parsed=parsed)
+
+
+if __name__ == "__main__":
+    cases = [(3, mm, mm // 5) for mm in (1000, 1500, 2000, 2500, 3500, 5000)]
+    cases += [(3, -1, 65535), (3, 1004, 200), (3, -6, 65535),
+              (3, 327674, 65534), (3, 327675, 65535),
+              (3, 327680, 0), (2, 1000, 1000)]
+    responses = [(0, 0), (200, 1000), (1000, 5000), (65534, 327670), (65535, -1)]
+    statuses = [(0, 0), (0x6CF0, 0x6CF0), (1, 0x6C21), (2, 0x6C22),
+                (4, 0x6C23), (8, 0x6C24), (16, 0x6C25), (32, 0x6C26),
+                (64, 0x6C20), (33, 0x6C21)]
+    print(json.dumps(dict(encoding=[run_case(*case) for case in cases],
+                          decoding=[run_distance_response(*case)
+                                    for case in responses],
+                          transport=[run_transport(prefix, value)
+                                     for prefix in (0xB0, 0xB1)
+                                     for value in (200, 1000, 65535)],
+                          status=[run_transport_status(*case)
+                                  for case in statuses],
+                          samples=[run_a1_sample(*case) for case in (
+                              (125, 0x20, 200, 8, 123),
+                              (127, 0, 201, 0x100, 122),
+                              (0xffff, 0, 0xffff, 0, 0),
+                          )],
+                          ad=[run_ad_request(entry, prefix) for entry, prefix in (
+                              (0x60172290, 0xb0), (0x60172290, 0xb1),
+                              (0x6017230b, 0xd1),
+                          )],
+                          ad_replies=[run_d1_ad_reply(flag)
+                                      for flag in (0, 1, 0x80, 0x81)],
+                          prefixes=[run_prefix_selection(*case) for case in (
+                              (0, 0, 0xb0), (0, 1, 0xb1), (2, 0, 0xb1),
+                              (8, 0, 0xb1), (0x0b0a, 0, 0xb0),
+                          )],
+                          gates=[run_transport_gate(prefix, command, kind, flags, expected)
+                                 for prefix, command, kind, flags, expected in (
+                                     (0xb0, 0xa3, 0, 0, 0),
+                                     (0xb1, 0xa3, 0, 0, 0),
+                                     (0xb1, 0x89, 0, 0, 1),
+                                     (0xb0, 0xa3, 1, 0, 1),
+                                     (0xb0, 0xa3, 0, 0x8000, 1),
+                                 )],
+                          lens_status=[run_lens_status_flag(raw, channel)
+                                       for raw in (0, 0x10, 0x8000)
+                                       for channel in (0, 1)],
+                          presence=[run_lens_getter(*case) for case in (
+                              (0, (0, 1), 0), (0, (1, 0), INPUT),
+                              (1, (1, 0), 0), (1, (0, 1), OUTPUT),
+                              (2, (1, 1), 0),
+                          )],
+                          detach=[run_clear_presence(*case) for case in
+                                  ((0, (0, 1)), (1, (1, 0)))],
+                          descriptor_reset=[run_lens_descriptor_reset()],
+                          completion=[run_completion_boundary(status)
+                                      for status in (0, 1, 0x6cf0)],
+                          parent_callbacks=[run_request_callback_boundary(status)
+                                            for status in (0, 0x6cf0, 0xffff650a)],
+                          reused_parameters=[run_reused_request_payload(*pair)
+                                             for pair in ((1, 125), (0, 0xffff))],
+                          d1_pulse=[run_d1_pulse_update(entry, end, bytes.fromhex(raw), prior)
+                                    for entry, end in ((0x60162810, 0x60162875),
+                                                       (0x60162968, 0x601629CD))
+                                    for raw, prior in (("7d004785", 0x1234),
+                                                       ("ffff0000", 0x100))],
+                          feedback_dispatch=[run_d1_feedback_dispatch(*case)
+                                             for case in ((0xd1, 0x1003, 0x60162810),
+                                                          (0xd1, 0x1002, 0x6015e5e2),
+                                                          (0xb0, 0x1003, 0x60172925),
+                                                          (0xb1, 0x1003, 0x60172925))],
+                          b0_b1_ad=[run_b0_b1_ad_callback(prefix)
+                                    for prefix in (0xb0, 0xb1)],
+                          ad_transport_parameter=[
+                              run_ad_transport_parameter(*case) for case in (
+                                  (0xd1, 0xad, 0x345, 0x345),
+                                  (0xd1, 0xad, 0, 0),
+                                  (0xd1, 0xac, 0x345, 0),
+                                  (0xb0, 0xad, 0x345, 0),
+                                  (0xb1, 0xad, 0x345, 0),
+                              )],
+                          transport_parameter_mmio=[
+                              run_transport_parameter_mmio(*case) for case in
+                              ((0, 0), (0x345, 750), (0x345, 1000))],
+                          af_stop_transitions=[
+                              run_af_stop_transition(*case) for case in (
+                                  (0, False, None), (0, True, 0x02001516),
+                                  (1, False, 0x02011516), (1, True, None),
+                              )],
+                          d1_callback_gate=[
+                              run_d1_callback_gate(*case) for case in (
+                                  (0, True, 0x60162810), (0, False, 0x60172B14),
+                                  (0x650A, True, 0x60172B7B),
+                                  (0x6CF0, False, 0x60172B7B),
+                              )],
+                          d1_receive_copy=[
+                              run_d1_receive_copy(*case) for case in (
+                                  (False, "7d004781a5a5"),
+                                  (True, "a5a5a5a5a5a5"),
+                              )],
+                          d1_receive_gate=[
+                              run_d1_receive_gate(*case) for case in (
+                                  (0, 0, None), (0x01000000, 0, None),
+                                  (0x00100000, 0, 0), (0x00100000, 1, None),
+                                  (0x01100000, 0, 1), (0x01100000, 1, 1),
+                              )],
+                          d1_completion_dispatch=[
+                              run_d1_completion_dispatch(*case) for case in (
+                                  (0x00100000, 0, 0, True),
+                                  (0x00100000, 1, 0, False),
+                                  (0x01100000, 0, 0, True),
+                                  (0x01100000, 1, 0, True),
+                                  (0x00100001, 1, 1, True),
+                              )],
+                          d1_upper_completion=[
+                              run_d1_upper_completion(*case) for case in (
+                                  (0, 0, 0), (0, 4, 0), (1, 4, 0x6C21),
+                                  (0x6CF0, 4, 0x6CF0),
+                              )],
+                          d1_reply_pointer_binding=[
+                              run_d1_reply_pointer_binding(address)
+                              for address in (0, 0x18006000, 0x18006200)],
+                          d1_reused_reply=[
+                              run_d1_reused_reply(*case) for case in (
+                                  (True, "7d004781", 100),
+                                  (False, "7d004781", 125),
+                                  (False, "64004781", 100),
+                              )]),
+                     indent=2))

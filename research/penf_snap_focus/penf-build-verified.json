@@ -1,0 +1,32 @@
+{
+  "upstream": {
+    "revision": "87ffb882e0f4d73401a0746177ffabb8e8bbe4ac",
+    "git_tree": "059d50a3cc76bd13dc10f21023863674e6da515c",
+    "git_archive_sha256": "8f74bd8ffc1d9e9bc51f47286cc68e3fe90874d1218a11096854112a97a3e250"
+  },
+  "configure": [
+    "--target=mn10300-elf",
+    "--disable-gdb",
+    "--disable-gdbserver",
+    "--disable-binutils",
+    "--disable-gas",
+    "--disable-ld",
+    "--disable-gprof",
+    "--disable-gprofng",
+    "--disable-nls",
+    "--disable-werror",
+    "--without-debuginfod",
+    "--enable-sim",
+    "--disable-sim-hardware"
+  ],
+  "sha256": {
+    "tools/mn103_runner.c": "93094c3b5a73e221fa2e1e7bbd508062609c8b704737564cef4d9123eb32ff8b",
+    "tools/prepare_mn103_sim.py": "34affac1b75378afe5cd51a24abc1ad17c5f7e85ff0fd76731e7a6e28dfb77d3",
+    "tools/mn103_strict.patch": "26283b057b03549c3073e4066187ab76b5c7d72bd8018adad810af6d70f88738",
+    "toolchains/mn103-gnu-src/sim/mn10300/interp.c": "f5082f098c5a49f06969f1e794f9e581f39197f3f02fb1a9d84857f6782bd041",
+    "toolchains/mn103-gnu-src/sim/mn10300/mn10300.igen": "9b509c74593dcb05b08d240b8b67bbd9263721a49f21c8ea0aab8dc4e58d9c01",
+    "toolchains/mn103-gnu-build/penf-mn103": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+    "toolchains/mn103-gnu-build/sim/mn10300/modules.c": "027e6d534c7051610cb19059a26daa5102ed2cd3c0baf75eb3a139aadf84ad9d"
+  },
+  "local_build_adjustment": "Regenerated empty modules list from defined sim_install_* symbols in the linked archives; no instruction-engine source change beyond the repository strict-mode patch."
+}

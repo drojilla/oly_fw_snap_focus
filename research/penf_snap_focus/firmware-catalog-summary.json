@@ -1,0 +1,28 @@
+{
+  "maker_code": "OLY",
+  "model_name": "PEN-F",
+  "model_id": "1220",
+  "hardware_kind": "E",
+  "version": "3101",
+  "file_name": "OLY_E_122_3101_0000_0000.BIN",
+  "file_size": "87031808",
+  "up_date": "2020/1/28",
+  "comment": "For more information about the improved features on this camera, click the \"Details\" button.",
+  "detail_url": "https://dl01.om-digitalsolutions.net/ww/ud2/ENU/0001/1220/index31a.html",
+  "extension_comment": "",
+  "url_without_temporary_signature": "https://dl01.om-digitalsolutions.net/OMDS/FIRMWARES/0001/1220/OLY_E_122_3101_0000_0000.BIN",
+  "signature_query_keys": [
+    "Expires",
+    "Signature",
+    "Key-Pair-Id"
+  ],
+  "network_catalog_query": true,
+  "source_response": null,
+  "reported_installed_version": "00001000",
+  "catalog_endpoint": "https://fw01.om-digitalsolutions.net/ww_inform/fcache.do",
+  "camera_accessed": false,
+  "download": {
+    "bytes": 87031808,
+    "sha256": "77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c"
+  }
+}
