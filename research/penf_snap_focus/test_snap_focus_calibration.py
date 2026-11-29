@@ -39,3 +39,8 @@ class CalibrationTests(unittest.TestCase):
         result = self.qualify([replace(sample, preset_mm=None) for sample in self.samples],
                               preset=None)
         self.assertIsNone(result.preset_mm)
+
+    def test_rejects_pulses_outside_the_firmware_field(self):
+        for pulse in (-1, 65536, 100.0, True):
+            with self.subTest(pulse=pulse), self.assertRaisesRegex(ValueError, "16-bit"):
+                self.qualify(self.samples[:3] + [replace(self.samples[3], pulse=pulse)])

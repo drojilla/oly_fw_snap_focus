@@ -33,7 +33,9 @@ def qualify(observations, lens_id, preset_mm, *, repeats_per_direction,
     for observation in observations:
         if observation.lens_id != lens_id or observation.preset_mm != preset_mm:
             continue
-        if not observation.optically_verified:
+        if type(observation.pulse) is not int or not 0 <= observation.pulse <= 0xFFFF:
+            raise ValueError("Sample pulse must be an unsigned 16-bit integer")
+        if observation.optically_verified is not True:
             raise ValueError("Sample did not meet optical acceptance")
         if observation.approach not in groups:
             raise ValueError("Unknown approach direction")

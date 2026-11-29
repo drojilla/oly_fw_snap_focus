@@ -5,7 +5,7 @@
 - [ ] SF-006: Identify lens transport and focus commands.
 - [x] SF-007: Establish whether focus distance or position feedback exists. See [offline findings](research/penf_snap_focus/SF-007.md).
 - [ ] SF-008: Identify safe positioning contract, limits and completion semantics.
-- [ ] SF-009: Build offline controller and calibration model for M.Zuiko 17mm f/1.8.
+- [x] SF-009: Build offline controller and calibration model for M.Zuiko 17mm f/1.8. See [offline controller and calibration](research/penf_snap_focus/SF-009.md).
 - [ ] SF-010: Validate bounded native probes, failure paths and patch preimages.
 - [ ] SF-011: Design UI and persistence without interfering with HSL.
 - [ ] SF-012: Separately approve physical validation after risk review; hardware evidence required before release.
