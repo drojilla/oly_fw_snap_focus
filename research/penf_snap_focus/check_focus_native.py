@@ -2,8 +2,11 @@
 import json
 import struct
 
+from check_focus_callbacks import run_callback_checks
+from check_focus_status import run_status_checks
 from penf_emulator import Region, call_function, execute, image_region
-from snap_focus_calibration import Calibration
+from snap_focus_calibration import Calibration, PRESETS_MM
+from snap_focus_model import encode_a3_distance
 from snap_focus_controller import SnapFocusController
 
 ENTRY = 0x6017BCC1
@@ -133,27 +136,35 @@ def run_a1_sample(pulse, flags, raw_distance, prior_state, clock_register):
         valid_pulses=data[0x24],
         distance=struct.unpack_from("<i", data, 0x0c)[0],
         state=struct.unpack_from("<I", data, 4)[0],
-        private=struct.unpack_from("<I", data, 0x228)[0],
+        state_time=struct.unpack_from("<I", data, 0x228)[0],
     )
     expected = dict(pulse=pulse, valid_pulses=1,
                     distance=-1 if raw_distance == 0xffff else raw_distance * 5,
                     state=(prior_state & ~8) | (flags << 3),
-                    private=0x3fffffff - clock_register)
+                    state_time=0x3fffffff - clock_register)
     if actual != expected:
         raise AssertionError((actual, expected))
     return dict(reply=reply.hex(), fields=actual,
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
-def run_ad_request(entry, prefix):
+def run_focus_descriptor(entry, prefix, *, distance=None):
     stop, stack = 0x60172741, 0x18005000
     frame = bytearray(28)
     struct.pack_into("<I", frame, 8, OUTPUT)
     struct.pack_into("<I", frame, 20, OUTPUT + 20)
     struct.pack_into("<I", frame, 24, OUTPUT + 21)
     descriptor = bytes([0xa5]) * 22
+    if distance is None:
+        code = [image_region("AD constructor branches", 0x60172290, 0x60172327)]
+        expected = bytes([prefix, 0xad, 0, 0])
+    else:
+        code = [image_region("A3 prefix", 0x60172268, 0x60172273),
+                image_region("A3 operation", 0x601724A9, 0x601724B1)]
+        descriptor = descriptor[:20] + struct.pack("<H", distance)
+        expected = struct.pack("<BBH", prefix, 0xA3, distance)
     regions = [
-        image_region("AD constructor branches", 0x60172290, 0x60172327),
+        *code,
         Region("stack arguments", stack, bytes(frame)),
         Region("descriptor", OUTPUT, descriptor, "rw", True),
     ]
@@ -162,7 +173,7 @@ def run_ad_request(entry, prefix):
     if result["fault"] or result["registers"]["pc"] != stop:
         raise AssertionError(result)
     data = bytes.fromhex(result["memory"][0]["hex"])
-    expected = descriptor[:18] + bytes([prefix, 0xad, 0, 0])
+    expected = descriptor[:18] + expected
     if data != expected:
         raise AssertionError((entry, data.hex(), expected.hex()))
     return dict(entry=hex(entry), descriptor_bytes=data[18:].hex(),
@@ -649,7 +660,7 @@ def run_d1_receive_gate(status, controller_state, expected):
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
-def run_d1_completion_dispatch(status, controller_state, code, completes):
+def run_completion_dispatch(status, controller_state, code, completes, *, packet=b"\xd1\xad"):
     entry, complete, early_return = 0x6017CFDF, 0x6017D34E, 0x6017D003
     stack = 0x18005000
     result = execute([
@@ -657,7 +668,7 @@ def run_d1_completion_dispatch(status, controller_state, code, completes):
         Region("stack", stack - 32, bytes(48), "rw"),
         Region("active descriptor pointer", 0x6184E33C, struct.pack("<I", INPUT)),
         Region("accumulated status", 0x6184E364, struct.pack("<I", status), "rw"),
-        Region("active command", INPUT, bytes(10) + bytes.fromhex("d1ad") + bytes(37)),
+        Region("active command", INPUT, bytes(10) + packet.ljust(39, b"\0")),
         Region("simulated controller registers", 0x9BB00008,
                bytes(12) + struct.pack("<I", controller_state), "rw"),
     ], dict(pc=entry, sp=stack, d2=code, d3=0x1103, a2=0x9BB00008),
@@ -745,7 +756,7 @@ def run_d1_reply_after_completion(controller_status, expected_copy_argument, exp
         gate["extraction_argument"], expected_reply.hex(),
         initial=previous_reply, wire=wire_reply,
     )
-    completion = run_d1_completion_dispatch(controller_status, controller_state, 0, True)
+    completion = run_completion_dispatch(controller_status, controller_state, 0, True)
     upper = run_d1_upper_completion(completion["completion_code"], extraction["count"], 0)
     reply = bytes.fromhex(extraction["reply"])
     dispatch = run_d1_callback_gate(upper["callback_status"], True, 0x60162810, reply=reply)
@@ -1008,8 +1019,7 @@ def run_lens_focus_arguments(command, value, expected_command, expected_value, e
                 engine_sha256=result["engine_sha256"], inputs=[result["inputs"], conversion["inputs"]])
 
 
-def run_lens_focus_query(command, expected_selector, expected_entry, prefix):
-    arguments = parse_lens_focus_arguments(command, "0", expected_selector, 0)
+def lookup_focus_command(arguments, expected_entry):
     selector = arguments["registers"]["a2"]
     start = 0x601720B4
     dispatch = execute([
@@ -1020,7 +1030,14 @@ def run_lens_focus_query(command, expected_selector, expected_entry, prefix):
         breakpoints=(0x6017273B,))
     if dispatch["fault"] or dispatch["registers"]["pc"] != expected_entry:
         raise AssertionError(dispatch)
-    descriptor = run_ad_request(dispatch["registers"]["pc"], prefix)
+    return dispatch
+
+
+def run_lens_focus_query(command, expected_selector, expected_entry, prefix):
+    arguments = parse_lens_focus_arguments(command, "0", expected_selector, 0)
+    selector = arguments["registers"]["a2"]
+    dispatch = lookup_focus_command(arguments, expected_entry)
+    descriptor = run_focus_descriptor(dispatch["registers"]["pc"], prefix)
     actual_prefix, operation, argument = struct.unpack(
         "<BBH", bytes.fromhex(descriptor["descriptor_bytes"]),
     )
@@ -1033,6 +1050,62 @@ def run_lens_focus_query(command, expected_selector, expected_entry, prefix):
                 engine_sha256=arguments["engine_sha256"],
                 inputs=[arguments["inputs"], dispatch["inputs"],
                         descriptor["inputs"], transfer["inputs"]])
+
+
+def run_a3_preset(mm, flag):
+    raw = 0xFFFFFFFF if mm is None else mm
+    arguments = parse_lens_focus_arguments("0003", f"{raw:08X}", 3, raw)
+    registers = arguments["registers"]
+    signed = struct.unpack("<i", struct.pack("<I", registers["d2"]))[0]
+    expected = encode_a3_distance(mm)
+    conversion = run_case(registers["a2"], signed, expected)
+    channel = run_prefix_selection(0, flag, 0xB0 + flag)
+    dispatch = lookup_focus_command(arguments, 0x60172268)
+    descriptor = run_focus_descriptor(dispatch["registers"]["pc"], channel["prefix"],
+                                      distance=conversion["encoded"])
+    prefix, operation, field = struct.unpack("<BBH", bytes.fromhex(descriptor["descriptor_bytes"]))
+    transfer = run_transport(prefix, field, operation=operation)
+    if transfer["register_bytes"] != struct.pack("<BBH", 0xB0 + flag, 0xA3, expected).hex():
+        raise AssertionError(transfer)
+    return dict(mm=mm, register_bytes=transfer["register_bytes"],
+                engine_sha256=arguments["engine_sha256"],
+                inputs=[stage["inputs"] for stage in
+                        (arguments, conversion, channel, dispatch, descriptor, transfer)])
+
+
+def run_ring_callback(previous, current, callback):
+    delta = run_ring_delta(previous, current, 0, 0x04060053)
+    dispatch = run_ring_dispatch(delta["event"], 0x6015E3CA)
+    entry = int(dispatch["handler"], 16)
+    selection = execute([
+        image_region("ring handler selection", entry, 0x6015E409),
+    ], dict(pc=entry, d2=delta["event"]), 0x6015E417, limit=15)
+    regs = selection["registers"]
+    if selection["fault"] or regs["pc"] != 0x6015E417 or regs["a0"] != 0x6015DD0B:
+        raise AssertionError(selection)
+    # Resume after the first service call, with an explicit synthetic callback slot.
+    result = execute([
+        image_region("ring callback test", 0x6015DD1C, 0x6015DD32),
+        Region("callback slot", 0x6184D86C, struct.pack("<I", callback)),
+        Region("stack", 0x18004FE0, bytes(48), "rw"),
+    ], dict(pc=0x6015DD1C, sp=0x18005000, d0=99), OUTPUT,
+        limit=20, breakpoints=(0x60166587,))
+    regs = result["registers"]
+    if result["fault"] or (regs["pc"], regs["d0"]) != (
+            (OUTPUT, 0) if callback else (0x60166587, 1)):
+        raise AssertionError(result)
+    return dict(previous=previous, current=current, callback=callback,
+                destination=hex(regs["pc"]), argument=regs["d0"],
+                engine_sha256=result["engine_sha256"],
+                inputs=[stage["inputs"] for stage in (delta, dispatch, selection, result)])
+
+
+def run_d1_stop_history(prior, pulse):
+    reply = struct.pack("<HBB", pulse, 0x47, 0x81)
+    parsed = run_d1_pulse_update(0x60162810, 0x60162875, reply, prior)
+    decision = run_focus_stop_cached_status(parsed["state"],
+                                            0x6046D793 if prior & 0x100 else 0x6046D755)
+    return dict(prior=prior, parsed=parsed, decision=decision)
 
 
 if __name__ == "__main__":
@@ -1057,7 +1130,7 @@ if __name__ == "__main__":
                               (127, 0, 201, 0x100, 122),
                               (0xffff, 0, 0xffff, 0, 0),
                           )],
-                          ad=[run_ad_request(entry, prefix) for entry, prefix in (
+                          ad=[run_focus_descriptor(entry, prefix) for entry, prefix in (
                               (0x60172290, 0xb0), (0x60172290, 0xb1),
                               (0x6017230b, 0xd1),
                           )],
@@ -1138,7 +1211,7 @@ if __name__ == "__main__":
                                   (0x01100000, 0, 1), (0x01100000, 1, 1),
                               )],
                           d1_completion_dispatch=[
-                              run_d1_completion_dispatch(*case) for case in (
+                              run_completion_dispatch(*case) for case in (
                                   (0x00100000, 0, 0, True),
                                   (0x00100000, 1, 0, False),
                                   (0x01100000, 0, 0, True),
@@ -1213,10 +1286,19 @@ if __name__ == "__main__":
                                   ("3", "ffffffff", 3, 0xFFFFFFFF, 0xFFFF),
                                   ("0x0003", "0x07d0", 0, 0, 0),
                               )],
+                          ring_callback=[run_ring_callback(a, b, cb)
+                                         for a, b in ((100, 102), (102, 100))
+                                         for cb in (0, OUTPUT)],
+                          d1_stop_history=[run_d1_stop_history(prior, pulse)
+                                           for prior in (0, 0x100) for pulse in (100, 125)],
+                          a3_presets=[run_a3_preset(mm, flag)
+                                      for mm in PRESETS_MM for flag in (0, 1)],
                           lens_focus_queries=[
                               run_lens_focus_query(*case) for case in (
                                   ("b", 0x000B, 0x60172290, 0xB0),
                                   ("b", 0x000B, 0x60172290, 0xB1),
                                   ("1003", 0x1003, 0x6017230B, 0xD1),
-                              )]),
+                              )],
+                          **run_callback_checks(run_stock_d1_request, run_d1_receive_copy),
+                          **run_status_checks(run_d1_receive_copy, run_completion_dispatch)),
                      indent=2))

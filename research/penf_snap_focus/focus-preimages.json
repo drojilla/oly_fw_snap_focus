@@ -52,5 +52,107 @@
     "start": "0x6015d488",
     "end": "0x6015d4c9",
     "sha256": "30f4dc320f3c98da1faed43d75872797bbc8a28aefb291dd7b458839883c3251"
+  },
+  {
+    "name": "LV status request and handoff",
+    "start": "0x601802cd",
+    "end": "0x601803f9",
+    "sha256": "25dce442483fd4ee1f329c33b166d8d05e92ab36dfcef33f897c8b89775367ff"
+  },
+  {
+    "name": "LV ask-data selector and packet",
+    "start": "0x60174967",
+    "end": "0x60174d2e",
+    "sha256": "9f96b258fbf2c13fd0f6346beb4a495f49e39b205f50a8371087d9f5f0456a69"
+  },
+  {
+    "name": "LV response dispatch",
+    "start": "0x60174d81",
+    "end": "0x60174e57",
+    "sha256": "20c01d24036e998d226b654471eb317684a34914a51935edb4b63bc02a204c4c"
+  },
+  {
+    "name": "LV status and pulse parser",
+    "start": "0x601651c7",
+    "end": "0x6016549c",
+    "sha256": "9af0fd7817d7e3bf21491b44802de6db9958d9080fd1b9173559c390a7784350"
+  },
+  {
+    "name": "First lens stop check",
+    "start": "0x6046d52c",
+    "end": "0x6046db56",
+    "sha256": "96ab48a1ed3928089da61bd2cdd4afcf74d613981c766216d7f378eddb14f572"
+  },
+  {
+    "name": "Second lens stop check",
+    "start": "0x6046db56",
+    "end": "0x6046e029",
+    "sha256": "56272a8e2c6c8ba766dba4f5f46606b3231d255b14d1fd104e4e4b1e515f97c9"
+  },
+  {
+    "name": "Stop context pointers",
+    "start": "0x60472f28",
+    "end": "0x60472f40",
+    "sha256": "6394dbd277a80c4038d01ecab84f7140c4e0ca50672af631e94f438fbe815513"
+  },
+  {
+    "name": "Bind primary lens descriptor",
+    "start": "0x6046ab61",
+    "end": "0x6046ab70",
+    "sha256": "9d8f640fce8cd1c762ff03866ac8bd9c57b22f30082eed0a267ac098575decf4"
+  },
+  {
+    "name": "Parent callback dispatch",
+    "start": "0x60170c4b",
+    "end": "0x60170cb1",
+    "sha256": "e33787a754aea1948303f0b9e7c577ad5730e7658ca4ad96421fe20f6d9fb355"
+  },
+  {
+    "name": "LV parent callback",
+    "start": "0x60180410",
+    "end": "0x60180456",
+    "sha256": "5c6d4a25cb94066b6df441beed1cff954ce689abd3cd67698e790e121fbd3e1e"
+  },
+  {
+    "name": "D1 parent callback",
+    "start": "0x60180591",
+    "end": "0x601805af",
+    "sha256": "dbd6b52fa7d60c78da054e0ebb1e342efa1a8ed28e2fbee87a24363cf0898910"
+  },
+  {
+    "name": "State update and first pulse load",
+    "start": "0x6015d354",
+    "end": "0x6015d488",
+    "sha256": "b4ffc4df795174f4381728864faac19674fcbfa835bd95a8202bf183c5de55a3"
+  },
+  {
+    "name": "Ring baseline and inhibition update",
+    "start": "0x6015d4c9",
+    "end": "0x6015d523",
+    "sha256": "a42c2befd01b8c08873e50c1b3bc18fdcc3f7757e9060478cfba3fa04faa2f1b"
+  },
+  {
+    "name": "MF mode dispatch",
+    "start": "0x6017be89",
+    "end": "0x6017bea9",
+    "sha256": "b782b0166a05790e9b189adaba87292d967a94756d0f0b4376d722af57a5673c"
+  },
+  {
+    "name": "Ring selection",
+    "start": "0x6015cf73",
+    "end": "0x6015cf94",
+    "sha256": "63fcc568ae4ec927e45f80e5c0b29256a7169770bb598adb352b89ad5a8e82fe"
+  },
+  {
+    "name": "Ring gate setter",
+    "start": "0x6015ecf9",
+    "end": "0x6015ed82",
+    "sha256": "c559420b75bce9e7229e1ac35a9f36f24e0e7fd0fab3dd3338d1604a5267f1cb"
+  },
+  {
+    "name": "D1 response and notification",
+    "start": "0x60172799",
+    "end": "0x60172b78",
+    "sha256": "4ef4f4702e2f19ff20e487f8b4d48e62bbba5cc892d05532d46e371537071886"
   }
 ]

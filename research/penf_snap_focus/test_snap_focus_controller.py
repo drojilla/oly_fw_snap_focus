@@ -96,3 +96,34 @@ class SnapFocusControllerTests(unittest.TestCase):
                 deadline=200, sequence=15,
             )
         self.assertEqual("off", self.controller.state(150))
+
+    def test_external_focus_takeover_at_each_stage(self):
+        # The adapter is assumed to call disable on confirmed AF or MF takeover.
+        for stage in ("submitted", "transferred", "query", "ready"):
+            with self.subTest(stage=stage):
+                target = self.begin()
+                query = None
+                if stage != "submitted":
+                    self.controller.complete_a3(target, 0, 11)
+                if stage in ("query", "ready"):
+                    query = self.controller.activate_query(target, 12, now=120)
+                if stage == "ready":
+                    self.complete_valid_query(target, query)
+                    self.assertEqual("ready", self.controller.state(140))
+
+                self.controller.disable()
+                self.controller.complete_a3(target, 0, 15)
+                if query is not None:
+                    self.complete_valid_query(target, query, sequence=16)
+                self.assertIsNone(self.controller.activate_query(target, 17, now=170))
+                self.assertEqual("off", self.controller.state(180))
+
+    def test_fresh_matching_position_without_stop_expires(self):
+        target = self.begin()
+        self.controller.complete_a3(target, 0, 11)
+        for sequence in (12, 15, 18):
+            query = self.controller.activate_query(target, sequence, now=sequence * 10)
+            sample = query.response_copied(sequence + 1, 4, 100)
+            self.controller.complete_query(query, 0, sample)
+            self.assertEqual("pending", self.controller.state(sequence * 10 + 1))
+        self.assertEqual("timeout", self.controller.state(200))

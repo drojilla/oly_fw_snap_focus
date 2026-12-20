@@ -5,12 +5,12 @@
 | Fase | Resultado |
 | --- | --- |
 | SF-004 | Completada. Pasaron 63 pruebas sin entradas propietarias. El contenedor oficial y su carga principal coinciden con los hashes fijados. HSL y restauración se reprodujeron byte por byte. |
-| SF-005 | [Despacho offline ampliado](SF-005.md). Identificados el emisor y el receptor de la cola MF y una ruta que publica el evento del anillo a partir del estado del objetivo. Falta seguir el origen físico y la ejecución del movimiento. |
+| SF-005 | [Despacho offline ampliado](SF-005.md). Identificados el emisor y el receptor de la cola MF. El evento del anillo puede proceder de `pulse[0]` incluso con una lectura anterior. Falta distinguir el giro físico y seguir la ejecución del movimiento. |
 | SF-006 | Ruta A3 trazada hasta el registro del controlador y retorno de transporte rastreado al callback. Capacidad del 17 mm y comportamiento físico pendientes. |
-| SF-007 | Identificación offline completada. D1/AD con `0x1003` aporta pulsos y el extractor permite observar la copia efectiva. La asociación con una A3 en el adaptador y la semántica de parada quedan en SF-008. Compatibilidad y validación física en SF-012. |
-| SF-008 | [Contrato offline](SF-008.md) implementado y probado. El cierre completo queda pendiente de identificar y validar la señal de parada y los límites físicos del 17 mm. |
+| SF-007 | Identificación offline completada. D1/AD con `0x1003` aporta pulsos y permite observar la copia efectiva. [El estado de Live View](SF-007.md#estado-y-pulsos-en-live-view) aporta distancia y pulsos con validez por posición. La asociación con una A3 en el adaptador y la semántica de parada quedan en SF-008. Compatibilidad y validación física en SF-012. |
+| SF-008 | [Contrato offline](SF-008.md) implementado y probado. Las dos rutinas de parada usan el puntero guardado en el contexto y pueden devolver cero con una respuesta reutilizada. Falta vincular la parada a A3 y validar los límites físicos del 17 mm. |
 | SF-009 | [Completada offline](SF-009.md). Controlador y calibración integrados con datos sintéticos. Faltan mediciones del objetivo en SF-012. |
-| SF-010 | [Validación offline completada](SF-010.md). Pasaron la suite nativa, 146 casos de Snap Focus y 25 pruebas de modelos y verificación. Se verificaron seis preimágenes de ventanas candidatas. Un futuro parche deberá fijar las instrucciones que modifique. |
+| SF-010 | [Validación offline completada](SF-010.md). Pasaron la suite nativa, 266 casos de Snap Focus y 31 pruebas de modelos y verificación. Se verificaron 26 preimágenes de ventanas candidatas. Un futuro parche deberá fijar las instrucciones que modifique. |
 | SF-011 | [Diseño offline completado](SF-011.md). Presentación y formato de preferencias verificados en el modelo. Integración LCD/EVF, Fn y almacenamiento del firmware pendientes. |
 | SF-012 | [Plan de validación](SF-012.md) preparado. Pendientes la serie con cámara de serie, una fuente de observación del transporte y la evidencia física. |
 
@@ -50,7 +50,7 @@ La conversión nativa trunca a pasos de cinco, y su salida se reduce a 16 bits. 
 
 ## Contrato de feedback y condición para avanzar
 
-La prueba nativa simula respuestas A1 en un descriptor inicializado explícitamente. Escribe pulse[0], valid_pls_num, distancia y el valor de reloj en status_private. El bit 0x100 puede entrar por el bit 5 del byte de estado recibido. También puede heredarse de la palabra previa si el byte recibido es cero, porque en esta ruta solo se borra la máscara 0x8 antes de combinar. Por ello queda descartado como prueba aislada de movimiento terminado o de una muestra nueva. El retorno de transporte cero tampoco identifica una posición. El callback distingue diez casos de estado verificados mediante ejecución de instrucciones originales.
+La prueba nativa simula respuestas A1 en un descriptor inicializado explícitamente. Escribe pulse[0], valid_pls_num, distancia y el valor de reloj en `state_time` (descriptor `+0x228`). El bit 0x100 puede entrar por el bit 5 del byte de estado recibido. También puede heredarse de la palabra previa si el byte recibido es cero, porque en esta ruta solo se borra la máscara 0x8 antes de combinar. Por ello queda descartado como prueba aislada de movimiento terminado o de una muestra nueva. El retorno de transporte cero tampoco identifica una posición. El callback distingue diez casos de estado verificados mediante ejecución de instrucciones originales.
 
 Los modelos de disponibilidad y calibración pueden probarse sin firmware con python3 -B -m unittest -v test_snap_focus_model test_snap_focus_calibration. El segundo exige mediciones ópticas por objetivo y preajuste desde ambos sentidos. Su criterio de dispersión en pulsos requiere una tolerancia aportada por quien calibra. La prueba sintética no fija ese valor.
 
@@ -173,4 +173,6 @@ El modelo offline distingue consultas D1/AD repetidas para una misma A3. Una cop
 
 ## Ampliación offline posterior a SF-012
 
-SF-005 identifica ahora la ruta receptora de la cola `0x34` y una rama del productor del evento del anillo basada en una diferencia del estado del objetivo. Se añadió cobertura de envío, recepción, inhibición y selección de manejador. El total actual es de 157 casos acotados de emulación, 29 pruebas de modelos y verificación y nueve hashes de ventanas originales. La entrada física, los límites del 17 mm y la validación de SF-012 siguen pendientes.
+Los [callbacks de Live View y D1/AD](SF-007.md#callbacks-de-estado-y-consulta-d1ad) comparten una ruta que compara el primer pulso con una referencia guardada. Un [evento del anillo](SF-005.md#qué-puede-producir-el-evento-del-anillo) puede aparecer con un pulso anterior, incluso si falta el búfer de respuesta. El adaptador necesita otra evidencia de intervención manual. Para la parada, [las dos rutinas ensayadas](SF-008.md#puntero-guardado-en-el-contexto) conservan la referencia guardada al asignar el contexto. La sesión debe invalidarse si se pierde el objetivo.
+
+El total actual es de 266 casos acotados de emulación, 31 pruebas de modelos y verificación y 26 hashes de ventanas originales. La entrada física, los límites del 17 mm y la validación de SF-012 siguen pendientes.
