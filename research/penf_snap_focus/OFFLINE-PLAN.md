@@ -1,7 +1,7 @@
 # Offline implementation and verification
 
-This checklist records the full local research workspace. For a clean
-checkout, start with the [published checks](README.md#reproduce-the-published-checks).
+Start with the [published checks](README.md#reproduce-the-published-checks)
+to verify the models and saved evidence in a clean checkout.
 
 Scope is the [Snap Focus MVP](../../SPEC.md) on stock PEN-F E122 3.1 build 3101.
 The [roadmap](../../ROADMAP.md) includes physical acceptance. This checklist tracks

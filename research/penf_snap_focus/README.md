@@ -4,30 +4,35 @@
 
 ## Reproduce the published checks
 
-From the repository root, run `sh research/penf_snap_focus/run_focus_checks.sh --offline`
-for 65 tests without firmware or an emulator. The [published results](focus-native-results.json)
-cover 266 bounded cases with [26 stock window hashes](focus-preimages.json).
-Use `--compare` with the local stock image and GNU engine to check those
-results byte for byte. The [console and LCD/EVF preview](../penf_snap_integration/README.md#try-it)
-also work in a clean checkout.
+Run both commands from the repository root in a clean checkout. The
+[sources, tests and evidence](../penf_snap_integration/ENGINE-SOURCES.md)
+are included. Neither command needs firmware or an emulator.
 
-## Full local research workspace
+```sh
+sh research/penf_snap_focus/run_focus_checks.sh --offline
+python3 research/penf_snap_integration/verify.py
+```
 
-The [offline checklist](OFFLINE-PLAN.md) and the larger totals below describe
-a workspace with [additional sources, tests and evidence](../penf_snap_integration/ENGINE-SOURCES.md).
-These inputs are outside the published subset. Pillow enables the optical
-tests in that workspace. Without it, the runner lists the skipped tests.
+The focus runner covers 211 main tests and nine
+[deferred switch checks](deferred_switches/README.md). Install Pillow
+for all 211 main tests. Without it, 37 image tests are skipped.
+The [integration lab](../penf_snap_integration/README.md#checks) uses
+Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
+See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.
 
-The runner detects the [deferred switch supplement](deferred_switches/README.md).
-It announces a core-only run if all three files are absent and rejects a partial set.
-With the full set installed, every mode runs its nine input-free checks.
-The `--compare` mode also verifies
-291 bounded cases covering pending switch events, queue capacity and timer
-delivery against a separate report.
+## Reproduce the native results
 
-Omit `--offline` to run the stock instructions as well. This requires the decoded main image and the MN10300 engine at the paths expected by `tools/penf_emulator.py`. See [REPRODUCING.md](../../REPRODUCING.md) and the [emulator guide](../../docs/tooling/EMULATOR.md) for local setup instructions.
+Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with the
+exact decoded stock image and [GNU MN10300 engine](penf-build-verified.json).
+The runner checks [130 stock window hashes](focus-preimages.json), compares
+[978 bounded cases](focus-native-results.json) byte for byte and separately
+compares [291 switch and timer cases](deferred_switches/evidence.json).
+Omit the flag to execute the main probes without comparing the reports.
+See [input preparation](../../REPRODUCING.md), the
+[emulator guide](../../docs/tooling/EMULATOR.md) and
+[reproduction instructions](SF-010.md#reproduction).
 
-The local report covers 978 bounded emulation cases. The full suite also runs 211 main model and verification tests and checks 130 stock window hashes. Add `--compare` to verify the report byte for byte with the [same engine](penf-build-verified.json). See [reproduction instructions](SF-010.md#reproduction).
+## Interpret the results
 
 For the limits of readiness checks, see [the two stock stop loops](SF-008.md#returns-without-a-state-transition), [what wakes them](SF-008.md#what-wakes-the-stop-loops) and [the AF stop switch](SF-007.md#af-stop-switch-and-motion-completion). The [session model](SF-009.md#manual-takeover-and-overlapping-requests) exercises manual takeover, preset changes and lens loss.
 

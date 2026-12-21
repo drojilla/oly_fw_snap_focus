@@ -11,10 +11,10 @@ artifact, firmware hook or path to persistent camera settings.
 
 ## Try it
 
-The console, model preview and controller tests work in a clean checkout.
-The [full checks](#checks) also require the [companion files](ENGINE-SOURCES.md),
-including `snap_focus_session.py` for routing and the local 978-case report
-for transport replay. The published focus report contains 266 cases.
+The console, model preview and [offline verification](#checks) work in a
+clean checkout. The [companion files](ENGINE-SOURCES.md) include
+`snap_focus_session.py` for routing and the [978-case focus report](../penf_snap_focus/focus-native-results.json)
+for transport replay.
 
 Run from the repository root. Python 3.10 or later is required. The console
 and unit tests work without Node, a browser, a stock image or a simulator.
@@ -113,10 +113,9 @@ The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
 manifest](stock-evidence.json) pins both hashes. See
 [REPRODUCING.md](../../REPRODUCING.md) and the [GNU
 harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
-All checks use local inputs. They require the companion
-[focus research sources](../penf_snap_focus/README.md) from this workspace,
-including `snap_focus_session.py` and the stock probe modules. See the
-[engine source inventory](ENGINE-SOURCES.md) for availability and licensing.
+The [focus research sources](../penf_snap_focus/README.md) and saved
+evidence ship with this checkout. See the
+[engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
 The [integration manifest](integration-evidence.json) records the exact
 source revisions by hash. Keep Python assertions enabled.
 
@@ -132,7 +131,7 @@ bank, status, scale placement, navigation and sandbox separation.
 
 The [saved transport replay](test_records.py) checks 22 A3 replies and
 null buffers, 12 retry histories, 35 D1 copy/length controls and 67 local
-or remote timer cases from the [full local focus report](../penf_snap_focus/SF-010.md#reproduction). The synthetic
+or remote timer cases from the [saved focus report](../penf_snap_focus/SF-010.md#reproduction). The synthetic
 target deliberately matches even stale pulse values. Of the 67 timer
 cases, three qualify and 64 stay pending. Recovery requires a fresh
 query. The unit tests run the same inputs through the Python adapter.

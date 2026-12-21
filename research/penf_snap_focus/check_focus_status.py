@@ -136,7 +136,7 @@ def status_reply(request, flags, pulses, *, raw_distance=400, **options):
 
 
 def execute_status(request, reply, *, status=0, has_reply=True, enabled=True,
-                   retain_frame=False, prior=None):
+                   retain_frame=False, prior=None, counter=123):
     """Run the stock LV parser and optionally keep its caller frame for follow-up."""
     parent, args, desc = request
     initial = bytearray(0x230)
@@ -157,7 +157,7 @@ def execute_status(request, reply, *, status=0, has_reply=True, enabled=True,
         image_region("little-endian readers", 0x60188CC7, 0x60188CFC),
         image_region("status flag update", 0x60165775, 0x601657A7),
         image_region("override getter", 0x6015F57A, 0x6015F583),
-        *lens_mode(), *clock(),
+        *lens_mode(), *clock(counter),
         Region("parser enabled", 0x6184D730, struct.pack("<H", int(enabled))),
         Region("callback global", 0x6184E068, bytes(2), "rw"),
         Region("status override", 0x6184D81A, bytes(1)),
@@ -219,15 +219,23 @@ def parse_status(request, reply, *, status=0, has_reply=True, enabled=True):
     return data, dict(record, **actual)
 
 
-def receive_status(request, slots, short, inhibited, complete):
-    """Track actual copy length independently of the transport's reported count."""
-    parent, args, desc = request
+def extract_reply(desc, wire, previous, register_count, inhibited, complete):
+    """Run the same bounded receive path for C1/80 and B0/B1 A3."""
     packet = desc[18:22]
-    desc = desc[:28] + word(REPLY) + desc[32:]
+    if packet[:2] == b"\xc1\x80":
+        reported = register_count - 1
+        argument = Region("stack argument", STACK + 16, word(TRANSPORT))
+    elif packet[:2] in (b"\xb0\xa3", b"\xb1\xa3"):
+        reported = register_count
+        argument = Region("stack argument", STACK + 12, word(TRANSPORT + 19) + word(TRANSPORT))
+    else:
+        raise ValueError("Unsupported receive probe")
+    if not 0 <= reported <= len(wire) <= len(previous):
+        raise ValueError("Invalid receive fixture")
     active = 0x18008000
     binding = checked([
         image_region("reply pointer setup", 0x601813B0, 0x6018140F),
-        Region("stack argument", STACK + 16, word(TRANSPORT)),
+        argument,
         Region("transport", TRANSPORT, desc),
         Region("active", active, bytes(52), "rw", True),
     ], dict(pc=0x601813B0, sp=STACK, a3=active, d3=TRANSPORT + 18), 0x6018140F)
@@ -235,10 +243,8 @@ def receive_status(request, slots, short, inhibited, complete):
     if low[40:44] != word(REPLY):
         raise AssertionError(low.hex())
     low[10:14] = packet
-    wire = response_bytes(0x102, (0x1234,) * slots)
-    previous = response_bytes(0x100, (0x5678,) * slots)
-    reported = len(wire) - int(short)
     controller = 0x01100000 if inhibited else 0x00100000
+    registers = [Region("receive registers", 0x9BB000D8, wire[:reported])] if reported else []
     extraction = checked([
         image_region("receive dispatch", 0x6017D0E3, 0x6017D165),
         image_region("receive extractor", 0x6017DD81, 0x6017DE8A),
@@ -247,8 +253,8 @@ def receive_status(request, slots, short, inhibited, complete):
         Region("active", active, bytes(low), "rw", True),
         Region("diagnostics", 0x6184E044, bytes(4)),
         Region("controller state", 0x9BB00014, bytes(4)),
-        Region("modeled count", 0x9BB0003C, word(reported + 1)),
-        Region("receive registers", 0x9BB000D8, wire[:reported]),
+        Region("modeled count", 0x9BB0003C, word(register_count)),
+        *registers,
         Region("buffer", REPLY, previous + b"\xa5", "rw", True),
     ], dict(pc=0x6017D0E3, sp=STACK, d0=controller), 0x6017DE8A, limit=800)
     count, = struct.unpack_from("<H", capture(extraction, "active"), 36)
@@ -262,6 +268,19 @@ def receive_status(request, slots, short, inhibited, complete):
     # to the upper descriptor across the intervening callback and queue.
     completion = complete(controller, 0, 0, True, packet=packet)
     desc = desc[:24] + struct.pack("<H", count) + desc[26:]
+    return desc, buffer[:-1], count, copied, binding, extraction, completion
+
+
+def receive_status(request, slots, short, inhibited, complete):
+    """Track actual copy length independently of the transport's reported count."""
+    parent, args, desc = request
+    packet = desc[18:22]
+    desc = desc[:28] + word(REPLY) + desc[32:]
+    wire = response_bytes(0x102, (0x1234,) * slots)
+    previous = response_bytes(0x100, (0x5678,) * slots)
+    register_count = len(wire) - int(short) + 1
+    desc, buffer, count, copied, binding, extraction, completion = extract_reply(
+        desc, wire, previous, register_count, inhibited, complete)
     upper = checked([
         image_region("upper completion", 0x60180F61, 0x6018114B),
         Region("stack", STACK - 96, bytes(128), "rw"),
@@ -273,8 +292,8 @@ def receive_status(request, slots, short, inhibited, complete):
     regs = upper["registers"]
     if regs["a0"] != TRANSPORT or regs["d0"] != 0:
         raise AssertionError(regs)
-    _, parsed = parse_status((parent, args, desc), buffer[:-1], status=regs["d0"])
-    return dict(controller=hex(controller), register_count=reported + 1,
+    _, parsed = parse_status((parent, args, desc), buffer, status=regs["d0"])
+    return dict(controller=hex(completion["status"]), register_count=register_count,
                 reported=count, copied=copied, parsed=parsed,
                 **evidence(binding, extraction, completion, upper))
 
@@ -403,12 +422,12 @@ def apply_d1_reply(data, extraction):
     return updated, result
 
 
-def verify_d1_update(data, reply, updated):
+def verify_d1_update(data, reply, updated, *, counter=12):
     pulse, marker, flags = struct.unpack("<HBB", reply)
     expected = bytearray(data)
     expected[4], expected[8], expected[0x24] = flags, marker, 1
     struct.pack_into("<H", expected, 0x26, pulse)
-    struct.pack_into("<I", expected, 0x228, 0x3FFFFFFF - 12)
+    struct.pack_into("<I", expected, 0x228, 0x3FFFFFFF - counter)
     if updated != expected:
         raise AssertionError("Unexpected D1 update after LV")
 

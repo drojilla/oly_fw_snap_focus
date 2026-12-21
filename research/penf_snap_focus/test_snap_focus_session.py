@@ -1,0 +1,275 @@
+"""Model input transitions and interleaved request lifetimes without threads."""
+
+from itertools import combinations, product
+import unittest
+
+from snap_focus_calibration import Calibration, PRESETS_MM
+from snap_focus_session import (
+    FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE, SnapFocusSession,
+)
+
+
+def mounted(mode="S-AF", *, assigned=True):
+    session = SnapFocusSession(mode, assigned=assigned)
+    identity = session.observe_lens("fixture")
+    session.manual_switch(identity, 1, False)
+    return session
+
+
+def key(session, event, sequence, preset=2000):
+    return session.key_event(
+        event, now=sequence, deadline=1000, sequence=sequence,
+        calibration=Calibration("fixture", preset, 100, 0), tolerance=0,
+    )
+
+
+def confirm(session):
+    _, target = key(session, FN1_PRESS, 2)
+    key(session, FN1_RELEASE, 3)
+    session.controller.complete_a3(target, 0, 4, now=4)
+    stop = target.motion_stopped(5)
+    query = session.controller.activate_query(target, 6, now=6)
+    copy = query.response_copied(7, 4, 100)
+    session.controller.complete_query(query, 0, copy, now=8, stop=stop)
+    return target, query, copy, stop
+
+
+class SessionTests(unittest.TestCase):
+    def test_inactive_notice_consumes_one_fn1_press_even_after_recovery(self):
+        for clear_first in (True, False):
+            with self.subTest(clear_first=clear_first):
+                session = mounted("C-AF")
+                confirm(session)
+                session.manual_switch(session.session, 9, True)
+                if clear_first:
+                    session.manual_switch(session.session, 10, False)
+                self.assertEqual(session.display(10).status, "Unavailable")
+                self.assertIsNone(key(session, FN1_PRESS, 11))
+                self.assertIsNone(session.display(11))
+                self.assertEqual((session.mode, session.active, session.distance), ("C-AF", False, 2000))
+                self.assertIsNone(key(session, FN1_PRESS, 12))
+                self.assertFalse(session.active)
+                key(session, FN1_RELEASE, 13)
+                if not clear_first:
+                    session.manual_switch(session.session, 14, False)
+                self.assertIsNotNone(key(session, FN1_PRESS, 15))
+                self.assertEqual(session.display(16).status, "Focusing")
+
+    def test_sleep_rearms_both_keys_after_missing_releases(self):
+        session = mounted()
+        key(session, FN1_PRESS, 2)
+        key(session, FN2_PRESS, 3, preset=2500)
+        session.sleep()
+        identity = session.observe_lens("fixture")
+        session.manual_switch(identity, 4, False)
+        key(session, FN2_PRESS, 3, preset=3500)
+        self.assertEqual(session.distance, 2500)
+        self.assertIsNotNone(key(session, FN1_PRESS, 5, preset=2500))
+        self.assertIsNotNone(key(session, FN2_PRESS, 6, preset=3500))
+        self.assertEqual(session.distance, 3500)
+
+    def test_only_assigned_press_edges_affect_snap(self):
+        session = mounted(assigned=False)
+        self.assertIsNone(key(session, FN1_PRESS, 2))
+        self.assertIsNone(key(session, FN2_PRESS, 3))
+        self.assertEqual((session.mode, session.distance), ("S-AF", 2000))
+        session = mounted()
+        self.assertIsNotNone(key(session, FN1_PRESS, 2))
+        self.assertIsNone(key(session, FN1_PRESS, 3))
+        self.assertEqual(session.mode, "MF")
+        key(session, FN1_RELEASE, 4)
+        key(session, FN1_PRESS, 5)
+        self.assertEqual(session.mode, "S-AF")
+        self.assertIsNone(session.display(6))
+
+    def test_distance_wraps_through_all_presets_while_off(self):
+        session = mounted()
+        seen = []
+        for i in range(len(PRESETS_MM)):
+            self.assertIsNone(key(session, FN2_PRESS, 2 + i * 3))
+            key(session, FN2_PRESS, 3 + i * 3)
+            key(session, FN2_RELEASE, 4 + i * 3)
+            seen.append(session.distance)
+        self.assertEqual(seen, [2500, 3500, 5000, None, 1000, 1500, 2000])
+
+    def test_old_key_presses_cannot_toggle_or_replace_a_request(self):
+        session = mounted()
+        _, old_query, old_copy, old_stop = confirm(session)
+        key(session, FN1_PRESS, 2)
+        self.assertTrue(session.display(8).confirmed)
+        _, target = key(session, FN2_PRESS, 9, preset=2500)
+        key(session, FN2_RELEASE, 10)
+        for event, sequence in ((FN2_PRESS, 9), (FN2_PRESS, 10), (FN1_PRESS, 8)):
+            self.assertIsNone(key(session, event, sequence, preset=3500))
+            self.assertEqual(session.distance, 2500)
+            self.assertEqual(session.display(11).status, "Focusing")
+        session.controller.complete_query(old_query, 0, old_copy, now=11, stop=old_stop)
+        session.controller.complete_a3(target, 0, 12, now=12)
+        query = session.controller.activate_query(target, 14, now=14)
+        session.controller.complete_query(
+            query, 0, query.response_copied(15, 4, 100), now=16, stop=target.motion_stopped(13))
+        self.assertEqual(session.display(16).label, "SNAP 2.5 m")
+        self.assertTrue(session.display(16).confirmed)
+
+    def test_delayed_key_release_rearms_only_its_own_press(self):
+        session = mounted()
+        key(session, FN1_PRESS, 10)
+        for stale in (9, 10, True, None, 10.5):
+            key(session, FN1_RELEASE, stale)
+        key(session, FN1_PRESS, 11)
+        self.assertTrue(session.active)
+        key(session, FN2_PRESS, 13, preset=2500)
+        # A delayed Fn1 release still follows its own press.
+        key(session, FN1_RELEASE, 12)
+        key(session, FN1_PRESS, 14)
+        self.assertFalse(session.active)
+        key(session, FN2_RELEASE, 12)
+        key(session, FN2_PRESS, 15)
+        self.assertEqual(session.distance, 2500)
+        key(session, FN2_RELEASE, 16)
+        key(session, FN2_PRESS, 17)
+        self.assertEqual(session.distance, 3500)
+
+    def test_invalid_key_inputs_leave_distance_and_held_state_unchanged(self):
+        session = mounted()
+        for event, sequence in ((float(FN2_PRESS), 20), (FN2_PRESS, None),
+                                (FN2_PRESS, True), (FN2_PRESS, float("nan")), (0xAF, 30)):
+            self.assertIsNone(key(session, event, sequence))
+            self.assertEqual(session.distance, 2000)
+        key(session, FN2_PRESS, 2)
+        self.assertEqual(session.distance, 2500)
+        self.assertIsNone(session.display(30))
+
+    def test_unqualified_distance_disarms_previous_ready_request(self):
+        session = mounted()
+        confirm(session)
+        self.assertTrue(session.display(8).confirmed)
+        self.assertIsNone(key(session, FN2_PRESS, 9, preset=2000))
+        self.assertEqual(session.mode, "S-AF")
+        self.assertEqual(session.controller.state(10), "off")
+        self.assertEqual(session.display(10).status, "Unavailable")
+
+    def test_confirmed_manual_takeover_latches_until_explicit_reactivation(self):
+        for level in (True, None):
+            session = mounted("C-AF")
+            _, query, copy, stop = confirm(session)
+            session.manual_switch(session.session, 10, level)
+            self.assertEqual(session.mode, "C-AF")
+            self.assertFalse(session.display(10).confirmed)
+            session.manual_switch(session.session, 9, False)
+            self.assertIsNone(key(session, FN1_PRESS, 11))
+            key(session, FN1_RELEASE, 12)
+            session.manual_switch(session.session, 13, False)
+            session.controller.complete_query(query, 0, copy, now=14, stop=stop)
+            self.assertEqual(session.controller.state(14), "off")
+            self.assertIsNotNone(key(session, FN1_PRESS, 15))
+            self.assertFalse(session.display(16).confirmed)
+
+    def test_disconnection_cannot_be_cleared_by_an_old_switch_release(self):
+        session = mounted()
+        original = session.session
+        target, query, copy, stop = confirm(session)
+        session.observe_lens(None)
+        new = session.observe_lens("fixture")
+        self.assertNotEqual(original, new)
+        session.manual_switch(original, 10, False)
+        self.assertIsNone(key(session, FN1_PRESS, 11))
+        key(session, FN1_RELEASE, 12)
+        self.assertEqual(session.display(12).status, "Unavailable")
+        session.manual_switch(new, 13, False)
+        self.assertIsNone(key(session, FN1_PRESS, 14))
+        self.assertIsNone(session.display(14))
+        key(session, FN1_RELEASE, 15)
+        self.assertIsNotNone(key(session, FN1_PRESS, 16))
+        session.controller.complete_a3(target, 0, 17, now=17)
+        session.controller.complete_query(query, 0, copy, now=18, stop=stop)
+        self.assertEqual(session.controller.state(18), "pending")
+
+    def test_lens_loss_or_replacement_shows_unavailable_only_if_interrupted(self):
+        for replacement in (None, "other"):
+            for ready in (False, True):
+                with self.subTest(replacement=replacement, ready=ready):
+                    session = mounted("C-AF")
+                    if ready:
+                        confirm(session)
+                    else:
+                        key(session, FN1_PRESS, 2)
+                    session.observe_lens(replacement)
+                    self.assertFalse(session.active)
+                    self.assertEqual(session.mode, "C-AF")
+                    self.assertEqual(session.controller.state(9), "off")
+                    self.assertEqual(session.display(9).status, "Unavailable")
+                    self.assertFalse(session.display(9).confirmed)
+                    session.disable()
+                    self.assertIsNone(session.display(10))
+            idle = mounted()
+            idle.observe_lens(replacement)
+            self.assertIsNone(idle.display(9))
+
+    def test_sleep_video_takeover_and_bank_change(self):
+        for action in ("sleep", "video", "MF", "C-AF"):
+            session = mounted()
+            confirm(session)
+            if action == "sleep":
+                session.sleep()
+                self.assertIsNone(session.session)
+            elif action == "video":
+                session.set_photo(False)
+                self.assertIsNone(key(session, FN1_PRESS, 10))
+                session.set_photo(True)
+            else:
+                session.external_mode(action)
+            self.assertEqual(session.mode, "S-AF" if action in ("sleep", "video") else action)
+            self.assertIsNone(session.display(20))
+
+    def test_interleaved_requests_and_remounts(self):
+        # Both requests expect exactly 100 pulses, so value equality can never
+        # serve as proof of identity. Preserve causal order within each stream.
+        schedules = 0
+        for remount, old_error, new_error in product((False, True), repeat=3):
+            new_events = ("loss", "start") if remount else ("start",)
+            steps = ("ack", "stop", "query", "copy", "done")
+            length = 2 * len(steps) + len(new_events)
+            for slots in combinations(range(length), len(steps)):
+                session = mounted()
+                controller = session.controller
+                _, original = key(session, FN1_PRESS, 2)
+                key(session, FN1_RELEASE, 3)
+                streams = [iter(steps), iter(new_events + steps)]
+                targets = [original, None]
+                stops, queries, copies = [None, None], [None, None], [None, None]
+                expected = "pending"
+                for index in range(length):
+                    n = 10 + 3 * index
+                    which = int(index not in slots)
+                    event = next(streams[which])
+                    target = targets[which]
+                    if event == "loss":
+                        session.observe_lens(None)
+                        expected = "off"
+                    elif event == "start":
+                        if remount:
+                            identity = session.observe_lens("fixture")
+                            session.manual_switch(identity, n - 1, False)
+                            _, targets[1] = key(session, FN1_PRESS, n)
+                        else:
+                            _, targets[1] = key(session, FN2_PRESS, n, preset=2500)
+                        expected = "pending"
+                    elif event == "ack":
+                        controller.complete_a3(target, 0, n, now=n)
+                    elif event == "stop":
+                        stops[which] = target.motion_stopped(n)
+                    elif event == "query":
+                        queries[which] = controller.activate_query(target, n, now=n)
+                    elif event == "copy" and queries[which] is not None:
+                        copies[which] = queries[which].response_copied(n, 4, 100)
+                    elif event == "done":
+                        failed = (old_error, new_error)[which]
+                        controller.complete_query(queries[which], int(failed), copies[which],
+                                                  now=n, stop=stops[which])
+                        if which or (targets[1] is None and expected != "off"):
+                            expected = "pending" if failed else "ready"
+                    self.assertEqual(expected, controller.state(n), (remount, slots, index))
+                self.assertEqual("timeout", controller.state(1000))
+                schedules += 1
+        self.assertEqual(5016, schedules)

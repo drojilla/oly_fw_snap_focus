@@ -13,10 +13,9 @@ and follows the deferred path through both queues.
 
 ## Reproduce
 
-These steps require the local supplement files `test_evidence.py`, `probe.py`
-and `evidence.json` listed in the [inventory](../../penf_snap_integration/ENGINE-SOURCES.md).
-The published branch includes this report only. The runner announces when
-all three files are absent and fails if the set is incomplete.
+The checkout includes [test_evidence.py](test_evidence.py), [probe.py](probe.py)
+and [evidence.json](evidence.json). The runner rejects a partial set. If all
+three files are absent it reports that only the core checks will run.
 
 The [main runner](../run_focus_checks.sh) runs the nine tests in every mode
 and compares this report with `--compare`. To run the supplement by itself

@@ -1,12 +1,13 @@
 """Follow PEN-F 3101 status callbacks to the stock ring-event decision offline."""
 
 from dataclasses import replace
+from hashlib import sha256
 import struct
 
 from check_focus_status import (
     LENS, OLD_PULSES, PARENT, REPLY, STACK, TRANSPORT, capture, checked, clock,
     evidence, execute_status, lens_getter, response_bytes, status_request,
-    verify_d1_update, word,
+    stop_decisions, verify_d1_update, word,
 )
 from penf_emulator import Region, image_region
 
@@ -16,6 +17,7 @@ PUBLISH = 0x6015E0E5
 RING_EVENT = 0x04060053
 CACHE = 0x6184D736
 FRAME = STACK - 0x310
+D1_RELEASE = 0x60172B0D
 
 
 def dispatch_regions(present):
@@ -27,10 +29,11 @@ def dispatch_regions(present):
     ]
 
 
-def lv_handoff(request, reply, *, present=True, enabled=True, injected_status=None, prior=None):
+def lv_handoff(request, reply, *, present=True, enabled=True, injected_status=None, prior=None,
+               counter=123):
     """Use the parser's stack and parent. Skip only the buffer release call."""
     parsed, initial = execute_status(request, reply, has_reply=reply is not None,
-                                     enabled=enabled, retain_frame=True, prior=prior)
+                                     enabled=enabled, retain_frame=True, prior=prior, counter=counter)
     regs = parsed["registers"]
     if regs["pc"] != (0x60174E57 if reply is not None else 0x60175102):
         raise AssertionError(regs)
@@ -79,35 +82,49 @@ def lv_handoff(request, reply, *, present=True, enabled=True, injected_status=No
     return capture(parsed, "lens"), handoff, result
 
 
-def d1_handoff(builder, data, reply, *, present=True):
-    """Run the D1 callback on the previous LV descriptor with transport status zero."""
-    owner = 0x6184E3B8
-    # The stock builder places the D1 parameters at owner+68. Supply RAM up
-    # to the last result byte written by the callback (parameters+0x76).
-    parent = bytes.fromhex(builder["descriptor"]).ljust(68 + 0x77, b"\0")
-    transfer = bytearray(44)
-    transfer[:4] = word(owner)
-    transfer[18:22] = bytes.fromhex("d1ad0000")
-    if reply is not None:
-        transfer[28:32] = word(REPLY)
-    release, notify = 0x60172B0D, 0x60172B14
-    parsed = checked([
-        image_region("D1 response callback", 0x60172799, release),
+def d1_parser_code():
+    return [
+        image_region("D1 response callback", 0x60172799, D1_RELEASE),
         image_region("D1 parser", 0x60162810, 0x60162875),
         image_region("little-endian reader", 0x60188CC7, 0x60188CD4),
         image_region("D1 flag setter", 0x6015E5E2, 0x6015E5EB),
-        *clock(12),
+    ]
+
+
+def d1_handoff(builder, data, reply, *, present=True, transport=None, counter=12, offset=0):
+    """Run the D1 callback on the previous LV descriptor with transport status zero."""
+    owner = 0x6184E3B8
+    address, destination = TRANSPORT + offset, REPLY + offset
+    # The stock builder places the D1 parameters at owner+68. Supply RAM up
+    # to the last result byte written by the callback (parameters+0x76).
+    parent = bytes.fromhex(builder["descriptor"]).ljust(68 + 0x77, b"\0")
+    if transport is None:
+        transfer = bytearray(44)
+        transfer[:4] = word(owner)
+        transfer[18:22] = bytes.fromhex("d1ad0000")
+        if reply is not None:
+            transfer[28:32] = word(destination)
+    else:
+        transfer = transport
+        if (transfer[:4] != word(owner) or transfer[8:12] != word(0x60172799)
+                or transfer[18:22] != bytes.fromhex("d1ad0000")
+                or transfer[28:32] != word(destination) or reply is None):
+            raise AssertionError("Unexpected D1 delivery")
+    notify = 0x60172B14
+    parsed = checked([
+        *d1_parser_code(),
+        *clock(counter),
         Region("diagnostics", 0x6184E044, word(0)),
         Region("retry counter", 0x6184E068, b"\xa5\xa5", "rw"),
         Region("stack", FRAME, bytes(0x330), "rw", True),
-        Region("transport", TRANSPORT, bytes(transfer)),
+        Region("transport", address, bytes(transfer)),
         Region("parent", owner, parent, "rw", True),
-        *([Region("reply", REPLY, reply)] if reply is not None else []),
+        *([Region("reply", destination, reply)] if reply is not None else []),
         Region("lens pointer", 0xA1C40090, word(LENS)),
         Region("lens", LENS, data, "rw", True),
         Region("D1 flag", 0xA1C3FE00, bytes(2), "rw", True),
-    ], dict(pc=0x60172799, sp=STACK, a0=TRANSPORT, d0=0),
-        release if reply is not None else notify, limit=450)
+    ], dict(pc=0x60172799, sp=STACK, a0=address, d0=0),
+        D1_RELEASE if reply is not None else notify, limit=450)
     regs = parsed["registers"]
     updated = capture(parsed, "lens")
     saved = capture(parsed, "parent")
@@ -115,8 +132,8 @@ def d1_handoff(builder, data, reply, *, present=True):
         if updated != data or saved[68:] != parent[68:]:
             raise AssertionError("Unexpected update without a D1 buffer")
     else:
-        verify_d1_update(data, reply, updated)
-        if (regs["a0"] != REPLY or saved[68 + 80:68 + 84] != reply
+        verify_d1_update(data, reply, updated, counter=counter)
+        if (regs["a0"] != destination or saved[68 + 80:68 + 84] != reply
                 or capture(parsed, "D1 flag") != struct.pack("<H", reply[3] & 1)):
             raise AssertionError("Unexpected D1 output at buffer release")
         regs = dict(pc=notify, sp=regs["sp"])
@@ -126,7 +143,7 @@ def d1_handoff(builder, data, reply, *, present=True):
         image_region("D1 callback", 0x60180591, 0x601805AF),
         *dispatch_regions(present),
         Region("stack", FRAME, capture(parsed, "stack"), "rw", True),
-        Region("transport", TRANSPORT, bytes(transfer)),
+        Region("transport", address, bytes(transfer)),
         Region("D1 parent", owner, saved),
     ], regs, UPDATE, breakpoints=(end,))
     if result["registers"]["pc"] != (UPDATE if present else end):
@@ -138,16 +155,23 @@ def d1_handoff(builder, data, reply, *, present=True):
                                  **evidence(builder, parsed, result))
 
 
-def ring_update(handoff, data, previous, expected_event, *, selected=1, inhibit=0, gate=0):
+def update_regions(handoff, data, previous, *, selected=1, inhibit=0, gate=0, mode=0, mf=0,
+                   prior_cache=None):
     """Keep the caller frame and descriptor. Model one intervening queue call."""
     if handoff["registers"]["pc"] != UPDATE:
         raise AssertionError(handoff)
-    cache = bytearray(0x2C)
-    struct.pack_into("<HH", cache, 0, selected, inhibit)
-    cache[0x0A] = 1  # Avoid the alternate service at 0x6015d1ac.
-    struct.pack_into("<H", cache, 0x0C, gate)
-    struct.pack_into("<HHH", cache, 0x12, data[8], 0, previous)
-    regions = [
+    if prior_cache is None:
+        cache = bytearray(0x2C)
+        struct.pack_into("<HH", cache, 0, selected, inhibit)
+        cache[0x0A] = 1  # Avoid the alternate service at 0x6015d1ac.
+        struct.pack_into("<H", cache, 0x0C, gate)
+        struct.pack_into("<HHH", cache, 0x12, data[8], 0, previous)
+        struct.pack_into("<H", cache, 0x22, mf)
+    else:
+        cache = prior_cache
+        if len(cache) != 0x2C or struct.unpack_from("<H", cache, 0x16)[0] != previous:
+            raise AssertionError("Unexpected ring cache size or reference")
+    return [
         image_region("state update", UPDATE, 0x6015D523),
         image_region("descriptor getter", 0x60161037, 0x60161059),
         image_region("update gate", 0x6015D195, 0x6015D1D9),
@@ -161,11 +185,16 @@ def ring_update(handoff, data, previous, expected_event, *, selected=1, inhibit=
         Region("lens", LENS, data),
         Region("variant index", LENS + 0x855E, bytes(1)),
         Region("presence", 0xA1C3FDEC, word(1)),
-        Region("mode", LENS + 0x240, bytes(4)),
+        Region("mode", LENS + 0x240, word(mode)),
         Region("channel state", 0xA1C492D0, word(0)),
         Region("cache", CACHE, bytes(cache), "rw", True),
         Region("switch", 0xA1C3FE02, bytes(2), "rw", True),
     ]
+
+
+def ring_prefix(handoff, data, previous, **options):
+    """Preserve the update frame up to a ring publication or the next state checks."""
+    regions = update_regions(handoff, data, previous, **options)
     first = checked(regions, handoff["registers"], 0x6015D425, limit=250)
     regs = first["registers"]
     if regs["a3"] != LENS + 4 or regs["a0"] != 0x6015E09C:
@@ -179,6 +208,13 @@ def ring_update(handoff, data, previous, expected_event, *, selected=1, inhibit=
         raise AssertionError(regs)
     regions = [replace(r, data=capture(load, r.name)) if r.capture else r for r in regions]
     decision = checked(regions, regs, 0x6015D523, breakpoints=(PUBLISH,))
+    return regions, first, load, decision
+
+
+def ring_update(handoff, data, previous, expected_event, *, selected=1, inhibit=0, gate=0):
+    _, first, load, decision = ring_prefix(
+        handoff, data, previous, selected=selected, inhibit=inhibit, gate=gate)
+    current = load["registers"]["d2"]
     regs = decision["registers"]
     event = regs["d0"] if regs["pc"] == PUBLISH else None
     if event != expected_event:
@@ -194,6 +230,37 @@ def ring_update(handoff, data, previous, expected_event, *, selected=1, inhibit=
             raise AssertionError(updated.hex())
         record.update(next_gate=retained, next_baseline=baseline, next_inhibit=0)
     return record
+
+
+def ring_history_step(result, cache, expected, counter):
+    """Keep the entire captured cache between consecutive non-dispatch decisions."""
+    data, handoff, parser = result
+    previous = 102 if cache is None else struct.unpack_from("<H", cache, 0x16)[0]
+    _, first, load, decision = ring_prefix(handoff, data, previous, prior_cache=cache)
+    stop = stop_decisions(data)
+    current = load["registers"]["d2"]
+    stamp, = struct.unpack_from("<I", data, 0x228)
+    if (current != expected or stop["slots"] != (expected, 110) or stop["valid"] != 1
+            or stop["state"] != 0x100 or stop["return_values"] != [0, 0]
+            or stamp != 0x3FFFFFFF - counter):
+        raise AssertionError(stop)
+    regs = decision["registers"]
+    dispatched = regs["pc"] == PUBLISH
+    if dispatched != (abs(current - previous) > 1) or (dispatched and regs["d0"] != RING_EVENT):
+        raise AssertionError((previous, current, regs))
+    record = dict(pulse=current, reference=previous, state_time=stamp, returns=stop["return_values"],
+                  event=regs["d0"] if dispatched else None, descriptor_sha256=sha256(data).hexdigest(),
+                  parser=parser["inputs_sha256"], checks=stop["inputs_sha256"],
+                  ring=evidence(first, load, decision)["inputs_sha256"])
+    if dispatched:
+        # Stop at entry to the dispatcher. Its effect on the cache is unknown.
+        return data, None, record
+    updated = capture(decision, "cache")
+    reference, = struct.unpack_from("<H", updated, 0x16)
+    if reference != current:
+        raise AssertionError((reference, current))
+    record.update(next_reference=reference, cache_sha256=sha256(updated).hexdigest())
+    return data, updated, record
 
 
 def ring_selection(mode, initial):

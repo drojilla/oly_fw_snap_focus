@@ -1,14 +1,17 @@
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
 
-from check_focus_landmarks import BASE, check, verify_preimages
+from check_focus_landmarks import BASE, MAIN_SHA256, check, verify_preimages
 
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+STOCK_SHA256 = "77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c"
 
 
 class RunnerTests(unittest.TestCase):
@@ -52,6 +55,48 @@ class RunnerTests(unittest.TestCase):
                     self.assertEqual(sum("deferred_switches/probe.py --compare" in c for c in calls),
                                      int(mode == "--compare"))
                     self.assertEqual(any("check_focus_native.py" in c for c in calls), mode == "--compare")
+
+
+class SavedEvidenceTests(unittest.TestCase):
+    """Audit the local records without loading vendor data or invoking an emulator."""
+
+    def test_exact_stock_and_release_records(self):
+        manifest = json.loads((HERE / "firmware-decode-manifest.json").read_bytes())
+        self.assertEqual(manifest["source"], "OLY_E_122_3101_0000_0000.BIN")
+        self.assertEqual(manifest["source_sha256"], STOCK_SHA256)
+        self.assertEqual(manifest["roundtrip_sha256"], STOCK_SHA256)
+        self.assertIs(manifest["roundtrip_identical"], True)
+        self.assertEqual(manifest["blocks"][0]["decoded_sha256"], MAIN_SHA256)
+        self.assertEqual(int(manifest["block0_analysis_base"], 16), BASE)
+
+        hsl = ROOT / "patches/hsl/pen-f"
+        release = json.loads((hsl / "patch.json").read_bytes())
+        build = json.loads((HERE / "hsl-reproduction.json").read_bytes())
+        self.assertEqual(build["stock_sha256"], STOCK_SHA256)
+        self.assertIs(build["exact_release_match"], True)
+        for key in ("release", "stock_sha256", "main_sha256", "osd_sha256", "package_sha256", "package_bytes"):
+            self.assertEqual(build[key], release[key], key)
+        self.assertEqual(build["restore_sha256"], release["stock_restore_sha256"])
+        self.assertEqual(len(build["source_sha256"]), 24)
+        for path, digest in build["source_sha256"].items():
+            self.assertEqual(sha256((hsl / path).read_bytes()).hexdigest(), digest, path)
+
+    def test_pinned_engine_sources_and_saved_results(self):
+        engine = json.loads((HERE / "penf-build-verified.json").read_bytes())
+        for name in ("mn103_runner.c", "prepare_mn103_sim.py", "mn103_strict.patch"):
+            path = f"tools/{name}"
+            self.assertEqual(sha256((ROOT / path).read_bytes()).hexdigest(), engine["sha256"][path])
+        report = (HERE / "focus-native-results.json").read_bytes()
+        self.assertEqual(sha256(report).hexdigest(),
+                         "48fc5b511a87ae5f58ea8653120c9bd3f943b937a87b246bd019f001e6a17dd9")
+        cases = json.loads(report)
+        self.assertEqual(sum(map(len, cases.values())), 978)
+        self.assertEqual(cases["d1_timer_countdown"][0]["engine_sha256"],
+                         engine["sha256"]["toolchains/mn103-gnu-build/penf-mn103"])
+        windows = (HERE / "focus-preimages.json").read_bytes()
+        self.assertEqual(sha256(windows).hexdigest(),
+                         "b67290eac38f83cd560d5d57d3c98981fbb9248083742b761a47a1b7c659fec6")
+        self.assertEqual(len(json.loads(windows)), 130)
 
 
 class StockPreimageTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 # PEN-F E122 3101 offline integration plan
 
-All five offline phases passed their checks in the full local workspace. The
-integration uses the companion [engine sources](ENGINE-SOURCES.md) and
+All five offline phases passed their checks. The integration uses the
+included [engine sources](ENGINE-SOURCES.md) and
 the [pinned UI page](README.md#ui-source-and-provenance). No camera,
 firmware output or change to upstream files, HSL, boot, update or
 calibration storage is in scope.

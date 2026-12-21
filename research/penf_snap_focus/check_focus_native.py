@@ -2,6 +2,16 @@
 import json
 import struct
 
+from check_focus_a3 import run_a3_checks
+from check_focus_display import run_display_checks
+from check_focus_expiry import run_expiry_checks
+from check_focus_pending import run_pending_checks
+from check_focus_queue import run_queue_checks
+from check_focus_signals import run_signal_checks
+from check_focus_stop import run_stop_checks
+from check_focus_timers import run_timer_checks
+from check_focus_transport import run_transport_checks
+from check_focus_wait import run_wait_checks
 from check_focus_callbacks import run_callback_checks
 from check_focus_status import run_status_checks
 from penf_emulator import Region, call_function, execute, image_region
@@ -1299,6 +1309,16 @@ if __name__ == "__main__":
                                   ("b", 0x000B, 0x60172290, 0xB1),
                                   ("1003", 0x1003, 0x6017230B, 0xD1),
                               )],
+                          **run_signal_checks(run_stock_d1_request),
+                          **run_stop_checks(run_stock_d1_request, run_d1_receive_copy),
+                          **run_wait_checks(run_stock_d1_request, run_d1_receive_copy),
+                          **run_display_checks(),
+                          **run_transport_checks(run_stock_d1_request, check_unmodeled_access),
+                          **run_queue_checks(run_stock_d1_request),
+                          **run_pending_checks(run_stock_d1_request),
+                          **run_timer_checks(run_stock_d1_request),
+                          **run_expiry_checks(run_stock_d1_request),
+                          **run_a3_checks(run_completion_dispatch),
                           **run_callback_checks(run_stock_d1_request, run_d1_receive_copy),
                           **run_status_checks(run_d1_receive_copy, run_completion_dispatch)),
                      indent=2))

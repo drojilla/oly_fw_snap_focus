@@ -1,4 +1,7 @@
 # Research log
+
+See the [Snap Focus status report](research/penf_snap_focus/SNAP-FOCUS-STATUS.md) for subsequent native execution, model tests and open physical questions.
+
 ## Initial upstream review
 Sources: README.md, REPRODUCING.md, docs/README.md, tools/README.md, docs/boot/pen-f/RECOVERY.md.
 Stock input: OLY_E_122_3101_0000_0000.BIN; SHA-256 77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c. Main payload SHA-256 a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4; CPU base 0x60021020.

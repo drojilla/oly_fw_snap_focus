@@ -1,0 +1,13 @@
+source,body,build,lens_id,lens_firmware,session,sequence,event,request_id,query_id,preset_mm,status,copied_bytes,pulse,shot,upper_count,reply_hex,timer_handle,tick,deadline_tick,retry_of
+synthetic,E122,3101,fixture,test,one,1,submit,attempt-1,,2000,,,,,,,,40,50,
+synthetic,E122,3101,fixture,test,one,2,submit,attempt-2,,2000,,,,,,,,43,,attempt-1
+synthetic,E122,3101,fixture,test,one,3,a3,attempt-1,,,0,,,,,,,44,,
+synthetic,E122,3101,fixture,test,one,4,a3,attempt-2,,,0,,,,,,,45,,
+synthetic,E122,3101,fixture,test,one,5,stop,attempt-2,,,,,,,,,,45,,
+synthetic,E122,3101,fixture,test,one,6,activate,attempt-2,query-1,,,,,,,,257,46,,
+synthetic,E122,3101,fixture,test,one,7,copy,attempt-2,query-1,,,4,,,4,64004700,,47,,
+synthetic,E122,3101,fixture,test,one,8,enqueue,attempt-2,query-1,,0,,,,,,,48,,
+synthetic,E122,3101,fixture,test,one,9,callback,attempt-2,query-1,,0,,,,,,,49,,
+synthetic,E122,3101,fixture,test,one,10,shot,attempt-2,query-1,,,,,late,,,,50,,
+synthetic,E122,3101,fixture,test,one,11,submit,attempt-3,,2500,,,,,,,,60,70,
+synthetic,E122,3101,fixture,test,one,12,cancel,attempt-3,,,,,,,,,,61,,

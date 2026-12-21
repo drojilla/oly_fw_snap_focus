@@ -154,5 +154,629 @@
     "start": "0x60172799",
     "end": "0x60172b78",
     "sha256": "4ef4f4702e2f19ff20e487f8b4d48e62bbba5cc892d05532d46e371537071886"
+  },
+  {
+    "name": "Synchronous A3 selector and return",
+    "start": "0x60ab0af2",
+    "end": "0x60ab0bad",
+    "sha256": "7616f3090a2c0972a17c262ff93fb179b2640ce7a756fb11e7e3022cf31e253e"
+  },
+  {
+    "name": "Synchronous selector jump table",
+    "start": "0x60d62868",
+    "end": "0x60d628a4",
+    "sha256": "f96c235404cb5357f034da38f6787e595d033aa03d71c529fcd7fcbf7f48239d"
+  },
+  {
+    "name": "Synchronous wrapper and result callback",
+    "start": "0x6017bb6f",
+    "end": "0x6017bc8b",
+    "sha256": "a701aed0200fa57a3d5cdc2808cec7cf7b554a0a33d9c21ed077179e3a13705c"
+  },
+  {
+    "name": "Focus request allocation and callback choice",
+    "start": "0x6017bc8b",
+    "end": "0x6017bcc1",
+    "sha256": "22a62e037659476c6a51ff1caed544e8adff4b19601402e46375c3db5457c088"
+  },
+  {
+    "name": "Focus dispatch builder",
+    "start": "0x6015c32b",
+    "end": "0x6015c583",
+    "sha256": "680e57a4eebbb409ea122dc9079feafbb0c86c506eceaff27f4aa34ff6a1ac67"
+  },
+  {
+    "name": "Focus dispatch completion",
+    "start": "0x6015c583",
+    "end": "0x6015c60e",
+    "sha256": "b8efbb6e06a4bb2237247be28efc2699aa4e40011c13e6b8f3ba0e98c8231d2a"
+  },
+  {
+    "name": "Focus transport builder",
+    "start": "0x6017202e",
+    "end": "0x60172799",
+    "sha256": "64cf18f9fa5ac7c26079afa4ab7153b359d69de1e704ebfb6dcf469b8c5296d5"
+  },
+  {
+    "name": "Transport submission gate",
+    "start": "0x60175f48",
+    "end": "0x60175fef",
+    "sha256": "e232f0e4c78ed3a925c9c97a005f418cd93986d6ccad6e1972baaac588e7ed3f"
+  },
+  {
+    "name": "Focus retry and terminal error",
+    "start": "0x60172b7b",
+    "end": "0x60172c4e",
+    "sha256": "ece1e41f31c1709413807e9188727b5c89a70d01a1e68d7cb64074406fc82bb7"
+  },
+  {
+    "name": "Receive length selection",
+    "start": "0x6017dd81",
+    "end": "0x6017de5b",
+    "sha256": "1628fad135478831c064cc82714936e53ba638b69a86367c02b2ecf52ccfa452"
+  },
+  {
+    "name": "Synchronous focus service identifier",
+    "start": "0x60040f36",
+    "end": "0x60040f38",
+    "sha256": "ade0274f84b828b0980112609bb51775d0a4e39bf4728f21dcdd04a627abb92a"
+  },
+  {
+    "name": "Focus dispatch call and return",
+    "start": "0x6017bce0",
+    "end": "0x6017bcea",
+    "sha256": "83003b1d08e79f9779b4ebde19557e288bac1213b083922b145e17fd69708fa8"
+  },
+  {
+    "name": "Relocated synchronous result copy source",
+    "start": "0x6115e68e",
+    "end": "0x6115e79a",
+    "sha256": "4ff0e7057d7e192a9577f435acd1b3ebd0c39a3ba79376235b97bb44f01f7cff"
+  },
+  {
+    "name": "Transport submission",
+    "start": "0x60180e67",
+    "end": "0x60180ede",
+    "sha256": "1c3ce4af1178dec8f231e094c7f953a6d9e822f9c0277661fa6f33573795a719"
+  },
+  {
+    "name": "Active transfer builder and timer registration",
+    "start": "0x601811b0",
+    "end": "0x60181499",
+    "sha256": "3c5690ae721a8b5187d805374935ed8848fd866899aa4fe027603cf44021fb09"
+  },
+  {
+    "name": "Idle channel activation",
+    "start": "0x6017cda8",
+    "end": "0x6017ce43",
+    "sha256": "5256842d11b9d0471de08ca7c0624d8f008e8dc5ea6f1bc7168486ca7f164aa6"
+  },
+  {
+    "name": "Controller IRQ accumulation and receive gate",
+    "start": "0x6017cf68",
+    "end": "0x6017d168",
+    "sha256": "1894074c4d2ee887c6dd13fbfb38132ba76b0993ccb9f47331c23cc3df1fb262"
+  },
+  {
+    "name": "Controller completion before IRQ services",
+    "start": "0x6017d34e",
+    "end": "0x6017d3bf",
+    "sha256": "942a9f0937f3c92306bd5f4b4c2fc5ac0ca00f5212d3986e1b8dc0101431578b"
+  },
+  {
+    "name": "Active completion and reported length transfer",
+    "start": "0x60181499",
+    "end": "0x6018152e",
+    "sha256": "aaac0f31a70ff897c726cfe1312880e34648f6cc1c82991043a232872f26a32a"
+  },
+  {
+    "name": "Pending transfer and completion notification",
+    "start": "0x60180ede",
+    "end": "0x60180f61",
+    "sha256": "1435c193cfd25890df7368443d30c0d7894b752c0cd4b86a75f2391cff3d71ee"
+  },
+  {
+    "name": "Software queue producer",
+    "start": "0x60080530",
+    "end": "0x60080578",
+    "sha256": "58adf1e185f34f0b15da478edd29e33847022d75d7627269babe1e6cfbb594fa"
+  },
+  {
+    "name": "Software queue insertion and IRQ entry",
+    "start": "0x60080646",
+    "end": "0x600806a9",
+    "sha256": "05eadc92c7a5c390cad9f629e1ab41e66cb0f26901f7e571be5ef6cfe483ed45"
+  },
+  {
+    "name": "Software queue consumer",
+    "start": "0x60080717",
+    "end": "0x6008074d",
+    "sha256": "cc427ee23e8c4c2c73b1dd04adcc6662f307ae60cb7082f239ab9ca56920e302"
+  },
+  {
+    "name": "Upper transport completion and callback",
+    "start": "0x60180f61",
+    "end": "0x6018114b",
+    "sha256": "6f2ece308f9642027fbea18f047fe8fea76009e458b6912348e8ad22422e9139"
+  },
+  {
+    "name": "IRQ error path through first unmapped write",
+    "start": "0x6017d472",
+    "end": "0x6017d4d4",
+    "sha256": "c0acd09f536e69d4e06dfe103f1adf638cb8e205c6a5f20f5447f8cedef48906"
+  },
+  {
+    "name": "Lens state through AF switch decision",
+    "start": "0x6015d523",
+    "end": "0x6015d6ce",
+    "sha256": "e1f09a82100ee920a31c1a94ac996304758059a731df18c9e59bce2c1b7d4a28"
+  },
+  {
+    "name": "D1 switch setter and MF predicates",
+    "start": "0x6015e5e2",
+    "end": "0x6015e723",
+    "sha256": "bce987866161178aeff4b3ccb34fa842adcdf17cb4810e03e69dd4dc9e001a95"
+  },
+  {
+    "name": "AF and MF publication and dispatch",
+    "start": "0x6015e0e5",
+    "end": "0x6015e42e",
+    "sha256": "a01b8f805a5c4a9d3540aff2f6825476a490cd0651be0827066b940726ca987d"
+  },
+  {
+    "name": "Switch dispatch tables",
+    "start": "0x601ae1bc",
+    "end": "0x601ae2bc",
+    "sha256": "7f75af33f98662b9551ac6af7be95b6aeb621f061b4eed5c8ef2186f07637f3a"
+  },
+  {
+    "name": "Lens update work queue",
+    "start": "0x6017c779",
+    "end": "0x6017c7f9",
+    "sha256": "ad0d8e004a48c42d29eb89f89ffbcdd138bf6fe508ae09b6f39f3999ada3f7ec"
+  },
+  {
+    "name": "AF and MF switch handlers",
+    "start": "0x6015de71",
+    "end": "0x6015df8a",
+    "sha256": "52177fd5edc35e361e5817adfaef8ffa491c3bd608e3a170080f4ac3d54b0fcb"
+  },
+  {
+    "name": "AF switch diagnostic reference",
+    "start": "0x606d93b4",
+    "end": "0x606d941f",
+    "sha256": "13e7c985a27993acbe6a3e29ed494ca1737d067c2293aa046932d4877c248a97"
+  },
+  {
+    "name": "AF switch diagnostic name",
+    "start": "0x60974f8a",
+    "end": "0x60974feb",
+    "sha256": "d21afa5266f555ca9ebb5b6db745b21c29fee2ba2ee2ca524cd8bd94259d95b1"
+  },
+  {
+    "name": "Fn1 and Fn2 movie assignment branch",
+    "start": "0x60814368",
+    "end": "0x60814420",
+    "sha256": "0a8fb7f65d10374702ef00467d3a5d189cb93f35c5e2e85e4de0fe25a278a803"
+  },
+  {
+    "name": "Movie key diagnostic",
+    "start": "0x609f9a89",
+    "end": "0x609f9ae5",
+    "sha256": "dca9109ac5459a701b2228d382c6c2b5b5faa34f50f8dc6a3d32de925e73cb22"
+  },
+  {
+    "name": "Application event translation",
+    "start": "0x6075dd64",
+    "end": "0x6075ddc7",
+    "sha256": "c9fa8e2d64c49ce37b64c9335e331132f300ea369402b16a42abf4a919414714"
+  },
+  {
+    "name": "Application event maps",
+    "start": "0x609b50ac",
+    "end": "0x609b5554",
+    "sha256": "b48c3501790db193389579de2ded4a62c9e4615a612b81820fcd6fe0fd9b935e"
+  },
+  {
+    "name": "Logical custom key names",
+    "start": "0x6095ace8",
+    "end": "0x6095ad18",
+    "sha256": "10d04d743c5731970b59511073107d4de9d97c83bc036675c38f21177b99eea3"
+  },
+  {
+    "name": "Logical MF switch names",
+    "start": "0x6095b140",
+    "end": "0x6095b150",
+    "sha256": "2391dba37ac8ac8cc2e26c05188c500df410e379e0494c350f67fc38a7751789"
+  },
+  {
+    "name": "EVF and TFT diagnostic selection",
+    "start": "0x60b96edd",
+    "end": "0x60b96f12",
+    "sha256": "448b8872d2ffdf8627c2cef1f6d08f4788347fd8992b952ecc657d86d0c79875"
+  },
+  {
+    "name": "Display selection labels",
+    "start": "0x60da13e5",
+    "end": "0x60da1415",
+    "sha256": "c935761a8ba127efb32ea4d10cd9f434204cd3abcfb15b2fd57cc6fe32ff5829"
+  },
+  {
+    "name": "Live View information record update",
+    "start": "0x60cd0a7b",
+    "end": "0x60cd0d23",
+    "sha256": "2ef923274e49638f44852476adac59ecfa9d0bd645a4a34c33f8d96cb284fdf0"
+  },
+  {
+    "name": "Live View information labels",
+    "start": "0x60f80052",
+    "end": "0x60f8031f",
+    "sha256": "8403f80ed469e24b7ba021093c0761db195b4580e42a209b050c75100bf285a3"
+  },
+  {
+    "name": "First stop caller",
+    "start": "0x6046b3af",
+    "end": "0x6046b3b5",
+    "sha256": "f9e4187e92645190446cfe26fdc2f425adfb99c4c9446ba84dcb56eb1a5f1286"
+  },
+  {
+    "name": "Presence wrapper",
+    "start": "0x6015c8fd",
+    "end": "0x6015c906",
+    "sha256": "a433450fc3a45551d58ec9047bc280a9067cd9e2cd2d13045e8c390577d6d610"
+  },
+  {
+    "name": "Lens getter",
+    "start": "0x60160fb1",
+    "end": "0x60160fdf",
+    "sha256": "35a7803b0ab77b894b574b56a4e5e546d767ee3aa9d83a61021ca18b1e925808"
+  },
+  {
+    "name": "Channel presence",
+    "start": "0x60158fe1",
+    "end": "0x60158fee",
+    "sha256": "25c5cbd2a5282586fe4f29a6d1a536cea1009c534bdfca0300b89e3b1f174948"
+  },
+  {
+    "name": "Diagnostic pointer",
+    "start": "0x60478bbe",
+    "end": "0x60478bc7",
+    "sha256": "8deaf88bd4992e55229153eec43ed6b23780dcf3346f2a27263adf97048a7652"
+  },
+  {
+    "name": "Elapsed time",
+    "start": "0x60485a26",
+    "end": "0x60485a3b",
+    "sha256": "b99a903af19c68cbcee5aae424f2a3cad782f5c7d35adb39fde06ba3196a7a6c"
+  },
+  {
+    "name": "Counter mask wrapper",
+    "start": "0x6008fefe",
+    "end": "0x6008ff06",
+    "sha256": "8e7095f93c16351e5c5635c12e5dd47b6801f4100a918fae8a5d3af87dc8386d"
+  },
+  {
+    "name": "Counter mask",
+    "start": "0x600904c7",
+    "end": "0x600904d0",
+    "sha256": "e379beebcc983ef6eb8c6050eb9dc8bb23c1622e68ec32bd5b9441b71288af19"
+  },
+  {
+    "name": "First stop mode predicate",
+    "start": "0x604701d4",
+    "end": "0x604701e6",
+    "sha256": "cf832eb90f71101bcce10ee9096cf061b2d945d18f72e187bc96489b5f03591f"
+  },
+  {
+    "name": "Clock reader",
+    "start": "0x60022ee7",
+    "end": "0x60022f00",
+    "sha256": "9e843e440d91a5e7ddfb2151b30b2301bc89da52d340542d0514e20805ee885a"
+  },
+  {
+    "name": "Second stop caller",
+    "start": "0x6046c147",
+    "end": "0x6046c14e",
+    "sha256": "a42c6f72d7e9d4c5c56073f086fc92e4571acfcc5f0263205049a90f2a088fc9"
+  },
+  {
+    "name": "Second stop predicates",
+    "start": "0x60483a3d",
+    "end": "0x60483b80",
+    "sha256": "58dee0340a55c961ee8eaf53bf06bcb638ef8c8092d0ce36621569d535be132d"
+  },
+  {
+    "name": "Second stop mode wrapper",
+    "start": "0x60469e85",
+    "end": "0x60469e91",
+    "sha256": "5435dc60926a90ebb724b815d24b1d28e92b7e2501ca381959fee519e2ab5f91"
+  },
+  {
+    "name": "Channel wrapper",
+    "start": "0x6015e73a",
+    "end": "0x6015e744",
+    "sha256": "9c282b07369f52cdc3fc735633d3e63d811c182153850569ea5b1f0a0fe666fe"
+  },
+  {
+    "name": "Channel predicate",
+    "start": "0x601636db",
+    "end": "0x601636fa",
+    "sha256": "1285b168d09905e192c9ef404d6df9f437cdde6a96a56d7cdab5b19719a3a2c9"
+  },
+  {
+    "name": "Second stop option getter",
+    "start": "0x60433f3f",
+    "end": "0x60433f51",
+    "sha256": "872c1f02ac8890fc61dad39027551a77291e971a29059e4712d9860eab301f13"
+  },
+  {
+    "name": "Second stop service wrapper",
+    "start": "0x60435e14",
+    "end": "0x60435e9e",
+    "sha256": "cf86dc23c1ab2619f09d766ed4c60fbcbbc4abc3d5a0bf86db3326b14083d11a"
+  },
+  {
+    "name": "Stop service gate and delay selection",
+    "start": "0x6046a0c4",
+    "end": "0x6046a126",
+    "sha256": "84dfd3fa1ea5f76bb2a5a18986f32506ef8bb7932b5b82be83f67d47f3d5e0dd"
+  },
+  {
+    "name": "Wait gate flags",
+    "start": "0x60185629",
+    "end": "0x60185680",
+    "sha256": "a245bbfcc79aa5cf05232ba38c5d6b415197492a833a0ac2a10719a757a39c1a"
+  },
+  {
+    "name": "Delay service wrapper",
+    "start": "0x6047049f",
+    "end": "0x604704a9",
+    "sha256": "5476c74791b79cb0034c5f4a4ec4a8aaeabb53219da9d53eb86d7387cb5a48e0"
+  },
+  {
+    "name": "Status wait and completion",
+    "start": "0x60469ef5",
+    "end": "0x6046a0c4",
+    "sha256": "dc6f5a8b866305721b4df59f3630799ab18c281dcc3e0290cc0074335aed460c"
+  },
+  {
+    "name": "Wait on event",
+    "start": "0x60470378",
+    "end": "0x604703e4",
+    "sha256": "0d4a430b34cf1a68567879ea29c50e2bb8b25eed25ba15802912a9b05b55ffec"
+  },
+  {
+    "name": "Stop wait event identifier",
+    "start": "0x60040f16",
+    "end": "0x60040f18",
+    "sha256": "6c54b558756aa9f6402748c0b8f1f3d7b83aa502e00c50c3d8ff587ab86f89d0"
+  },
+  {
+    "name": "Status queue initialization",
+    "start": "0x6015f676",
+    "end": "0x6015f7e4",
+    "sha256": "e0a40af99dda33e8c80a2b91eae18d16ed9b79657eed309a840007327b18f2b9"
+  },
+  {
+    "name": "Status update callback setter",
+    "start": "0x6015e813",
+    "end": "0x6015e81c",
+    "sha256": "b6808fbba3c1c5ef3356ede54a0b43e2962d1fe8f65796fba164749833c9e33d"
+  },
+  {
+    "name": "Waiter insertion",
+    "start": "0x6015faf6",
+    "end": "0x6015fbf3",
+    "sha256": "0e87f60f12e94d5049426a531a30b6294bbf1012cdfdc8904fda5be96a9483a6"
+  },
+  {
+    "name": "Status update through deferred notification",
+    "start": "0x6015d6ce",
+    "end": "0x6015d82c",
+    "sha256": "1a7942b30a2e07b54dd24c58e34b3a85a61fafd772c7f625e2843eca7c04f460"
+  },
+  {
+    "name": "Auxiliary state check",
+    "start": "0x6015db2f",
+    "end": "0x6015db67",
+    "sha256": "c81ef496262b8ea59f51a4643fa2ba187c465a6bf8f15136370f195dc8757df2"
+  },
+  {
+    "name": "Status table readers",
+    "start": "0x6015a895",
+    "end": "0x6015a95e",
+    "sha256": "d43ccd4fd56c45bf6510b84ae15699e4dc1d3e8d15220f34f1f0a749f634a2e3"
+  },
+  {
+    "name": "Table index update",
+    "start": "0x60187555",
+    "end": "0x60187577",
+    "sha256": "66878fe4d4d3349e5470389381a1a268d7ad9bac78cc870bf4fbabdf5c195f88"
+  },
+  {
+    "name": "Enabled lens getter",
+    "start": "0x60160fdf",
+    "end": "0x60161037",
+    "sha256": "961d0b341367a9cc4860344e8847ff727653497d7fc3b31a8245607b3b36f3c6"
+  },
+  {
+    "name": "Channel enable predicate",
+    "start": "0x6015c90f",
+    "end": "0x6015c91c",
+    "sha256": "ede271a66583106272e4e4ed7035929b9856fd224f12f628fba3f2f5b773fad6"
+  },
+  {
+    "name": "Dispatch status notification",
+    "start": "0x6015ffc2",
+    "end": "0x6016001f",
+    "sha256": "1fc9b86718a2b5de9abd6ec2231eef9ae546f9b88da5fb079f76174060e96275"
+  },
+  {
+    "name": "Live View error service and cancellation call",
+    "start": "0x60180456",
+    "end": "0x60180464",
+    "sha256": "dc640567705b405361eb1341aed28411a1dd636192e4664baf4dbde29cbd8b6f"
+  },
+  {
+    "name": "Cancel pending updates",
+    "start": "0x6015fbf3",
+    "end": "0x6015fd18",
+    "sha256": "a566e35e762c1cc93db049cedef6fe934433ebcf14e32d88aa4333ade8f7716f"
+  },
+  {
+    "name": "Waiter list delivery",
+    "start": "0x60160354",
+    "end": "0x601603a7",
+    "sha256": "d44aa08b252d281c18ecfaad55701fefa9328a96f7b9da3d16d086d0764b1e72"
+  },
+  {
+    "name": "Write status to the waiting caller",
+    "start": "0x60469ebc",
+    "end": "0x60469ef5",
+    "sha256": "2976b1dad8054ef692e37d3a26b36518046bbf582e84d1a267876e5cbc34e1f9"
+  },
+  {
+    "name": "Status signal selection",
+    "start": "0x60470353",
+    "end": "0x60470378",
+    "sha256": "3e96ae813c31db3723c1af6564fadea8f8cb5eeac0cddd6d041cf105a3aec2f0"
+  },
+  {
+    "name": "Software interrupt request and producer return",
+    "start": "0x60080578",
+    "end": "0x6008058c",
+    "sha256": "5d5b564864a8c9eddb674440e57e3804ed0265a1b920b9689e819e35fe6dd5ec"
+  },
+  {
+    "name": "Active descriptor callback return to the interrupt handler",
+    "start": "0x6018152d",
+    "end": "0x60181530",
+    "sha256": "f8d5c820eddf9a30d28f0ee5797e9cb33e1e48eba4d15eb5fc51d3ad9053f7f1"
+  },
+  {
+    "name": "Clock call after transport notification",
+    "start": "0x6017d462",
+    "end": "0x6017d469",
+    "sha256": "b8a42b843716e6fd15a8a2fd0efabe20273b708bbdafdfedb6ffa2d6ae28b2c8"
+  },
+  {
+    "name": "Transport completion timestamp and return",
+    "start": "0x6017d469",
+    "end": "0x6017d472",
+    "sha256": "9198ce35f26ebb0a00ff24193c02f60f2bf1e53875a768db56eb6deca23ba299"
+  },
+  {
+    "name": "Transport timer callback through error service entry",
+    "start": "0x60181530",
+    "end": "0x60181563",
+    "sha256": "0f6cbefb1ea455e19ebeda6c8b55d3a8562eff4041b689ed748ebef62b128db3"
+  },
+  {
+    "name": "Transport timer error service through controller call",
+    "start": "0x6017cc4c",
+    "end": "0x6017cc52",
+    "sha256": "a7d9ebb5f361f602ada6b10a95d3be8d52b8ae3568b38a2fef934230471439c6"
+  },
+  {
+    "name": "Diagnostic suppression on occupied transport submission",
+    "start": "0x600241b5",
+    "end": "0x600241cf",
+    "sha256": "28124f51b2a56dc571e5519a3e8f8c545b57bbdf5a376461c42f3572416a4a74"
+  },
+  {
+    "name": "Channel activation through the programming call",
+    "start": "0x6017ce7a",
+    "end": "0x6017cedd",
+    "sha256": "12a6235a9ea8b19e92a18621164de950d08705765e17f02961c76b99988e2501"
+  },
+  {
+    "name": "D1 timer registration and cancellation wrappers",
+    "start": "0x60086eaa",
+    "end": "0x60086f1e",
+    "sha256": "bdb7293f7fd6a6c7e5773ffe203ad0dcbc7fc6fdefc2b6ec7113c70dfbbd4c44"
+  },
+  {
+    "name": "Timer table initialization before periodic service",
+    "start": "0x600871c1",
+    "end": "0x60087205",
+    "sha256": "012dbf09ede2631f2f9fa3c3638f31980f25bab21d9c644cea4ea3d9737d3099"
+  },
+  {
+    "name": "Timer slot search and registration",
+    "start": "0x60087205",
+    "end": "0x600872db",
+    "sha256": "c7aa04656cf6bdadffbd9188f4cd0f24c5b99201fe9ce9e4eb2391eace89dab7"
+  },
+  {
+    "name": "Timer cancellation by slot and generation",
+    "start": "0x60087433",
+    "end": "0x600874ca",
+    "sha256": "b3cecef793790be670012599b30a51df9f15ead6c470638b177685de611710a8"
+  },
+  {
+    "name": "Timer table diagnostic on exhaustion",
+    "start": "0x600875c3",
+    "end": "0x600876b4",
+    "sha256": "417c013b6b3693da3c3b396c73e6e7582bd9af95cd5297ddb3af870de6670c8a"
+  },
+  {
+    "name": "Timer table diagnostic dispatch",
+    "start": "0x600874e4",
+    "end": "0x600874ef",
+    "sha256": "064c6c38a121f06e9c037eaddd5adbb7819e8f7fc039a29bea699fe5d42aa200"
+  },
+  {
+    "name": "Periodic timer countdown and callback dispatch",
+    "start": "0x600872db",
+    "end": "0x60087433",
+    "sha256": "bac9e424ca7e074a2f6d5d985f1efd7fec86be398776dfe66ead3022889c08c6"
+  },
+  {
+    "name": "Cross-CPU interrupt request",
+    "start": "0x6006fcd2",
+    "end": "0x6006fdb4",
+    "sha256": "d77de88d3540929a3820bf191fda428e2d2ff51b7d85d424dbb49fd0d4f916e8"
+  },
+  {
+    "name": "Cross-CPU interrupt ring and request table",
+    "start": "0x600944b0",
+    "end": "0x6009454c",
+    "sha256": "8eee2962528771404b220a4b3b53b4f66e918cf89e998c9e0dd169d218c9de2a"
+  },
+  {
+    "name": "CPU0 IRQ120 handler",
+    "start": "0x6006c73f",
+    "end": "0x6006c840",
+    "sha256": "bf546bce7b5b135b27fe0d6426fad3b3b708fcf5d921e423a3726f80f288e67e"
+  },
+  {
+    "name": "CPU1 IRQ120 handler",
+    "start": "0x6006c840",
+    "end": "0x6006c944",
+    "sha256": "17c7d3fa19b77c233e5bec6dc3af589886feb874ad687946842e43d31187a7c3"
+  },
+  {
+    "name": "CPU0 and CPU1 interrupt ring drainers",
+    "start": "0x6006fe08",
+    "end": "0x6006ffac",
+    "sha256": "cbe90b270403851590b04e1a77f8ef47f2686ee42af456751e73db2129978a84"
+  },
+  {
+    "name": "IRQ120 handler registration calls",
+    "start": "0x6006bea9",
+    "end": "0x6006bee2",
+    "sha256": "0d1abd66a9a7add825978096574c6bb15e1021e913f221e20e38df29818f2a32"
+  },
+  {
+    "name": "CPU2 IRQ120 handler",
+    "start": "0x6006c944",
+    "end": "0x6006ca46",
+    "sha256": "7a7c56c5e69ea77d26c94fbd84ac0c46965547cb954a9233bb87cc1de4b9085e"
+  },
+  {
+    "name": "CPU2 interrupt ring drainers for CPU0 and CPU1",
+    "start": "0x6006ffac",
+    "end": "0x60070054",
+    "sha256": "59cea7d7bebddfaf36755fb824698c25bc372a61cd2bf554e2a27a5d99d83678"
   }
 ]
