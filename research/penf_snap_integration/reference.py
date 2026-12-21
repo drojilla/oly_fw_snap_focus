@@ -22,20 +22,28 @@ class Reference:
         self.reset()
 
     def reset(self, notice=None):
-        self.engine.disable()
+        self.engine.disable(unavailable=notice == "unavailable")
         self.attempt = self.activation = self.retries = self.field = 0
         self.target = self.query = self.copy = self.stop = None
         self.succeeded = self.copy_seen = False
-        self.withdrawn = False
-        self.callback = None
         self.status = notice or "off"
 
+    @property
+    def callback(self):
+        return self.engine.confirmation_sequence
+
     def update(self, event):
-        event.pack()
+        event.pack_for_controller()
         if event.seq > self.last_seq:
             self.last_seq = event.seq
             self.ordered(event)
         elif event.op == Op.SLOT and self.matches_query(event):
+            self.ordered(event)
+        elif (event.session == self.session and self.engine.interruption_applies(event.seq)
+              and (event.op in (Op.LOST, Op.MOVEMENT)
+                   or (event.op == Op.SWITCH and event.value != 0))):
+            # A late interruption can withdraw evidence, never grant clearance.
+            # Keep last_seq and use the same identity and deadline checks as usual.
             self.ordered(event)
         else:
             self.review_clock(event.now)
@@ -45,23 +53,10 @@ class Reference:
         return (self.query is not None and
                 (e.session, e.attempt, e.query) == (self.session, self.attempt, self.activation))
 
-    def slot(self, e):
-        # Malformed evidence following the qualifying callback revokes it.
-        if e.pulse > 65535 and self.callback is not None and e.seq > self.callback:
-            self.withdrawn = True
-        else:
-            self.engine.observe_slot_write(self.query, e.seq, e.pulse, now=e.now)
-
-    def state(self, now):
-        result = self.engine.state(now)
-        if self.withdrawn and result in ("ready", "out_of_tolerance"):
-            return "pending"
-        return result
-
     def review_clock(self, now):
         if self.target is None:
             return False
-        self.status = self.state(now)
+        self.status = self.engine.state(now)
         if self.status == "unavailable":
             self.reset("unavailable")
             return False
@@ -72,19 +67,19 @@ class Reference:
             self.reset()
             return
         if e.op == Op.ATTACH:
-            self.reset("unavailable" if self.target else None)
             self.session = e.seq
             self.clear = False
             self.engine.observe_lens(LENS, str(e.seq))
+            self.reset("unavailable" if self.target else None)
             return
         if e.session != self.session:
             self.review_clock(e.now)
             return
         if e.op == Op.LOST:
-            self.reset("unavailable" if self.target else None)
             self.session = 0
             self.clear = False
             self.engine.observe_lens(None, None)
+            self.reset("unavailable" if self.target else None)
             return
         if e.op == Op.SWITCH:
             self.clear = e.value == 0 and bool(self.session)
@@ -99,12 +94,11 @@ class Reference:
         if e.attempt == self.attempt:
             self.process(e)
         if self.target:
-            self.status = self.state(e.now)
+            self.status = self.engine.state(e.now)
 
     def start(self, e):
         self.reset("unavailable")
-        if (not self.clear or not self.session or e.tolerance > 65535
-                or e.calibration_session != self.session):
+        if not self.clear or not self.session or e.calibration_session != self.session:
             return
         mm = None if e.mm == INFINITY else e.mm
         calibrated = None if e.calibration_mm == INFINITY else e.calibration_mm
@@ -115,7 +109,7 @@ class Reference:
         except ValueError:
             return
         self.attempt = e.seq
-        self.status = self.state(e.now)
+        self.status = self.engine.state(e.now)
 
     def process(self, e):
         if e.op == Op.RETRY and not self.succeeded:
@@ -134,18 +128,15 @@ class Reference:
         elif e.op == Op.STOP and e.value == 1 and self.succeeded and self.stop is None:
             self.stop = self.engine.observe_stop(self.target, e.seq, now=e.now)
         elif e.op == Op.MOVEMENT:
-            # Withdraw position evidence on an independently known interruption.
-            # A replacement query must be activated after the next stop.
-            self.withdrawn = True
-            self.stop = self.query = self.callback = None
-            self.activation = 0
+            if self.engine.observe_movement(self.target, e.seq, now=e.now):
+                self.stop = self.query = self.copy = None
+                self.activation = 0
+                self.copy_seen = False
         elif e.op == Op.QUERY:
             query = self.engine.activate_query(self.target, e.seq, now=e.now)
             if query:
                 self.query, self.activation = query, e.seq
                 self.copy, self.copy_seen = None, False
-                self.callback = None
-                self.withdrawn = False
         elif self.matches_query(e):
             self.response(e)
 
@@ -165,9 +156,7 @@ class Reference:
         elif e.op == Op.CALLBACK:
             self.engine.complete_query(self.query, e.value, self.copy,
                                        now=e.now, stop=self.stop, sequence=e.seq)
-            if self.callback is None and self.state(e.now) in ("ready", "out_of_tolerance"):
-                self.callback = e.seq
         elif e.op == Op.EXPIRE:
             self.engine.observe_timer_expiry(self.query, e.seq, now=e.now)
         elif e.op == Op.SLOT:
-            self.slot(e)
+            self.engine.observe_slot_write(self.query, e.seq, e.pulse, now=e.now)

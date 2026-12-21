@@ -11,7 +11,7 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,489 bytes regardless of the event. The
+The output is 1,568 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
@@ -32,7 +32,8 @@ wrong registers or an unexpected return fail the test. The negative
 
 ## Identity, time and decisions
 
-The adapter supplies a strictly increasing nonzero 32-bit event sequence.
+The adapter assigns strictly increasing nonzero 32-bit sequences at the
+source. Delivery can be out of order.
 The sequence of ATTACH identifies a lens session. START and accepted
 RETRY sequences identify attempts. QUERY identifies the activation.
 Every response is tied to those IDs. A repeated lens label after removal
@@ -45,6 +46,21 @@ equality. A backwards reading invalidates the request. An old sequence
 or foreign session cannot keep an expired indication visible. A real
 adapter would have to extend a wrapping clock and handle sequence
 exhaustion before submitting any further request.
+
+The controller retains the highest sequence it has reviewed. Late
+positive evidence cannot advance a request. A late interruption from
+the current session can withdraw evidence if it follows the recorded
+confirmation, or the current attempt when no confirmation remains.
+Movement must also identify that attempt. Loss and switch engagement
+or uncertainty apply to the whole session. For instance, after callback
+9 and tick 11, movement 10 clears the stop and position while keeping
+11 as the highest sequence. Loss or switch engagement at 10 instead
+ends the request. A clear level at 11 cannot be replayed to rearm it.
+
+The virtual body's switch and key inputs have their own sequence
+counter. When an intervening takeover is delivered after a newer clear
+level, the body checks it against the most recent selection in that
+input stream. It keeps the newer sequence as the clearance boundary.
 
 | Observation | Decision |
 | --- | --- |
@@ -72,6 +88,14 @@ supply the observed reply, identity, exact copy count and event order.
 Supplying these in synthetic traces does not establish how to acquire
 them on a body.
 
+The Python target and the native controller both require an integer
+tolerance of 0 through 65,535 pulses. A rejected START cancels any
+previous confirmation and returns Unavailable. Raw `Event.pack()` still
+requires unsigned 32-bit words. If a START tolerance cannot be encoded
+as a word, `pack_for_controller()` sends 65,536, the first rejected
+value, so the native controller receives the cancellation. The Python
+target checks the original input. The trace hashes the actual ABI bytes.
+
 The status words 0 through 6 correspond to Off, Focusing, Ready,
 Unavailable, Focus error, Timed out and Out of tolerance. Only Ready
 renders as confirmed. The controller adds both sides of the tolerance
@@ -83,14 +107,14 @@ at zero. With validated inputs each sum uses at most 17 bits.
 [reference.py](reference.py) uses the existing
 [Python controller](../penf_snap_focus/snap_focus_controller.py)
 with immutable target, stop, query and copy objects. The adapter supplies
-the additional A3 echo rule, retry ceiling, record validation and explicit
-movement withdrawal. A synthetic trace supplies current IDs by default,
+the additional A3 echo rule, retry ceiling and record validation. The
+controller retires the stop and query on movement. A synthetic trace supplies current IDs by default,
 and adversarial cases override each one. The native function receives the
 event and previous state only. It cannot read the Python decision.
 
 [traces.py](traces.py) compares status, lens clearance, sequence,
 session, attempt, activation, A3 field, retries, transfer success, stop,
-target, tolerance and deadline after each event. The trace digest covers
+target, tolerance, confirmation sequence and deadline after each event. The trace digest covers
 the ordered input records and expected statuses. The comparison includes
 all 120 permutations of A3 completion, stop, activation, copy and callback
 without producer evidence. Only one order qualifies. The successful ACK
@@ -98,7 +122,9 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 397 scenarios contain 4,751 events. Other groups cover all seven
+The 426 scenarios contain 5,133 events. They include 22 delayed
+interruption histories and seven replacements of a confirmed request
+with an invalid tolerance. Other groups cover all seven
 presets at numeric extremes, missing evidence, failures, retries,
 query replacement, movement, late writes, stale envelopes, clock bounds
 and seeded mixed sequences. Reproduce this part on GNU libsim without

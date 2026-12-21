@@ -35,6 +35,21 @@ def confirm(session):
 
 
 class SessionTests(unittest.TestCase):
+    def test_clock_regression_restores_mode_and_latches_notice(self):
+        session = mounted("C-AF")
+        _, target = key(session, FN1_PRESS, 10)
+        self.assertEqual((session.active, session.mode), (True, "MF"))
+        self.assertEqual(session.display(5).status, "Unavailable")
+        self.assertEqual((session.active, session.mode, session.notice),
+                         (False, "C-AF", "unavailable"))
+        session.controller.complete_a3(target, 0, 11, now=11)
+        self.assertEqual(session.controller.state(11), "off")
+        self.assertEqual(session.display(11).status, "Unavailable")
+        key(session, FN1_RELEASE, 12)
+        self.assertIsNone(key(session, FN1_PRESS, 13))
+        self.assertIsNone(session.display(13))
+        self.assertFalse(session.active)
+
     def test_inactive_notice_consumes_one_fn1_press_even_after_recovery(self):
         for clear_first in (True, False):
             with self.subTest(clear_first=clear_first):
@@ -140,6 +155,16 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(session.distance, 2500)
         self.assertIsNone(session.display(30))
 
+    def test_invalid_tolerance_disarms_ready_on_distance_change(self):
+        session = mounted("C-AF")
+        confirm(session)
+        self.assertTrue(session.display(8).confirmed)
+        self.assertIsNone(session.key_event(
+            FN2_PRESS, now=9, deadline=1000, sequence=9,
+            calibration=Calibration("fixture", 2500, 100, 0), tolerance=65536))
+        self.assertEqual((session.mode, session.active, session.display(9).status),
+                         ("C-AF", False, "Unavailable"))
+
     def test_unqualified_distance_disarms_previous_ready_request(self):
         session = mounted()
         confirm(session)
@@ -164,6 +189,21 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(session.controller.state(14), "off")
             self.assertIsNotNone(key(session, FN1_PRESS, 15))
             self.assertFalse(session.display(16).confirmed)
+
+    def test_late_manual_interruption_after_ready_survives_a_newer_clear_level(self):
+        for level in (True, None):
+            with self.subTest(level=level):
+                session = mounted("C-AF")
+                confirm(session)
+                self.assertTrue(session.display(8).confirmed)
+                session.manual_switch(session.session, 11, False)
+                session.manual_switch("other-session", 10, level)
+                self.assertTrue(session.display(11).confirmed)
+                session.manual_switch(session.session, 10, level)
+                self.assertEqual((session.mode, session.active, session.display(12).status),
+                                 ("C-AF", False, "Unavailable"))
+                session.manual_switch(session.session, 11, False)
+                self.assertIsNot(session.manual, False)
 
     def test_disconnection_cannot_be_cleared_by_an_old_switch_release(self):
         session = mounted()

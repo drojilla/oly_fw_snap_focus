@@ -9,7 +9,7 @@ def valid_time(value):
     return type(value) is int or (type(value) is float and isfinite(value))
 
 
-def _valid_pulse(value):
+def valid_pulse(value):
     return type(value) is int and 0 <= value <= 0xFFFF
 
 
@@ -27,7 +27,7 @@ def check_d1_copy(copied_count, position, *, upper_count=None, reply=None):
             position = decoded
         elif position != decoded:
             return None, "pulse_mismatch"
-    if not _valid_pulse(position):
+    if not valid_pulse(position):
         return None, "incomplete_trace"
     return position, None
 
@@ -72,7 +72,7 @@ def prepare_a3(lens_id, lens_session, request_id, distance_mm, calibration, *,
     if (not valid_identity(lens_id) or not valid_identity(lens_session)
             or not isinstance(calibration, Calibration) or calibration.lens_id != lens_id
             or not valid_preset(calibration.preset_mm) or calibration.preset_mm != distance_mm
-            or not _valid_pulse(calibration.observed_deviation)):
+            or not valid_pulse(calibration.observed_deviation)):
         raise ValueError("A3 requires calibration for the active lens and selected preset")
     if not valid_time(now) or not valid_time(deadline) or deadline <= now:
         raise ValueError("A3 requires a finite clock and an open deadline")
@@ -91,10 +91,10 @@ class Target:
     submitted_sequence: int
 
     def __post_init__(self):
-        if not _valid_pulse(self.position):
+        if not valid_pulse(self.position):
             raise ValueError("Target position must be an unsigned 16-bit pulse count")
-        if type(self.tolerance) is not int or self.tolerance < 0:
-            raise ValueError("Tolerance must be a nonnegative integer")
+        if not valid_pulse(self.tolerance):
+            raise ValueError("Tolerance must be an unsigned 16-bit pulse count")
         if type(self.submitted_sequence) is not int or not valid_time(self.deadline):
             raise ValueError("Target requires a submission sequence and a finite deadline")
 
@@ -173,7 +173,7 @@ class PositionQuery:
         """Accept only the copy that belongs to this particular query."""
         if (type(status) is not int or status != 0
                 or not isinstance(observation, PositionCopy) or observation.query is not self
-                or not _valid_pulse(observation.position)
+                or not valid_pulse(observation.position)
                 or type(observation.acquired_sequence) is not int
                 or observation.acquired_sequence <= self.activation_sequence):
             return None
@@ -221,7 +221,7 @@ def readiness(target, current_lens_session, now, transfer=None, feedback=None):
                             feedback.stop_sequence, feedback.activation_sequence)
         or feedback.acquired_sequence <= feedback.activation_sequence
         or feedback.response_copy_confirmed is not True
-        or not _valid_pulse(feedback.position)
+        or not valid_pulse(feedback.position)
         or feedback.stopped is not True
     ):
         return "pending"

@@ -7,7 +7,7 @@ import unittest
 from body import Body, DistanceStore, SUPPORTED, cycle
 from controls import CHANGES, EVENTS, KEYS, MF_SWITCH
 from protocol import Op
-from routing import routing
+from routing import clock_failures, routing
 from workflow import PROFILES, PULSES, fixture, query, tap, workflows, acknowledge
 
 FN1 = KEYS["CUSTOM_KEY"][0]
@@ -64,6 +64,13 @@ class Preferences(unittest.TestCase):
 
 
 class LensSafety(unittest.TestCase):
+    def test_clock_failure_agrees_after_each_step(self):
+        rows = clock_failures()
+        for mode, steps in rows:
+            self.assertEqual(steps[3:6], [(10, True, "MF", "pending"),
+                                         (5, False, mode, "unavailable"),
+                                         (11, False, mode, "unavailable")])
+
     def test_missing_unsupported_and_invalid_profiles(self):
         base = PROFILES[2]
         for lens, profiles in (
@@ -135,6 +142,24 @@ class LensSafety(unittest.TestCase):
             body.manual(body.trace.oracle.session, state, sequence=seq)
             self.assertEqual((body.mode, body.status), ("S-AF", "unavailable"))
 
+    def test_late_manual_interruption_cannot_be_hidden_by_a_clear_level(self):
+        for level in (True, None):
+            with self.subTest(level=level):
+                body = fixture(False, mode="C-AF")
+                session = body.trace.oracle.session
+                tap(body, "CUSTOM_KEY")
+                acknowledge(body, 0, False)
+                body.observe(Op.STOP, value=1)
+                query(body)
+                body.manual(session, False, sequence=12)
+                body.manual(session + 1, level, sequence=11)
+                self.assertEqual(body.status, "ready")
+                body.manual(session, level, sequence=11)
+                self.assertEqual((body.mode, body.active, body.status), ("C-AF", False, "unavailable"))
+                body.manual(session, False, sequence=12)
+                self.assertFalse(body.trace.oracle.clear)
+                self.assertEqual(body.switch_clock, 12)
+
     def test_loss_invalidates_draft(self):
         body = fixture(False)
         body.open_setup()
@@ -160,7 +185,8 @@ class Interactions(unittest.TestCase):
     def test_mode_and_routing_matrix(self):
         results = routing()
         self.assertEqual({k: len(v) for k, v in results.items()}, dict(
-            model_sessions=10, focus_modes=25, pass_through=140, preference_lifecycle=7))
+            model_sessions=10, clock_failures=5, focus_modes=25, pass_through=140,
+            preference_lifecycle=7))
 
     def test_only_one_action_per_edge(self):
         body = fixture(False)

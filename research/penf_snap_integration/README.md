@@ -102,7 +102,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 69 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, persistence, CLI, report safety |
+| 75 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, persistence, CLI, report safety |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL and capture regressions |
@@ -149,7 +149,7 @@ python3 -B tools/run_checks.py --native
   A3 and D1 observations. The stock code can report a matching old buffer
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
-  397 differential scenarios. Request identity, a matching live transfer,
+  426 differential scenarios. Request identity, a matching live transfer,
   a subsequent independent stop and a fresh post-stop inquiry are all required.
 - [SF-015 and SF-016](workflow.py) join bounded stages in host code. The
   [virtual body](body.py) owns the proposed menu while open, can assign

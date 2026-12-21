@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from snap_focus_model import check_d1_queue, prepare_a3, readiness, valid_time
+from snap_focus_model import check_d1_queue, prepare_a3, readiness, valid_pulse, valid_time
 
 
 class SnapFocusController:
@@ -15,25 +15,46 @@ class SnapFocusController:
     def observe_lens(self, lens_id, lens_session):
         """Apply the adapter's verified lens identity and session."""
         if (lens_id, lens_session) != (self._lens_id, self._lens_session):
-            self.disable()
+            self.disable(unavailable=lens_session is None and self._target is not None)
             self._lens_id = lens_id
             self._lens_session = lens_session
 
-    def disable(self):
+    def disable(self, *, unavailable=False):
+        self._inactive = "unavailable" if unavailable else "off"
         self._target = None
         self._transfer = None
-        self._query = None
-        self._query_finished = False
-        self._callback_sequence = None
+        self._last_movement = None
         self._last_query_event = None
-        self._enqueues = []
-        self._feedback = None
+        self._reset_query(None)
         self._last_time = None
         self._clock_failure = None
 
+    def _reset_query(self, query):
+        self._query = query
+        self._query_finished = False
+        self._callback_sequence = None
+        self._enqueues = []
+        self._feedback = None
+
+    @property
+    def confirmation_sequence(self):
+        """Return the callback that established the current stopped position, if recorded."""
+        if self._feedback is not None and self._feedback.stopped:
+            return self._callback_sequence
+        return None
+
+    def interruption_applies(self, sequence):
+        """Negative evidence may arrive after a newer clock tick or benign observation."""
+        if self._target is None or type(sequence) is not int:
+            return False
+        boundary = self.confirmation_sequence
+        if boundary is None:
+            boundary = self._target.submitted_sequence
+        return sequence > boundary
+
     def begin(self, distance_mm, calibration, *, tolerance, now, deadline, sequence):
         """Invalidate the prior selection and prepare a new A3 command."""
-        self.disable()
+        self.disable(unavailable=not valid_pulse(tolerance))
         self._request_id += 1
         encoded, self._target = prepare_a3(
             self._lens_id, self._lens_session, self._request_id, distance_mm,
@@ -82,9 +103,22 @@ class SnapFocusController:
         """Keep the first eligible stop slot free while the A3 result is pending."""
         if (target is None or target is not self._target or self._check_time(now)
                 or self._transfer is None or not self._transfer.succeeded
-                or type(sequence) is not int or sequence <= self._transfer.completed_sequence):
+                or type(sequence) is not int or sequence <= self._transfer.completed_sequence
+                or (self._last_movement is not None and sequence <= self._last_movement)):
             return None
         return target.motion_stopped(sequence)
+
+    def observe_movement(self, target, sequence, *, now):
+        """Revoke this attempt's stop and query without renewing the deadline."""
+        if (self._target is None or self._check_time(now) or target is not self._target
+                or not self.interruption_applies(sequence)):
+            return False
+        if self._last_movement is None or sequence > self._last_movement:
+            self._last_movement = sequence
+        if self._last_query_event is None or sequence > self._last_query_event:
+            self._last_query_event = sequence
+        self._reset_query(None)
+        return True
 
     def activate_query(self, target, sequence, *, now):
         """Bind the D1/AD descriptor activation to the current A3."""
@@ -96,12 +130,8 @@ class SnapFocusController:
             return None
         if self._check_time(now):
             return None
-        self._query = target.bind_query(self._transfer, sequence)
-        self._query_finished = False
-        self._callback_sequence = None
+        self._reset_query(target.bind_query(self._transfer, sequence))
         self._last_query_event = sequence
-        self._enqueues = []
-        self._feedback = None
         return self._query
 
     def observe_enqueue(self, query, sequence, status, *, now):
@@ -132,6 +162,10 @@ class SnapFocusController:
             return
         self._query_finished = True
         feedback = query.complete(status, observation, stop=stop)
+        # A caller may still hold the immutable stop from before a movement.
+        if (feedback is not None and feedback.stopped and self._last_movement is not None
+                and feedback.stop_sequence <= self._last_movement):
+            feedback = None
         if sequence is not None:
             if (type(sequence) is not int or sequence <= self._last_query_event
                     or (feedback is not None and sequence <= feedback.acquired_sequence)):
@@ -151,18 +185,21 @@ class SnapFocusController:
         if (query is None or query is not self._query or self._feedback is None
                 or self._callback_sequence is None or type(sequence) is not int
                 or sequence <= self._callback_sequence
-                or type(pulse) is not int or not 0 <= pulse <= 0xFFFF
                 or self._check_time(now)):
             return None
         self._last_query_event = max(self._last_query_event, sequence)
+        if not valid_pulse(pulse):
+            self._feedback = None
+            return None
         if pulse != self._feedback.position:
             self._feedback = None
             return False
         return True
 
     def state(self, now):
-        if self._target is not None:
-            failure = self._check_time(now)
-            if failure and (self._transfer is None or self._transfer.succeeded):
-                return failure
+        if self._target is None:
+            return self._inactive
+        failure = self._check_time(now)
+        if failure and (self._transfer is None or self._transfer.succeeded):
+            return failure
         return readiness(self._target, self._lens_session, now, self._transfer, self._feedback)

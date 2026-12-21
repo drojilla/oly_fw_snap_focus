@@ -194,6 +194,46 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.assertIsNone(self.controller.observe_slot_write(later, 24, 101, now=200))
         self.assertEqual(self.controller.state(201), "timeout")
 
+    def test_delayed_movement_retires_stop_and_position_for_this_attempt(self):
+        old = self.begin()
+        target = self.begin()
+        self.controller.complete_a3(target, 0, 11, now=110)
+        stop = self.controller.observe_stop(target, 12, now=112)
+        query = self.controller.activate_query(target, 13, now=113)
+        copy = query.response_copied(14, 4, 100)
+        self.controller.complete_query(query, 0, copy, now=115, stop=stop, sequence=15)
+        self.assertTrue(self.controller.observe_slot_write(query, 18, 100, now=118))
+        self.controller.observe_movement(old, 17, now=119)
+        self.controller.observe_movement(target, 15, now=120)
+        self.assertEqual(self.controller.state(120), "ready")
+        self.controller.observe_movement(target, 16, now=121)
+        self.assertEqual(self.controller.state(121), "pending")
+        self.controller.complete_query(query, 0, copy, now=122, stop=stop, sequence=19)
+        self.assertIsNone(self.controller.observe_stop(target, 16, now=123))
+        self.assertIsNone(self.controller.activate_query(target, 17, now=124))
+        next_query = self.controller.activate_query(target, 20, now=125)
+        self.controller.complete_query(next_query, 0, next_query.response_copied(21, 4, 100),
+                                       now=126, stop=stop, sequence=22)
+        self.assertEqual(self.controller.state(127), "pending")
+        fresh = self.controller.observe_stop(target, 23, now=128)
+        final = self.controller.activate_query(target, 24, now=129)
+        self.controller.complete_query(final, 0, final.response_copied(25, 4, 100),
+                                       now=130, stop=fresh, sequence=26)
+        self.assertEqual(self.controller.state(130), "ready")
+        self.assertEqual(self.controller.state(200), "timeout")
+
+    def test_lens_loss_revokes_confirmation_without_reusing_the_session(self):
+        target = self.begin()
+        self.controller.complete_a3(target, 0, 11, now=110)
+        query = self.controller.activate_query(target, 13, now=113)
+        self.complete_valid_query(target, query, now=115)
+        self.assertEqual(self.controller.state(116), "ready")
+        self.controller.observe_lens(None, None)
+        self.assertEqual(self.controller.state(117), "unavailable")
+        self.assertIsNone(self.controller.activate_query(target, 18, now=118))
+        self.controller.observe_lens("fixture", "session-2")
+        self.assertEqual(self.controller.state(119), "off")
+
     def test_slot_writes_cannot_supply_feedback_or_invent_callback_order(self):
         target = self.begin()
         self.controller.complete_a3(target, 0, 11, now=110)
@@ -221,10 +261,21 @@ class SnapFocusControllerTests(unittest.TestCase):
         query = self.controller.activate_query(target, 13, now=120)
         self.controller.complete_query(query, 0, query.response_copied(14, 4, 100),
                                        now=121, stop=target.motion_stopped(12), sequence=15)
-        for sequence, pulse in ((True, 101), ("16", 101), (16, False), (16, 101.0),
-                                (16, -1), (16, 65536), (16, None)):
+        for sequence, pulse in ((True, 101), ("16", 101), (15, 65536)):
             self.assertIsNone(self.controller.observe_slot_write(query, sequence, pulse, now=122))
         self.assertEqual(self.controller.state(123), "ready")
+
+    def test_invalid_pulse_after_known_callback_revokes_ready(self):
+        for pulse in (False, 100.0, -1, 65536, None):
+            with self.subTest(pulse=pulse):
+                target = self.begin()
+                self.controller.complete_a3(target, 0, 11, now=110)
+                query = self.controller.activate_query(target, 13, now=120)
+                self.controller.complete_query(query, 0, query.response_copied(14, 4, 100),
+                                               now=121, stop=target.motion_stopped(12), sequence=15)
+                self.assertEqual(self.controller.state(121), "ready")
+                self.assertIsNone(self.controller.observe_slot_write(query, 16, pulse, now=122))
+                self.assertEqual(self.controller.state(123), "pending")
 
     def test_late_previous_request_cannot_unlock_current_request(self):
         previous_target = self.begin()
@@ -267,6 +318,21 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.controller.observe_lens("fixture", "session-2")
         self.assertEqual("off", self.controller.state(150))
         self.assertIsNone(self.controller.activate_query(target, 13, now=150))
+
+    def test_invalid_tolerance_replaces_ready_with_unavailable(self):
+        for value in (65536, -1, 0xFFFFFFFF, 1 << 32, False, 1.0, float("inf"), None):
+            with self.subTest(value=value):
+                target = self.begin()
+                self.controller.complete_a3(target, 0, 11, now=110)
+                query = self.controller.activate_query(target, 13, now=120)
+                self.complete_valid_query(target, query, now=140)
+                self.assertEqual(self.controller.state(140), "ready")
+                with self.assertRaises(ValueError):
+                    self.controller.begin(2000, self.calibration, tolerance=value,
+                                          now=150, deadline=200, sequence=15)
+                self.assertEqual(self.controller.state(150), "unavailable")
+                self.complete_valid_query(target, query, now=151)
+                self.assertEqual(self.controller.state(151), "unavailable")
 
     def test_uncalibrated_selection_clears_previous_ready_state(self):
         target = self.begin()

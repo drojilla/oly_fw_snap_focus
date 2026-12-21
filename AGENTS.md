@@ -4,4 +4,8 @@ Work offline first; never flash, connect to a camera, publish installable firmwa
 
 ## Snap Focus research reference
 
-Before working on the PEN-F diagnostic `lens focus` command or A3 distance encoding, read [SF-006, Argumentos del diagnóstico lens focus](research/penf_snap_focus/SF-006.md#argumentos-del-diagnóstico-lens-focus). The stock parser reads bare hexadecimal tokens. For selector `0003`, the argument is in millimetres and the encoded A3 field is in 5 mm units. The report includes the infinity sentinel, parser edge cases and reproducible offline checks.
+Before working on the PEN-F diagnostic `lens focus` command or A3 distance encoding, read [SF-006, Lens focus diagnostic arguments](research/penf_snap_focus/SF-006.md#lens-focus-diagnostic-arguments). The stock parser reads bare hexadecimal tokens. For selector `0003`, the argument is in millimetres and the encoded A3 field is in 5 mm units. The report includes the infinity sentinel, parser edge cases and reproducible offline checks.
+
+## Language
+
+Communicate with the user in Spanish (Castilian). Write all repository content in English, including documentation, research notes, code, comments, tests, diagnostics and commit messages.

@@ -33,12 +33,12 @@ class Trace:
             self.state = run_event(self.state, event)
             s = self.state
             actual = (s.name, s.session, s.clear, s.attempt, s.query, s.field, s.retries,
-                      s.last_seq, s.success, s.stop, s.target, s.tolerance)
+                      s.last_seq, s.success, s.stop, s.target, s.tolerance, s.callback)
             predicted = (expected, model.session, model.clear, model.attempt,
                          model.activation, model.field, model.retries, model.last_seq, model.succeeded,
                          model.stop.observed_sequence if model.stop else 0,
                          model.target.position if model.target else 0,
-                         model.target.tolerance if model.target else 0)
+                         model.target.tolerance if model.target else 0, model.callback or 0)
             if actual != predicted:
                 raise AssertionError((actual, predicted, event, self.history[-8:]))
             if model.target and s.deadline != model.target.deadline:
@@ -71,7 +71,7 @@ class Trace:
     def record(self):
         digest = sha256()
         for e, status in self.history:
-            digest.update(e.pack())
+            digest.update(e.pack_for_controller())
             digest.update(status.encode())
         return dict(events=len(self.history), final=self.oracle.status, trace=digest.hexdigest())
 
@@ -119,6 +119,18 @@ def order_checks(native):
         valid = (order.index(Op.ACK) < order.index(Op.STOP) < order.index(Op.QUERY)
                  < order.index(Op.COPY) < order.index(Op.CALLBACK))
         yield tr.finish("ready" if valid else "pending")
+
+
+def tolerance_checks(native):
+    # Replace a confirmed request. Even an unencodable tolerance must retire it.
+    for value in (65536, UINT_MAX, -1, 1 << 32, False, 1.0, None):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        if tr.begin(tolerance=value) != "unavailable":
+            raise AssertionError(("Invalid tolerance", value))
+        ready_path(tr, 100)
+        yield tr.finish("unavailable")
 
 
 def invalid_checks(native):
@@ -287,6 +299,60 @@ def boundary_checks(native):
             yield tr.finish("ready" if prior else "pending")
 
 
+def interruption_checks(native):
+    """Deliver negative evidence after a newer tick, without rewinding the sequence."""
+    for op, value, expected in ((Op.MOVEMENT, 0, "pending"), (Op.LOST, 0, "unavailable"),
+                                (Op.SWITCH, 1, "unavailable"), (Op.SWITCH, 2, "unavailable")):
+        for overrides in ({}, dict(seq=9), dict(session=7), dict(seq=11)):
+            tr = mounted(native)
+            tr.begin()
+            ready_path(tr, 100)
+            tr.send(Op.TICK, seq=11, now=11)
+            args = dict(seq=10, now=12, value=value)
+            args.update(overrides)
+            tr.send(op, **args)
+            active = args["seq"] > 9 and "session" not in overrides
+            result = expected if active else "ready"
+            tr.finish(result)
+            tr.send(Op.CALLBACK, session=1, attempt=3, query=6)
+            yield tr.finish(result)
+
+    for changes, expected in ((dict(attempt=2), "ready"), (dict(now=8), "unavailable"),
+                              (dict(now=100), "timeout")):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        tr.send(Op.TICK, seq=11)
+        tr.send(Op.MOVEMENT, seq=10, **changes)
+        yield tr.finish(expected)
+
+    tr = mounted(native)
+    tr.begin()
+    ready_path(tr, 100)
+    tr.send(Op.TICK, seq=12)
+    tr.send(Op.MOVEMENT, seq=10)
+    tr.send(Op.STOP, value=1, seq=11)
+    tr.send(Op.QUERY)
+    tr.copied()
+    tr.send(Op.CALLBACK)
+    tr.finish("pending")
+    tr.send(Op.STOP, value=1)
+    tr.send(Op.QUERY)
+    tr.copied()
+    tr.send(Op.CALLBACK)
+    yield tr.finish("ready")
+
+    for op in (Op.LOST, Op.SWITCH):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        tr.send(Op.TICK, seq=12)
+        tr.send(op, value=1, seq=10)
+        tr.send(Op.SWITCH, value=0, seq=11)
+        tr.begin()
+        yield tr.finish("unavailable")
+
+
 def mixed_checks(native):
     random = Random(3101)
     for _ in range(32):
@@ -309,4 +375,4 @@ def mixed_checks(native):
 def scenarios(native=False):
     return {f.__name__: list(f(native)) for f in (preset_checks, order_checks, invalid_checks,
                                                  retry_checks, replacement_checks, boundary_checks,
-                                                 mixed_checks)}
+                                                 interruption_checks, tolerance_checks, mixed_checks)}

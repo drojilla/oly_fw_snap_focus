@@ -27,6 +27,20 @@ class ABI(unittest.TestCase):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 replace(event, **kwargs).pack()
 
+    def test_invalid_tolerance_does_not_weaken_raw_event_validation(self):
+        for value in (-1, UINT_MAX + 1, False, 1.0, float("inf"), None):
+            with self.subTest(value=value):
+                event = Event(Op.START, 1, 0, tolerance=value)
+                with self.assertRaises(ValueError):
+                    event.pack()
+                regions, _, _ = inputs_for(State(), event)
+                encoded = next(r.data for r in regions if r.name == "event")
+                self.assertEqual(encoded, replace(event, tolerance=65536).pack())
+                with self.assertRaises(ValueError):
+                    inputs_for(State(), replace(event, now=-1))
+                with self.assertRaises(ValueError):
+                    inputs_for(State(), replace(event, op=Op.TICK))
+
     def test_sequence_exhaustion_does_not_wrap(self):
         tr = Trace()
         tr.send(Op.ATTACH, seq=UINT_MAX)
@@ -72,6 +86,19 @@ class ABI(unittest.TestCase):
 
 
 class Decisions(unittest.TestCase):
+    def test_invalid_tolerance_cancels_ready_before_accepting_callbacks(self):
+        for value in (65536, UINT_MAX, -1, UINT_MAX + 1, False, 1.0, float("inf"), None):
+            with self.subTest(value=value):
+                tr = mounted()
+                tr.begin()
+                ready_path(tr, 100)
+                self.assertEqual(tr.oracle.status, "ready")
+                self.assertEqual(tr.begin(tolerance=value), "unavailable")
+                self.assertEqual(tr.oracle.attempt, 0)
+                self.assertEqual(tr.oracle.engine.state(tr.now), "unavailable")
+                ready_path(tr, 100)
+                tr.finish("unavailable")
+
     def test_full_matrix(self):
         rows = scenarios()
         self.assertEqual(len(rows["order_checks"]), 120)
@@ -175,6 +202,41 @@ class Decisions(unittest.TestCase):
             tr.send(Op.TICK, seq=12)
             tr.send(Op.SLOT, seq=11, now=now, pulse=101)
             tr.finish(expected)
+
+    def test_late_interruption_after_confirmation_cannot_preserve_ready(self):
+        for op, value, expected in ((Op.MOVEMENT, 0, "pending"), (Op.LOST, 0, "unavailable"),
+                                    (Op.SWITCH, 1, "unavailable"), (Op.SWITCH, 2, "unavailable")):
+            with self.subTest(op=op, value=value):
+                tr = mounted()
+                tr.begin()
+                ready_path(tr, 100)
+                self.assertEqual((tr.oracle.status, tr.oracle.callback), ("ready", 9))
+                tr.send(Op.TICK, seq=11, now=11)
+                tr.send(op, seq=10, now=12, value=value)
+                self.assertEqual(tr.oracle.last_seq, 11)
+                self.assertEqual(tr.oracle.status, expected)
+                self.assertEqual(tr.oracle.engine.state(12), expected)
+                tr.send(Op.CALLBACK, session=1, attempt=3, query=6)
+                tr.finish(expected)
+
+    def test_late_motion_needs_a_new_stop_before_a_new_query(self):
+        tr = mounted()
+        tr.begin()
+        ready_path(tr, 100)
+        tr.send(Op.TICK, seq=12)
+        tr.send(Op.MOVEMENT, seq=10)
+        self.assertIsNone(tr.oracle.stop)
+        self.assertIsNone(tr.oracle.query)
+        tr.send(Op.STOP, seq=11, value=1)  # A delayed positive cannot reopen the gate.
+        tr.send(Op.QUERY)
+        tr.copied()
+        tr.send(Op.CALLBACK)
+        tr.finish("pending")
+        tr.send(Op.STOP, value=1)
+        tr.send(Op.QUERY)
+        tr.copied()
+        tr.send(Op.CALLBACK)
+        tr.finish("ready")
 
     def test_rejected_envelope_cannot_preserve_expired_ready(self):
         for stale in (dict(seq=5), dict(session=7), dict(query=4), dict(attempt=2)):

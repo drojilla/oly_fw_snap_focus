@@ -137,8 +137,10 @@ uses two initial fills. Twelve status cases test the first word's
 word. Four cases reverse the two delivered commands. The harness stops
 before the StlRdy2 body and supplies the upstream flags and messages.
 
-[routing.py](routing.py) compares ten interaction histories with the
-existing session model. It checks all five previous modes with explicit
+[routing.py](routing.py) compares ten interaction histories and five
+clock regressions with the session model. Each regression checks active
+state, mode and notice through Fn1 activation, clock failure and dismissal.
+The routing suite checks all five previous modes with explicit
 disable and C1–C4 takeover, both shutter edges while confirmed, 140
 pass-through cases and seven isolated preference lifecycles. These
 are decisions of a virtual body. Physical button ownership, concurrency,

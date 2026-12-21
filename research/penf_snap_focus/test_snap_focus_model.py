@@ -193,6 +193,18 @@ class A3PreparationTests(unittest.TestCase):
         arguments.update(overrides)
         return prepare_a3(calibration=calibration, **arguments)
 
+    def test_tolerance_is_an_unsigned_16_bit_pulse_count(self):
+        calibration = Calibration("fixture", 1500, 120, 1)
+        for value in (0, 65535):
+            _, target = self.prepare(calibration, tolerance=value)
+            self.assertEqual(target.tolerance, value)
+        for value in (-1, 65536, 0xFFFFFFFF, 1 << 32, False, 1.0, float("inf"), None):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    self.prepare(calibration, tolerance=value)
+                with self.assertRaises(ValueError):
+                    replace(target, tolerance=value)
+
     def test_uses_calibrated_pulses_and_explicit_tolerance(self):
         encoded, target = self.prepare(Calibration("fixture", 1500, 120, 1))
         self.assertEqual(300, encoded)

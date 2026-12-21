@@ -33,12 +33,19 @@ def check_clock(p):
 
 def dispatch(p):
     # Sequence values double as unique session, attempt and activation IDs.
-    # An out-of-order conflicting slot write after a callback can revoke it.
+    # Late evidence can revoke a confirmation without advancing last_seq.
     p.branch("e.seq", ">", "s.last_seq", "ordered")
-    p.branch("e.op", "!=", Op.SLOT, "clock_only")
     p.branch("e.session", "!=", "s.session", "clock_only")
-    # The normal path checks both the attempt and query before using the slot.
-    p.jump("clock")
+    p.branch("e.op", "==", Op.SLOT, "clock")
+    p.branch("s.attempt", "==", 0, "clock_only")
+    p.branch("e.seq", "<=", "s.attempt", "clock_only")
+    p.branch("e.seq", "<=", "s.callback", "clock_only")
+    # Movement must match the attempt. Loss and switch state concern the session.
+    p.branch("e.op", "==", Op.MOVEMENT, "clock")
+    p.branch("e.op", "==", Op.LOST, "lost")
+    p.branch("e.op", "!=", Op.SWITCH, "clock_only")
+    p.branch("e.value", "==", 0, "clock_only")
+    p.jump("switch")
 
     p.label("ordered")
     p.set("s.last_seq", "e.seq")
@@ -52,6 +59,7 @@ def dispatch(p):
     p.label("check_session")
     p.branch("e.session", "!=", "s.session", "clock_only")
     p.branch("e.op", "!=", Op.LOST, "switch")
+    p.label("lost")
     p.clear("s.session", "s.clear")
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("off")
@@ -223,7 +231,7 @@ def inputs_for(state, event):
     """Map only the controller, caller, exact records and minimal stack."""
     code = controller()
     wrapper = b"\xdd" + pack("<i", CODE - WRAPPER) + b"\0\4"
-    inputs = event.pack()
+    inputs = event.pack_for_controller()
     regs = dict(SAVED_REGS, pc=WRAPPER, sp=INITIAL_SP, a0=CONTEXT, a1=INPUT)
     regions = [
         Region("caller", WRAPPER, wrapper, "rx"),

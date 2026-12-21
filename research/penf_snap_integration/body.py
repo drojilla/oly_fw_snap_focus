@@ -70,7 +70,7 @@ class Body:
         self.lens = None
         self.profiles = {}
         self.held = {}
-        self.key_clock = self.switch_clock = 0
+        self.key_clock = self.switch_clock = self.selection_clock = 0
         self.last_edge = {}
 
     @property
@@ -125,9 +125,12 @@ class Body:
         if type(sequence) is not int or sequence <= 0:
             engaged = None
             sequence = self.key_clock + 1
-        if sequence <= self.switch_clock:
+        # Input sequences are independent of controller ticks. A delayed
+        # interruption since selection can revoke, but never grant, clearance.
+        if (sequence <= self.switch_clock
+                and (engaged is False or not self.active or sequence <= self.selection_clock)):
             return
-        self.switch_clock = sequence
+        self.switch_clock = max(self.switch_clock, sequence)
         self.key_clock = max(self.key_clock, sequence)
         if engaged is not False:
             self.draft = None
@@ -149,6 +152,7 @@ class Body:
     def start(self):
         if self.context != "photo":
             return
+        self.selection_clock = self.key_clock
         profile = self.profiles.get(self.distance)
         # One pulse and 100 ticks are synthetic test choices. A real adapter
         # would require separate evidence for both values.

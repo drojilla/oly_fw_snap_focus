@@ -66,10 +66,13 @@ class SnapFocusSession:
             return
         if type(sequence) is not int:
             self.manual = None
-        elif self._manual_sequence is not None and sequence <= self._manual_sequence:
-            return
         else:
-            self._manual_sequence = sequence
+            if self._manual_sequence is not None and sequence <= self._manual_sequence:
+                # A subsequent clear level cannot hide an intervening takeover.
+                if engaged is False or not self.controller.interruption_applies(sequence):
+                    return
+            else:
+                self._manual_sequence = sequence
             self.manual = engaged if type(engaged) is bool else None
         if self.manual is not False and self.active:
             self.disable()
@@ -133,4 +136,8 @@ class SnapFocusSession:
         return request
 
     def display(self, now):
-        return display_snap(self.distance, self.notice or self.controller.state(now))
+        status = self.notice or self.controller.state(now)
+        if status == "unavailable" and self.active:
+            self.disable()
+            self.notice = status
+        return display_snap(self.distance, status)

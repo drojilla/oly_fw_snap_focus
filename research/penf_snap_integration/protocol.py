@@ -1,6 +1,6 @@
 """Event ABI for the isolated experiment. Nothing here is an Olympus API."""
 
-from dataclasses import astuple, dataclass, fields
+from dataclasses import astuple, dataclass, fields, replace
 from enum import IntEnum
 from struct import Struct
 
@@ -68,6 +68,15 @@ class Event:
                 any(type(v) is not int or not 0 <= v <= UINT_MAX for v in values[1:])):
             raise ValueError("Expected a known operation, nonzero sequence and unsigned words")
         return EVENT_WORDS.pack(*values)
+
+    def pack_for_controller(self):
+        """Deliver an invalid START even when its tolerance cannot fit an ABI word."""
+        if self.op is Op.START and (type(self.tolerance) is not int
+                                    or not 0 <= self.tolerance <= UINT_MAX):
+            # The first out-of-range pulse count forces rejection without truncating
+            # to a valid value or dropping the request that cancels a previous Ready.
+            return replace(self, tolerance=65536).pack()
+        return self.pack()
 
 
 @dataclass(frozen=True)

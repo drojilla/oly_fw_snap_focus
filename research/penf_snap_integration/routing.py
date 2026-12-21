@@ -25,8 +25,9 @@ def model_sessions(native=False):
 
         def check(sequence):
             display = display_snap(body.distance, body.status)
+            session_display = other.display(sequence)
             a = (body.active, body.distance, body.mode, display)
-            b = (other.active, other.distance, other.mode, other.display(sequence))
+            b = (other.active, other.distance, other.mode, session_display)
             require(a == b, (sequence, a, b))
             steps.append((sequence, body.mode, body.distance, body.status))
 
@@ -58,6 +59,47 @@ def model_sessions(native=False):
         check(15)
         results.append((mode, assigned, steps))
     return results
+
+
+def clock_failures(native=False):
+    """Compare the two adapters at each step of a backwards-clock failure."""
+    rows = []
+    profile = next(c for c in PROFILES if c.preset_mm == 2000)
+    raw, logical = KEYS["CUSTOM_KEY"]
+    for mode in MODES:
+        body = Body(native=native, mode=mode, assigned=True)
+        other = SnapFocusSession(mode, assigned=True)
+        steps = []
+
+        def check(now, active, expected_mode, status):
+            display = other.display(now)
+            expected = (active, expected_mode, display_snap(2000, status))
+            actual = (body.active, body.mode, display_snap(body.distance, body.status))
+            session = (other.active, other.mode, display)
+            require(actual == session == expected, (now, actual, session, expected))
+            steps.append((now, active, expected_mode, status))
+
+        identity = body.attach(SUPPORTED, PROFILES)
+        session = other.observe_lens(SUPPORTED)
+        check(1, False, mode, "off")
+        body.manual(identity, False, sequence=2)
+        other.manual_switch(session, 2, False)
+        check(2, False, mode, "off")
+        body.observe(Op.TICK, now=9)
+        check(9, False, mode, "off")
+        require(body.route(raw, sequence=10), "Fn1 press")
+        other.key_event(logical, now=10, deadline=110, sequence=10, calibration=profile, tolerance=1)
+        check(10, True, "MF", "pending")
+        body.observe(Op.TICK, now=5)
+        check(5, False, mode, "unavailable")
+        require(body.route(raw + 0x10000, sequence=11), "Fn1 release")
+        other.key_event(logical + 1, now=11, deadline=111, sequence=11)
+        check(11, False, mode, "unavailable")
+        require(body.route(raw, sequence=12), "Dismiss notice")
+        other.key_event(logical, now=12, deadline=112, sequence=12, calibration=profile, tolerance=1)
+        check(12, False, mode, "off")
+        rows.append((mode, steps))
+    return rows
 
 
 def focus_modes(native=False):
@@ -128,4 +170,5 @@ def preference_lifecycle(native=False):
 
 
 def routing(native=False):
-    return {f.__name__: f(native) for f in (model_sessions, focus_modes, pass_through, preference_lifecycle)}
+    return {f.__name__: f(native) for f in (
+        model_sessions, clock_failures, focus_modes, pass_through, preference_lifecycle)}
