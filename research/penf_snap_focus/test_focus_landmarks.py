@@ -35,7 +35,7 @@ class RunnerTests(unittest.TestCase):
                 with self.subTest(mode=mode, supplement="absent"):
                     result = subprocess.run(["sh", str(runner), mode], env=env, text=True,
                                             capture_output=True, check=True)
-                    self.assertIn("core checks only", result.stderr)
+                    self.assertIn("Skipping deferred switch checks", result.stderr)
                     self.assertNotIn("deferred_switches/", log.read_text())
             for name in ("test_evidence.py", "probe.py"):
                 (supplement / name).touch()
@@ -51,12 +51,19 @@ class RunnerTests(unittest.TestCase):
                     env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"], CALLS=str(log))
                     subprocess.run(["sh", str(runner), mode], env=env, capture_output=True, check=True)
                     calls = log.read_text().splitlines()
-                    self.assertEqual(sum("deferred_switches/test_evidence.py" in c for c in calls), 1)
-                    self.assertEqual(sum("deferred_switches/probe.py --compare" in c for c in calls),
-                                     int(mode == "--compare"))
-                    self.assertEqual(sum("fn_release/test_evidence.py" in c for c in calls), 1)
-                    self.assertEqual(sum("fn_release/probe.py --compare" in c for c in calls),
-                                     int(mode == "--compare"))
+                    self.assertCountEqual(
+                        [c for c in calls if "test_evidence.py" in c],
+                        [f"-B -S {folder}/test_evidence.py -v" for folder in (
+                            "deferred_switches", "fn_release", "storage", "clutch_source",
+                            "../penf_snap_integration/coexistence_stock",
+                            "../penf_snap_integration/afl_assignments",
+                        )],
+                    )
+                    self.assertCountEqual(
+                        [c for c in calls if "probe.py" in c],
+                        ["-B -S deferred_switches/probe.py --compare", "-B -S fn_release/probe.py --compare"]
+                        if mode == "--compare" else [],
+                    )
                     self.assertEqual(any("check_focus_native.py" in c for c in calls), mode == "--compare")
 
 
@@ -121,3 +128,7 @@ class StockPreimageTests(unittest.TestCase):
                 verify_preimages(self.image, [dict(self.window, start=hex(start), end=hex(end))])
         with self.assertRaisesRegex(ValueError, "exact PEN-F 3101"):
             check(self.image)
+
+
+if __name__ == "__main__":
+    unittest.main()

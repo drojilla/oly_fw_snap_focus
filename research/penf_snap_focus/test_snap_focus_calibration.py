@@ -62,3 +62,7 @@ class CalibrationTests(unittest.TestCase):
         for pulse in (-1, 65536, 100.0, True):
             with self.subTest(pulse=pulse), self.assertRaisesRegex(ValueError, "16-bit"):
                 self.qualify(self.samples[:3] + [replace(self.samples[3], pulse=pulse)])
+
+
+if __name__ == "__main__":
+    unittest.main()

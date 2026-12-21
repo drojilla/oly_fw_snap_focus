@@ -838,3 +838,7 @@ class MeasurementTests(unittest.TestCase):
         chart(self.root / "reference.pgm", 160, width=10)
         with self.assertRaisesRegex(ValueError, "framing"):
             self.report()
+
+
+if __name__ == "__main__":
+    unittest.main()

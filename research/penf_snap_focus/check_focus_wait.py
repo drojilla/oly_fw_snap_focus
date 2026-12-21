@@ -3,6 +3,9 @@
 The scheduling order, clock and kernel returns are synthetic. No hardware I/O.
 """
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 from dataclasses import replace
 import struct
 

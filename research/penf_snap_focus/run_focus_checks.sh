@@ -16,7 +16,7 @@ for name in test_evidence.py probe.py evidence.json; do
     fi
 done
 case "$supplement_files" in
-    0) echo "Deferred switch supplement absent. Running core checks only." >&2 ;;
+    0) echo "Deferred switch supplement absent. Skipping deferred switch checks." >&2 ;;
     3) ;;
     *) echo "Incomplete deferred switch supplement. Expected test_evidence.py, probe.py and evidence.json." >&2
        exit 1 ;;
@@ -27,6 +27,10 @@ if [ "$supplement_files" -eq 3 ]; then
     python3 -B -S deferred_switches/test_evidence.py -v
 fi
 python3 -B -S fn_release/test_evidence.py -v
+python3 -B -S storage/test_evidence.py -v
+python3 -B -S clutch_source/test_evidence.py -v
+python3 -B -S ../penf_snap_integration/coexistence_stock/test_evidence.py -v
+python3 -B -S ../penf_snap_integration/afl_assignments/test_evidence.py -v
 if [ "${1-}" = "--offline" ]; then
     echo "Model and saved evidence checks finished. No stock instructions were executed."
     exit 0

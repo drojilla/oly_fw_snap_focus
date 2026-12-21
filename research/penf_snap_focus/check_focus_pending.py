@@ -1,5 +1,8 @@
 """Probe D1 submission while a preceding transfer or callback is outstanding."""
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 from itertools import product
 
 from check_focus_a3 import ALLOC, SEND, WORKER, after_allocation, build_transport, half, u16

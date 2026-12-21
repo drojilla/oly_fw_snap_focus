@@ -26,7 +26,7 @@ jobs:
       - name: Install Pillow for the image tests
         run: 'python3 -m pip install --no-cache-dir --only-binary=:all: Pillow==11.1.0'
 
-      - name: List excluded stock and GNU checks
+      - name: List checks excluded from CI
         run: python3 -B tools/ci_offline.py exclusions
       - name: Check upstream tools, containers and simulated client
         run: python3 -B tools/ci_offline.py upstream
@@ -34,10 +34,20 @@ jobs:
         run: python3 -B tools/ci_offline.py contracts
       - name: Test HTTP client against the loopback server
         run: python3 -B tools/ci_offline.py loopback
+      - name: Check offline CI coverage and optional browser handling
+        run: python3 -B tools/ci_offline.py tooling
       - name: Check deferred switch evidence
         run: python3 -B tools/ci_offline.py deferred_switches
+      - name: Check Fn release evidence
+        run: python3 -B tools/ci_offline.py fn_release
       - name: Check storage evidence
         run: python3 -B tools/ci_offline.py storage
+      - name: Check MF sources and lens loss evidence
+        run: python3 -B tools/ci_offline.py clutch_source
+      - name: Check stock focus coexistence evidence
+        run: python3 -B tools/ci_offline.py coexistence_stock
+      - name: Check MF lock assignments and language evidence
+        run: python3 -B tools/ci_offline.py afl_assignments
       - name: Check Live View rendering evidence
         run: python3 -B tools/ci_offline.py rendering
       - name: Run the complete offline focus suite
@@ -48,7 +58,5 @@ jobs:
         run: python3 -B tools/ci_offline.py interruption_order
       - name: Verify integration digests and Node.js LCD and EVF views
         run: python3 -B tools/ci_offline.py integration
-      - name: Check viewport layout if Chrome Headless Shell is installed
-        run: python3 -B tools/ci_offline.py browser
       - name: Check local documentation links and headings
         run: python3 -B tools/ci_offline.py links

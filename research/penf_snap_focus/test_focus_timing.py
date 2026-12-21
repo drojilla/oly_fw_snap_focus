@@ -260,3 +260,7 @@ class TimingTests(unittest.TestCase):
                 count += 1
                 accepted += valid
         self.assertEqual((count, accepted), (4320, 1))
+
+
+if __name__ == "__main__":
+    unittest.main()

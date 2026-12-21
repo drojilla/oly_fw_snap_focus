@@ -288,3 +288,7 @@ class D1EvidenceTests(unittest.TestCase):
             self.assertEqual(controller.state(100), "timeout")
             states[expected] += 1
         self.assertEqual(states, {"ready": 12, "out_of_tolerance": 24, "pending": 60})
+
+
+if __name__ == "__main__":
+    unittest.main()

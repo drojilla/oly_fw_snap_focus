@@ -263,3 +263,7 @@ class PresetWorkflowTests(unittest.TestCase):
         self.assertEqual(len(audit["optical_pass_in_other_windows"]), 38)
         self.assertEqual(audit["optical_pass_outside"], ["37", "38", "40", "41"])
         self.assertEqual(sum(len(s["other_matches_mm"]) for s in audit["repeat_checks"]), 228)
+
+
+if __name__ == "__main__":
+    unittest.main()

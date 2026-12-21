@@ -82,3 +82,7 @@ class WaitEvidenceTests(unittest.TestCase):
                 returned = row["source"] in ("D1 inhibited", "D1 clear")
                 self.assertEqual("return" if returned else "wait_again", row["second"]["next_step"])
                 self.assertEqual("0x6413" if row["source"] == "cancel" else "0x0", row["status"])
+
+
+if __name__ == "__main__":
+    unittest.main()

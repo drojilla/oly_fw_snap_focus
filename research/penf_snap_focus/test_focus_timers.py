@@ -304,3 +304,7 @@ class TimerTests(unittest.TestCase):
                 self.assertEqual(controller.state(102), "timeout")
             outcomes[state] += 1
         self.assertEqual(outcomes, {"pending": 126, "ready": 42})
+
+
+if __name__ == "__main__":
+    unittest.main()

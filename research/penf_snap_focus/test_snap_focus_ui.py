@@ -78,3 +78,7 @@ class SnapFocusUITests(unittest.TestCase):
 
         controller.observe_lens("fixture", "session-2")
         self.assertIsNone(display_snap(2000, controller.state(210)))
+
+
+if __name__ == "__main__":
+    unittest.main()

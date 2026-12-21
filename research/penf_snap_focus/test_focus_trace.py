@@ -519,3 +519,7 @@ class EventTraceTests(unittest.TestCase):
                 count += 1
                 accepted += valid
         self.assertEqual((1440, 1), (count, accepted))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -190,3 +190,7 @@ class CoverageTests(unittest.TestCase):
         self.assertEqual(record["log_only"], ["omitted"])
         self.assertEqual([item["reason"] for item in record["inactive_shots"]],
                          ["superseded_query", "superseded_request", "invalidated_request"])
+
+
+if __name__ == "__main__":
+    unittest.main()

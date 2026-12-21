@@ -1,5 +1,8 @@
 """Bounded E122 3101 D1 timer registration, cancellation and slot reuse."""
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 from itertools import product
 from hashlib import sha256
 import struct

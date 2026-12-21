@@ -8,8 +8,56 @@ calls the [same runner](../../tools/ci_offline.py) once per step.
 Use Git, Python 3.12, Pillow 11.1.0 and Node.js. The workflow pins Python
 3.12.12 and Node.js 26.0.0. Install Pillow before going offline. The checks
 use a temporary HTTP server on `127.0.0.1` for the simulated client. They
-need no external network, firmware, camera or GNU MN10300 engine. Put
-`chrome-headless-shell` on PATH to include the optional viewport checks.
+need no external network, firmware, camera or GNU MN10300 engine.
+
+## Current coverage
+
+The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
+discovers 269 tests across 17 modules with Pillow, including nine rendering
+tests. It runs each of the following files in its own Python process because
+discovery skips their subdirectories and they share the name `test_evidence.py`.
+The workflow repeats them as named steps to locate failures. Count each suite
+once.
+
+| Step | Tests | Saved evidence |
+| --- | ---: | --- |
+| `deferred_switches` | 11 | [Deferred switch and timer delivery](../../research/penf_snap_focus/deferred_switches/README.md) |
+| `fn_release` | 4 | [Fn delivery and callback arguments](../../research/penf_snap_focus/fn_release/README.md) |
+| `storage` | 6 | [Preference storage](../../research/penf_snap_focus/STORAGE.md) |
+| `clutch_source` | 10 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) |
+| `coexistence_stock` | 10 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
+| `afl_assignments` | 10 | [AEL/AFL assignments](../../research/penf_snap_integration/afl_assignments/README.md) and [34 menu languages](../../research/penf_snap_integration/afl_assignments/NOTICE.md) |
+
+Each top-level focus test module also runs directly with `python3 -B`.
+Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with
+the pinned native inputs to exercise the `check_focus_*` helpers.
+Use `python3 -B tools/ci_offline.py interruption_order` for the
+[739 ordering cases](../../research/penf_snap_integration/CONTROLLER.md#interruption-ordering).
+Direct execution of `interruption_order.py` or the native helper modules
+pinned in the [integration manifest](../../research/penf_snap_integration/integration-evidence.json)
+can still exit successfully without running checks. Use the commands above.
+
+The integration step requires the pinned UI page and runs 95 tests, 477
+scenarios and 6,227 events. Node.js checks 230 LCD/EVF views for 115 frames.
+The link check includes the [draft user guide](../../research/penf_snap_integration/USER-GUIDE.md).
+The proposed lock rules still need implementation and physical validation.
+The [tooling tests](../../tests/test_ci_offline.py) compare the workflow
+with the default command, check coverage of every tracked evidence suite
+and simulate browser startup and layout failures.
+
+## Local viewport checks
+
+**The Node.js view checks are required. Browser layout is opt-in.**
+GitHub Actions omits the browser step because the workflow does not install
+Chrome Headless Shell. The default local run has the same scope. Node.js
+checks the page logic with a simulated DOM.
+
+Run `python3 -B tools/ci_offline.py browser` to check layout at 320, 420 and
+820 px. If `chrome-headless-shell` is missing from PATH or cannot start with
+a temporary profile, the command prints `SKIP browser` and the reason.
+No viewport has passed in that case. Once startup succeeds, integration
+and layout failures fail the command. To require a specific executable, use
+[`verify.py --browser PATH`](../../research/penf_snap_integration/README.md#checks).
 
 ## Clean checkout audit
 
@@ -24,19 +72,12 @@ The initial inventory used a local clone of
 | `contracts` | Three further tests passed in otherwise native suites covering watchdog ownership and two driver binding contracts. |
 | `loopback` | Four HTTP tests passed against the local fake camera. |
 | `deferred_switches`, `storage`, `rendering` | 9, 6 and 9 tests respectively checked saved reports and invariants. |
-| `focus` | `run_focus_checks.sh --offline` passed 235 tests in 16 modules, including rendering, then nine deferred switch tests. Storage requires a separate invocation. |
+| `focus` | `run_focus_checks.sh --offline` passed 235 tests in 16 modules, including rendering, then nine deferred switch tests. Storage required a separate invocation. |
 | `timing` | The synthetic timed event CSV replayed three attempts in one session. |
 | `interruption_order` | The named test in `test_body.py` covered 726 combinations of event, source position and delivery gap. |
 | `integration` | `verify.py` passed 83 tests, 435 controller scenarios, 5,256 events, 115 frames and 230 Node.js LCD/EVF views. The explicit `--source` makes the pinned page mandatory. |
-| `browser` | Chrome Headless Shell checked 230 views at each of 320, 420 and 820 px. If unavailable, the runner prints a skip reason. |
+| `browser` | The local Chrome Headless Shell run checked 230 views at each of 320, 420 and 820 px. |
 | `links` | The initial 78 Markdown files contained 920 local inline links including 298 heading fragments. The check ignores external URLs and fenced examples. |
-
-The named steps repeat short tests covered by the full runners to identify
-failures in the workflow. Do not sum those counts. The storage and deferred
-switch suites both use the filename `test_evidence.py` and run in separate
-processes. Running `interruption_order.py` directly exits successfully without
-running its comparison. Most focus test modules and the native helper modules
-also have no command-line entry point. Use the runners above.
 
 ## Scope of the evidence
 

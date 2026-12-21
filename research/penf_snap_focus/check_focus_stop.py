@@ -3,6 +3,9 @@
 Service calls are explicit scheduling boundaries. No lens or scheduler is modeled.
 """
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 import struct
 
 from check_focus_callbacks import d1_handoff

@@ -239,3 +239,7 @@ class A3PreparationTests(unittest.TestCase):
         for record, overrides in cases:
             with self.subTest(record=record, overrides=overrides), self.assertRaises(ValueError):
                 self.prepare(record, **overrides)
+
+
+if __name__ == "__main__":
+    unittest.main()

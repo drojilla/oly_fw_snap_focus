@@ -664,3 +664,7 @@ class SnapFocusControllerTests(unittest.TestCase):
         for invalid in (float("nan"), float("inf"), None, True):
             with self.subTest(invalid=invalid):
                 self.assertEqual("unavailable", self.controller.state(invalid))
+
+
+if __name__ == "__main__":
+    unittest.main()

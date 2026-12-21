@@ -448,3 +448,7 @@ class SessionTests(unittest.TestCase):
                 self.assertEqual("timeout", controller.state(1000))
                 schedules += 1
         self.assertEqual(5016, schedules)
+
+
+if __name__ == "__main__":
+    unittest.main()

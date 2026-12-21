@@ -439,3 +439,7 @@ class D1QueueTests(unittest.TestCase):
             self.assertEqual(controller.state(13), "pending" if previous != 102 else "ready")
             self.assertEqual(controller.state(100), "timeout")
         self.assertEqual(differences, {"replacement_first": 9})
+
+
+if __name__ == "__main__":
+    unittest.main()

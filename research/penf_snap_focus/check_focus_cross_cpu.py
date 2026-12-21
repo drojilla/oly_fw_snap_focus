@@ -1,5 +1,8 @@
 """Stock E122 3101 timer delivery with a modeled cross-CPU interrupt."""
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 from dataclasses import replace
 from itertools import permutations
 import struct

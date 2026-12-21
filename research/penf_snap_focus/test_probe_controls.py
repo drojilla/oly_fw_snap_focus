@@ -324,3 +324,7 @@ class ProbeRecords(unittest.TestCase):
         row, = self.rows["a3_initialization"]
         self.assertEqual((row["before"], row["after"], row["destination"]),
                          (0x5AA5A55A, 0, "0x6017e4dc"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from urllib.parse import unquote, urlsplit
 
 
@@ -27,11 +28,14 @@ def exclusions():
           " (stock 3101 or GNU MN10300 required)")
     print("SKIP run_focus_checks.sh without --offline or with --compare"
           " (check_focus_landmarks.py needs stock 3101, check_focus_native.py also needs GNU)")
-    for probe in ("deferred_switches/probe.py", "storage/probe.py", "check_focus_rendering.py"):
+    for probe in ("deferred_switches/probe.py", "fn_release/probe.py", "storage/probe.py",
+                  "clutch_source/probe.py", "coexistence_stock/probe.py",
+                  "afl_assignments/probe.py", "check_focus_rendering.py"):
         print(f"SKIP {probe} --compare (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --native (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --controller-only (GNU MN10300 required even without stock)")
     print("SKIP test_records.py --native (GNU MN10300 required even without stock)")
+    print("SKIP browser (local only, requires chrome-headless-shell on PATH)")
 
 
 def upstream():
@@ -55,12 +59,32 @@ def loopback():
            cwd=ROOT / "camera_client")
 
 
+def tooling():
+    python("-S", "tests/test_ci_offline.py", "-v")
+
+
 def deferred_switches():
     python("-S", FOCUS / "deferred_switches/test_evidence.py", "-v")
 
 
+def fn_release():
+    python("-S", FOCUS / "fn_release/test_evidence.py", "-v")
+
+
 def storage():
     python("-S", FOCUS / "storage/test_evidence.py", "-v")
+
+
+def clutch_source():
+    python("-S", FOCUS / "clutch_source/test_evidence.py", "-v")
+
+
+def coexistence_stock():
+    python("-S", LAB / "coexistence_stock/test_evidence.py", "-v")
+
+
+def afl_assignments():
+    python("-S", LAB / "afl_assignments/test_evidence.py", "-v")
 
 
 def rendering():
@@ -91,8 +115,17 @@ def integration():
 def browser():
     shell = shutil.which("chrome-headless-shell")
     if not shell:
-        print("SKIP verify.py --browser (optional chrome-headless-shell missing from PATH)")
+        print("SKIP browser (chrome-headless-shell missing from PATH)")
         return
+    # Check startup separately so a real layout or integration failure still fails.
+    with tempfile.TemporaryDirectory(prefix="penf-browser-") as profile:
+        try:
+            subprocess.run([shell, "--headless", "--no-first-run", "--disable-background-networking",
+                            "--disable-gpu", f"--user-data-dir={profile}", "--dump-dom", "about:blank"],
+                           capture_output=True, timeout=15, check=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"SKIP browser (chrome-headless-shell could not start: {error})")
+            return
     python(LAB / "verify.py", "--browser", shell)
 
 
@@ -137,18 +170,24 @@ def links():
           f"in {len(documents)} Markdown files.")
 
 
+WORKFLOW = (
+    exclusions, upstream, contracts, loopback, tooling, deferred_switches, fn_release,
+    storage, clutch_source, coexistence_stock, afl_assignments, rendering, focus, timing,
+    interruption_order, integration, links,
+)
+
+
 def main():
-    checks = {fn.__name__: fn for fn in (
-        exclusions, upstream, contracts, loopback, deferred_switches, storage, rendering,
-        focus, timing, interruption_order, integration, browser, links,
-    )}
+    checks = {fn.__name__: fn for fn in (*WORKFLOW, browser)}
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("check", nargs="?", choices=checks)
+    parser.add_argument("check", nargs="?", choices=checks,
+                        help="Run one check. The local browser check is opt-in.")
     args = parser.parse_args()
-    for name in ([args.check] if args.check else checks):
+    for check in ([checks[args.check]] if args.check else WORKFLOW):
+        name = check.__name__
         print(f"Running {name}", flush=True)
         try:
-            checks[name]()
+            check()
         except subprocess.CalledProcessError as error:
             raise SystemExit(f"{name} failed with exit code {error.returncode}") from error
 
