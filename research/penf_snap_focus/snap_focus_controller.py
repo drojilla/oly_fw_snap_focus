@@ -5,6 +5,14 @@ from dataclasses import replace
 from snap_focus_model import check_d1_queue, prepare_a3, readiness, valid_pulse, valid_time
 
 
+def accepts_switch(sequence, *, clear, latest, clear_at_selection):
+    """A later clear cannot erase a takeover that may have spanned selection."""
+    if latest is None or sequence > latest:
+        return True
+    boundary = latest if clear_at_selection is None else clear_at_selection
+    return not clear and sequence >= boundary
+
+
 class SnapFocusController:
     def __init__(self):
         self._lens_id = None
@@ -23,6 +31,7 @@ class SnapFocusController:
         self._inactive = "unavailable" if unavailable else "off"
         self._target = None
         self._transfer = None
+        self._stop_sequence = None
         self._last_movement = None
         self._last_query_event = None
         self._reset_query(None)
@@ -44,13 +53,13 @@ class SnapFocusController:
         return None
 
     def interruption_applies(self, sequence):
-        """Negative evidence may arrive after a newer clock tick or benign observation."""
+        """Only a strictly later qualified stop can supersede movement."""
         if self._target is None or type(sequence) is not int:
             return False
-        boundary = self.confirmation_sequence
+        boundary = self._stop_sequence
         if boundary is None:
             boundary = self._target.submitted_sequence
-        return sequence > boundary
+        return sequence >= boundary
 
     def begin(self, distance_mm, calibration, *, tolerance, now, deadline, sequence):
         """Invalidate the prior selection and prepare a new A3 command."""
@@ -81,6 +90,7 @@ class SnapFocusController:
         """Bind an observed stock resubmission without issuing a command or extending time."""
         if (target is None or target is not self._target or self._transfer is not None
                 or type(sequence) is not int or sequence <= target.submitted_sequence
+                or (self._last_movement is not None and sequence <= self._last_movement)
                 or self._check_time(now)):
             return None
         # A stock retry may reuse all descriptor addresses. Give the adapter
@@ -96,7 +106,8 @@ class SnapFocusController:
         if self._target is None or self._check_time(now):
             return
         if (target is self._target and self._transfer is None
-                and type(sequence) is int and sequence > target.submitted_sequence):
+                and type(sequence) is int and sequence > target.submitted_sequence
+                and (self._last_movement is None or sequence > self._last_movement)):
             self._transfer = target.transfer_completed(status, sequence)
 
     def observe_stop(self, target, sequence, *, now):
@@ -106,15 +117,26 @@ class SnapFocusController:
                 or type(sequence) is not int or sequence <= self._transfer.completed_sequence
                 or (self._last_movement is not None and sequence <= self._last_movement)):
             return None
+        if self._stop_sequence is None:
+            self._stop_sequence = sequence
         return target.motion_stopped(sequence)
 
     def observe_movement(self, target, sequence, *, now):
         """Revoke this attempt's stop and query without renewing the deadline."""
-        if (self._target is None or self._check_time(now) or target is not self._target
-                or not self.interruption_applies(sequence)):
+        if self._target is None:
             return False
+        if target is self._target and (type(sequence) is not int or not valid_time(now)):
+            # A known movement without usable timing cannot be ordered against a stop.
+            self.disable(unavailable=True)
+            return False
+        if self._check_time(now) or target is not self._target or sequence < target.submitted_sequence:
+            return False
+        # Even a superseded movement rules out reusing an older immutable stop.
         if self._last_movement is None or sequence > self._last_movement:
             self._last_movement = sequence
+        if not self.interruption_applies(sequence):
+            return False
+        self._stop_sequence = None
         if self._last_query_event is None or sequence > self._last_query_event:
             self._last_query_event = sequence
         self._reset_query(None)
@@ -174,6 +196,9 @@ class SnapFocusController:
         if feedback is not None and self._enqueues:
             if sequence is None or check_d1_queue(self._enqueues, feedback.acquired_sequence, sequence):
                 return
+        # Direct callers may supply a stop object without calling observe_stop.
+        if feedback is not None and feedback.stopped:
+            self._stop_sequence = feedback.stop_sequence
         self._feedback = feedback
 
     def observe_slot_write(self, query, sequence, pulse, *, now):

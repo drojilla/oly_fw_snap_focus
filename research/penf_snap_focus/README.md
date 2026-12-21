@@ -13,9 +13,9 @@ sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 research/penf_snap_integration/verify.py
 ```
 
-The focus runner covers 219 main tests and nine
+The focus runner covers 226 main tests and nine
 [deferred switch checks](deferred_switches/README.md). Install Pillow
-for all 219 main tests. Without it, 37 image tests are skipped.
+for all 226 main tests. Without it, 37 image tests are skipped.
 The [integration lab](../penf_snap_integration/README.md#checks) uses
 Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.

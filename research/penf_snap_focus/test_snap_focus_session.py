@@ -35,6 +35,25 @@ def confirm(session):
 
 
 class SessionTests(unittest.TestCase):
+    def test_idle_takeover_blocks_late_press_without_creating_a_notice(self):
+        session = mounted("C-AF")
+        session.manual_switch(session.session, 8, True)
+        self.assertIsNone(key(session, FN1_PRESS, 6))
+        self.assertIsNone(session.display(9))
+        session.manual_switch(session.session, 10, False)
+        self.assertIsNotNone(key(session, FN1_PRESS, 11))
+
+    def test_unordered_switch_cannot_clear_or_preserve_ready(self):
+        for sequence in (0, -1, True, None):
+            with self.subTest(sequence=sequence):
+                session = mounted("C-AF")
+                confirm(session)
+                session.manual_switch(session.session, sequence, True)
+                self.assertEqual((session.mode, session.active, session.display(9).status),
+                                 ("C-AF", False, "Unavailable"))
+                session.manual_switch(session.session, sequence, False)
+                self.assertIsNot(session.manual, False)
+
     def test_clock_regression_restores_mode_and_latches_notice(self):
         session = mounted("C-AF")
         _, target = key(session, FN1_PRESS, 10)
@@ -189,6 +208,27 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(session.controller.state(14), "off")
             self.assertIsNotNone(key(session, FN1_PRESS, 15))
             self.assertFalse(session.display(16).confirmed)
+
+    def test_takeover_during_confirmation_cannot_hide_behind_a_later_clear(self):
+        for level, retry in product((True, None), (False, True)):
+            with self.subTest(level=level, retry=retry):
+                session = mounted("C-AF")
+                _, target = key(session, FN1_PRESS, 2)
+                if retry:
+                    target = session.controller.observe_a3_retry(target, 4, now=4)
+                session.controller.complete_a3(target, 0, 5, now=5)
+                stop = session.controller.observe_stop(target, 6, now=6)
+                query = session.controller.activate_query(target, 8, now=8)
+                copy = query.response_copied(9, 4, 100)
+                session.controller.complete_query(query, 0, copy, now=10, stop=stop, sequence=10)
+                session.manual_switch(session.session, 12, False)
+                self.assertTrue(session.display(12).confirmed)
+                session.manual_switch(session.session, 3 if retry else 7, level)
+                display = session.display(13)
+                self.assertEqual((session.active, session.mode, session.notice, display.status),
+                                 (False, "C-AF", "unavailable", "Unavailable"))
+                session.manual_switch(session.session, 12, False)
+                self.assertIsNot(session.manual, False)
 
     def test_late_manual_interruption_after_ready_survives_a_newer_clear_level(self):
         for level in (True, None):

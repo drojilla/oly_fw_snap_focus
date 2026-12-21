@@ -45,7 +45,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 
 | Scope | Progress |
 | --- | --- |
-| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 22 delayed interruption histories and seven replacements with invalid tolerances. Movement requires a fresh stop and query. Loss, manual takeover or invalid tolerance leaves the request unavailable. |
+| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 22 delayed interruption histories, nine clearance histories and seven invalid tolerance replacements. The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 726 combinations across the confirmation window and idle periods. |
 | SF-011 | [Clock regression](SF-011.md#logical-key-and-switch-events) restores the saved mode and displays Unavailable. The session and virtual body agree at every step in five starting modes. |
 | SF-007 and SF-008 | IRQ120 registration, ten CPU2 deliveries and 18 paired-source controls passed. All 949 prior results were preserved. |
 | SF-009 and SF-012 | The [session comparison](OPTICAL-ANALYSIS.md#compare-two-sessions) detected an injected shift at infinity and preserved missing or ambiguous observations. |
@@ -61,7 +61,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-007 | Follow interprocessor timer dispatch and record the first unsupported boundary | [All six remote routes](SF-007.md#cross-cpu-timer-delivery) and [paired interrupt sources](SF-007.md#two-pending-interrupt-sources) |
 | SF-008 | Check correlation, expiry, independent stop and rejection of stale evidence | [67 expiry histories](SF-010.md#timer-expiry-replay) and [2,400 event combinations](SF-010.md#event-ordering) |
 | SF-009 | Exercise calibration through session state for every preset and failure path | [Seven presets](SF-010.md#preset-workflow), each with seven negative controls |
-| SF-010 | Provide repeatable input-free checks and compare native evidence and pinned windows | [219 main tests and 9 supplemental tests](SF-010.md) passed. The two reports matched 130 and 15 preimages, respectively. |
+| SF-010 | Provide repeatable input-free checks and compare native evidence and pinned windows | [226 main tests and 9 supplemental tests](SF-010.md) passed. The two reports matched 130 and 15 preimages, respectively. |
 | SF-011 | Reuse the interface contract and verify isolation of the UI files | [Display states](SF-011.md#interaction-and-states) replayed. Four interface file hashes unchanged |
 | SF-012 | Rehearse exposure and event analysis with synthetic inputs and document evidence still needed | 84 synthetic frames in two sessions, seven references and [physical validation plan](SF-012.md) |
 

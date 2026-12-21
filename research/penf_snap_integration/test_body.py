@@ -6,8 +6,11 @@ import unittest
 
 from body import Body, DistanceStore, SUPPORTED, cycle
 from controls import CHANGES, EVENTS, KEYS, MF_SWITCH
+from interruption_order import interruption_order
 from protocol import Op
 from routing import clock_failures, routing
+from snap_focus_session import SnapFocusSession
+from traces import Trace
 from workflow import PROFILES, PULSES, fixture, query, tap, workflows, acknowledge
 
 FN1 = KEYS["CUSTOM_KEY"][0]
@@ -64,6 +67,36 @@ class Preferences(unittest.TestCase):
 
 
 class LensSafety(unittest.TestCase):
+    def test_clearance_must_follow_a_timestamped_mount(self):
+        profile = next(p for p in PROFILES if p.preset_mm == 2000)
+        for seq, status in ((9, "unavailable"), (10, "unavailable"), (11, "pending")):
+            with self.subTest(seq=seq):
+                trace = Trace()
+                trace.send(Op.ATTACH, seq=10)
+                trace.send(Op.SWITCH, seq=seq)
+                self.assertEqual(trace.begin(seq=12), status)
+                body = Body(assigned=True)
+                ident = body.attach(SUPPORTED, PROFILES, input_sequence=10)
+                body.manual(ident, False, sequence=seq)
+                body.route(FN1, sequence=12)
+                session = SnapFocusSession("S-AF", assigned=True)
+                lens = session.observe_lens(SUPPORTED, input_sequence=10)
+                session.manual_switch(lens, seq, False)
+                session.key_event(KEYS["CUSTOM_KEY"][1], sequence=12, calibration=profile,
+                                  tolerance=1, now=3, deadline=100)
+                self.assertEqual((body.status, session.notice or session.controller.state(3)),
+                                 (status, status))
+
+    def test_every_interruption_position_and_delivery_gap(self):
+        rows = interruption_order()
+        self.assertEqual(len(rows), 3 * 22 * 11)
+        self.assertEqual({row[:3] for row in rows},
+                         {(op, source, gap) for op in ("MOVEMENT", "LOST", "SWITCH")
+                          for source in range(2, 24) for gap in range(11)})
+        for op, source, gap, status, *_ in rows:
+            if op != "MOVEMENT" or source >= 10:
+                self.assertNotEqual(status, "ready", (op, source, gap))
+
     def test_clock_failure_agrees_after_each_step(self):
         rows = clock_failures()
         for mode, steps in rows:
@@ -142,6 +175,21 @@ class LensSafety(unittest.TestCase):
             body.manual(body.trace.oracle.session, state, sequence=seq)
             self.assertEqual((body.mode, body.status), ("S-AF", "unavailable"))
 
+    def test_clearance_at_selection_must_cover_the_whole_request(self):
+        body = fixture(False, mode="C-AF")
+        session = body.trace.oracle.session
+        body.manual(session, False, sequence=4)
+        body.route(FN1, sequence=8)
+        acknowledge(body, 0, False)
+        body.observe(Op.STOP, value=1)
+        query(body)
+        body.manual(session, False, sequence=12)
+        body.manual(session, True, sequence=3)
+        self.assertEqual(body.status, "ready")
+        # A takeover at 6 could still have been in effect at selection 8.
+        body.manual(session, True, sequence=6)
+        self.assertEqual((body.mode, body.active, body.status), ("C-AF", False, "unavailable"))
+
     def test_late_manual_interruption_cannot_be_hidden_by_a_clear_level(self):
         for level in (True, None):
             with self.subTest(level=level):
@@ -185,7 +233,8 @@ class Interactions(unittest.TestCase):
     def test_mode_and_routing_matrix(self):
         results = routing()
         self.assertEqual({k: len(v) for k, v in results.items()}, dict(
-            model_sessions=10, clock_failures=5, focus_modes=25, pass_through=140,
+            model_sessions=10, clock_failures=5, interruption_order=726,
+            focus_modes=25, pass_through=140,
             preference_lifecycle=7))
 
     def test_only_one_action_per_edge(self):

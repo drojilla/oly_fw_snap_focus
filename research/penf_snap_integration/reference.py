@@ -9,7 +9,7 @@ from protocol import INFINITY, Op
 
 add_inputs()
 from snap_focus_calibration import Calibration
-from snap_focus_controller import SnapFocusController
+from snap_focus_controller import SnapFocusController, accepts_switch
 
 LENS = "synthetic-17mm-f1.8"
 
@@ -17,12 +17,13 @@ LENS = "synthetic-17mm-f1.8"
 class Reference:
     def __init__(self):
         self.engine = SnapFocusController()
-        self.session = self.last_seq = 0
+        self.session = self.last_seq = self.switch_seq = 0
         self.clear = False
         self.reset()
 
     def reset(self, notice=None):
         self.engine.disable(unavailable=notice == "unavailable")
+        self.clear_at_selection = None
         self.attempt = self.activation = self.retries = self.field = 0
         self.target = self.query = self.copy = self.stop = None
         self.succeeded = self.copy_seen = False
@@ -39,15 +40,22 @@ class Reference:
             self.ordered(event)
         elif event.op == Op.SLOT and self.matches_query(event):
             self.ordered(event)
-        elif (event.session == self.session and self.engine.interruption_applies(event.seq)
-              and (event.op in (Op.LOST, Op.MOVEMENT)
-                   or (event.op == Op.SWITCH and event.value != 0))):
-            # A late interruption can withdraw evidence, never grant clearance.
-            # Keep last_seq and use the same identity and deadline checks as usual.
+        elif self.late_interruption(event):
+            # Nothing delivered late may advance the global sequence or grant clearance.
             self.ordered(event)
         else:
             self.review_clock(event.now)
         return self.status
+
+    def late_interruption(self, event):
+        if not self.session or event.session != self.session:
+            return False
+        if event.op == Op.LOST:
+            return True
+        if event.op == Op.SWITCH and event.value != 0:
+            return accepts_switch(event.seq, clear=False, latest=self.switch_seq,
+                                  clear_at_selection=self.clear_at_selection)
+        return event.op == Op.MOVEMENT and self.engine.interruption_applies(event.seq)
 
     def matches_query(self, e):
         return (self.query is not None and
@@ -67,7 +75,7 @@ class Reference:
             self.reset()
             return
         if e.op == Op.ATTACH:
-            self.session = e.seq
+            self.session = self.switch_seq = e.seq
             self.clear = False
             self.engine.observe_lens(LENS, str(e.seq))
             self.reset("unavailable" if self.target else None)
@@ -76,12 +84,14 @@ class Reference:
             self.review_clock(e.now)
             return
         if e.op == Op.LOST:
-            self.session = 0
+            self.session = self.switch_seq = 0
             self.clear = False
             self.engine.observe_lens(None, None)
             self.reset("unavailable" if self.target else None)
             return
         if e.op == Op.SWITCH:
+            if self.session:
+                self.switch_seq = max(self.switch_seq, e.seq)
             self.clear = e.value == 0 and bool(self.session)
             if not self.clear and self.target:
                 self.reset("unavailable")
@@ -108,6 +118,7 @@ class Reference:
                 now=e.now, deadline=e.deadline, sequence=e.seq)
         except ValueError:
             return
+        self.clear_at_selection = self.switch_seq
         self.attempt = e.seq
         self.status = self.engine.state(e.now)
 

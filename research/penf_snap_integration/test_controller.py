@@ -16,9 +16,11 @@ class ABI(unittest.TestCase):
         self.assertEqual(len(record.pack()), EVENT_WORDS.size)
         self.assertEqual(record.pack()[4:8], bytes.fromhex("d4c3b2a1"))
         self.assertEqual(State().pack(), bytes(STATE_WORDS.size))
-        self.assertEqual((EVENT_WORDS.size, STATE_WORDS.size), (72, 76))
+        self.assertEqual((EVENT_WORDS.size, STATE_WORDS.size), (72, 84))
         self.assertEqual(OFFSETS["e.echo"], (1, 68))
         self.assertEqual(OFFSETS["s.callback"], (0, 72))
+        self.assertEqual(OFFSETS["s.switch_seq"], (0, 76))
+        self.assertEqual(OFFSETS["s.clear_at_selection"], (0, 80))
 
     def test_reject_malformed_words(self):
         event = Event(Op.START, 1, 0)
@@ -105,6 +107,16 @@ class Decisions(unittest.TestCase):
         self.assertEqual(sum(r["final"] == "ready" for r in rows["order_checks"]), 1)
         self.assertEqual(len(rows["preset_checks"]), 49)
         self.assertEqual(len(rows["invalid_checks"]), 71)
+
+    def test_conflicting_switch_at_the_same_sequence_cannot_grant_clearance(self):
+        for first, last in ((0, 1), (1, 0), (0, 2)):
+            with self.subTest(first=first, last=last):
+                tr = mounted()
+                tr.send(Op.SWITCH, seq=5, value=first)
+                tr.send(Op.SWITCH, seq=5, value=last)
+                self.assertFalse(tr.oracle.clear)
+                tr.finish("off")
+                self.assertEqual(tr.begin(), "unavailable")
 
     def test_stale_a3_cannot_be_repaired_by_later_success(self):
         tr = mounted()
@@ -202,6 +214,71 @@ class Decisions(unittest.TestCase):
             tr.send(Op.TICK, seq=12)
             tr.send(Op.SLOT, seq=11, now=now, pulse=101)
             tr.finish(expected)
+
+    def test_late_interruption_inside_confirmation_window(self):
+        for op, value, expected in ((Op.MOVEMENT, 0, "pending"), (Op.LOST, 0, "unavailable"),
+                                    (Op.SWITCH, 1, "unavailable"), (Op.SWITCH, 2, "unavailable")):
+            with self.subTest(op=op, value=value):
+                tr = mounted()
+                tr.begin()
+                tr.ack()
+                tr.send(Op.STOP, value=1, seq=8)
+                tr.send(Op.QUERY, seq=10)
+                tr.copied(seq=12)
+                self.assertEqual(tr.send(Op.CALLBACK, seq=14), "ready")
+                tr.send(Op.TICK, seq=15)
+                self.assertEqual(tr.send(op, value=value, seq=11), expected)
+                self.assertEqual(tr.oracle.last_seq, 15)
+                self.assertEqual(tr.oracle.session, 0 if op == Op.LOST else 1)
+                self.assertIsNone(tr.oracle.callback)
+
+    def test_delayed_loss_and_takeover_prevent_start_while_idle(self):
+        for op, value in ((Op.LOST, 0), (Op.SWITCH, 1), (Op.SWITCH, 2)):
+            with self.subTest(op=op, value=value):
+                tr = mounted()
+                tr.send(Op.TICK, seq=4)
+                self.assertEqual(tr.send(op, seq=3, value=value), "off")
+                self.assertFalse(tr.oracle.clear)
+                self.assertEqual(tr.oracle.session, 0 if op == Op.LOST else 1)
+                self.assertEqual(tr.begin(seq=5), "unavailable")
+                ready_path(tr, 100)
+                tr.finish("unavailable")
+
+    def test_only_a_new_current_session_can_supersede_lens_loss(self):
+        tr = mounted()
+        tr.send(Op.SWITCH, seq=7)
+        tr.send(Op.LOST, seq=1)
+        self.assertEqual((tr.oracle.session, tr.oracle.clear), (0, False))
+        tr.send(Op.ATTACH)
+        tr.send(Op.SWITCH)
+        tr.send(Op.LOST, seq=6, session=1)
+        tr.send(Op.SWITCH, seq=6, session=1, value=1)
+        self.assertEqual(tr.begin(), "pending")
+        ready_path(tr, 100)
+        tr.finish("ready")
+
+    def test_switch_order_survives_a_tick_disable_and_retry(self):
+        tr = mounted()
+        tr.send(Op.SWITCH, seq=5)
+        tr.send(Op.DISABLE, seq=8)
+        tr.send(Op.TICK, seq=9)
+        tr.send(Op.SWITCH, seq=4, value=1)
+        self.assertTrue(tr.oracle.clear)
+        tr.send(Op.SWITCH, seq=6, value=1)
+        self.assertFalse(tr.oracle.clear)
+        tr.send(Op.SWITCH, seq=7)
+        self.assertFalse(tr.oracle.clear)
+        tr.send(Op.SWITCH, seq=10)
+        tr.begin(seq=11)
+        tr.send(Op.RETRY, seq=13)
+        ready_path(tr, 100)
+        tr.send(Op.SWITCH, seq=21)
+        self.assertEqual(tr.send(Op.SWITCH, seq=12, value=1), "unavailable")
+        self.assertFalse(tr.oracle.clear)
+        tr.send(Op.SWITCH, seq=21)
+        self.assertFalse(tr.oracle.clear)
+        tr.send(Op.SWITCH, seq=22)
+        self.assertEqual(tr.begin(), "pending")
 
     def test_late_interruption_after_confirmation_cannot_preserve_ready(self):
         for op, value, expected in ((Op.MOVEMENT, 0, "pending"), (Op.LOST, 0, "unavailable"),

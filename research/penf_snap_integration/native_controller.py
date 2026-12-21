@@ -18,7 +18,8 @@ from penf_emulator import INITIAL_SP, WRAPPER, Region, execute
 # Synthetic addresses, not proposed camera RAM.
 CODE, CONTEXT, INPUT = 0x19000000, 0x20000000, 0x21000000
 SAVED_REGS = dict(d2=0x22334455, d3=0x66778899, a2=0xAABBCCDD, a3=0x11223344)
-ATTEMPT_FIELDS = tuple("s." + item.name for item in fields(State))[4:]
+SESSION_FIELDS = {"status", "last_seq", "session", "clear", "switch_seq"}
+ATTEMPT_FIELDS = tuple("s." + item.name for item in fields(State) if item.name not in SESSION_FIELDS)
 QUERY_FIELDS = ("s.copy_ok", "s.pulse", "s.queued", "s.finished", "s.callback")
 
 
@@ -37,21 +38,29 @@ def dispatch(p):
     p.branch("e.seq", ">", "s.last_seq", "ordered")
     p.branch("e.session", "!=", "s.session", "clock_only")
     p.branch("e.op", "==", Op.SLOT, "clock")
-    p.branch("s.attempt", "==", 0, "clock_only")
-    p.branch("e.seq", "<=", "s.attempt", "clock_only")
-    p.branch("e.seq", "<=", "s.callback", "clock_only")
-    # Movement must match the attempt. Loss and switch state concern the session.
-    p.branch("e.op", "==", Op.MOVEMENT, "clock")
+    # Loss invalidates the entire mount, even before START or after DISABLE.
+    p.branch("s.session", "==", 0, "clock_only")
     p.branch("e.op", "==", Op.LOST, "lost")
-    p.branch("e.op", "!=", Op.SWITCH, "clock_only")
+    p.branch("e.op", "!=", Op.SWITCH, "late_movement")
     p.branch("e.value", "==", 0, "clock_only")
+    p.branch("e.seq", ">=", "s.switch_seq", "switch")
+    # A newer clear cannot cover up an engagement during this selection.
+    p.branch("s.clear_at_selection", "==", 0, "clock_only")
+    p.branch("e.seq", "<", "s.clear_at_selection", "clock_only")
     p.jump("switch")
+
+    p.label("late_movement")
+    p.branch("e.op", "!=", Op.MOVEMENT, "clock_only")
+    p.branch("e.seq", "<", "s.attempt", "clock_only")
+    p.branch("e.seq", "<", "s.stop", "clock_only")
+    p.jump("clock")  # Check the current time and attempt ID before withdrawing.
 
     p.label("ordered")
     p.set("s.last_seq", "e.seq")
     p.branch("e.op", "==", Op.DISABLE, "off")
     p.branch("e.op", "!=", Op.ATTACH, "check_session")
     p.set("s.session", "e.seq")
+    p.set("s.switch_seq", "e.seq")
     p.set("s.clear", 0)
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("off")
@@ -60,7 +69,7 @@ def dispatch(p):
     p.branch("e.session", "!=", "s.session", "clock_only")
     p.branch("e.op", "!=", Op.LOST, "switch")
     p.label("lost")
-    p.clear("s.session", "s.clear")
+    p.clear("s.session", "s.clear", "s.switch_seq")
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("off")
 
@@ -68,6 +77,9 @@ def dispatch(p):
     p.branch("e.op", "!=", Op.SWITCH, "active")
     p.set("s.clear", 0)
     p.branch("s.session", "==", 0, "done")
+    p.branch("e.seq", "<=", "s.switch_seq", "switch_level")
+    p.set("s.switch_seq", "e.seq")
+    p.label("switch_level")
     p.branch("e.value", "==", 0, "clear")
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("done")
@@ -117,6 +129,7 @@ def request(p):
     p.jump("unavailable")
 
     p.label("submit")
+    p.set("s.clear_at_selection", "s.switch_seq")
     for name in ("target", "tolerance", "deadline", "now"):
         p.set("s." + name, "e." + name)
     p.jump("attempt")

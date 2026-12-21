@@ -100,6 +100,8 @@ class State:
     queued: int = 0
     finished: int = 0
     callback: int = 0
+    switch_seq: int = 0
+    clear_at_selection: int = 0
 
     @property
     def name(self):

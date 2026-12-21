@@ -1,0 +1,135 @@
+"""Replay each source position and delivery gap against independent adapters."""
+
+from itertools import product
+
+from body import Body, SUPPORTED
+from controls import KEYS
+from protocol import Op
+from traces import mounted
+from workflow import PROFILES, require
+from snap_focus_session import SnapFocusSession
+from snap_focus_ui import display_snap
+
+
+# The lens is mounted at 1 and cleared at 2. Even numbers identify the
+# uninterrupted path. Odd numbers allow insertion between any two steps.
+PATH = (Op.TICK, Op.START, Op.ACK, Op.STOP, Op.QUERY, Op.COPY, Op.CALLBACK,
+        Op.TICK, Op.SWITCH, Op.TICK)
+STEPS = tuple(zip(range(4, 4 + 2 * len(PATH), 2), PATH))
+CRITICAL = (Op.MOVEMENT, Op.LOST, Op.SWITCH)
+PROFILE = next(c for c in PROFILES if c.preset_mm == 2000)
+MODE = "C-AF"
+
+
+def expected_status(op, source, gap):
+    # A START already overtaken at delivery cannot select a target. If
+    # movement overtakes the ACK, no successful transfer can be established.
+    if source >= 6 and gap <= 1:
+        return "off"
+    if op != Op.MOVEMENT:
+        return "unavailable"
+    if source >= 10 or (source >= 8 and gap <= 2):
+        return "pending"
+    return "ready"
+
+
+def view(status, active):
+    """Project a controller without physical mode or display registers."""
+    return (status, active, "MF" if active else MODE,
+            "unavailable" if status == "unavailable" else None, display_snap(2000, status))
+
+
+def replay(op, source, gap, native):
+    # Exercise raw controller delivery independently of Body's input clock.
+    tr = mounted(native)
+    body = Body(native=native, mode=MODE, assigned=True)
+    ident = body.attach(SUPPORTED, PROFILES, input_sequence=1)
+    body.manual(ident, False, sequence=2)
+    session = SnapFocusSession(MODE, assigned=True)
+    lens = session.observe_lens(SUPPORTED, input_sequence=1)
+    session.manual_switch(lens, 2, False)
+    engine = session.controller
+    target = stop = query = copy = None
+    events = list(STEPS)
+    events.insert(gap, (source, op))
+    body_attempt = 0
+    for index, (seq, event) in enumerate(events):
+        now = index + 3
+        if index == gap:
+            if event == Op.MOVEMENT:
+                # A movement predating submission has no current attempt ID.
+                tr.send(event, seq=seq, attempt=6 if seq >= 6 else 0)
+                body.observe(event, seq=seq, input_sequence=seq, attempt=body_attempt if seq >= 6 else 0)
+                session.observe_movement(target if seq >= 6 else None, seq, now=now)
+            elif event == Op.LOST:
+                tr.send(event, seq=seq, session=1)
+                body.attach(None, input_sequence=seq)
+                session.observe_lens(None, input_sequence=seq)
+            else:
+                tr.send(event, seq=seq, value=1)
+                body.manual(ident, True, sequence=seq)
+                session.manual_switch(lens, seq, True)
+        elif event == Op.START:
+            tr.begin(seq=seq)
+            raw, logical = KEYS["CUSTOM_KEY"]
+            body.route(raw, sequence=seq)
+            body_attempt = body.trace.oracle.attempt
+            request = session.key_event(logical, sequence=seq, now=now, deadline=100,
+                                        calibration=PROFILE, tolerance=1)
+            target = request[1] if request else None
+        elif event == Op.SWITCH:
+            tr.send(event, seq=seq)
+            body.manual(ident, False, sequence=seq)
+            session.manual_switch(lens, seq, False)
+        else:
+            data = {}
+            if event == Op.ACK:
+                data = dict(copied=2, echo=400)
+                engine.complete_a3(target, 0, seq, now=now)
+            elif event == Op.STOP:
+                data = dict(value=1)
+                stop = engine.observe_stop(target, seq, now=now)
+            elif event == Op.QUERY:
+                query = engine.activate_query(target, seq, now=now)
+            elif event == Op.COPY:
+                data = dict(copied=4, upper_count=4, pulse=100, reply_pulse=100)
+                copy = query.response_copied(seq, 4, 100) if query else None
+            elif event == Op.CALLBACK:
+                engine.complete_query(query, 0, copy, now=now, stop=stop, sequence=seq)
+            if event == Op.TICK:
+                tr.send(event, seq=seq)
+                body.observe(event, seq=seq)
+            else:
+                # Preserve the originating IDs even if the request has been retired.
+                query_id = 12 if event in (Op.COPY, Op.CALLBACK) else 0
+                tr.send(event, session=1, attempt=6, query=query_id, seq=seq, **data)
+                body.observe(event, session=ident, attempt=body_attempt, query=query_id, seq=seq, **data)
+
+    expected = expected_status(op, source, gap)
+    wanted = view(expected, expected in ("ready", "pending"))
+    display = session.display(now)
+    state = engine.state(now)
+    outcomes = {
+        "session": (session.notice or state, session.active, session.mode, session.notice, display),
+        "body": (body.status, body.active, body.mode,
+                 "unavailable" if body.status == "unavailable" else None,
+                 display_snap(body.distance, body.status)),
+        "controller": view(tr.oracle.engine.state(tr.now), tr.oracle.target is not None),
+        "reference": view(tr.oracle.status, bool(tr.oracle.attempt)),
+    }
+    if native:
+        outcomes["GNU"] = view(tr.state.name, bool(tr.state.attempt))
+    case = (op.name, source, gap)
+    require(state == (expected if wanted[1] else "off"), (case, "session controller", state, wanted))
+    for name, result in outcomes.items():
+        require(result == wanted, (case, name, result, wanted))
+    if op == Op.LOST:
+        require(not (tr.oracle.session or body.lens or session.session), (case, "Session survived loss"))
+    return (*case, *wanted[:4], tr.record())
+
+
+def interruption_order(native=False):
+    """Include ties with the initial clear and every subsequent path event."""
+    return [replay(op, source, gap, native)
+            for op, source, gap in product(CRITICAL, range(2, STEPS[-1][0] + 2),
+                                           range(len(STEPS) + 1))]

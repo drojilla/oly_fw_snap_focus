@@ -1,7 +1,7 @@
 """Opt-in interaction model for PEN-F 3101. No input, display or lens I/O."""
 
 from snap_focus_calibration import PRESETS_MM
-from snap_focus_controller import SnapFocusController
+from snap_focus_controller import SnapFocusController, accepts_switch
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
 
@@ -19,8 +19,10 @@ class SnapFocusSession:
         self._sessions = LensSessions()
         self._held = set()
         self._key_sequences = {}
+        self._key_clock = 0
         self._previous = None
         self._manual_sequence = None
+        self._clear_at_selection = None
         self.session = None
         self.manual = None
         self.mode = mode
@@ -38,10 +40,14 @@ class SnapFocusSession:
         if self.active:
             self.mode = self._previous
         self._previous = None
+        self._clear_at_selection = None
         self.notice = None
 
-    def observe_lens(self, lens_id):
+    def observe_lens(self, lens_id, *, input_sequence=None):
         """Pass None on loss, even between two sightings of the same identity."""
+        stamp = input_sequence if type(input_sequence) is int and input_sequence > 0 else None
+        if stamp is not None:
+            self._key_clock = max(self._key_clock, stamp)
         session = self._sessions.observe(lens_id)
         if session != self.session:
             interrupted = self.active
@@ -50,9 +56,15 @@ class SnapFocusSession:
                 self.notice = "unavailable"
             self.session = session
             self.manual = None
-            self._manual_sequence = None
+            self._manual_sequence = stamp if session is not None else None
             self.controller.observe_lens(lens_id, session)
         return session
+
+    def observe_movement(self, target, sequence, *, now):
+        """Record a current lens observation in the same source order as selection."""
+        if type(sequence) is int:
+            self._key_clock = max(self._key_clock, sequence)
+        return self.controller.observe_movement(target, sequence, now=now)
 
     def sleep(self):
         self.disable()
@@ -64,16 +76,15 @@ class SnapFocusSession:
         """Accept only an independently qualified level for this session."""
         if session is None or session != self.session:
             return
-        if type(sequence) is not int:
-            self.manual = None
-        else:
-            if self._manual_sequence is not None and sequence <= self._manual_sequence:
-                # A subsequent clear level cannot hide an intervening takeover.
-                if engaged is False or not self.controller.interruption_applies(sequence):
-                    return
-            else:
-                self._manual_sequence = sequence
-            self.manual = engaged if type(engaged) is bool else None
+        if type(sequence) is not int or sequence <= 0:
+            engaged = None
+            sequence = self._key_clock + 1
+        if not accepts_switch(sequence, clear=engaged is False, latest=self._manual_sequence,
+                              clear_at_selection=self._clear_at_selection):
+            return
+        self._manual_sequence = max(self._manual_sequence or 0, sequence)
+        self._key_clock = max(self._key_clock, sequence)
+        self.manual = engaged if type(engaged) is bool else None
         if self.manual is not False and self.active:
             self.disable()
             self.notice = "unavailable"
@@ -93,17 +104,18 @@ class SnapFocusSession:
         if (type(event) is not int or event not in (FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE)
                 or type(sequence) is not int):
             return None
-        # A release only affects its own held key. A press can change the
-        # active request, so it must follow the latest event on either key.
+        # Releases only affect their own held key. A press must also follow
+        # any lens observation known to share the input sequence.
         if event in (FN1_RELEASE, FN2_RELEASE):
             press = event - 1
             if press not in self._key_sequences or sequence > self._key_sequences[press]:
                 self._key_sequences[press] = sequence
+                self._key_clock = max(self._key_clock, sequence)
                 self._held.discard(press)
             return None
-        if self._key_sequences and sequence <= max(self._key_sequences.values()):
+        if sequence <= self._key_clock:
             return None
-        self._key_sequences[event] = sequence
+        self._key_clock = self._key_sequences[event] = sequence
         if event in self._held:
             return None
         self._held.add(event)
@@ -120,8 +132,7 @@ class SnapFocusSession:
 
         # A failed selection invalidates the previous request, including ready.
         self.disable()
-        if (self.session is None or self.manual is not False or self.mode is None
-                or sequence <= self._manual_sequence):
+        if self.session is None or self.manual is not False or self.mode is None:
             self.notice = "unavailable"
             return None
         try:
@@ -132,6 +143,7 @@ class SnapFocusSession:
         except ValueError:
             self.notice = "unavailable"
             return None
+        self._clear_at_selection = self._manual_sequence
         self._previous, self.mode = self.mode, "MF"
         return request
 

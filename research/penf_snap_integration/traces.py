@@ -33,12 +33,14 @@ class Trace:
             self.state = run_event(self.state, event)
             s = self.state
             actual = (s.name, s.session, s.clear, s.attempt, s.query, s.field, s.retries,
-                      s.last_seq, s.success, s.stop, s.target, s.tolerance, s.callback)
+                      s.last_seq, s.success, s.stop, s.target, s.tolerance, s.callback,
+                      s.switch_seq, s.clear_at_selection)
             predicted = (expected, model.session, model.clear, model.attempt,
                          model.activation, model.field, model.retries, model.last_seq, model.succeeded,
                          model.stop.observed_sequence if model.stop else 0,
                          model.target.position if model.target else 0,
-                         model.target.tolerance if model.target else 0, model.callback or 0)
+                         model.target.tolerance if model.target else 0, model.callback or 0,
+                         model.switch_seq, model.clear_at_selection or 0)
             if actual != predicted:
                 raise AssertionError((actual, predicted, event, self.history[-8:]))
             if model.target and s.deadline != model.target.deadline:
@@ -278,12 +280,14 @@ def boundary_checks(native):
         tr.finish("ready")
         tr.send(Op.TICK)
         yield tr.finish("timeout")
-    for op in (Op.DISABLE, Op.SWITCH, Op.LOST, Op.ATTACH, Op.START, Op.MOVEMENT, Op.QUERY):
+    for op, result in ((Op.DISABLE, "ready"), (Op.SWITCH, "unavailable"),
+                       (Op.LOST, "unavailable"), (Op.ATTACH, "ready"), (Op.START, "ready"),
+                       (Op.MOVEMENT, "pending"), (Op.QUERY, "ready")):
         tr = mounted(native)
         tr.begin()
         ready_path(tr, 100)
         tr.send(op, value=1, seq=7)
-        yield tr.finish("ready")
+        yield tr.finish(result)
     for prior in (False, True):
         for pulse in (98, 99, 100, 101, 102):
             tr = mounted(native)
@@ -311,8 +315,7 @@ def interruption_checks(native):
             args = dict(seq=10, now=12, value=value)
             args.update(overrides)
             tr.send(op, **args)
-            active = args["seq"] > 9 and "session" not in overrides
-            result = expected if active else "ready"
+            result = "ready" if "session" in overrides else expected
             tr.finish(result)
             tr.send(Op.CALLBACK, session=1, attempt=3, query=6)
             yield tr.finish(result)
@@ -353,6 +356,46 @@ def interruption_checks(native):
         yield tr.finish("unavailable")
 
 
+def clearance_checks(native):
+    """Keep lens and switch identity across idle periods, attempts and retries."""
+    for op, value in ((Op.LOST, 0), (Op.SWITCH, 1), (Op.SWITCH, 2)):
+        tr = mounted(native)
+        tr.send(Op.TICK, seq=4)
+        tr.send(op, value=value, seq=3)
+        tr.finish("off")
+        tr.begin(seq=5)
+        ready_path(tr, 100)
+        yield tr.finish("unavailable")
+
+        tr = mounted(native)
+        tr.begin(seq=5)
+        tr.send(Op.RETRY, seq=7)
+        ready_path(tr, 100)
+        tr.send(Op.SWITCH, seq=15)
+        tr.send(op, value=value, seq=6)
+        tr.finish("unavailable")
+        tr.send(Op.SWITCH, seq=15)
+        tr.begin()
+        yield tr.finish("unavailable")
+
+    for first in (1, 0x7FFFFFFC, UINT_MAX - 20):
+        tr = Trace(native=native)
+        tr.send(Op.ATTACH, seq=first)
+        tr.send(Op.SWITCH, seq=first + 3)
+        tr.send(Op.DISABLE, seq=first + 5)
+        tr.send(Op.SWITCH, seq=first + 2, value=1)
+        tr.begin()
+        tr.finish("pending")
+        tr.send(Op.LOST, seq=first)
+        tr.finish("unavailable")
+        tr.send(Op.ATTACH)
+        tr.send(Op.SWITCH)
+        tr.send(Op.LOST, session=first, seq=first + 4)
+        tr.begin()
+        ready_path(tr, 100)
+        yield tr.finish("ready")
+
+
 def mixed_checks(native):
     random = Random(3101)
     for _ in range(32):
@@ -375,4 +418,5 @@ def mixed_checks(native):
 def scenarios(native=False):
     return {f.__name__: list(f(native)) for f in (preset_checks, order_checks, invalid_checks,
                                                  retry_checks, replacement_checks, boundary_checks,
-                                                 interruption_checks, tolerance_checks, mixed_checks)}
+                                                 interruption_checks, clearance_checks,
+                                                 tolerance_checks, mixed_checks)}

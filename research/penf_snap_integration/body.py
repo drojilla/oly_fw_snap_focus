@@ -8,6 +8,7 @@ from protocol import Op
 from traces import Trace
 from reference import LENS as SUPPORTED
 from snap_focus_calibration import Calibration, PRESETS_MM, valid_preset
+from snap_focus_controller import accepts_switch
 from snap_focus_ui import encode_preference, restore_distance
 
 MODES = ("S-AF", "C-AF", "MF", "S-AF + MF", "C-AF + TR")
@@ -70,7 +71,8 @@ class Body:
         self.lens = None
         self.profiles = {}
         self.held = {}
-        self.key_clock = self.switch_clock = self.selection_clock = 0
+        self.key_clock = self.switch_clock = 0
+        self.clear_at_selection = None
         self.last_edge = {}
 
     @property
@@ -84,17 +86,23 @@ class Body:
     def _sync_mode(self):
         if self.status in ("off", "unavailable") and self.active:
             self.mode, self.previous = self.previous, None
+            self.clear_at_selection = None
 
-    def observe(self, op, **args):
+    def observe(self, op, *, input_sequence=None, **args):
         if op in (Op.START, Op.ATTACH, Op.SWITCH, Op.LOST):
             raise ValueError("Use selection or lens controls")
         self.trace.send(op, **args)
+        # Only an explicit input timestamp shares the buttons' sequence.
+        if type(input_sequence) is int:
+            self.key_clock = max(self.key_clock, input_sequence)
         self._sync_mode()
 
-    def attach(self, lens, profiles=()):
+    def attach(self, lens, profiles=(), *, input_sequence=None):
         """A remount always opens a new session, even for the same lens label."""
+        stamp = input_sequence if type(input_sequence) is int and input_sequence > 0 else 0
+        self.key_clock = max(self.key_clock, stamp)
         self.draft = None
-        self.switch_clock = 0
+        self.switch_clock = stamp if lens is not None else 0
         self.lens = lens
         self.profiles = {}
         if lens is None:
@@ -125,10 +133,9 @@ class Body:
         if type(sequence) is not int or sequence <= 0:
             engaged = None
             sequence = self.key_clock + 1
-        # Input sequences are independent of controller ticks. A delayed
-        # interruption since selection can revoke, but never grant, clearance.
-        if (sequence <= self.switch_clock
-                and (engaged is False or not self.active or sequence <= self.selection_clock)):
+        # Key and switch sequences are independent of controller ticks.
+        if not accepts_switch(sequence, clear=engaged is False, latest=self.switch_clock,
+                              clear_at_selection=self.clear_at_selection):
             return
         self.switch_clock = max(self.switch_clock, sequence)
         self.key_clock = max(self.key_clock, sequence)
@@ -152,15 +159,16 @@ class Body:
     def start(self):
         if self.context != "photo":
             return
-        self.selection_clock = self.key_clock
         profile = self.profiles.get(self.distance)
         # One pulse and 100 ticks are synthetic test choices. A real adapter
         # would require separate evidence for both values.
         self.trace.begin(self.distance, deadline=self.trace.now + 101, tolerance=1,
                          calibration_session=self.trace.oracle.session if profile else 0,
                          target=profile.nominal_pulse if profile else 0)
-        if self.status == "pending" and not self.active:
-            self.previous, self.mode = self.mode, "MF"
+        if self.status == "pending":
+            self.clear_at_selection = self.switch_clock
+            if not self.active:
+                self.previous, self.mode = self.mode, "MF"
         self._sync_mode()
 
     def change_mode(self, mode, *, bank=None):

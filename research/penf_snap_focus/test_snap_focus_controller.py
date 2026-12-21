@@ -194,6 +194,62 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.assertIsNone(self.controller.observe_slot_write(later, 24, 101, now=200))
         self.assertEqual(self.controller.state(201), "timeout")
 
+    def test_retry_overtaken_by_movement_cannot_replace_the_attempt(self):
+        target = self.begin()
+        self.controller.observe_movement(target, 13, now=111)
+        self.assertIsNone(self.controller.observe_a3_retry(target, 12, now=112))
+        self.assertIsNone(self.controller.observe_a3_retry(target, 13, now=113))
+        self.assertIsNotNone(self.controller.observe_a3_retry(target, 14, now=114))
+
+    def test_movement_cannot_admit_an_older_ack_or_erase_a_later_stop(self):
+        target = self.begin()
+        self.controller.observe_movement(target, 12, now=111)
+        self.controller.complete_a3(target, 0, 11, now=112)
+        self.assertIsNone(self.controller.observe_stop(target, 13, now=113))
+        self.assertIsNone(self.controller.activate_query(target, 14, now=114))
+
+        target = self.begin()
+        self.controller.complete_a3(target, 0, 11, now=111)
+        stop = self.controller.observe_stop(target, 14, now=114)
+        query = self.controller.activate_query(target, 15, now=115)
+        self.assertFalse(self.controller.observe_movement(target, 13, now=116))
+        self.controller.complete_query(query, 0, query.response_copied(16, 4, 100),
+                                       now=117, stop=stop, sequence=17)
+        self.assertFalse(self.controller.observe_movement(target, 13, now=118))
+        self.assertEqual(self.controller.state(118), "ready")
+
+    def test_unorderable_current_movement_cannot_preserve_a_position(self):
+        for sequence, now in ((14, float("nan")), (14, None), (True, 120), (None, 120)):
+            with self.subTest(sequence=sequence, now=now):
+                target = self.begin()
+                self.controller.complete_a3(target, 0, 11, now=111)
+                query = self.controller.activate_query(target, 13, now=113)
+                stop = target.motion_stopped(12)
+                copy = query.response_copied(15, 4, 100)
+                self.controller.complete_query(query, 0, copy, now=116, stop=stop, sequence=16)
+                self.assertEqual(self.controller.state(116), "ready")
+                self.controller.observe_movement(target, sequence, now=now)
+                self.assertEqual(self.controller.state(121), "unavailable")
+                self.controller.complete_query(query, 0, copy, now=122, stop=stop, sequence=17)
+                self.assertEqual(self.controller.state(123), "unavailable")
+
+    def test_motion_during_acquisition_also_invalidates_a_completed_query(self):
+        for movement, late in product(range(12, 18), (False, True)):
+            with self.subTest(movement=movement, late=late):
+                target = self.begin()
+                self.controller.complete_a3(target, 0, 11, now=111)
+                stop = self.controller.observe_stop(target, 12, now=112)
+                query = self.controller.activate_query(target, 13, now=113)
+                if not late:
+                    self.controller.observe_movement(target, movement, now=114)
+                copy = query.response_copied(15, 4, 100)
+                self.controller.complete_query(query, 0, copy, now=116, stop=stop, sequence=16)
+                if late:
+                    self.assertEqual(self.controller.state(116), "ready")
+                    self.controller.observe_movement(target, movement, now=117)
+                self.assertEqual(self.controller.state(118), "pending")
+                self.assertIsNone(self.controller.confirmation_sequence)
+
     def test_delayed_movement_retires_stop_and_position_for_this_attempt(self):
         old = self.begin()
         target = self.begin()
@@ -204,7 +260,7 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.controller.complete_query(query, 0, copy, now=115, stop=stop, sequence=15)
         self.assertTrue(self.controller.observe_slot_write(query, 18, 100, now=118))
         self.controller.observe_movement(old, 17, now=119)
-        self.controller.observe_movement(target, 15, now=120)
+        self.controller.observe_movement(target, 9, now=120)
         self.assertEqual(self.controller.state(120), "ready")
         self.controller.observe_movement(target, 16, now=121)
         self.assertEqual(self.controller.state(121), "pending")

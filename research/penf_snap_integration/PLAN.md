@@ -9,12 +9,12 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 426 scenarios (5,133 events), including 120 orderings, delayed interruptions, invalid tolerances and late slot writes. |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 435 scenarios (5,256 events), including 120 orderings, delayed interruptions, idle clearance, invalid tolerances and late slot writes. A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 726 cases (9,438 raw events). |
 | 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 230 model and native views matched. Chrome Headless Shell checked the model views at 320, 420 and 820 px. |
 | 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | 45 workflow frames matched, including notice dismissal and stale A3 and D1 replies. The console demo produced 26 frames. |
-| 5 | SF-017 | Verify AF pass-through, HSL isolation, regression suites and reproducible evidence. | 128 MF cases and nine two-part bank copies passed. All 219 focus tests and 978 native comparisons passed. The switch supplement passed 9 tests and 291 native comparisons. [Upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) passed 63 tests by default and 87 with `--native`. Five memory guards and 55 read-only bank checks passed. All 36 release-service continuations stopped before shooting operations. The complete integration report reproduced byte for byte. |
+| 5 | SF-017 | Verify AF pass-through, HSL isolation, regression suites and reproducible evidence. | 128 MF cases and nine two-part bank copies passed. All 226 focus tests and 978 native comparisons passed. The switch supplement passed 9 tests and 291 native comparisons. [Upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) passed 63 tests by default and 87 with `--native`. Five memory guards and 55 read-only bank checks passed. All 36 release-service continuations stopped before shooting operations. The complete integration report reproduced byte for byte. |
 
-The [runner](verify.py) passes 75 local tests. The additional saved-input
+The [runner](verify.py) passes 83 local tests. The additional saved-input
 comparison covers 136 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -26,10 +26,43 @@ It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
 
+## Evidence changes for late interruptions and idle clearance
+
+The table compares SHA-256 prefixes from `e0c69cf` with the
+[full GNU MN10300 run](integration-evidence.json). The Python and GNU
+sections agree on each trace and routing group. Replaying all 426
+earlier histories changed seven final results. Two went from Ready to
+Focusing and five from Ready to Unavailable. The other 419 histories
+matched byte for byte. Nine new histories add 123 events.
+
+| Result or source | Previous → current | Reason |
+| --- | --- | --- |
+| `integration-evidence.json` | `a45335a48057` → `63240cbf9d01` | Record the new controller, sources, tests, counts and memory checks below. |
+| Isolated controller | `a5d4a29c48cb` → `0e8748f89bbe` | Session, switch and stop checks add 80 bytes, from 1,568 to 1,648. State grows from 76 to 84 bytes. Events remain 72 bytes. |
+| `strict_memory` | `042f8bdaf103` → `658e805fa253` | The denied state write at `0x20000004` moves from synthetic PC `0x19000078` to `0x1900009e`. Replaying both programs reproduced every other field in the five faults. |
+| `guarded_preferences` | `950c57750263` → `660a9385142d` | The digest includes the two added state words. Hashing the original 76-byte prefixes with the decisions and bank hashes reproduced the old digest for all 55 checks. |
+| `boundary_checks` | `540bcfd01ea7` → `e2b307d1be4a` | Movement, loss and manual takeover at sequence 7 between stop 5 and callback 9 now withdraw confirmation. |
+| `interruption_checks` | `e66d0368ea85` → `0959767803f1` | Movement, loss, takeover and an uncertain switch tied with callback 9 now withdraw confirmation even after tick 11. |
+| `clearance_checks` | new → `5f4148baf69f` | Cover idle loss and takeover, retries, repeated clears, disable, remount and unsigned sequence limits in nine histories. |
+| `interruption_order` | new → `43335707d137` | Compare three critical inputs at 22 source positions and 11 delivery points. All 78 Ready outcomes follow movement strictly before the stop. |
+| `snap_focus_controller.py` | `0a5738902f3b` → `2890549a30e1` | Remember the qualified stop, reject ACKs and retries overtaken by motion, and disarm on unorderable motion. Share the switch ordering rule. |
+| `snap_focus_session.py` | `591ec35af8bd` → `94b86407dee6` | Require clearance after a timestamped mount, remember the level used at selection and order presses against observations on the same input clock. |
+| `body.py` | `41cc4afe5880` → `9c46b1f30bce` | Reject clearance at or before a known mount, preserve the selection boundary across retries and order lens observations against presses. |
+| `interruption_order.py` | new → `f9e03fa1619d` | Generate the bounded comparison of status, active state, mode, notice and display from a common timestamped mount. |
+| `native_controller.py` | `d9d596213c8d` → `62989af87f40` | Dispatch loss by mount, switch levels by the two clearance sequences and motion by the qualifying stop or submission. |
+| `protocol.py` | `89ab254d93de` → `74f436bdf28d` | Append `switch_seq` and `clear_at_selection` at offsets 76 and 80. Preserve all earlier offsets. |
+| `reference.py` | `f31933042bd8` → `4bfa24d9883f` | Apply loss and switch events while idle, keep switch order across disable and retain selection clearance through retries. |
+| `routing.py` | `04cfb290b63f` → `ebdecc746398` | Include the ordering comparison in the Python and isolated GNU runs. |
+| `traces.py` | `a6d509bb0372` → `a2fa454a4c83` | Compare both added words after each event, update the seven unsafe expectations and add the nine clearance histories. |
+
+All other integration digests match `e0c69cf`, including the stock
+probes, HSL, console and 230 LCD/EVF views. The focus and deferred
+switch reports, stock evidence and preimage inputs are unchanged.
+
 ## Evidence changes for clock failures, interruptions and tolerance
 
-The [manifest](integration-evidence.json) comes from a full GNU MN10300
-run. The table compares SHA-256 prefixes with commit `8fc41a2`. Each new
+This earlier table compares SHA-256 prefixes from `8fc41a2` with the
+full GNU MN10300 run at `e0c69cf`. Each new
 group has the same digest in the Python and isolated GNU sections. The
 29 new controller histories add 382 events. The five clock histories
 belong to routing and are counted separately.

@@ -13,7 +13,7 @@ the boundary between model coverage and physical acceptance.
 | SF-007 | Offline identification complete. D1/AD with `0x1003` supplies pulse counts and exposes the actual copy. [Live View status](SF-007.md#live-view-status-and-pulse-counts) supplies distance and pulse counts with per-position validity. SF-008 covers A3 correlation in the adapter and stop semantics. SF-012 covers compatibility and physical validation. |
 | SF-008 | [Offline contract](SF-008.md) implemented and tested. The model tracks A3 retries separately without extending the deadline. [Both stop loops](SF-008.md#returns-without-a-state-transition) can return zero with state bit 1 still set and no valid pulse. The [shared notification](SF-008.md#what-wakes-the-stop-loops) can reach two registered callers without a new position sample. The [AF stop switch](SF-007.md#af-stop-switch-and-motion-completion) cannot confirm A3 completion. A qualified motion signal and 17 mm lens limits remain open. |
 | SF-009 | [Offline work complete](SF-009.md). The model covers calibration, manual takeover and [5,016 request interleavings](SF-009.md#manual-takeover-and-overlapping-requests). Lens measurements are pending in SF-012. |
-| SF-010 | [Offline validation complete](SF-010.md). The native suite, 978 Snap Focus cases, 219 model and verification tests, 9 supplemental tests and 291 deferred switch cases passed. Checks verified 130 candidate window preimages. A future patch must pin the instructions it changes. |
+| SF-010 | [Offline validation complete](SF-010.md). The native suite, 978 Snap Focus cases, 226 model and verification tests, 9 supplemental tests and 291 deferred switch cases passed. Checks verified 130 candidate window preimages. A future patch must pin the instructions it changes. |
 | SF-011 | [Offline design complete](SF-011.md). [Logical keys](SF-011.md#logical-key-and-switch-events) and Live View fields were checked in emulation. Assignment, rendering and firmware storage remain open. |
 | SF-012 | [Validation plan](SF-012.md) and [optical analysis tool](OPTICAL-ANALYSIS.md) ready. An optional [event log](OPTICAL-ANALYSIS.md#chronological-event-log) records attempts without photographs and checks evidence at exposure. The stock camera test series, a way to observe transport and physical evidence are still needed. |
 
@@ -21,11 +21,13 @@ the boundary between model coverage and physical acceptance.
 
 A request may reach `ready` only in this strict sequence before its deadline. Submit A3, receive a successful ACK, independently observe motion stop, activate a fresh D1/AD query, copy its full reply and receive a successful callback. The pulse must be within tolerance. An idle observation at or before the ACK cannot qualify. The adapter must identify the lens session, A3 attempt and D1/AD activation separately. The [queue and interrupt probes](SF-007.md#interrupts-and-software-queue) show why a zero return and a matching distance cannot establish readiness. Integration with a running camera remains open.
 
-The [delayed interruption checks](SF-008.md#delayed-interruptions) revoke
-`Ready` when evidence from after confirmation arrives behind a newer tick.
-Movement requires a new stop and query. Lens loss or manual takeover
-restores the previous mode and shows `Unavailable`. A backwards clock
-does the same when the session next checks its controller.
+The [delayed interruption checks](SF-008.md#delayed-interruptions) cover
+the whole acquisition. Movement at or after the stop requires a later
+stop and fresh query. Lens loss or manual takeover invalidates clearance
+even while idle. During Snap either restores the previous mode and shows
+`Unavailable`. A backwards clock does the same when the session next
+checks its controller. The [726 ordering cases](../penf_snap_integration/CONTROLLER.md#interruption-ordering)
+compare the models with isolated GNU execution.
 
 Calibrate each offered preset from both directions against an optical reference. Determine range and tolerance per lens and preset, including a separate infinity reference. The controller rejects tolerance values outside the integer range 0–65,535 pulses and withdraws any prior confirmation. All calibration examples to date use synthetic data.
 

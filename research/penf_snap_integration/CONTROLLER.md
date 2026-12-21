@@ -11,13 +11,13 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,568 bytes regardless of the event. The
+The output is 1,648 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
 | --- | --- |
-| a0 | 76 writable bytes at synthetic `0x20000000`. Initially all zero. |
+| a0 | 84 writable bytes at synthetic `0x20000000`. Initially all zero. |
 | a1 | 72 read-only bytes at synthetic `0x21000000`. The host validates types and ranges. |
 | d0 | Returned status, checked against the first state word |
 | d1 | Scratch |
@@ -47,20 +47,34 @@ or foreign session cannot keep an expired indication visible. A real
 adapter would have to extend a wrapping clock and handle sequence
 exhaustion before submitting any further request.
 
-The controller retains the highest sequence it has reviewed. Late
-positive evidence cannot advance a request. A late interruption from
-the current session can withdraw evidence if it follows the recorded
-confirmation, or the current attempt when no confirmation remains.
-Movement must also identify that attempt. Loss and switch engagement
-or uncertainty apply to the whole session. For instance, after callback
-9 and tick 11, movement 10 clears the stop and position while keeping
-11 as the highest sequence. Loss or switch engagement at 10 instead
-ends the request. A clear level at 11 cannot be replayed to rearm it.
+The controller retains the highest reviewed sequence in `last_seq`.
+Late positive evidence cannot advance a request. Three independent
+rules cover negative evidence.
 
-The virtual body's switch and key inputs have their own sequence
-counter. When an intervening takeover is delivered after a newer clear
-level, the body checks it against the most recent selection in that
-input stream. It keeps the newer sequence as the clearance boundary.
+- A matching LOST ends the mount at any sequence. ATTACH supplies a
+  unique session ID, so a loss from a retired session cannot end a newer one.
+- `switch_seq` (state offset 76) records ATTACH or the highest accepted
+  switch sequence for the mount. A negative level at or after this
+  sequence withdraws clearance even while idle. An unrelated tick, a
+  rejected start and DISABLE cannot advance or erase this boundary.
+  At START, `clear_at_selection` (offset 80) captures the clear level
+  used for selection. It survives retries. A conflicting switch at or
+  after that level disarms the selection even behind a newer clear.
+  The higher sequence still prevents replaying the clear. Only a fresh
+  clear can authorize a subsequent request.
+- MOVEMENT must match the attempt and session. Its lower bound is the
+  qualifying stop, or submission before a stop exists. A tie invalidates
+  the stop. With a stop at 8, query at 10, copy at 12 and callback at 14,
+  movement 11 delivered after tick 15 discards the stop and query. The
+  retained callback sequence still orders writes to the shared slot.
+
+The virtual body orders switches and keys on an input counter. Supply
+`input_sequence` to `Body.observe` or `Body.attach` when the lens observation
+also has a position in that stream. This lets the adapter reject an
+overtaken press without comparing independent hardware clocks. When the
+mount has a known input sequence, both the body and session require the
+first clear level to follow it strictly. A clear before or at the mount
+cannot establish the state of the new lens.
 
 | Observation | Decision |
 | --- | --- |
@@ -76,7 +90,7 @@ input stream. It keeps the newer sequence as the clearance boundary.
 | CALLBACK | Use the first terminal result. Require success, a valid copy and a stop strictly between the successful ACK and query activation. Compare the pulse against the inclusive tolerance interval. |
 | EXPIRE | Close the unfinished query. A later fresh query can qualify before the same request deadline. |
 | SLOT | A conflicting write after confirmation withdraws position evidence, even when received out of order or still inside the tolerance. A malformed post-callback pulse also revokes it. |
-| MOVEMENT | Withdraw both the stop and position. A later stop and fresh query must qualify again. |
+| MOVEMENT | Discard a stop at or before the motion and withdraw its position. A strictly later qualified stop remains usable. |
 | TICK, DISABLE | Re-evaluate the clock or explicitly clear the request and all confirmation. |
 
 The allowed millimetres are 1000, 1500, 2000, 2500, 3500, 5000 and
@@ -114,7 +128,8 @@ event and previous state only. It cannot read the Python decision.
 
 [traces.py](traces.py) compares status, lens clearance, sequence,
 session, attempt, activation, A3 field, retries, transfer success, stop,
-target, tolerance, confirmation sequence and deadline after each event. The trace digest covers
+target, tolerance, confirmation sequence, both switch sequences and
+deadline after each event. The trace digest covers
 the ordered input records and expected statuses. The comparison includes
 all 120 permutations of A3 completion, stop, activation, copy and callback
 without producer evidence. Only one order qualifies. The successful ACK
@@ -122,13 +137,40 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 426 scenarios contain 5,133 events. They include 22 delayed
-interruption histories and seven replacements of a confirmed request
-with an invalid tolerance. Other groups cover all seven
+The 435 scenarios contain 5,256 events. They include 22 delayed
+interruption histories, nine clearance histories and seven replacements
+of a confirmed request with an invalid tolerance. Other groups cover all seven
 presets at numeric extremes, missing evidence, failures, retries,
 query replacement, movement, late writes, stale envelopes, clock bounds
 and seeded mixed sequences. Reproduce this part on GNU libsim without
 any vendor image using `verify.py --controller-only`.
+
+### Interruption ordering
+
+The [generated comparison](interruption_order.py) runs separately as
+the `interruption_order` routing group. Each case starts with ATTACH 1
+and clearance 2. The baseline path uses the following source sequences.
+
+| Idle | START | ACK | STOP | QUERY | COPY | CALLBACK | Idle | Clear | Idle |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 |
+
+Insert one MOVEMENT, LOST or engaged SWITCH at each sequence from 2
+through 23. Odd numbers test gaps and even numbers test ties. Deliver
+each at all 11 positions before, between and after the ten steps.
+Every press reaches both input adapters. The test retains the original
+response IDs after withdrawal. It checks status, active state, mode,
+notice and the displayed indication against an independent expectation.
+For controllers without a UI it projects the status and attempt onto
+the same C-AF and MF modes. Both the raw trace and the virtual body run
+on GNU MN10300 with `--native` or `--controller-only`.
+
+The 726 cases cover 9,438 raw events. There are 412 Unavailable, 128
+Focusing, 108 Off and 78 Ready outcomes. Off means the critical input
+overtook the press. All 78 confirmations have movement strictly before
+the qualifying stop. No loss, takeover or movement at or after the stop
+leaves Ready. This bounded comparison varies one interruption per path.
+It makes no claim about the physical order of deliveries.
 
 Synthetic fixture pulses, a one-pulse tolerance, the 100-tick request
 budget and the two-retry policy are test choices. None is a measured
