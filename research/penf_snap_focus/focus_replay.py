@@ -17,8 +17,15 @@ def replay_session(session, lens_id, session_id, presets):
         # Latch deadline expiry even when the next event is a late completion.
         state = controller.state(now)
         if kind == "shot":
-            matches = request == active and source == query_id
+            matches = request == active and source == query_id and now not in session.afl_ticks
             states[event["shot"]] = state if matches and state != "off" else "unavailable"
+        elif kind == "afl_on":
+            controller.focus_takeover()
+            active = target = stop = query_id = query = sample = None
+        elif kind == "focus_clear":
+            # A combined witness for stock cleanup and a fresh switch level.
+            controller.focus_reconciled()
+            controller.manual_clearance(session_id)
         elif kind == "invalidate" or (kind == "cancel" and request == active):
             controller.disable()
             active = target = stop = query_id = query = sample = None
@@ -27,7 +34,7 @@ def replay_session(session, lens_id, session_id, presets):
             preset = attempt["preset_mm"]
             active = request
             stop = query_id = query = sample = None
-            if preset not in presets:
+            if preset not in presets or controller.focus_pending:
                 controller.disable()
                 target = None
             elif "retry_of" in event:

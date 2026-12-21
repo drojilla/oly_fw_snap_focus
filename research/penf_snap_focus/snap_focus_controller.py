@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from snap_focus_model import check_d1_queue, prepare_a3, readiness, valid_pulse, valid_time
+from snap_focus_model import Selection, check_d1_queue, prepare_a3, readiness, valid_pulse, valid_time
 
 
 def valid_switch_sequence(sequence):
@@ -26,6 +26,8 @@ class SnapFocusController:
         # No later mount inherits that assumption.
         self._needs_clearance = False
         self.mode_pending = False
+        self.focus_pending = False
+        self._target = None
         self._request_id = 0
         self.disable()
 
@@ -41,8 +43,18 @@ class SnapFocusController:
 
     def manual_clearance(self, lens_session):
         """Only the adapter may attest to a fresh, independently ordered clear level."""
-        if not self.mode_pending and lens_session is not None and lens_session == self._lens_session:
+        if (not self.mode_pending and not self.focus_pending and lens_session is not None
+                and lens_session == self._lens_session):
             self._needs_clearance = False
+
+    def focus_takeover(self):
+        """A possible AFL request is body-wide, independent of any callback IDs."""
+        self.focus_pending = self._needs_clearance = True
+        self.disable(unavailable=self._target is not None or self._inactive == "unavailable")
+
+    def focus_reconciled(self):
+        """Independent stock cleanup still needs a subsequent switch observation."""
+        self.focus_pending = False
 
     def mode_indication(self, reason):
         """Withdraw immediately, before stock publishes any destination mode."""
@@ -58,6 +70,8 @@ class SnapFocusController:
         self._needs_clearance = True
 
     def disable(self, *, unavailable=False):
+        if self._target is not None:
+            self._target.selection.live = False
         self._inactive = "unavailable" if unavailable else "off"
         self._target = None
         self._transfer = None
@@ -128,7 +142,8 @@ class SnapFocusController:
         # A stock retry may reuse all descriptor addresses. Give the adapter
         # a new immutable target so an old stop or callback cannot qualify it.
         self._request_id += 1
-        self._target = replace(target, request_id=self._request_id,
+        target.selection.live = False
+        self._target = replace(target, selection=Selection(), request_id=self._request_id,
                                submitted_sequence=sequence)
         return self._target
 

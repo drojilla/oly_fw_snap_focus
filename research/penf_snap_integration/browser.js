@@ -25,7 +25,17 @@
           check(preview.dataset.view === view, 'View selection');
           check(out.hidden === (f.status === 'Off'), 'Indicator visibility');
           check(out.dataset.ready === String(f.status === 'Ready'), 'Ready flag');
-          check(out.textContent === (out.hidden ? '' : f.label + f.status), 'Status');
+          const notice = f.notice || '';
+          const icon = notice.startsWith('icon-');
+          check(lockNotice.hidden === !notice && lockNotice.dataset.asset === notice, 'Notice');
+          check(out.textContent === (out.hidden ? '' : f.label + f.status + (icon ? '' : notice)), 'Status');
+          if (notice) {
+            check(out.contains(lockNotice) && onscreen(lockNotice), 'SNAP notice bounds');
+            if (icon) {
+              check(getComputedStyle(lockNotice,'::before').borderStyle === 'solid', 'Icon');
+              check(getComputedStyle(lockNotice,'::after').transform !== 'none', 'Slash');
+            }
+          }
           check(out.hidden || onscreen(out), 'Label bounds');
           check(find('scale').hidden === ['Off','Unavailable'].includes(f.status), 'Scale');
           check(find('scale').dataset.ready === out.dataset.ready, 'Range confirmation');
@@ -53,7 +63,15 @@
     check(!saved && find('replay').hidden && !find('manual').hidden, 'Sandbox mode');
     find('toggle').click();
     check(state.value === 'Focusing', 'Fn1');
+    find('blockFocus').click();
+    check(lockNotice.textContent === 'AFL blocked', 'Focus notice');
+    const until = noticeUntil;
+    find('view').click();
+    check(!lockNotice.hidden && noticeUntil === until, 'Output switch');
+    find('blockButton').click();
+    check(lockNotice.textContent === 'Button blocked', 'Button notice');
     find('next').click();
+    check(lockNotice.hidden, 'Selection cancels notice');
     check(out.textContent === 'SNAP 2.5 mFocusing', 'Fn2');
     clutch.value = 'Engaged';
     clutch.onchange();

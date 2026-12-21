@@ -5,6 +5,7 @@ from itertools import product
 from body import BANKS, CONTEXTS, MODES, Body, DistanceStore, SUPPORTED, cycle
 from controls import CHANGES, EVENTS, KEYS, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
 from interruption_order import interruption_order
+from lock_checks import lock_matrix, synthetic_locks
 from protocol import MODE_INDICATIONS, Op
 from workflow import PROFILES, PULSES, acknowledge, fixture, query, require, tap
 from snap_focus_session import SnapFocusSession
@@ -117,7 +118,7 @@ def focus_modes(native=False):
         previous = body.store.record
         for key in ("1ST_RELEASE", "2ND_RELEASE"):
             for release in (0, 1):
-                require(not body.route(KEYS[key][0] + (release << 16)), key)
+                require(not body.route(KEYS[key][0] + (release << 16), focus_neutral=True), key)
         require(body.status == "ready", "Shutter affected the request")
         expected = mode if bank is None else MODES[(MODES.index(mode) + 1) % len(MODES)]
         if bank is None:
@@ -233,4 +234,4 @@ def preference_lifecycle(native=False):
 def routing(native=False):
     return {f.__name__: f(native) for f in (
         model_sessions, clock_failures, interruption_order, focus_modes, early_indications, pass_through,
-        preference_lifecycle)}
+        preference_lifecycle, lock_matrix, synthetic_locks)}

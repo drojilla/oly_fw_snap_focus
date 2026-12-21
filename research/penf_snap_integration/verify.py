@@ -17,7 +17,8 @@ from traces import scenarios
 
 BASELINE = HERE / "integration-evidence.json"
 STOCK_REPORT = HERE / "stock-evidence.json"
-MODEL = ("calibration", "controller", "model", "session", "ui")
+MODEL = ("snap_focus_calibration", "snap_focus_controller", "snap_focus_model", "snap_focus_session",
+         "snap_focus_ui", "snap_focus_locks", "focus_trace", "focus_replay")
 PROBES = ("a3", "callbacks", "display", "landmarks", "native", "signals", "status", "transport")
 TOOLS_USED = ("emulator", "probe", "capture_transition_probe", "color_controls_probe",
               "input_recovery_probe", "profile_context_probe")
@@ -87,7 +88,7 @@ def run(native=False, source=None, browser=None, log=print, *, controller_only=F
                    and not p.name.startswith("test_"))
     local = dict(
         integration_sources=fingerprints(files),
-        model_sources=fingerprints(FOCUS / f"snap_focus_{name}.py" for name in MODEL),
+        model_sources=fingerprints(FOCUS / f"{name}.py" for name in MODEL),
         hsl_sources=summary(hsl_sources()),
         ui_revision=REVISION, ui_sha256=UI_HASH,
         controller=dict(sha256=digest(controller()), size=len(controller()),
@@ -143,7 +144,7 @@ def run(native=False, source=None, browser=None, log=print, *, controller_only=F
         results = check_page(page, frames, browser)
         for row in results:
             log(f"Chromium passed {row['count']} views at {row['width']} px.")
-    compare(fingerprints(FOCUS / f"snap_focus_{name}.py" for name in MODEL),
+    compare(fingerprints(FOCUS / f"{name}.py" for name in MODEL),
             local["model_sources"], "model sources after run")
     compare(fingerprints(files), local["integration_sources"], "integration sources after run")
     return report

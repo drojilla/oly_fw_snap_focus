@@ -2,6 +2,7 @@
 
 from snap_focus_calibration import PRESETS_MM
 from snap_focus_controller import SnapFocusController, accepts_switch, valid_switch_sequence
+from snap_focus_locks import LockInputs, Locks, SOURCES
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
 
@@ -13,11 +14,12 @@ LENS_NOTICES = (0x16, 0x17, 0x18)  # Down, setup and trouble all break continuit
 MODE_NOTICES = {0xAC: "mode_dial", 0x50: "movie", 0x4C: "playback"}
 
 
-class SnapFocusSession:
+class SnapFocusSession(LockInputs):
     """Coordinate a modeled mode change and an externally observed lens session."""
 
     def __init__(self, mode, *, preference=None, assigned=False):
         self.controller = SnapFocusController()
+        self.locks = Locks()
         self._sessions = LensSessions()
         self._held = set()
         self._key_sequences = {}
@@ -38,12 +40,47 @@ class SnapFocusSession:
         return self._previous is not None
 
     def disable(self):
+        self.locks.notice.cancel()
         self.controller.disable()
-        if self.active:
+        if self.active and self.mode == "MF":
             self.mode = self._previous
         self._previous = None
         self._clear_at_selection = None
         self.notice = None
+
+    def _lock_context(self, key, now):
+        if now is None:
+            now = self.controller._last_time
+        elif self.active and (type(now) is not int or not 0 <= now <= 0xFFFFFFFF):
+            self.focus_takeover()
+        status = self.notice or self.controller.state(now)
+        if status == "unavailable" and self.active:
+            self.disable()
+            self.notice = status
+        if status not in ("pending", "ready"):
+            self.locks.notice.cancel()
+        if self.active and (self.mode != "MF" or not self.photo or self.controller.mode_pending):
+            self.focus_takeover()
+        return (status, self.session, self._key_clock, key in self._held,
+                self.photo and not self.controller.mode_pending)
+
+    def _lock_clock(self, sequence):
+        self._key_clock = sequence
+
+    def focus_takeover(self, *, input_sequence=None):
+        if valid_switch_sequence(input_sequence):
+            self._key_clock = max(self._key_clock, input_sequence)
+        interrupted = self.active or self.notice == "unavailable"
+        self.disable()
+        self.controller.focus_takeover()
+        self.manual = None
+        if interrupted:
+            self.notice = "unavailable"
+
+    def reconcile_focus(self):
+        if not self.locks.conflicting:
+            self.controller.focus_reconciled()
+            self._manual_sequence = self._key_clock
 
     def observe_lens(self, lens_id, *, input_sequence=None, remount=False):
         """Distinguish polling a stable ID from a known remount of the same lens."""
@@ -67,7 +104,10 @@ class SnapFocusSession:
         """Record a current lens observation in the same source order as selection."""
         if type(sequence) is int:
             self._key_clock = max(self._key_clock, sequence)
-        return self.controller.observe_movement(target, sequence, now=now)
+        moved = self.controller.observe_movement(target, sequence, now=now)
+        if moved:
+            self.locks.notice.cancel()
+        return moved
 
     def sleep(self):
         self.mode_indication("sleep")
@@ -83,6 +123,7 @@ class SnapFocusSession:
         if reason == "sleep":
             # A release may never arrive. Retain sequence numbers across wake.
             self._held.clear()
+            self.locks.sleep()
             self.observe_lens(None)
 
     def manual_switch(self, session, sequence, engaged):
@@ -98,7 +139,8 @@ class SnapFocusSession:
         else:
             # Uncertainty revokes clearance without claiming the next source ID.
             engaged = None
-        self.manual = engaged if type(engaged) is bool and not self.controller.mode_pending else None
+        self.manual = (engaged if type(engaged) is bool and not self.controller.mode_pending
+                       and not self.controller.focus_pending else None)
         if self.manual is False:
             self.controller.manual_clearance(session)
         if self.manual is not False and self.active:
@@ -122,14 +164,31 @@ class SnapFocusSession:
             self.manual = None
             self._manual_sequence = self._key_clock
 
-    def key_event(self, event, *, now, deadline, sequence, calibration=None, tolerance=None):
+    def key_event(self, event, *, now, deadline, sequence, calibration=None, tolerance=None,
+                  binding=None, generation=None, ui_ms=0, focus_neutral=None):
         """Consume assigned press edges and return a modeled request, if any."""
         if type(event) is int and event in LENS_NOTICES:
             self.observe_lens(None, input_sequence=sequence)
             return None
-        if type(event) is int and event in MODE_NOTICES:
+        if type(event) is int and event in (0x2C, 0x30) and focus_neutral is not True:
+            if self.photo and not self.controller.mode_pending:
+                self.focus_takeover(input_sequence=sequence)
+            return None
+        if type(event) is int and event == 0x48:
+            self.locks.notice.cancel()
+        # A movie transition has priority. Only an explicit shortcut context
+        # can distinguish the same logical source acting as an assignment.
+        if type(event) is int and event in MODE_NOTICES and (event != 0x50 or binding is None):
             self.mode_indication(MODE_NOTICES[event], input_sequence=sequence)
             return None
+        if type(event) is int and (event & ~1) in SOURCES:
+            key = event & ~1
+            if key in self.locks.held or (key not in self._held and
+                                         (binding is not None or key in self.locks.bindings)):
+                self.lock_edge(key, binding if binding is not None else self.locks.bindings.get(key),
+                               edge="up" if key != event else "down", sequence=sequence,
+                               generation=generation, now=now, ui_ms=ui_ms)
+                return None
         if (type(event) is not int or event not in (FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE)
                 or type(sequence) is not int):
             return None
@@ -173,12 +232,16 @@ class SnapFocusSession:
             self.notice = "unavailable"
             return None
         self._clear_at_selection = self._manual_sequence
+        self.locks.start()
         self._previous, self.mode = self.mode, "MF"
         return request
 
-    def display(self, now):
+    def display(self, now, *, ui_ms=None, warning=False, focus_neutral=True):
+        notice = self._display_notice(ui_ms, warning, focus_neutral)
         status = self.notice or self.controller.state(now)
         if status == "unavailable" and self.active:
             self.disable()
             self.notice = status
-        return display_snap(self.distance, status)
+        if status not in ("pending", "ready"):
+            self.locks.notice.cancel()
+        return display_snap(self.distance, status, notice=notice)

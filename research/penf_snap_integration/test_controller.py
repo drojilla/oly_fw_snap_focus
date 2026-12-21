@@ -16,12 +16,13 @@ class ABI(unittest.TestCase):
         self.assertEqual(len(record.pack()), EVENT_WORDS.size)
         self.assertEqual(record.pack()[4:8], bytes.fromhex("d4c3b2a1"))
         self.assertEqual(State().pack(), bytes(STATE_WORDS.size))
-        self.assertEqual((EVENT_WORDS.size, STATE_WORDS.size), (72, 88))
+        self.assertEqual((EVENT_WORDS.size, STATE_WORDS.size), (72, 92))
         self.assertEqual(OFFSETS["e.echo"], (1, 68))
         self.assertEqual(OFFSETS["s.callback"], (0, 72))
         self.assertEqual(OFFSETS["s.switch_seq"], (0, 76))
         self.assertEqual(OFFSETS["s.clear_at_selection"], (0, 80))
         self.assertEqual(OFFSETS["s.mode_pending"], (0, 84))
+        self.assertEqual(OFFSETS["s.focus_pending"], (0, 88))
 
     def test_reject_malformed_words(self):
         event = Event(Op.START, 1, 0)

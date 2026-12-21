@@ -11,13 +11,13 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,819 bytes regardless of the event. The
+The output is 1,918 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
 | --- | --- |
-| a0 | 88 writable bytes at synthetic `0x20000000`. Initially all zero. |
+| a0 | 92 writable bytes at synthetic `0x20000000`. Initially all zero. |
 | a1 | 72 read-only bytes at synthetic `0x21000000`. The host validates types and ranges. |
 | d0 | Returned status, checked against the first state word |
 | d1 | Scratch |
@@ -48,7 +48,7 @@ adapter would have to extend a wrapping clock and handle sequence
 exhaustion before submitting any further request.
 
 The controller retains the highest reviewed sequence in `last_seq`.
-Late positive evidence cannot advance a request. Four independent
+Late positive evidence cannot advance a request. Five independent
 rules cover negative evidence.
 
 - A matching LOST ends the mount at any sequence. ATTACH supplies a
@@ -81,8 +81,14 @@ rules cover negative evidence.
   offset 84. DISABLE, ATTACH, a new level or an old PHOTO cannot release
   this block. Only an ordered PHOTO attests to a settled photo mode.
   It withdraws any intermediate clearance and leaves Snap off.
+- AFL_ON is a body-wide warning, including deferred work, a rejected
+  setter or any other possible loss of exclusive focus. It clears the
+  entire attempt and clearance and sets `focus_pending` at offset 88.
+  An inactive body stays inactive. No session or attempt ID alone
+  disproves a current effect. The block survives disable, mode changes,
+  sleep and remount until positive reconciliation and fresh clearance.
 
-The host converts an unusable source sequence on SWITCH, LOST, ATTACH
+The host converts an unusable source sequence on SWITCH, LOST, ATTACH, AFL_ON
 or a mode indication to zero. This can only withdraw evidence. It
 cannot open a session, advance the sequence or certify a return to
 photo mode. Exhausting the generated trace sequence is an error.
@@ -105,6 +111,8 @@ A caller of `Body.manual` must supply a valid `sequence` for clearance.
 | ATTACH, LOST | Clear the previous clearance, query and stop. An interrupted attempt becomes unavailable. |
 | MODE_DIAL, BANK, MYSET, MOVIE, PLAYBACK, SLEEP | Withdraw immediately, including while idle. Sleep also retires the lens session. |
 | PHOTO | Accept an ordered observation of the settled destination. Require new manual clearance before START. |
+| AFL_ON (24) | Withdraw on any delivery, including ties and missing sequences. Never issue or acknowledge a lock. |
+| FOCUS_CLEAR (25) | An ordered witness for the current session that stock focus work and conflicting holds are resolved. An unlock alone cannot establish this. Require a later clear SWITCH. |
 | SWITCH | Only independent clearance for the current session permits a request. Uncertainty or engagement revokes it. |
 | START | Require the selected preset and session to match the supplied profile. Check the deadline, 16-bit target and 16-bit tolerance. |
 | RETRY | Accept at most two observed A3 resubmissions before completion. Drop old stop evidence and preserve the original deadline. A third retry fails the attempt. |
@@ -198,6 +206,60 @@ engine itself also refuses `begin` until the adapter calls
 `manual_clearance` for the current session. A raw MF hint or translated
 level alone cannot authorize this call.
 
+## MF lock inputs and reconciliation
+
+[The lock specification](afl_assignments/SPEC.md) is implemented at the
+logical assignment boundary. [Binding](../penf_snap_focus/snap_focus_locks.py)
+supplies an effective action, the context and override, MF and composite
+profile where applicable, hold or toggle behaviour, and independent
+currency and focus ownership checks. Guard and service results are
+synthetic inputs. This is separate from the proposed Fn1 and Fn2 Snap
+shortcuts. An explicit assignment on the movie source models shortcut
+use. An ordinary movie indication still withdraws immediately. The raw
+key table is unchanged. For keys with no verified physical edge use
+`lock_edge` with the logical ID, never an inferred hardware event.
+
+The adapters record ownership before reporting a modeled service call.
+`Decision.calls` lists wrapper operations, including their 1 or 0
+arguments. It excludes any speculative clear, preview or held-slot work.
+A split consumes the original combined event and reports only the AEL
+component. Both combined examples are hypothetical. A failed setter
+does not create a release. A denied ordinary AFL guard makes no request.
+A focus-only press that was completely suppressed cannot acquire a stock
+release obligation. A conflicting release of a genuine hold, including a
+profile change that would switch services, is withheld for reconciliation.
+A toggle never creates a hold.
+
+The press sequence identifies the generation. The adapter can also pass
+it explicitly on later edges. Sleep drops held keys and retains the input
+watermark. Delayed releases cannot unlock a later generation. Repeats and
+long presses cannot redirect the original press. AEL-only stock cleanup
+can outlive Snap. For either shutter stage the caller must explicitly
+supply `focus_neutral=True` to attest to continued exclusive focus.
+The shutter always passes through. The same loss of continuity on a
+display change revokes confirmation. A pure display change has no effect
+on the selection.
+
+AFL_ON can arrive without a key. The controller retires the target and
+any retained position evidence, even after a retry. The input adapter
+accepts `reconcile_focus()` only after conflicting holds end. An ordered
+FOCUS_CLEAR is separate from the new clear switch level and explicit
+START. The [timed log](../penf_snap_focus/focus_trace.py) accepts
+`afl_on` and `focus_clear` with empty payload. The latter is a combined
+witness of stock reconciliation and a fresh independent switch check.
+An AFL warning rules out every shot at that tick, even when logged after
+the shot. A later tick cannot change an earlier exposure.
+
+[Lock checks](lock_checks.py) derive expected calls from the
+[stock observations](afl_assignments/evidence.json), independently of
+the button resolver. Each of 209 ordinary pairs, 36 changed releases
+and 158 alternate handlers runs Off, Focusing, Ready and in transfer
+error. Twelve additional histories cover both combined controls,
+unrelated functions, invalid profiles, stale evidence, loss of focus
+ownership and a deferred request. The input adapter runs on the host.
+Only the isolated controller executes on GNU. No button or display hook,
+hardware timing, movement or physical exposure result is implied.
+
 ## Differential evidence
 
 [reference.py](reference.py) uses the existing
@@ -210,7 +272,8 @@ event and previous state only. It cannot read the Python decision.
 
 [traces.py](traces.py) compares status, lens clearance, sequence,
 session, attempt, activation, A3 field, retries, transfer success, stop,
-target, tolerance, confirmation sequence, both switch sequences and
+target, tolerance, confirmation sequence, both switch sequences, mode and focus blocks,
+clock, copy, pulse, queue, terminal flag and
 deadline after each event. The trace digest covers
 the ordered input records and expected statuses. The comparison includes
 all 120 permutations of A3 completion, stop, activation, copy and callback
@@ -219,7 +282,7 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 477 scenarios contain 6,227 events. They include six remount
+The 535 scenarios contain 7,113 events. They include 58 AFL histories, six remount
 histories, 36 mode interruptions, 22 delayed
 interruption histories, nine clearance histories and seven replacements
 of a confirmed request with an invalid tolerance. Other groups cover all seven

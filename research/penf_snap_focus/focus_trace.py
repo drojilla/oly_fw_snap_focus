@@ -39,6 +39,8 @@ EVENT_FIELDS = {
     "slot_write": {"request_id", "query_id", "pulse"},
     "cancel": {"request_id"},
     "invalidate": set(),
+    "afl_on": set(),
+    "focus_clear": set(),
     "shot": {"request_id", "query_id", "shot"},
 }
 
@@ -122,6 +124,8 @@ def snapshot_query(sample):
 class SessionEvents:
     last: int = -1
     active: str | None = None
+    focus_pending: bool = False
+    afl_ticks: set = field(default_factory=set)
     requests: dict = field(default_factory=dict)
     queries: dict = field(default_factory=dict)
     queries_by_request: dict = field(default_factory=dict)
@@ -174,7 +178,21 @@ class SessionEvents:
             raise ValueError(f"Unknown event or incorrect fields for {kind!r}")
         request, query = row["request_id"], row["query_id"]
         tick = self._time_event(row, sequence) if "tick" in row else None
-        if kind == "invalidate":
+        if kind == "focus_clear":
+            self.focus_pending = False
+            return
+        if kind in ("invalidate", "afl_on"):
+            if kind == "afl_on":
+                self.focus_pending = True
+                if tick is not None:
+                    self.afl_ticks.add(tick)
+                # Timestamp ties have no safe exposure order, even if logged later.
+                for prior in reversed(self.timeline):
+                    if prior["tick"] != tick:
+                        break
+                    if prior["event"] == "shot":
+                        shot = prior["shot"]
+                        self.shots[shot] = (self.shots[shot][0], "invalidated_request")
             self.active = None
             return
         if kind == "submit":
@@ -184,7 +202,7 @@ class SessionEvents:
             attempt = dict(preset_mm=preset, submit_seq=sequence)
             if tick is not None:
                 attempt["timing"] = self._submission_clock(row, tick, preset)
-            self.active = request
+            self.active = None if self.focus_pending else request
             self.requests[request] = attempt
             return
         if request not in self.requests:
@@ -262,7 +280,7 @@ class SessionEvents:
                     raise ValueError("Duplicate shot event")
                 queries = self.queries_by_request[request]
                 issue = None
-                if self.active is None:
+                if self.active is None or tick in self.afl_ticks:
                     issue = "invalidated_request"
                 elif request != self.active:
                     issue = "superseded_request"
@@ -329,6 +347,7 @@ def timed_attempts(session):
     """Keep attempts without exposures and separate events after replacement."""
     attempts = {}
     active = None
+    focus_pending = False
 
     def close(reason, event):
         if active is not None:
@@ -345,10 +364,17 @@ def timed_attempts(session):
             attempts[request] = dict(request_id=request, preset_mm=attempt["preset_mm"],
                                      submit_seq=event["sequence"], **attempt["timing"],
                                      query_ids=[], shots=[], late_shots=[], post_cutoff_events=0)
-        elif kind == "invalidate":
-            close("invalidate", event)
+            if focus_pending:
+                close("afl_on", event)
+                active = None
+        elif kind in ("invalidate", "afl_on"):
+            if kind == "afl_on":
+                focus_pending = True
+            close(kind, event)
             active = None
-        elif request != active:
+        elif kind == "focus_clear":
+            focus_pending = False
+        elif request != active or (kind == "shot" and event["tick"] in session.afl_ticks):
             attempts[request]["post_cutoff_events"] += 1
         elif kind == "cancel":
             close("cancel", event)

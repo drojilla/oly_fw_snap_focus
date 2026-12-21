@@ -219,3 +219,46 @@ def workflows(native=False, stock=False):
         "Menu, dials and restart": setup_scenario(native, stock),
         "Stale A3 reply": stale_ack(native, stock),
     }
+
+
+def lock_preview(native=False, stock=False):
+    """Controller replay with a UI clock independent of transport ticks."""
+    from snap_focus_locks import Binding
+
+    body = fixture(native)
+    tap(body, "CUSTOM_KEY", stock)
+    acknowledge(body, 0, stock)
+    body.observe(Op.STOP, value=1)
+    query(body, stock=stock)
+    exposure = Binding(7, profile=1)
+    for edge, call in (("down", "AEL1"), ("up", "AEL0")):
+        result = body.lock_edge(0x94, exposure, sequence=body.key_clock+1, edge=edge)
+        require(not result.consumed and result.calls == (call,), result)
+    frames = [record(body, "A stock exposure hold still works. The distance stays confirmed.")]
+    notice = body.locks.notice
+
+    def capture(ms, description):
+        display = body.display(ui_ms=ms)
+        row = record(body, description)
+        if display.notice:
+            row.update(notice=display.notice, remaining=notice.until-ms)
+        frames.append(row)
+
+    for index, (mode, tag) in enumerate(((1, "enu"), (4, "esp"))):
+        notice.language(mode, tag)
+        base = 2000 * index
+        focus = Binding(7, profile=2)
+        mixed = Binding("mixed")
+        for offset, binding, edge in ((0, focus, "down"), (300, focus, "repeat"),
+                                      (400, focus, "up"), (500, mixed, "down"), (600, mixed, "up")):
+            result = body.lock_edge(0x94, binding, sequence=body.key_clock+1,
+                                    edge=edge, ui_ms=base+offset)
+            require(result.consumed and not result.calls and body.status == "ready", result)
+            if edge == "down":
+                capture(base+offset, "Focus lock alone was blocked. Exposure is unchanged."
+                        if binding == focus else "The simulated actions cannot be separated. Both were blocked.")
+        capture(base+1500, "One second has passed. Only the distance and status remain.")
+    body.lock_edge(0x94, focus, sequence=body.key_clock+1, ui_ms=4000)
+    body.observe(Op.AFL_ON, seq=None)
+    capture(4100, "A separate focus lock request got through. The old confirmation is gone.")
+    return frames

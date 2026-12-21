@@ -368,7 +368,7 @@ class Interactions(unittest.TestCase):
         self.assertEqual({k: len(v) for k, v in results.items()}, dict(
             model_sessions=10, clock_failures=5, interruption_order=739,
             focus_modes=25, early_indications=6, pass_through=140,
-            preference_lifecycle=7))
+            preference_lifecycle=7, lock_matrix=1612, synthetic_locks=12))
 
     def test_only_one_action_per_edge(self):
         body = fixture(False)

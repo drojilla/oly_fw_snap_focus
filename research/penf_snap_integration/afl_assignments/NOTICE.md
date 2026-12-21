@@ -2,8 +2,32 @@
 
 Scope is Olympus PEN-F E122 stock 3.1 build 3101. [Reproduction and input
 hashes](README.md#reproduction) apply throughout. S marks static data or
-code, N a bounded run with modeled inputs. Physical display, translations
-and integration are open. This design changes neither firmware nor preview.
+code, N a bounded run with modeled inputs. The offline preview implements
+the two messages below. Physical display, translations and firmware
+integration remain open.
+
+## Try the virtual label
+
+From the repository root, choose a new local HTML filename and run
+
+```sh
+mkdir -p research/penf_snap_integration/generated
+python3 -B research/penf_snap_integration/preview.py research/penf_snap_integration/generated/locks.html
+```
+
+In the local page select **Exposure and focus locks · Text and icons**.
+Step through the hold, the two English notices, their icon equivalents
+and an escaped request. In **Explore controls**, enable Snap and use
+**Try focus lock** or **Try inseparable locks** with any menu language.
+The sandbox only demonstrates appearance. The replay uses the virtual
+button model and the same dedicated SNAP label in both views.
+
+The [catalogue](../../penf_snap_focus/snap_focus_locks.py) uses the setting
+ID and checks the stock tag. English has both strings. Each of the other
+33 entries explicitly selects both icons pending translation. The
+[desktop timer](../notice.js) uses a separate monotonic millisecond clock.
+Each new replay step samples its recorded remaining lifetime. Changing
+outputs keeps that deadline. Navigation away clears the message.
 
 ## Behaviour and placement
 
@@ -179,5 +203,6 @@ or colour dependence. Avoid the stock focus-confirmation symbol and any
 suggestion that exposure has locked. Check legibility and interpretation
 on both surfaces, including low contrast and short display times.
 If neither asset is qualified, omit the transient notice and keep the
-true status. The icon cannot replace translation coverage. All translations,
-pictograms, preview changes and physical display tests remain open.
+true status. The icon cannot replace translation coverage. The preview
+uses original CSS shapes. Translation review, icon comprehension and
+physical display tests remain open.

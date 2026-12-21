@@ -18,7 +18,8 @@ from penf_emulator import INITIAL_SP, WRAPPER, Region, execute
 # Synthetic addresses, not proposed camera RAM.
 CODE, CONTEXT, INPUT = 0x19000000, 0x20000000, 0x21000000
 SAVED_REGS = dict(d2=0x22334455, d3=0x66778899, a2=0xAABBCCDD, a3=0x11223344)
-SESSION_FIELDS = {"status", "last_seq", "session", "clear", "switch_seq", "mode_pending"}
+SESSION_FIELDS = {"status", "last_seq", "session", "clear", "switch_seq", "mode_pending",
+                  "focus_pending"}
 ATTEMPT_FIELDS = tuple("s." + item.name for item in fields(State) if item.name not in SESSION_FIELDS)
 QUERY_FIELDS = ("s.copy_ok", "s.pulse", "s.queued", "s.finished", "s.callback")
 
@@ -39,6 +40,7 @@ def dispatch(p):
     # MODE_DIAL through SLEEP are body-wide withdrawals, even when late.
     p.branch("e.op", "<", Op.MODE_DIAL, "late")
     p.branch("e.op", "<=", Op.SLEEP, "mode_indication")
+    p.branch("e.op", "==", Op.AFL_ON, "takeover")
     p.jump("clock_only")
     p.label("late")
     # A late attachment at or after this mount can only invalidate it.
@@ -72,6 +74,17 @@ def dispatch(p):
     p.set("s.last_seq", "e.seq")
     p.branch("e.op", "<", Op.MODE_DIAL, "ordinary")
     p.branch("e.op", "==", Op.PHOTO, "photo")
+    p.branch("e.op", "==", Op.FOCUS_CLEAR, "reconcile")
+    p.branch("e.op", "!=", Op.AFL_ON, "mode_indication")
+    p.label("takeover")
+    p.set("s.focus_pending", 1)
+    p.set("s.clear", 0)
+    p.branch("s.attempt", "!=", 0, "unavailable")
+    p.jump("done")
+    p.label("reconcile")
+    p.branch("e.session", "!=", "s.session", "clock_only")
+    p.set("s.focus_pending", 0)
+    p.jump("clock_only")
     p.label("mode_indication")
     p.set("s.mode_pending", 1)
     p.set("s.clear", 0)
@@ -110,6 +123,7 @@ def dispatch(p):
     p.jump("done")
     p.label("clear")
     p.branch("s.mode_pending", "!=", 0, "done")
+    p.branch("s.focus_pending", "!=", 0, "done")
     p.set("s.clear", 1)
     p.jump("clock")
 
@@ -139,6 +153,7 @@ def request(p):
     p.label("start")
     p.clear(*ATTEMPT_FIELDS)
     p.branch("s.mode_pending", "!=", 0, "unavailable")
+    p.branch("s.focus_pending", "!=", 0, "unavailable")
     p.branch("s.session", "==", 0, "unavailable")
     p.branch("s.clear", "!=", 1, "unavailable")
     p.branch("e.calibration_session", "!=", "s.session", "unavailable")

@@ -47,6 +47,133 @@ It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
 
+## Round nine digest changes
+
+Baseline `2167ceb37a21810ec7debdb7125cd06db605160c`, PEN-F E122 3.1 build 3101.
+The [MF lock contract](CONTROLLER.md#mf-lock-inputs-and-reconciliation)
+covers the virtual assignments, independent withdrawal and recovery.
+The [guide](USER-GUIDE.md) and [notice](afl_assignments/NOTICE.md) describe
+the desktop preview. The [stock study](afl_assignments/README.md#reproduction)
+pins the image, resource and engine inputs. Its report remains
+`088bb47afc30343aaa9e70914644a71f949b313eb3adbbcfdf11b2149b60c070`.
+All camera behaviour, physical display delivery and translations outside
+English remain open.
+
+For this round the current counts supersede the earlier phase summary.
+There are 274 focus tests, 136 integration tests and 535 controller
+scenarios with 7,113 events. The 1,612 lock matrix cases and 12 synthetic
+button histories are separate from the controller counts. The desktop
+checks cover 246 LCD/EVF views at each of 320, 420 and 820 pixels.
+
+The [integration report](integration-evidence.json) changed from
+`55718ed7f548c086508abded91ade7b1c46f584416241a086580f8675a43ff55`
+to `ee7718bf4c4281a7aaeda2f5f812eb8e58d1db020f95efe395c7620a6f96c32c`.
+The table lists every changed or new digest by its
+first 12 hexadecimal digits. Matching changes in the Python, isolated GNU
+and stock-assisted sections share a row. The original controller and
+routing groups, console, 24 HSL sources, pinned HTML input, stock reports,
+focus preimages and all supplementary probe reports are unchanged.
+
+| Result or file | Previous → current | Reason |
+| --- | --- | --- |
+| Isolated controller | `1e39de254bfb` → `83d5777eb72a` | Check unconditional withdrawal and ordered stock reconciliation. Code grows from 1,819 to 1,918 bytes, state from 88 to 92. The 72-byte event and all prior offsets are unchanged. |
+| `afl_checks` | new → `454130ac530c` | 58 histories and 886 events cover all gaps around retry through callback and tick, missing or late warnings, stale identities and independent recovery. |
+| `lock_matrix` | new → `9902a879d06a` | Check the 403 observed ordinary, changed and alternate cases in four states. Include calls, consumption and status on each edge. |
+| `synthetic_locks` | new → `3493c072ec61` | Twelve additional histories cover separate and inseparable components, uncertain inputs, unrelated actions and escaped requests. |
+| Display scenarios | `07208a271735` → `1610d245351c` | Add eight frames for exposure, suppression, icon fallback, expiry and withdrawal. Totals are 12 scenarios, 123 frames and 246 LCD/EVF views. |
+| Python HTML | `f76ae4c09eda` → `10c9143177a0` | Embed the new frames, controls, 34-language catalogue, pictograms and transient label in memory. |
+| GNU HTML | `bb1098e26a26` → `813ac07c2d60` | Same replay and sandbox with the GNU mode label. Both native runs produce identical pages. |
+| `strict_memory` | `b1b83d622f0f` → `8daab12385e5` | The additional branch moves the denied write to state +4 from PC `0x190000f2` to `0x190000fd`. |
+| `guarded_preferences` | `e02e452004cb` → `16d066fca70d` | Each state hash now covers the extra focus block word. |
+| `body.py` | `9dcfb0bfe87b` → `cbcf47047913` | Resolve lock edges and setup conflicts, enforce shutter and display continuity, and coordinate notices with the controller. |
+| `browser.js` | `3971e28d25b7` → `fc8509dbca9d` | Check notice bounds, both shapes, the slash and the output switch in Chromium. |
+| `dom_test.js` | `d60b1665fe16` → `20da2207b50e` | Verify notices, manual controls, stale timers and expiry on a deterministic UI clock. |
+| `lock_checks.py` | new → `14940de1626b` | Derive the assignment oracle from the pinned observations and independent synthetic expectations. |
+| `native_controller.py` | `7b8783b6bb91` → `d0cbcb083cae` | Give AFL precedence over callback order and retain the focus block across disable and remount. |
+| `notice.js` | new → `89152f5ea64a` | Expire the label without input and keep remaining time across LCD and EVF. |
+| `preview.py` | `fcff3a6916fb` → `79a2842ed60c` | Add the lock replay and catalogue controls to the pinned page without touching its source. |
+| `protocol.py` | `994cadcf65a3` → `4a256fe903d4` | Add virtual operations 24 and 25, allow unordered withdrawal and append `focus_pending` at offset 88. |
+| `reference.py` | `c0293ce0ba2d` → `85c277c39c30` | Predict the focus block, clock, query termination and enqueue state from delivered events. |
+| `routing.py` | `cecc2a552b80` → `a70e5ad0815c` | Include both lock groups and make focus-neutral shutter evidence explicit. |
+| `traces.py` | `60666b77b974` → `422d42cf4993` | Exercise takeover at each acquisition step and compare every state word. |
+| `verify.py` | `65dcb7493394` → `e3058a503bfe` | Pin the lock and timed replay sources alongside the controller. |
+| `workflow.py` | `200d5b69fa01` → `c55f4ccea604` | Produce the lock scenario using virtual button actions and a separate display clock. |
+| `focus_replay.py` | new → `8226312dbe7d` | Track stock reconciliation and reject a shot tied with AFL. |
+| `focus_trace.py` | new → `c7966be16ec1` | Accept the two timing witnesses and apply the cutoff to snapshots and attempt summaries. |
+| `snap_focus_controller.py` | `9fd2e9895c36` → `a905c68ccc12` | Retire requests, prevent retries and require fresh clearance after stock cleanup. |
+| `snap_focus_locks.py` | new → `ee291160f7f9` | Own each logical press, distinguish stock components and maintain the transient notice and language table. |
+| `snap_focus_model.py` | `d7fb91df9e8c` → `1c2292fcea87` | Require live selection evidence before evaluating retained feedback. |
+| `snap_focus_session.py` | `88f079e893ea` → `37c3f1ad5cc0` | Synchronize logical assignments, shutter, display and focus ownership with the independent session. |
+| `snap_focus_ui.py` | `397a3b2c3b09` → `067e9ab6b1ef` | Add an optional message to the shared presentation with priority for errors. |
+
+The 55 guarded state hashes reproduce the previous summary when only
+the original 88-byte prefix is hashed. Each new trailing word is zero in
+that workflow. The five strict memory faults reproduce the previous
+summary with only the denied state write PC changed back. All addresses
+in this comparison are synthetic. No firmware address was allocated.
+
+To reproduce the new comparisons from the repository root, use the
+[report commands](#reproduce-the-current-report) below after these checks.
+The native focus comparison includes deferred switches and Fn releases.
+
+```sh
+sh research/penf_snap_focus/run_focus_checks.sh --offline
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B research/penf_snap_integration/verify.py
+python3 -B research/penf_snap_integration/verify.py --native
+python3 -B tools/run_checks.py --native
+python3 -B tools/ci_offline.py interruption_order
+python3 -B research/penf_snap_focus/storage/probe.py --compare
+python3 -B research/penf_snap_focus/clutch_source/probe.py --compare
+python3 -B research/penf_snap_integration/coexistence_stock/probe.py --compare
+python3 -B research/penf_snap_integration/afl_assignments/probe.py --compare
+python3 -B research/penf_snap_focus/check_focus_rendering.py --compare
+python3 -B tools/ci_offline.py
+```
+
+### Suggested index entries
+
+The shared indexes are unchanged. Each example uses paths relative to
+its destination.
+
+`ROADMAP.md`
+
+```md
+- [ ] Translate both [lock notices](research/penf_snap_integration/afl_assignments/NOTICE.md) for the other 33 menu languages and review glyphs and icon comprehension.
+- [ ] Check the dedicated SNAP label on the physical LCD and EVF across panel changes, MF assist, INFO layouts and idle expiry.
+- [ ] Verify physical button assignments, hold and toggle behaviour, profile changes during a press and exposure retention on PEN-F 3101.
+```
+
+`research/penf_snap_focus/SNAP-FOCUS-STATUS.md`
+
+```md
+| SF-017 | [MF lock handling](../penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) passed 1,612 assignment cases and 12 synthetic histories offline. Physical tests remain open. |
+```
+
+`research/penf_snap_focus/OFFLINE-PLAN.md`
+
+```md
+- Reproduce [round nine lock and notice checks](../penf_snap_integration/PLAN.md#round-nine-digest-changes) with Python and isolated GNU MN10300.
+```
+
+`research/penf_snap_focus/README.md`
+
+```md
+- [Snap controls and blocked-button notices](../penf_snap_integration/USER-GUIDE.md)
+```
+
+`research/penf_snap_integration/README.md`
+
+```md
+- [Guide to MF locks](USER-GUIDE.md) and [LCD/EVF preview](afl_assignments/NOTICE.md#try-the-virtual-label)
+```
+
+`RESEARCH.md`
+
+```md
+- [PEN-F 3101 virtual MF lock handling and recovery](research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation)
+```
+
 ## Round eight digest changes
 
 Baseline `9d15b24a613ffa26a5b31e9b90dd3f304a3ecc94`, PEN-F E122 3101.

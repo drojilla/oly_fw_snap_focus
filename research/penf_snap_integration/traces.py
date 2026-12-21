@@ -37,17 +37,18 @@ class Trace:
             s = self.state
             actual = (s.name, s.session, s.clear, s.attempt, s.query, s.field, s.retries,
                       s.last_seq, s.success, s.stop, s.target, s.tolerance, s.callback,
-                      s.switch_seq, s.clear_at_selection, s.mode_pending)
+                      s.switch_seq, s.clear_at_selection, s.mode_pending, s.focus_pending,
+                      s.deadline, s.now, s.copy_ok, s.pulse, s.queued, s.finished)
             predicted = (expected, model.session, model.clear, model.attempt,
                          model.activation, model.field, model.retries, model.last_seq, model.succeeded,
                          model.stop.observed_sequence if model.stop else 0,
                          model.target.position if model.target else 0,
                          model.target.tolerance if model.target else 0, model.callback or 0,
-                         model.switch_seq, model.clear_at_selection or 0, model.engine.mode_pending)
+                         model.switch_seq, model.clear_at_selection or 0, model.engine.mode_pending,
+                         model.focus_pending, model.target.deadline if model.target else 0,
+                         model.now, *model.query_words)
             if actual != predicted:
                 raise AssertionError((actual, predicted, event, self.history[-8:]))
-            if model.target and s.deadline != model.target.deadline:
-                raise AssertionError("Deadline changed across an activation")
         self.history.append((event, expected))
         return expected
 
@@ -465,6 +466,52 @@ def mode_checks(native):
         yield tr.finish("ready")
 
 
+def afl_checks(native):
+    """Negative evidence before and after each step, including an overtaken retry."""
+    for gap, source in product(range(9), ("missing", "late", "tied", "ordered", "old_mount", "reverse")):
+        tr = mounted(native)
+        tr.begin()
+        steps = (Op.RETRY, Op.ACK, Op.STOP, Op.QUERY, Op.COPY, Op.ENQUEUE, Op.CALLBACK, Op.TICK)
+        for i in range(len(steps) + 1):
+            if i == gap:
+                seq = dict(missing=None, late=2, tied=tr.oracle.last_seq,
+                           ordered=tr.oracle.last_seq + 1, old_mount=1, reverse=0)[source]
+                tr.send(Op.AFL_ON, seq=seq, session=999 if source == "old_mount" else 1,
+                        attempt=3, now=1 if source == "reverse" else tr.now)
+            if i < len(steps):
+                tr.send(steps[i], attempt=3 if i == 0 else 4, query=7, echo=400,
+                        value=int(steps[i] == Op.STOP), pulse=100, reply_pulse=100,
+                        copied=2 if steps[i] == Op.ACK else 4, upper_count=4)
+            expected = "unavailable" if i >= gap else "ready" if i >= 6 else "pending"
+            if tr.oracle.status != expected:
+                raise AssertionError((gap, source, i, tr.history))
+        tr.send(Op.AFL_ON, seq=None)
+        tr.send(Op.RETRY, attempt=4)
+        tr.send(Op.CALLBACK, attempt=4, query=7)
+        yield tr.finish("unavailable")
+
+    for interruption in (Op.DISABLE, Op.ATTACH, Op.SLEEP, Op.LOST):
+        tr = mounted(native)
+        tr.send(Op.AFL_ON, seq=None)
+        tr.finish("off")
+        tr.send(interruption)
+        if interruption in (Op.SLEEP, Op.LOST):
+            tr.send(Op.PHOTO)
+            tr.send(Op.ATTACH)
+        tr.send(Op.FOCUS_CLEAR, seq=2)
+        tr.send(Op.FOCUS_CLEAR, session=999)
+        tr.send(Op.SWITCH)
+        tr.begin()
+        tr.finish("unavailable")
+        tr.send(Op.FOCUS_CLEAR)
+        tr.begin()
+        tr.finish("unavailable")
+        tr.send(Op.SWITCH)
+        tr.begin()
+        ready_path(tr, 100)
+        yield tr.finish("ready")
+
+
 def mixed_checks(native):
     random = Random(3101)
     for _ in range(32):
@@ -489,4 +536,4 @@ def scenarios(native=False):
                                                  retry_checks, replacement_checks, boundary_checks,
                                                  interruption_checks, clearance_checks,
                                                  tolerance_checks, remount_checks, mode_checks,
-                                                 mixed_checks)}
+                                                 afl_checks, mixed_checks)}

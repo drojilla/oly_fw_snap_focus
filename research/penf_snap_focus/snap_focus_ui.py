@@ -13,6 +13,7 @@ class SnapDisplay:
     label: str
     status: str
     confirmed: bool
+    notice: str | None = None
 
 
 def _supported_distance(distance_mm):
@@ -45,7 +46,7 @@ _STATUS_LABELS = {
 }
 
 
-def display_snap(distance_mm, controller_state):
+def display_snap(distance_mm, controller_state, *, notice=None):
     """Project a controller state to the shared LCD and EVF indicator."""
     if controller_state == "off":
         return None
@@ -53,4 +54,5 @@ def display_snap(distance_mm, controller_state):
         raise ValueError("Unknown Snap Focus preset")
     distance = "∞" if distance_mm is None else f"{distance_mm / 1000:.1f} m"
     status = _STATUS_LABELS.get(controller_state, "Unavailable")
-    return SnapDisplay(f"SNAP {distance}", status, controller_state == "ready")
+    return SnapDisplay(f"SNAP {distance}", status, controller_state == "ready",
+                       notice if controller_state in ("pending", "ready") else None)

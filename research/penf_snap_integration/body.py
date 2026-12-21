@@ -10,7 +10,8 @@ from traces import Trace
 from reference import LENS as SUPPORTED
 from snap_focus_calibration import Calibration, PRESETS_MM, valid_preset
 from snap_focus_controller import accepts_switch, valid_switch_sequence
-from snap_focus_ui import encode_preference, restore_distance
+from snap_focus_locks import LockInputs, Locks, SHORTCUTS, SOURCES
+from snap_focus_ui import display_snap, encode_preference, restore_distance
 
 MODES = ("S-AF", "C-AF", "MF", "S-AF + MF", "C-AF + TR")
 BANKS = ("C1", "C2", "C3", "C4")
@@ -58,13 +59,14 @@ class Draft:
     row: int = 0
 
 
-class Body:
+class Body(LockInputs):
     """Standalone adapter. A false routing result leaves the event with stock."""
 
     def __init__(self, *, native=False, mode="S-AF", assigned=False, store=None):
         if mode not in MODES:
             raise ValueError("Unknown virtual focus mode")
         self.trace = Trace(native=native)
+        self.locks = Locks()
         self.store = store if store is not None else DistanceStore()
         self.mode = mode
         self.distance = self.store.read()
@@ -91,23 +93,63 @@ class Body:
         return self.context == "photo" and not self.trace.oracle.engine.mode_pending
 
     def _sync_mode(self):
+        if self.status not in ("pending", "ready"):
+            self.locks.notice.cancel()
         if self.status in ("off", "unavailable") and self.active:
-            self.mode, self.previous = self.previous, None
+            if self.mode == "MF":
+                self.mode = self.previous
+            self.previous = None
             self.clear_at_selection = None
+
+    def display(self, *, ui_ms, warning=False, focus_neutral=True):
+        notice = self._display_notice(ui_ms, warning, focus_neutral)
+        return display_snap(self.distance, self.status, notice=notice)
+
+    def _lock_context(self, key, now):
+        if now is not None and self.active:
+            if type(now) is not int or not 0 <= now <= 0xFFFFFFFF:
+                self.focus_takeover()
+            else:
+                self.observe(Op.TICK, now=now, seq=self.trace.oracle.last_seq)
+        if self.active and (self.mode != "MF" or not self.photo_available):
+            self.focus_takeover()
+        return (self.status, self.trace.oracle.session, self.key_clock, key in self.held,
+                self.photo_available and self.draft is None)
+
+    def _lock_clock(self, sequence):
+        self.key_clock = sequence
+
+    def focus_takeover(self):
+        self.observe(Op.AFL_ON, seq=None)
+
+    def reconcile_focus(self):
+        """A separate positive witness, never inferred from an unlock."""
+        self.observe(Op.FOCUS_CLEAR)
 
     def observe(self, op, *, input_sequence=None, **args):
         if op in (Op.START, Op.ATTACH, Op.SWITCH, Op.LOST):
             raise ValueError("Use selection or lens controls")
+        if op == Op.AFL_ON:
+            args.setdefault("seq", None)
+            self.draft = None
+        if op == Op.FOCUS_CLEAR and self.locks.conflicting:
+            return
+        was_ready = self.status == "ready"
         self.trace.send(op, **args)
+        if op == Op.MOVEMENT or (was_ready and self.status != "ready"):
+            self.locks.notice.cancel()
         # Only an explicit input timestamp shares the buttons' sequence.
         if valid_switch_sequence(input_sequence):
             self.key_clock = max(self.key_clock, input_sequence)
+        if op == Op.FOCUS_CLEAR and not self.trace.oracle.focus_pending:
+            self.switch_clock = self.key_clock
         if op in MODE_INDICATIONS or op == Op.PHOTO:
             self.draft = None
             self.switch_clock = self.key_clock
         if op == Op.SLEEP:
             # Releases may be lost during sleep. Keep the clock to reject stale presses.
             self.held.clear()
+            self.locks.sleep()
             self.last_edge.clear()
             self.lens = None
             self.profiles = {}
@@ -182,6 +224,7 @@ class Body:
                          calibration_session=self.trace.oracle.session if profile else 0,
                          target=profile.nominal_pulse if profile else 0)
         if self.status == "pending":
+            self.locks.start()
             self.clear_at_selection = self.switch_clock
             if not self.active:
                 self.previous, self.mode = self.mode, "MF"
@@ -220,6 +263,7 @@ class Body:
     def open_setup(self):
         """Explicit proposed Snap submenu. Never intercept stock menu entry."""
         if self.photo_available and self.draft is None:
+            self.locks.notice.cancel()
             self.draft = Draft(self.active, self.distance, self.assigned)
 
     def _edit(self, key, delta):
@@ -228,6 +272,9 @@ class Body:
             self.draft = None
         elif key == OK:
             self.draft = None
+            if draft.assigned and any(k in self.locks.bindings or k in self.locks.held
+                                      for k in SHORTCUTS):
+                return True
             self.assigned = draft.assigned
             begin = draft.enabled and not self.active
             if not draft.enabled:
@@ -251,13 +298,19 @@ class Body:
             return False
         return True
 
-    def route(self, raw, *, delta=None, sequence=None):
+    def route(self, raw, *, delta=None, sequence=None, focus_neutral=None, binding=None,
+              generation=None, now=None, ui_ms=0):
         """Return ownership, including for a matching release after a mode change."""
         if type(raw) is not int:
             return False
         if raw in LENS_NOTICES:
             self.attach(None, input_sequence=sequence)
             return False
+        if raw == MOVIE_PRESS and binding is not None:
+            # The shortcut context must be explicit. A movie indication below always wins.
+            stamp = self.key_clock + 1 if sequence is None else sequence
+            return self.lock_edge(0x50, binding, sequence=stamp, generation=generation,
+                                  now=now, ui_ms=ui_ms).consumed
         if raw in MODE_NOTICES:
             # Stock retains the event. Never infer a bank, detent or new focus mode.
             self.observe(MODE_NOTICES[raw], input_sequence=sequence)
@@ -272,6 +325,18 @@ class Body:
         logical = EVENTS[raw][0]
         if sequence is None:
             sequence = self.key_clock + 1
+        if logical in (0x2C, 0x30) and focus_neutral is not True and self.photo_available:
+            self.focus_takeover()
+        if logical == MENU:
+            self.locks.notice.cancel()
+        key = logical & ~1
+        if key in self.locks.held or (key not in self.held and self.draft is None
+                                     and (binding is not None or key in self.locks.bindings)
+                                     and key in SOURCES):
+            decision = self.lock_edge(key, binding if binding is not None else self.locks.bindings.get(key),
+                                      edge="up" if logical != key else "down", sequence=sequence,
+                                      generation=generation, now=now, ui_ms=ui_ms)
+            return decision.consumed
         if type(sequence) is not int or sequence <= 0:
             return False
         if logical < 0xAC:

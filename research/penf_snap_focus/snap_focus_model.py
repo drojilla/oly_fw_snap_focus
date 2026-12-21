@@ -1,5 +1,5 @@
 """Offline readiness model. Feedback fields are requirements for an adapter."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isfinite
 
 from snap_focus_calibration import Calibration, valid_identity, valid_preset
@@ -81,6 +81,12 @@ def prepare_a3(lens_id, lens_session, request_id, distance_mm, calibration, *,
     return encoded, target
 
 
+@dataclass
+class Selection:
+    """Revocation shared by all retained evidence for one immutable target."""
+    live: bool = True
+
+
 @dataclass(frozen=True)
 class Target:
     lens_session: str
@@ -89,6 +95,7 @@ class Target:
     tolerance: int
     deadline: int
     submitted_sequence: int
+    selection: Selection = field(default_factory=Selection, compare=False, repr=False)
 
     def __post_init__(self):
         if not valid_pulse(self.position):
@@ -200,7 +207,8 @@ def readiness(target, current_lens_session, now, transfer=None, feedback=None):
     """Return a state for the active request using one monotonic clock."""
     if target is None:
         return "off"
-    if current_lens_session != target.lens_session or not valid_time(now):
+    if (target.selection.live is not True or current_lens_session != target.lens_session
+            or not valid_time(now)):
         return "unavailable"
     matching_transfer = (
         transfer is not None

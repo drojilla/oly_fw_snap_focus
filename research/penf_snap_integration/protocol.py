@@ -32,11 +32,13 @@ class Op(IntEnum):
     PLAYBACK = 21
     SLEEP = 22
     PHOTO = 23
+    AFL_ON = 24
+    FOCUS_CLEAR = 25
 
 
 # Synthetic body-wide notifications, separate from the stock event numbers.
 MODE_INDICATIONS = (Op.MODE_DIAL, Op.BANK, Op.MYSET, Op.MOVIE, Op.PLAYBACK, Op.SLEEP)
-WITHDRAWALS = (*MODE_INDICATIONS, Op.LOST, Op.ATTACH)
+WITHDRAWALS = (*MODE_INDICATIONS, Op.LOST, Op.ATTACH, Op.AFL_ON)
 
 
 class Status(IntEnum):
@@ -125,6 +127,7 @@ class State:
     switch_seq: int = 0
     clear_at_selection: int = 0
     mode_pending: int = 0
+    focus_pending: int = 0
 
     @property
     def name(self):

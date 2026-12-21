@@ -5,10 +5,11 @@ import json
 from pathlib import Path
 
 from evidence import digest, verify_stock
-from lab_paths import ROOT
+from lab_paths import HERE, ROOT
 from protocol import Op
 from traces import mounted
 from snap_focus_calibration import PRESETS_MM
+from snap_focus_locks import CATALOGUE, notice_asset
 from snap_focus_ui import display_snap
 
 REVISION = "40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e"
@@ -82,9 +83,38 @@ def display_checks(native=False):
 
 
 def all_scenarios(native=False, *, stock=None):
-    from workflow import workflows
-    return {**workflows(native=native, stock=native if stock is None else stock),
+    from workflow import lock_preview, workflows
+    stock = native if stock is None else stock
+    return {**workflows(native=native, stock=stock),
+            "Exposure and focus locks · Text and icons": lock_preview(native, stock),
             **display_checks(native)}
+
+
+NOTICE_CONTROLS = """<fieldset>
+ <legend>Blocked buttons in MF</legend>
+ <div class="controls">
+  <button id="blockFocus">Try focus lock</button>
+  <button id="blockButton">Try inseparable locks</button>
+  <label>Notice language <select id="lockLanguage"></select></label>
+ </div>
+ <p>Enable Snap to try a blocked press. English uses text. Other languages use a
+ crossed focus bracket or button until translations are available.</p>
+</fieldset>"""
+
+# The shapes and slash are drawn independently of stock fonts and icons.
+NOTICE_STYLE = """
+#lockNotice[hidden]{display:none}
+#lockNotice{color:white;margin:.25em auto 0;font-weight:650}
+#lockNotice[data-asset^=icon-]{position:relative;width:1.75em;height:1.3em}
+#lockNotice[data-asset^=icon-]::before{content:"";position:absolute;inset:10%;border:2px solid}
+#lockNotice[data-asset=icon-focus]::before{clip-path:polygon(
+ 0 0,34% 0,34% 33%,66% 33%,66% 0,100% 0,100% 36%,66% 36%,
+ 66% 64%,100% 64%,100% 100%,66% 100%,66% 67%,34% 67%,34% 100%,
+ 0 100%,0 64%,34% 64%,34% 36%,0 36%)}
+#lockNotice[data-asset=icon-button]::before{border-radius:50%}
+#lockNotice[data-asset^=icon-]::after{content:"";position:absolute;inset:46% -5% auto;
+ height:2px;background:white;transform:rotate(-40deg);box-shadow:0 0 0 1px #090d10}
+"""
 
 
 def replace_once(page, old, new):
@@ -101,7 +131,20 @@ def render(scenarios, native, *, source=None):
     payload = payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     line = next(s for s in page.splitlines() if s.startswith("const replayData="))
     page = replace_once(page, line, "const replayData=" + payload + ";")
+    catalogue = {mode: dict(tag=tag, focus=notice_asset(mode, tag, "focus"),
+                            button=notice_asset(mode, tag, "button"))
+                 for mode, (tag, _) in CATALOGUE.items()}
+    script = "const lockCatalogue=" + json.dumps(catalogue) + ";\n" + (HERE / "notice.js").read_text()
     for old, new in (
+        ("</style>", NOTICE_STYLE + "</style>"),
+        ('<aside id="shortcuts">', NOTICE_CONTROLS + '\n<aside id="shortcuts">'),
+        ("function render(){", script + "\nfunction render(){\n clearNotice();"),
+        ("out.hidden=state.value==='Off';", "out.hidden=state.value==='Off';\n"
+         " find('blockFocus').disabled=find('blockButton').disabled=!['Ready','Focusing'].includes(state.value);"),
+        (" settings.showModal();", " clearNotice();\n settings.showModal();"),
+        (" panel.showModal();", " clearNotice();\n panel.showModal();"),
+        ("function setView(evf){", "function setView(evf){\n checkNotice(noticeGeneration);"),
+        (" else pause();\n render();", " else pause();\n render();\n showNotice(frame.notice,frame.remaining);"),
         ("PEN-F · Snap Focus preview", "PEN-F · Offline integration"),
         ('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" '
          'content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; '
