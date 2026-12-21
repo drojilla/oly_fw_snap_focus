@@ -4,12 +4,16 @@
 
 The [round seven review](ROUND-7.md) records the controls and remaining
 gaps. The [round eight controller checks](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications)
-cover remount and mode changes.
+cover remount and mode changes. [Round nine](../penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation)
+checks lock handling and recovery in the simulation.
 
 - [MF sources and lens loss](clutch_source/README.md) · [Fn release delivery](fn_release/README.md)
 - [Stock focus coexistence](../penf_snap_integration/coexistence_stock/README.md) · [Lock assignments and release behaviour](../penf_snap_integration/afl_assignments/README.md)
+- [Snap controls and blocked-button notices](../penf_snap_integration/USER-GUIDE.md)
 - [Live View output selection, focus icon and magnification text](RENDERING.md)
 - [Snap preference storage and reproduction](STORAGE.md)
+- [Snap on stock 3101, component scope and physical acceptance](../penf_snap_integration/variants/README.md)
+- [Physical test plan](physical/TEST-PLAN.md) · [Printable A4 charts](physical/focus_chart.py) · [Reading the results](physical/READING-RESULTS.md)
 
 ## Reproduce the published checks
 
@@ -22,15 +26,18 @@ sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py
 ```
 
-The focus runner covers 269 main tests, including nine rendering tests.
-Without Pillow, 37 image tests are skipped. Six separate suites add 51
+The focus runner covers 274 main tests, including nine rendering tests.
+Without Pillow, 37 image tests are skipped. Six separate suites add 52
 checks of saved evidence for [deferred switches](deferred_switches/README.md) (11),
-Fn releases (4), storage (6), MF sources (10), stock coexistence (10)
+Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
 and lock assignments and language resources (10).
 The [integration lab](../penf_snap_integration/README.md#checks) uses
 Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.
-Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md).
+Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md),
+including four separate [variant tests](../penf_snap_integration/variants/test_evidence.py).
+Check the eight printable sheets separately with
+`python3 -B -S research/penf_snap_focus/physical/test_focus_chart.py -v`.
 
 ## Reproduce the native results
 

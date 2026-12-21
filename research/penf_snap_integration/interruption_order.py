@@ -1,5 +1,8 @@
 """Replay each source position and delivery gap against independent adapters."""
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: python3 -B tools/ci_offline.py interruption_order")
+
 from itertools import product
 
 from body import Body, SUPPORTED

@@ -165,17 +165,33 @@ class CoexistenceTests(unittest.TestCase):
             self.assertEqual(r["option"], 0xFFFFFFFF if r["reset"] else 0)
             self.assertEqual(r["boundary"], "0x60182592" if r["command"] == 3 else "0x6015c224")
 
-    def test_virtual_dial_gap(self):
-        # A dial indication precedes publication of the destination mode and bank.
+    def ready_body(self):
         body = fixture(False, mode="S-AF")
         tap(body, "CUSTOM_KEY")
         acknowledge(body, 0, False)
         body.observe(Op.STOP, value=1)
         query(body)
         self.assertEqual((body.status, body.mode), ("ready", "MF"))
+        return body
+
+    def test_unqualified_shutter_withdraws_ready(self):
+        for key in ("1ST_RELEASE", "2ND_RELEASE"):
+            with self.subTest(key=key):
+                body = self.ready_body()
+                old = dict(attempt=body.trace.oracle.attempt, query=body.trace.oracle.activation)
+                for edge in (0, 0x10000):
+                    self.assertFalse(body.route(KEYS[key][0] + edge))
+                    self.assertEqual(body.status, "unavailable")
+                    self.assertFalse(body.active)
+                body.observe(Op.CALLBACK, **old)
+                self.assertEqual(body.status, "unavailable")
+
+    def test_virtual_dial_gap(self):
+        # Only a synthetic focus-neutral shutter leaves the dial as the first interruption.
+        body = self.ready_body()
         for key in ("1ST_RELEASE", "2ND_RELEASE"):
             for edge in (0, 0x10000):
-                self.assertFalse(body.route(KEYS[key][0] + edge))
+                self.assertFalse(body.route(KEYS[key][0] + edge, focus_neutral=True))
                 self.assertEqual(body.status, "ready")
         old = dict(attempt=body.trace.oracle.attempt, query=body.trace.oracle.activation)
         self.assertFalse(body.route(CHANGES["MODE_DIAL"][0]))

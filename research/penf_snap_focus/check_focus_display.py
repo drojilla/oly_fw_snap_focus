@@ -1,5 +1,8 @@
 """Read-only PEN-F 3101 probes for logical key translation and Live View records."""
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 from hashlib import sha256
 import json
 from struct import pack_into, unpack_from

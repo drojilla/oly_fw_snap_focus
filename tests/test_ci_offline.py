@@ -32,6 +32,18 @@ class OfflineChecks(unittest.TestCase):
                 steps[path.parent.name]()
                 run.assert_called_once_with("-S", path, "-v")
 
+    def test_pinned_helpers_direct_users_to_their_runners(self):
+        helpers = ("a3", "callbacks", "display", "signals", "status", "transport")
+        runner = "sh research/penf_snap_focus/run_focus_checks.sh --compare"
+        commands = {ci.FOCUS / f"check_focus_{name}.py": runner for name in helpers}
+        commands[ci.LAB / "interruption_order.py"] = "python3 -B tools/ci_offline.py interruption_order"
+        for path, command in commands.items():
+            with self.subTest(path=path):
+                result = subprocess.run([sys.executable, "-B", "-S", path], cwd=ci.ROOT,
+                                        capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.stderr.strip(), f"Usage: {command}")
+
     def test_missing_or_unstartable_browser_reports_a_skip(self):
         for shell, failure in ((None, None), ("chrome", PermissionError()),
                                ("chrome", subprocess.CalledProcessError(1, "chrome")),

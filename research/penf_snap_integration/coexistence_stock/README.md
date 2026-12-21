@@ -347,23 +347,27 @@ bank witness establishes a stored optical position or a motor action.
   these to play and direct shooting start respectively. Neither
   state body runs.
 
-## Routing discrepancy and remaining validation
+## Shutter ownership and the mode dial
 
 ```sh
-python3 -B -S research/penf_snap_integration/coexistence_stock/test_evidence.py CoexistenceTests.test_virtual_dial_gap -v
+python3 -B -S research/penf_snap_integration/coexistence_stock/test_evidence.py \
+  CoexistenceTests.test_unqualified_shutter_withdraws_ready CoexistenceTests.test_virtual_dial_gap -v
 ```
 
-The test confirms a synthetic attempt in MF, passes both shutter edges
-and sends raw mode dial `0x02021901`. [Body.route](../body.py)
-returns false so stock retains the event. Previously the model kept
-Ready until bank publication. It now retires the attempt immediately,
-shows Off and leaves the bank unknown. An old callback cannot restore
-Ready. Only `change_mode("C-AF", bank="C1")` supplies the destination.
-Reactivation needs fresh clearance even if the final mode is MF.
-The shutter expectation in
-[routing.py](../routing.py) is likewise conditional on unproven stock
-behavior. Assignment conflicts are possible because the virtual
-`assigned` flag models no stock assignment lookup.
+The [shutter paths](#messages-and-shutter-precedence) leave focus continuity
+unresolved. Under the [withdrawal rule](../afl_assignments/SPEC.md#withdrawal-and-recovery),
+[Body.route](../body.py) passes both stages through to stock. The first
+test starts each stage from a separate confirmed attempt. Without evidence
+of focus continuity, the press retires that attempt and shows Unavailable.
+Neither the release nor a late callback can restore Ready.
+
+The dial test explicitly supplies `focus_neutral=True` for the shutter,
+as in [the mode comparison](../routing.py). This synthetic control keeps
+Ready until the raw dial event `0x02021901`. Stock receives that event
+and Snap immediately shows Off with the bank still unknown. Only
+`change_mode("C-AF", bank="C1")` supplies the destination. An old callback
+cannot restore Ready on either side of publication. Reactivation needs
+fresh clearance even if the final mode is MF.
 
 To close these questions, correlate application state, release and lock
 events, actual current mode, lens session, A3 and other traffic, fresh

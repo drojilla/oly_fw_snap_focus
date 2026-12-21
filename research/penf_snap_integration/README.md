@@ -9,7 +9,9 @@ The test lens is synthetic. **Ready means that the software accepted the
 supplied evidence.** The experiment has no camera connection, installable
 artifact, firmware hook or path to persistent camera settings.
 
-[Draft user guide](USER-GUIDE.md) · [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md)
+- [Guide to MF locks](USER-GUIDE.md) and [LCD/EVF preview](afl_assignments/NOTICE.md#try-the-virtual-label)
+- [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md) · [Round nine contract](CONTROLLER.md#mf-lock-inputs-and-reconciliation)
+- [Snap on stock 3101 without HSL](variants/README.md) · [Physical test plan](../penf_snap_focus/physical/TEST-PLAN.md) · [Printable charts](../penf_snap_focus/physical/focus_chart.py)
 
 ## Try it
 
@@ -39,7 +41,8 @@ simulated Fn1/Fn2 assignment and a synthetic, cleared lens session.
 When Snap is inactive and shows `Unavailable`, one Fn1 press dismisses it.
 A second press tries to activate Snap. Try `fn1 manual clear fn1 fn1` to
 see the separate dismissal and activation.
-Use `restart` to restore the distance with Snap off. The commands
+Use `restart` to restore the distance from the same in-memory record
+with Snap off. A fresh body starts at 2 m, off and unassigned. The commands
 `attach clear setup up right ok fn1` then supply a new lens and switch
 observation, assign the controls and start a fresh request. The console
 also accepts commands on separate lines through standard input.
@@ -60,10 +63,11 @@ python3 -B research/penf_snap_integration/preview.py --controller-only "$out/sna
 python3 -B research/penf_snap_integration/preview.py --native "$out/snap-stock.html"
 ```
 
-The eleven scenarios contain 115 frames. Four workflows cover all seven
+The twelve scenarios contain 123 frames. Four workflows cover all seven
 distances, missing stops and stale D1 copies, switch uncertainty, lens
 replacement, a bank override, editing, a simulated restart and a stale A3
-reply. Seven further scenarios show every indication at each preset.
+reply. A fifth shows exposure hold, blocked focus actions, notice expiry
+and loss of focus ownership. Seven scenarios show every indication at each preset.
 
 Use **Scenario**, the playback controls and **Open EVF** to inspect the
 same state on each display. **Explore controls** enters a separate visual
@@ -89,7 +93,7 @@ Use the generated preview to inspect the current controller and dismissal
 behavior. Firmware rendering and physical lens behavior remain unverified.
 
 If the default page is absent, `verify.py` checks the controller, routing,
-console, all 115 frame records and their hashes. The report marks rendering
+console, all 123 frame records and their hashes. The report marks rendering
 as skipped with the reason and omits the page hash and view count.
 An explicit `--browser` requires the page and fails if it is missing.
 A missing explicit source, a wrong hash or a rendering error also fails
@@ -107,7 +111,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 95 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, persistence, CLI, report safety |
+| 136 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, locks, notices, persistence, CLI, report safety |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
@@ -131,7 +135,7 @@ fails the run and leaves the baseline intact. Add `--browser PATH` with
 a local Chromium executable that supports 320, 420 and 820 pixel viewports
 using a temporary profile. Desktop Chrome can impose a wider minimum.
 The default Node test uses a small DOM and checks rendering logic only.
-Chrome Headless Shell checked all 230
+Chrome Headless Shell checked all 246
 LCD/EVF views at each width, including bounds, horizontal overflow, mode,
 bank, status, scale placement, navigation and sandbox separation.
 
@@ -143,8 +147,9 @@ cases, three qualify and 64 stay pending. Recovery requires a fresh
 query. The unit tests run the same inputs through the Python adapter.
 
 The [offline CI runner](../../docs/tooling/OFFLINE_CHECKS.md) also checks
-[stock coexistence](coexistence_stock/README.md) and [lock and language
-evidence](afl_assignments/README.md#reproduction) in separate processes.
+[stock coexistence](coexistence_stock/README.md), [lock and language
+evidence](afl_assignments/README.md#reproduction) and the [stock-only
+assessment](variants/README.md#reproduction) in separate processes.
 The following regression suites are read-only inputs to this work.
 
 ```sh
@@ -158,7 +163,7 @@ python3 -B tools/run_checks.py --native
   A3 and D1 observations. The stock code can report a matching old buffer
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
-  477 differential scenarios with 6,227 events. A separate
+  535 differential scenarios with 7,113 events. A separate
   [739-case comparison](CONTROLLER.md#interruption-ordering)
   varies interruption order and checks recovery after an unsequenced switch.
   [Remount and mode indications](CONTROLLER.md#remount-and-mode-indications)
@@ -174,12 +179,16 @@ python3 -B tools/run_checks.py --native
   versioned record. Infinity is JSON `null`.
 - [SF-017](COEXISTENCE.md) documents stock release and AFL boundaries,
   mode restoration, COLOR routing, HSL descriptors and capture tests.
+  The [lock checks](CONTROLLER.md#mf-lock-inputs-and-reconciliation)
+  cover 1,612 assignment cases and 12 synthetic histories separately.
   Two [bank tests](COEXISTENCE.md#bank-witnesses) run the stock RAM
   store routine in the simulator. The 55 synthetic controller calls
   check harness isolation with a read-only snapshot.
 
 No experiment executes the camera as a continuous system. The physical
 switch mapping, a stop tied to the actual motor request, optics at each
-preset, lens limits, timing, real storage, rendering and AF/HSL behavior
-on a body remain unresolved. The [physical acceptance plan](../penf_snap_focus/SF-012.md)
-requires a separate decision and independent measurements.
+preset, lens limits, timing, real storage, rendering and AF behaviour
+on a body remain unresolved. The [first target](variants/README.md)
+preserves stock COLOR and defers the combined HSL variant. The
+[physical plan](../penf_snap_focus/physical/TEST-PLAN.md) starts with
+manual reference photos on stock firmware. Later phases need separate approval.

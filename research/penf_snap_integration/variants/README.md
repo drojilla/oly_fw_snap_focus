@@ -8,7 +8,9 @@ The UI, code placement, camera adapter and physical focus contract are
 unresolved. **Neither a build nor a hardware trial is qualified.**
 The combined Snap and HSL variant B is deferred.
 
-This study uses base `2167ceb37a21810ec7debdb7125cd06db605160c`.
+The original study uses base `2167ceb37a21810ec7debdb7125cd06db605160c`.
+The [round nine controller](../PLAN.md#round-nine-digest-changes) changes
+the [size comparison](#can-the-controller-fit-on-stock) below.
 All ranges are half-open. Addresses refer to the main CPU mapping unless
 labelled otherwise. No package construction, new native probe, device I/O
 or firmware change took place.
@@ -37,8 +39,8 @@ editor and the three COLOR profiles intact. Here HSL means the separate
   audit hook before importing the lab. It rejects attempts to open files
   under `patches/hsl` or read `hsl-reproduction.json` and blocks
   `subprocess.Popen`. The
-  controller function hash, Python decisions (477 scenarios, 6,227 events),
-  routing, demo and 115 frame records match the respective
+  controller function hash, Python decisions (535 scenarios, 7,113 events),
+  routing, demo and 123 frame records match the respective
   [offline digests](../integration-evidence.json). For each preset a synthetic
   confirmation precedes a restart with the same record and a comparison with
   a fresh body. Only the former remembers the selection. Both lose confirmation,
@@ -130,10 +132,14 @@ They establish no safety distance.
 | 7 | `0x61100000` | 0 | Empty extent in this map | 0 |
 | 8 | `0x6115b800` | 2,028 | `0x6115b060..0x6115b7c0` | 1,888 |
 
-Among these interiors, only section 8 fits the **1,819-byte** isolated
-function at this revision. The [space audit](../../../tools/penf_code_space_audit.py)
-flags its later load. Its 69-byte margin is smaller than one 72-byte event
-or the 88-byte state. The 7,232 bytes in the table are fragmented. Code for
+**None of these interiors fits the current 1,918-byte isolated function.**
+The largest, section 8, falls short by 30 bytes before any adapter.
+The [integration report](../integration-evidence.json) records the function
+size, 72-byte event and 92-byte state under `offline.controller`. The
+[original test](test_evidence.py) checks the historical 1,819-byte function
+at `2167ceb`, which left 69 bytes in section 8. The
+[space audit](../../../tools/penf_code_space_audit.py) flags its later load.
+The 7,232 bytes in the table are fragmented. Code for
 hooks, adapters, labels and guards has no measured size yet. Recompute the
 budget after any controller change. Section 3 has stronger
 [initializer evidence](../../../docs/safety/CODE_SPACE.md), including
@@ -230,7 +236,7 @@ in this table was performed or approved.
 ## Physical acceptance for A
 
 This is a proposed minimum test plan after separate approval and recovery
-review. Every row is open. Start with the [SF-012 stock baseline](../../penf_snap_focus/SF-012.md)
+review. Every row is open. Start with the [SF-012 stock baseline](../../penf_snap_focus/physical/TEST-PLAN.md)
 on the first-generation M.Zuiko Digital 17 mm f/1.8. Record body and lens
 versions, establish the reference with magnified focus and keep transport
 observations separate from the optical measurements.
@@ -268,7 +274,8 @@ Keep historical results and source pins. Update scope and acceptance as follows.
 
 ### Proposed index lines
 
-These are suggestions for the coordinator. The shared files remain unchanged.
+The [closing update](../PLAN.md#closing-digest-changes) incorporated these
+suggestions into the shared indexes. Paths are relative to each destination.
 
 `research/penf_snap_focus/SNAP-FOCUS-STATUS.md` under Proposed interface and persistence
 

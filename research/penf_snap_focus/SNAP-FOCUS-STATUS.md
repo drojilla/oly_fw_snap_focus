@@ -1,5 +1,28 @@
 # Snap Focus for PEN-F 3101
 
+**The offline phase is complete.** Static analysis and bounded GNU MN10300
+probes mapped stock input, positioning and reply paths. The Python model
+and isolated controller agree on acquisition, interruptions and recovery.
+The [integration lab](../penf_snap_integration/PLAN.md) also checks virtual
+buttons and a desktop LCD/EVF preview. No Snap firmware has been built or
+installed. No camera was tested and **no preset is optically qualified**.
+
+**Firmware integration remains open.** The first target is Snap on stock
+3101 without the HSL extension. The [section audit](../penf_snap_integration/variants/README.md#can-the-controller-fit-on-stock)
+leaves at most 1,888 contiguous bytes under its margins. The isolated
+controller alone takes 1,918 bytes. Code placement, camera bindings and
+restoration still need review.
+
+**The next step needs the camera.** [Phase 0](physical/TEST-PLAN.md)
+uses ordinary stock photography on PEN-F E122 3.1 build 3101 with the
+first-generation M.Zuiko Digital 17 mm f/1.8. Start at 1 m with a magnified
+manual reference and three independent approaches from each side. Use the
+[printable A4 charts](physical/focus_chart.py) and [review the photos](physical/READING-RESULTS.md).
+Stop after the manual series. It requires no connection, diagnostic commands
+or firmware changes. [Every later phase](physical/TEST-PLAN.md#approval-for-later-phases)
+needs separate approval. Motion, stopping, fresh feedback, focus through
+exposure, button assignments and both displays still need physical evidence.
+
 ## Phase status
 
 See the [offline checklist](OFFLINE-PLAN.md) for reproduction commands and
@@ -16,11 +39,12 @@ that run without private inputs.
 | SF-007 | Offline identification complete. D1/AD with `0x1003` supplies pulse counts and exposes the actual copy. [Live View status](SF-007.md#live-view-status-and-pulse-counts) supplies distance and pulse counts with per-position validity. SF-008 covers A3 correlation in the adapter and stop semantics. SF-012 covers compatibility and physical validation. |
 | SF-008 | [Offline contract](SF-008.md) implemented and tested. The model tracks A3 retries separately without extending the deadline. [Both stop loops](SF-008.md#returns-without-a-state-transition) can return zero with state bit 1 still set and no valid pulse. The [shared notification](SF-008.md#what-wakes-the-stop-loops) can reach two registered callers without a new position sample. The [AF stop switch](SF-007.md#af-stop-switch-and-motion-completion) cannot confirm A3 completion. A qualified motion signal and 17 mm lens limits remain open. |
 | SF-009 | [Offline work complete](SF-009.md). The model covers calibration, manual takeover and [5,016 request interleavings](SF-009.md#manual-takeover-and-overlapping-requests). Lens measurements are pending in SF-012. |
-| SF-010 | [Offline validation](SF-010.md) passed 269 main tests and [51 additional evidence checks](README.md#reproduce-the-published-checks). The 1,105 main and 291 deferred switch cases matched byte for byte. The runner also checked 192 marked queue rotations and 130 main and 15 deferred switch window hashes. A future patch must pin the instructions it changes. |
+| SF-010 | [Offline validation](SF-010.md) passed 274 main tests and [52 additional evidence checks](README.md#reproduce-the-published-checks). The 1,105 main and 291 deferred switch cases matched byte for byte. The runner also checked 192 marked queue rotations and 130 main and 15 deferred switch window hashes. A future patch must pin the instructions it changes. |
 | SF-011 | [Offline design complete](SF-011.md). [Logical keys](SF-011.md#logical-key-and-switch-events) and Live View fields were checked in emulation. Assignment, rendering and firmware storage remain open. |
 | SF-011 follow-up | [Live View overlays](RENDERING.md) were traced in 151 bounded cases. Physical LCD/EVF rendering remains open. [Fn releases](fn_release/README.md) reached a modeled callback boundary. The active still-photo handler remains unknown. |
 | SF-012 | [Validation plan](SF-012.md) and [optical analysis tool](OPTICAL-ANALYSIS.md) ready. An optional [event log](OPTICAL-ANALYSIS.md#chronological-event-log) records attempts without photographs and checks evidence at exposure. The stock camera test series, a way to observe transport and physical evidence are still needed. |
-| SF-017 | [AEL and AFL](../penf_snap_integration/afl_assignments/README.md) are separate requests. MF composite profile 2 selects AFL alone in the tested action. [Lock handling](../penf_snap_integration/afl_assignments/SPEC.md) is proposed. Physical behaviour remains open. |
+| SF-013–016 | [Stock boundaries](../penf_snap_integration/BOUNDARIES.md), [isolated controller](../penf_snap_integration/CONTROLLER.md#differential-evidence) and [virtual workflows](../penf_snap_integration/README.md#lcd-and-evf) passed offline. The controller checks cover 535 scenarios and 7,113 events. The preview covers 123 frames and 246 views. |
+| SF-017 | [AEL and AFL](../penf_snap_integration/afl_assignments/README.md) are separate requests. MF composite profile 2 selects AFL alone in the tested action. [MF lock handling](../penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) passed 1,612 assignment cases and 12 synthetic histories offline. Physical tests remain open. |
 
 ## Provisional contract
 
@@ -38,7 +62,9 @@ The [round eight model](../penf_snap_integration/CONTROLLER.md#remount-and-mode-
 withdraws confirmation on ambiguous lens notices and early mode indications.
 
 [Stock coexistence probes](../penf_snap_integration/coexistence_stock/README.md)
-reached an AFL request in MF. Holding focus through exposure remains unverified.
+reached an AFL request in MF. The [round nine model](../penf_snap_integration/USER-GUIDE.md#when-ready-disappears)
+passes both shutter stages to stock. Either press withdraws Ready unless
+focus continuity is independently established. A release cannot restore it.
 
 Calibrate each offered preset from both directions against an optical reference. Determine range and tolerance per lens and preset, including a separate infinity reference. The controller rejects tolerance values outside the integer range 0–65,535 pulses and withdraws any prior confirmation. All calibration examples to date use synthetic data.
 
@@ -47,7 +73,7 @@ Calibrate each offered preset from both directions against an optical reference.
 - Snap Focus starts off. Show distance and status while active. A failed activation or an interrupted session can also show [`Unavailable`](SF-011.md#interaction-and-states).
 - The [storage survey](STORAGE.md) found no qualified persistent preference outside HSL storage. Keep Snap off at restart.
 - Power-off, lens removal, a new selection or loss of session identity invalidates confirmation. Reactivation requires a fresh request. Disabling Snap returns control to normal focusing.
-- Verify AF, HSL, bank changes, restart, lens removal and timeout behaviour before integration.
+- [First release scope](../penf_snap_integration/variants/README.md) targets stock 3101 plus Snap alone. Verify stock COLOR, AF/MF, banks, restoration, restart, lens removal and timeouts. The combined HSL variant is deferred.
 
 ## Evidence and reproduction
 

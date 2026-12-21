@@ -9,10 +9,16 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 477 scenarios (6,227 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
-| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 230 model and native views matched. Earlier Chrome Headless Shell checks covered 320, 420 and 820 px. Round seven checked the page structure and frame data. |
-| 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | 45 workflow frames matched, including notice dismissal and stale A3 and D1 replies. The console demo produced 26 frames. |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 535 scenarios (7,113 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
+| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 246 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) includes both blocked-button notices. |
+| 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 8 lock frames and 70 preset frames. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
+
+[The first Snap target](variants/README.md) uses stock COLOR. HSL remains
+a regression reference for SF-017. The combined variant is deferred.
+The [physical test plan](../penf_snap_focus/physical/TEST-PLAN.md) starts
+with manual reference photos and [printable A4 charts](../penf_snap_focus/physical/focus_chart.py).
+No preset has physical acceptance.
 
 **Related evidence and open integration work**
 
@@ -20,7 +26,7 @@ calibration storage is in scope.
 - Trace the [stock Live View refresh](../penf_snap_focus/RENDERING.md) from the SF-015 display state through queue delivery and physical paint.
 - [Storage evidence](../penf_snap_focus/STORAGE.md) is separate from SF-016. The virtual preference still has no firmware binding.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
-- [Implement the lock rules](afl_assignments/SPEC.md) across the virtual body, session, controller, replay and reference paths. Test changed profiles and escaped AFL requests.
+- The [lock rules](afl_assignments/SPEC.md) now run offline. [Round nine](CONTROLLER.md#mf-lock-inputs-and-reconciliation) covers changed profiles and escaped AFL requests. Physical button assignments, exposure retention, translations and display delivery remain open.
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -28,24 +34,64 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [269 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [274 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 95 local tests. The additional saved-input
+The [runner](verify.py) passes 136 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
 and [stock report](stock-evidence.json) contain hashes and counts.
 
 The full view counts require the pinned UI. If the vendored file is
-missing, the runner still verifies the 115 frame records from 11 scenarios.
+missing, the runner still verifies the 123 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Closing digest changes
+
+Baseline `6dd7072a3c37c0e6fb909c40ea8727b8e2702e66`, PEN-F E122 3.1 build 3101.
+The [integration report](integration-evidence.json) changed from SHA-256
+`ee7718bf4c4281a7aaeda2f5f812eb8e58d1db020f95efe395c7620a6f96c32c`
+to `7c48ab9a884e7344243d1b1d87d606a813e74fe4ce8aecd839d2d82cfec926ed`.
+Only the seven source fingerprints below changed. Direct invocation
+now exits with a usage message and nonzero status before importing any
+probe dependencies. The [tooling tests](../../tests/test_ci_offline.py)
+check each message. The table uses SHA-256 prefixes.
+
+| Source | Previous → current | Reason |
+| --- | --- | --- |
+| `native.sources` · `check_focus_a3.py` | `304b32db4d1e` → `629c5ebd53d2` | Direct A3 and retry checks to the focus runner with `--compare`. |
+| `native.sources` · `check_focus_callbacks.py` | `78b49071bd1e` → `5bbf3cd1f4ce` | Direct callback and ring checks to the same comparison. |
+| `native.sources` · `check_focus_display.py` | `4d510ea21d61` → `faeac5b7de9f` | Direct key and Live View checks to the same comparison. |
+| `native.sources` · `check_focus_signals.py` | `9853dac671a2` → `db01b6cd9f83` | Direct switch and queue checks to the same comparison. |
+| `native.sources` · `check_focus_status.py` | `b6dbd6b2e554` → `4bacccb52617` | Direct status and stop checks to the same comparison. |
+| `native.sources` · `check_focus_transport.py` | `6a4c54c31914` → `da0b8494bb40` | Direct transport checks to the same comparison. |
+| `offline.integration_sources` · `interruption_order.py` | `684da6fe84ce` → `8ba89156f746` | Point direct callers to `python3 -B tools/ci_offline.py interruption_order` for all 739 cases. |
+
+The [dial test](coexistence_stock/README.md#shutter-ownership-and-the-mode-dial)
+previously expected Ready after an unqualified shutter press. The
+[stock observations](coexistence_stock/README.md#messages-and-shutter-precedence)
+cannot exclude AF or a takeover through exposure. Under the
+[lock contract](afl_assignments/SPEC.md#withdrawal-and-recovery) and
+[user guide](USER-GUIDE.md#when-ready-disappears), stock receives either
+shutter stage and Snap withdraws Ready unless focus continuity is known.
+The corrected test supplies that evidence only to isolate the dial.
+A separate test starts each unqualified press from Ready and requires
+Unavailable through release and a late callback.
+
+No controller, adapter, replay or reference behaviour changed. The
+controller and routing results, including the ordering and lock groups,
+display, HSL, stock and supplementary evidence remain unchanged. The
+[checks below](#round-nine-digest-changes) include the seven saved evidence
+suites via CI. Use the [native report comparison](#reproduce-the-current-report)
+to verify every field and the [variant checks](variants/README.md#reproduction)
+for the separate static audit and model replay.
 
 ## Round nine digest changes
 
@@ -59,7 +105,7 @@ pins the image, resource and engine inputs. Its report remains
 All camera behaviour, physical display delivery and translations outside
 English remain open.
 
-For this round the current counts supersede the earlier phase summary.
+Round nine added lock routing and the notice preview.
 There are 274 focus tests, 136 integration tests and 535 controller
 scenarios with 7,113 events. The 1,612 lock matrix cases and 12 synthetic
 button histories are separate from the controller counts. The desktop
@@ -133,8 +179,8 @@ python3 -B tools/ci_offline.py
 
 ### Suggested index entries
 
-The shared indexes are unchanged. Each example uses paths relative to
-its destination.
+The closing update incorporated these entries into the shared indexes.
+Each example uses paths relative to its destination.
 
 `ROADMAP.md`
 

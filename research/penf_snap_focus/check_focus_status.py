@@ -1,5 +1,8 @@
 """Bounded PEN-F 3101 Live View status and stop probes. No physical I/O."""
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 from hashlib import sha256
 import json
 import struct

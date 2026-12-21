@@ -13,11 +13,11 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 269 tests across 17 modules with Pillow, including nine rendering
-tests. It runs each of the following files in its own Python process because
-discovery skips their subdirectories and they share the name `test_evidence.py`.
-The workflow repeats them as named steps to locate failures. Count each suite
-once.
+discovers 274 tests across 18 modules with Pillow, including nine rendering
+tests. It also runs the first six evidence suites below (52 tests).
+Discovery skips their subdirectories and each suite uses the filename
+`test_evidence.py`. CI runs all seven suites in separate named steps
+(56 tests counting each suite once).
 
 | Step | Tests | Saved evidence |
 | --- | ---: | --- |
@@ -25,22 +25,23 @@ once.
 | `fn_release` | 4 | [Fn delivery and callback arguments](../../research/penf_snap_focus/fn_release/README.md) |
 | `storage` | 6 | [Preference storage](../../research/penf_snap_focus/STORAGE.md) |
 | `clutch_source` | 10 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) |
-| `coexistence_stock` | 10 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
+| `coexistence_stock` | 11 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
 | `afl_assignments` | 10 | [AEL/AFL assignments](../../research/penf_snap_integration/afl_assignments/README.md) and [34 menu languages](../../research/penf_snap_integration/afl_assignments/NOTICE.md) |
+| `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
 
 Each top-level focus test module also runs directly with `python3 -B`.
 Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with
 the pinned native inputs to exercise the `check_focus_*` helpers.
 Use `python3 -B tools/ci_offline.py interruption_order` for the
 [739 ordering cases](../../research/penf_snap_integration/CONTROLLER.md#interruption-ordering).
-Direct execution of `interruption_order.py` or the native helper modules
-pinned in the [integration manifest](../../research/penf_snap_integration/integration-evidence.json)
-can still exit successfully without running checks. Use the commands above.
+Direct execution of `interruption_order.py` or the [six native helpers](../../research/penf_snap_integration/PLAN.md#closing-digest-changes)
+exits with a usage message and a nonzero status. The tooling tests exercise
+all seven entry points without private inputs.
 
-The integration step requires the pinned UI page and runs 95 tests, 477
-scenarios and 6,227 events. Node.js checks 230 LCD/EVF views for 115 frames.
-The link check includes the [draft user guide](../../research/penf_snap_integration/USER-GUIDE.md).
-The proposed lock rules still need implementation and physical validation.
+The integration step requires the pinned UI page and runs 136 tests, 535
+scenarios and 7,113 events. Node.js checks 246 LCD/EVF views for 123 frames.
+The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
+in the simulation. Physical validation remains open.
 The [tooling tests](../../tests/test_ci_offline.py) compare the workflow
 with the default command, check coverage of every tracked evidence suite
 and simulate browser startup and layout failures.

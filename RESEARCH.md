@@ -1,6 +1,11 @@
 # Research log
 
-See the [Snap Focus status report](research/penf_snap_focus/SNAP-FOCUS-STATUS.md) for subsequent native execution, model tests and open physical questions.
+The [Snap Focus offline phase](research/penf_snap_focus/SNAP-FOCUS-STATUS.md)
+is complete for PEN-F E122 3.1 build 3101. Static analysis, bounded GNU
+MN10300 execution and virtual controls leave physical focus unverified.
+
+- [PEN-F 3101 Snap without HSL](research/penf_snap_integration/variants/README.md) covers stock dependencies, placement limits and restore scope. The combined variant is deferred.
+- The [physical test plan](research/penf_snap_focus/physical/TEST-PLAN.md) starts with [printable A4 charts](research/penf_snap_focus/physical/focus_chart.py) and [manual reference photos](research/penf_snap_focus/physical/READING-RESULTS.md). No camera test has run.
 
 ## PEN-F 3101 offline findings
 
@@ -10,6 +15,7 @@ See the [Snap Focus status report](research/penf_snap_focus/SNAP-FOCUS-STATUS.md
 - [Stock focus coexistence](research/penf_snap_integration/coexistence_stock/README.md) shows that a lock profile can request AFL in MF. Optical position through exposure remains open.
 - [Lock assignments and language resources](research/penf_snap_integration/afl_assignments/README.md) distinguish exposure and focus lock requests and cover 34 menu languages. The [draft guide](research/penf_snap_integration/USER-GUIDE.md) describes the proposal.
 - [Round eight](research/penf_snap_integration/CONTROLLER.md#remount-and-mode-indications) checks loss, remount and early mode changes in the model and isolated controller.
+- [Round nine](research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) verifies virtual MF lock handling and recovery. The [closing comparison](research/penf_snap_integration/PLAN.md#closing-digest-changes) records the source hashes and shutter tests.
 - [Live View overlays and refresh](research/penf_snap_focus/RENDERING.md) cover panel selection, the focus icon and magnification text in bounded emulation.
 - The [storage survey](research/penf_snap_focus/STORAGE.md) could not establish exclusive use of Mode key `0x83b4`.
 - The [offline CI guide](docs/tooling/OFFLINE_CHECKS.md) lists reproducible checks without private inputs and separates local browser layout tests.

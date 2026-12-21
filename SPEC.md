@@ -1,4 +1,13 @@
 # Snap Focus MVP (proposed)
-Target PEN-F E122 build 3101 and M.Zuiko 17mm f/1.8. Provide an opt-in fixed-distance focus mode with presets 1, 1.5, 2, 2.5, 3.5, 5 m and infinity. Presets are requirements, not verified lens capabilities.
-On selection, request native lens positioning without AF search; verify completion before reporting ready. On unsupported lens, timeout, lens removal, or unknown position, show unavailable/error and do not claim focus readiness. Disable restores ordinary focus behavior. Default off. UI binding and persistence are TBD. No changes to normal AF, HSL, boot or updater intended.
+
+The [first target](research/penf_snap_integration/variants/README.md) is Snap
+on stock 3101 without the HSL extension. Keep preferences volatile and
+verify stock COLOR, AF/MF, banks and restoration. The combined HSL variant
+is deferred. [Physical acceptance](research/penf_snap_focus/physical/TEST-PLAN.md)
+remains open for every preset.
+
+Target PEN-F E122 build 3101 and the first-generation M.Zuiko Digital 17 mm f/1.8. Provide an opt-in fixed-distance focus mode with presets 1, 1.5, 2, 2.5, 3.5, 5 m and infinity.
+
+On selection, request native lens positioning without AF search and verify completion before reporting ready. On unsupported lens, timeout, lens removal or unknown position, show unavailable/error and do not claim focus readiness. Disable restores ordinary focus behavior. Default off. Physical UI bindings remain open. No changes to normal AF, HSL, boot or updater intended.
+
 Acceptance: repeatable measured focus at each supported preset within a tolerance to be established through optical calibration; test approach from both directions, power cycle, lens change and error handling. Offline tests cannot establish physical focus accuracy. Full Press Snap and aperture automation excluded from MVP.

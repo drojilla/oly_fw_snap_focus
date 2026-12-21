@@ -1,5 +1,8 @@
 """Bounded PEN-F E122 3101 probes for the synchronous A3 result and retries."""
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 from dataclasses import dataclass, replace
 import struct
 

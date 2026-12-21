@@ -1,5 +1,8 @@
 """Follow PEN-F 3101 status callbacks to the stock ring-event decision offline."""
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 from dataclasses import replace
 from hashlib import sha256
 import struct

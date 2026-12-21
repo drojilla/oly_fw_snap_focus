@@ -96,7 +96,7 @@ inputs. These two manifest lists include some of the same fields.
 The comparison covers 130 focus, 19 input and 69 additional mode,
 shooting and capture windows.
 
-The only intersecting fields are in the type conversion descriptors
+Within those 218 windows the only intersections are in the type conversion descriptors
 at `0x603dffcc`. The check resolves the key from every 20-byte row and
 accepts exactly the pointer at +4 and the length at +12 for each of
 931–966. It requires the same 72 named fields and sizes in both lists.
@@ -104,7 +104,10 @@ A second 64-case matrix substitutes those fields in a temporary,
 read-only descriptor table. Both the setup and execution input hashes
 must change. Every observed MF decision, setter argument and stop must
 match the stock case. The HSL executable and image processor are
-outside this comparison.
+outside this comparison. The [variant audit](variants/README.md#deferred-b--known-and-unresolved-conflicts)
+finds three further intersections at two sites in the supplementary
+windows. These HSL checks are compatibility controls. The first Snap
+target uses stock COLOR.
 
 The [COLOR probe](../../tools/penf_color_controls_probe.py) checks 13
 pairs of editor and global routes, 12 arrow dispatches and 36 property
@@ -162,8 +165,10 @@ The [739 interruption cases](CONTROLLER.md#interruption-ordering) include
 early and late deliveries, idle loss of clearance and recovery after an
 unsequenced notice.
 The routing suite checks all five previous modes with explicit
-disable and C1–C4 takeover, both shutter edges while confirmed, 140
-pass-through cases and seven isolated preference lifecycles. These
+disable and C1–C4 takeover, both shutter edges with explicit evidence of
+focus continuity, 140 pass-through cases and seven isolated preference
+lifecycles. [Without that evidence](coexistence_stock/README.md#shutter-ownership-and-the-mode-dial)
+either press withdraws Ready while stock retains the event. These
 are decisions of a virtual body. Physical button ownership, concurrency,
 actual shutter timing, AF performance, power-loss persistence and
 unchanged image rendering on a camera still need independent evidence.

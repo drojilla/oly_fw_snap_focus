@@ -7,11 +7,10 @@ and the local browser check.
 
 Scope is the [Snap Focus MVP](../../SPEC.md) on stock PEN-F E122 3.1 build 3101.
 The [roadmap](../../ROADMAP.md) includes physical acceptance. This checklist tracks
-the work that can be verified without a camera. The separate LCD/EVF prototype,
-firmware integration and hardware tests are outside this worktree's assignment.
-
-All nine offline checks, timed replay and preset audit passed within the stated limits.
-The physical acceptance criteria in the roadmap remain open.
+the work that can be verified without a camera. The checks below, timed replay,
+preset audit and [SF-013–017 integration](../penf_snap_integration/PLAN.md)
+passed offline, including the desktop LCD/EVF preview. Firmware integration
+and physical acceptance remain open.
 
 ## Deferred switch delivery
 
@@ -48,11 +47,13 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | Scope | Progress |
 | --- | --- |
 | SF-005 | [MF sources](clutch_source/README.md) include lens replies, a body input and a communication error. A delayed worker can miss an interruption. |
-| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 477 scenarios and 6,227 events, including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
+| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 535 scenarios and 7,113 events, including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
 | SF-011 | [Clock regression](SF-011.md#logical-key-and-switch-events) restores the saved mode and displays Unavailable. The session and virtual body agree at every step in five starting modes. |
 | SF-011 | [Storage probes](STORAGE.md) checked two RAM reloads, nine bank copies and two reset paths. Ownership and physical persistence remain open. |
 | SF-011 | [Fn delivery](fn_release/README.md) reached a callback boundary in the A01 fixture. The effect of a release after wake or restart in photo mode remains unknown. |
+| SF-011 | [Stock-only design](../penf_snap_integration/variants/README.md) checks model independence from HSL and section sizes. Residency and panel ownership remain open. |
 | SF-017 | [Stock coexistence](../penf_snap_integration/coexistence_stock/README.md) covers 195 bounded cases. Selecting MF still permits an AFL request in the tested lock profiles. |
+| SF-017 | [Virtual lock handling](../penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) covers 1,612 assignment cases and 12 synthetic histories. [Both shutter stages](../penf_snap_integration/USER-GUIDE.md#when-ready-disappears) withdraw Ready unless focus continuity is established. |
 | SF-007 and SF-008 | IRQ120 registration, ten CPU2 deliveries and 18 paired-source controls passed. All 949 prior results were preserved. |
 | SF-009 and SF-012 | The [session comparison](OPTICAL-ANALYSIS.md#compare-two-sessions) detected an injected shift at infinity and preserved missing or ambiguous observations. |
 | SF-010 | The isolated and upstream suites passed. All 1,105 main native cases reproduced byte for byte. |
@@ -67,9 +68,9 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-007 | Follow interprocessor timer dispatch and record the first unsupported boundary | [All six remote routes](SF-007.md#cross-cpu-timer-delivery) and [paired interrupt sources](SF-007.md#two-pending-interrupt-sources) |
 | SF-008 | Check correlation, expiry, independent stop and rejection of stale evidence | [67 expiry histories](SF-010.md#timer-expiry-replay) and [2,400 event combinations](SF-010.md#event-ordering) |
 | SF-009 | Exercise calibration through session state for every preset and failure path | [Seven presets](SF-010.md#preset-workflow), each with seven negative controls |
-| SF-010 | Compare saved evidence and pinned windows | [269 main tests and 11 deferred switch tests](SF-010.md#reproduction) passed with 130 main and 15 deferred switch window hashes. [Five more suites](README.md#reproduce-the-published-checks) cover 40 additional tests. |
+| SF-010 | Compare saved evidence and pinned windows | [274 main tests and 11 deferred switch tests](SF-010.md#reproduction) passed with 130 main and 15 deferred switch window hashes. [Five more suites](README.md#reproduce-the-published-checks) cover 41 additional tests. |
 | SF-011 | Reuse the interface contract and verify isolation of the UI files | [Display states](SF-011.md#interaction-and-states) replayed. Four interface file hashes unchanged |
-| SF-012 | Rehearse exposure and event analysis with synthetic inputs and document evidence still needed | 84 synthetic frames in two sessions, seven references and [physical validation plan](SF-012.md) |
+| SF-012 | Rehearse exposure and event analysis with synthetic inputs and document evidence still needed | 84 synthetic frames in two sessions, seven references, [physical test plan](physical/TEST-PLAN.md), [printable charts](physical/focus_chart.py) and [review guide](physical/READING-RESULTS.md) |
 
 The [saved report](focus-native-results.json) contains [125 groups](SF-010.md#saved-result-index).
 The [round seven review](ROUND-7.md) describes the changed controls and
@@ -87,7 +88,7 @@ python3 -B research/penf_snap_integration/verify.py --native
 python3 -B tools/run_checks.py --native
 ```
 
-The first command includes all six evidence suites and needs only the
+The first command includes six evidence suites and needs only the
 repository and Python. Pillow enables all 37 image tests. The second
 checks the integration model and uses Node.js for the pinned UI. The
 last three commands need the [local stock inputs and GNU engine](../../REPRODUCING.md).
@@ -95,6 +96,11 @@ last three commands need the [local stock inputs and GNU engine](../../REPRODUCI
 The [validation report](SF-010.md#reproduction)
 records how to compare the native output without overwriting the baseline.
 HSL verification here checks the saved reproduction record and source hashes.
+
+- Reproduce [round nine lock and notice checks](../penf_snap_integration/PLAN.md#round-nine-digest-changes) with Python and isolated GNU MN10300 using the two integration commands above.
+- Check [interruption ordering](../penf_snap_integration/CONTROLLER.md#interruption-ordering) with `python3 -B tools/ci_offline.py interruption_order`.
+- Run `python3 -B tools/ci_offline.py` for all seven evidence suites including [variants](../penf_snap_integration/variants/README.md#reproduction). Run `python3 -B -S research/penf_snap_integration/variants/check_model.py` separately to test the model with HSL reads blocked.
+- Check the printable sheets with `python3 -B -S research/penf_snap_focus/physical/test_focus_chart.py -v`.
 
 Run the other native comparisons separately. Storage and stock coexistence
 also require the decoded 0106 resource. The lock and language probe needs
@@ -105,6 +111,7 @@ both 0101 and 0106 in addition to the main image.
 - Reproduce [MF sources](clutch_source/README.md) with `python3 -B -S research/penf_snap_focus/clutch_source/probe.py --compare`.
 - Reproduce [stock coexistence](../penf_snap_integration/coexistence_stock/README.md) with `python3 -B -S research/penf_snap_integration/coexistence_stock/probe.py --compare`.
 - Reproduce [lock and language evidence](../penf_snap_integration/afl_assignments/README.md#reproduction) with `python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare`.
+- Compare the [static section audit](../penf_snap_integration/variants/README.md#can-the-controller-fit-on-stock) against decoded main and OSD with `python3 -B -S research/penf_snap_integration/variants/audit.py --compare`.
 
 ## Evidence still required
 
@@ -114,9 +121,9 @@ both 0101 and 0106 in addition to the main image.
   reliable query identity, lens limits and timing on the 17 mm f/1.8.
   All six routes use synthetic latching and stop at or before the first
   unmodeled controller write. Real interrupt delivery remains unverified.
-- The [optical plan](SF-012.md) requires actual bidirectional observations
-  for each supported preset, a separate infinity reference and justified
-  tolerances. No preset has physical acceptance.
-- Firmware input binding, rendering, storage, AF and HSL coexistence and
-  recovery require separate review. Hardware work and any installable
-  modification require explicit authorization.
+- [Phase 0](physical/TEST-PLAN.md) is a manual reference series on stock
+  firmware. Stop after photo review. Later phases require separate approval.
+  Optical qualification requires bidirectional observations, a separate
+  infinity reference, independently observed timing and justified tolerances.
+- Firmware input binding, rendering, storage, AF/MF, stock COLOR and
+  restoration require separate review. The combined HSL variant is deferred.

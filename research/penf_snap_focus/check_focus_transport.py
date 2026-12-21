@@ -4,6 +4,9 @@ Dynamic allocations, service returns and controller registers are fixtures.
 Execution is bounded at each service gap and at the upper transport callback.
 """
 
+if __name__ == "__main__":
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
+
 from dataclasses import replace
 from hashlib import sha256
 from itertools import product
