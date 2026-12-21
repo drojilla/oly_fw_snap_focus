@@ -1,0 +1,607 @@
+{
+  "access": {
+    "base_unchanged_under_overlay": true,
+    "getter_sequence": [
+      4660,
+      12345,
+      300,
+      4660
+    ],
+    "overlay_steps": 37925,
+    "read_steps": 2443,
+    "write_steps": 4734
+  },
+  "budget": {
+    "controller": 1918,
+    "controller_sha256": "83d5777eb72ae1a6bd5dce322ddc0c1332c78cea9d14f50ffb43e74f99b76448",
+    "largest_interior": 1888,
+    "max_file": 256,
+    "parser_estimate": [
+      452,
+      1082
+    ],
+    "reader_estimate": [
+      272,
+      744
+    ],
+    "record": 44,
+    "subtotal": [
+      2642,
+      3744
+    ]
+  },
+  "components": {
+    "0x100": {
+      "exact_pointers": {
+        "0x400e0250": 0,
+        "0x40100250": 0,
+        "0x6010cb84": 0,
+        "0x61b7bd10": 0,
+        "0x61c2c3bc": 0,
+        "0x61ef2e50": 0,
+        "0xa1b7bd10": 0,
+        "0xa1c2c3bc": 0,
+        "0xa1ef2e50": 0
+      },
+      "header": "0x403a0000",
+      "key16": 61,
+      "key32": 0,
+      "sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4"
+    },
+    "0x101": {
+      "exact_pointers": {
+        "0x400e0250": 0,
+        "0x40100250": 0,
+        "0x6010cb84": 0,
+        "0x61b7bd10": 0,
+        "0x61c2c3bc": 0,
+        "0x61ef2e50": 0,
+        "0xa1b7bd10": 0,
+        "0xa1c2c3bc": 0,
+        "0xa1ef2e50": 0
+      },
+      "header": "0x41800000",
+      "key16": 20,
+      "key32": 0,
+      "sha256": "e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e"
+    },
+    "0x102": {
+      "exact_pointers": {
+        "0x400e0250": 0,
+        "0x40100250": 0,
+        "0x6010cb84": 0,
+        "0x61b7bd10": 0,
+        "0x61c2c3bc": 0,
+        "0x61ef2e50": 0,
+        "0xa1b7bd10": 0,
+        "0xa1c2c3bc": 0,
+        "0xa1ef2e50": 0
+      },
+      "header": "0x46160000",
+      "key16": 159,
+      "key32": 0,
+      "sha256": "a48ee600f668055249bca1967483b35bb14a20e6f1b79b46425001b4469b021b"
+    },
+    "0x106": {
+      "exact_pointers": {
+        "0x400e0250": 0,
+        "0x40100250": 0,
+        "0x6010cb84": 0,
+        "0x61b7bd10": 0,
+        "0x61c2c3bc": 0,
+        "0x61ef2e50": 0,
+        "0xa1b7bd10": 0,
+        "0xa1c2c3bc": 0,
+        "0xa1ef2e50": 0
+      },
+      "header": "0x42e00000",
+      "key16": 44,
+      "key32": 0,
+      "sha256": "be3c04d34297eeeb1ad84d8e186d8549e131080a65889e9ebbade77b6fcc078d"
+    }
+  },
+  "directory": {
+    "directory_sha256": "243db20007a92b27e6929d79905e8c0b6a7618141a8594e18ac979041ce99a32",
+    "inputs_sha256": "d5f4668e6842040abbf069fdf0e2be38c2956d4fe8fa7f1b007e7bac304d7b07",
+    "instructions": 51923,
+    "packed_end": "0x61b96750",
+    "records": 873
+  },
+  "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+  "free_bytes_proven": 0,
+  "lifecycle": {
+    "after_reset": 0,
+    "backend_stop": "0x600720e1",
+    "backing": "0xa1ef2c00",
+    "counter": 8,
+    "defaulted": 873,
+    "diagnostic_copy_steps": 24617,
+    "length": 131072,
+    "offset": 592,
+    "prefix_bytes": 16384,
+    "reset_steps": 422296,
+    "save_steps": 465353,
+    "second_pointer": 0
+  },
+  "loader_qualified": false,
+  "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
+  "physical_tests": 0,
+  "sd": {
+    "command": 114,
+    "contexts": [
+      {
+        "cpu": 0,
+        "input_level": 0,
+        "steps": 55,
+        "stop": "0x60589fdf",
+        "task": 17
+      },
+      {
+        "cpu": 0,
+        "input_level": 1,
+        "steps": 58,
+        "stop": "return 1",
+        "task": 17
+      },
+      {
+        "cpu": 0,
+        "input_level": 0,
+        "steps": 57,
+        "stop": "0x60589fdf",
+        "task": 64
+      },
+      {
+        "cpu": 0,
+        "input_level": 1,
+        "steps": 60,
+        "stop": "return 1",
+        "task": 64
+      },
+      {
+        "cpu": 1,
+        "input_level": null,
+        "steps": 24,
+        "stop": "0x6006d323",
+        "task": null
+      }
+    ],
+    "gate_rejected": "0x1301",
+    "media_bytes_read": 0,
+    "queue": 34,
+    "secondary_path_steps": 900,
+    "transactions": [
+      {
+        "callback_steps": 0,
+        "client_steps": 1029,
+        "directory_size": null,
+        "requested": 512,
+        "returned_count": 512,
+        "sectors": null,
+        "status": "0xe0c",
+        "worker_steps": 201
+      },
+      {
+        "callback_steps": 92,
+        "client_steps": 1032,
+        "directory_size": 0,
+        "requested": 512,
+        "returned_count": 0,
+        "sectors": 0,
+        "status": "0x0",
+        "worker_steps": 261
+      },
+      {
+        "callback_steps": 92,
+        "client_steps": 1032,
+        "directory_size": 255,
+        "requested": 512,
+        "returned_count": 255,
+        "sectors": 1,
+        "status": "0x0",
+        "worker_steps": 262
+      },
+      {
+        "callback_steps": 92,
+        "client_steps": 1032,
+        "directory_size": 256,
+        "requested": 512,
+        "returned_count": 256,
+        "sectors": 1,
+        "status": "0x0",
+        "worker_steps": 262
+      },
+      {
+        "callback_steps": 92,
+        "client_steps": 1032,
+        "directory_size": 257,
+        "requested": 512,
+        "returned_count": 257,
+        "sectors": 1,
+        "status": "0x0",
+        "worker_steps": 262
+      },
+      {
+        "callback_steps": 92,
+        "client_steps": 1032,
+        "directory_size": 513,
+        "requested": 512,
+        "returned_count": 513,
+        "sectors": 1,
+        "status": "0x0",
+        "worker_steps": 263
+      },
+      {
+        "callback_steps": 92,
+        "client_steps": 1029,
+        "directory_size": 256,
+        "requested": 512,
+        "returned_count": 512,
+        "sectors": 1,
+        "status": "0x1",
+        "worker_steps": 262
+      },
+      {
+        "callback_steps": 92,
+        "client_steps": 1032,
+        "directory_size": 193,
+        "requested": 193,
+        "returned_count": 193,
+        "sectors": 1,
+        "status": "0x0",
+        "worker_steps": 263
+      }
+    ],
+    "volume": [
+      {
+        "flag": 1,
+        "injected": 0,
+        "mount_suffix_steps": 19,
+        "read_boundary": "0x605a0b34",
+        "read_steps": 40
+      },
+      {
+        "flag": 0,
+        "injected": 1,
+        "mount_suffix_steps": 16,
+        "read_boundary": "0x6059c646",
+        "read_steps": 44
+      }
+    ]
+  },
+  "static": {
+    "base_literals": {
+      "0x61b7bac0": [
+        "0x60074875",
+        "0x60074926",
+        "0x60074a79",
+        "0x60074a8b",
+        "0x60074da3",
+        "0x60074deb",
+        "0x6007508a"
+      ],
+      "0x61b9db10": [
+        "0x60074456",
+        "0x60074828",
+        "0x6007483d",
+        "0x6007484f",
+        "0x6007485e",
+        "0x6007486f",
+        "0x60074880",
+        "0x60074a60",
+        "0x60074a6c",
+        "0x60074ddf",
+        "0x600755d5",
+        "0x600756ff",
+        "0x600757f4",
+        "0x600758ed"
+      ],
+      "0x61ef2c00": [
+        "0x60071606",
+        "0x60094e00",
+        "0x60094e04"
+      ],
+      "0xa1ef2c00": [
+        "0x6002f190",
+        "0x6002f1ac",
+        "0x60071624",
+        "0x60074844",
+        "0x60094dfc",
+        "0x61107c97"
+      ]
+    },
+    "container_sha256": "77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c",
+    "flag_rows": 1792,
+    "indexed": [
+      {
+        "descriptor": 11,
+        "hit": "0x601b0323",
+        "offset": 19,
+        "record": 6,
+        "steps": 100
+      },
+      {
+        "descriptor": 13,
+        "hit": "0x601b0b43",
+        "offset": 19,
+        "record": 5,
+        "steps": 114
+      }
+    ],
+    "low_of_address": [
+      "0x604eb908",
+      "0x606dde65",
+      "0x608ee0a2"
+    ],
+    "middle_of_address": 52,
+    "named": 1116,
+    "named_outside_maps": 0,
+    "raw_calls": {
+      "0x600720e1": {
+        "SD client and shared updater sample": [],
+        "USB": [],
+        "Workspace": [],
+        "total": 26
+      },
+      "0x600749c2": {
+        "SD client and shared updater sample": [],
+        "USB": [],
+        "Workspace": [],
+        "total": 5
+      },
+      "0x600750c4": {
+        "SD client and shared updater sample": [],
+        "USB": [],
+        "Workspace": [],
+        "total": 332
+      },
+      "0x600750ee": {
+        "SD client and shared updater sample": [],
+        "USB": [],
+        "Workspace": [],
+        "total": 2321
+      },
+      "0x600751c5": {
+        "SD client and shared updater sample": [],
+        "USB": [
+          "0x60ac3a03"
+        ],
+        "Workspace": [],
+        "total": 291
+      },
+      "0x6007561f": {
+        "SD client and shared updater sample": [],
+        "USB": [
+          "0x60ac3a57"
+        ],
+        "Workspace": [],
+        "total": 19
+      }
+    },
+    "schema_sha256": "f22535f1869062bbbd2342e89c04cdc061af5d492102210f29f6b0e873d425db",
+    "split": [
+      "0x602526f8",
+      "0x605645f2",
+      "0x60579076"
+    ],
+    "unmapped_record_bytes": {
+      "0x6bcd": 128,
+      "0x8031": 1,
+      "0x83b4": 4,
+      "0x83d1": 1,
+      "0x83e4": 80,
+      "0x83f2": 40,
+      "0x8511": 4,
+      "0x8521": 4,
+      "0x8822": 2,
+      "0x8831": 1,
+      "0x8844": 4,
+      "0x8921": 1,
+      "0x94c1": 1,
+      "0x94f1": 1,
+      "0x9954": 4,
+      "0xbac1": 1,
+      "0xfa64": 108
+    }
+  },
+  "usb": {
+    "device": 3,
+    "mode_selected": false,
+    "request": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "steps": 1007
+  },
+  "windows": [
+    {
+      "end": "0x6007488f",
+      "name": "Mode descriptor",
+      "sha256": "4396ebedbfb05ff06d5cf3a4d94bf5e4842e1a997fb46714100d6472ce2aa3ab",
+      "start": "0x60074826"
+    },
+    {
+      "end": "0x600746d9",
+      "name": "directory and defaults",
+      "sha256": "30cef3af70ba5195c1bda68490287b65cb36e32260905d78b4c97d474ea9d088",
+      "start": "0x6007443b"
+    },
+    {
+      "end": "0x60161b70",
+      "name": "descriptor selection",
+      "sha256": "6c5ad799a5093fbdc73e470b0508f838d04c50921eab34123255415efe82f97e",
+      "start": "0x60161b38"
+    },
+    {
+      "end": "0x601b1ca8",
+      "name": "indexed arrays",
+      "sha256": "1b1f60f086613e5c1817e2d0131ac58c87a25456c55e88a97eb1271339a97f3e",
+      "start": "0x601ae400"
+    },
+    {
+      "end": "0x60073d6a",
+      "name": "diagnostic parameter branches",
+      "sha256": "b6b0bfe4a476445d2ac3095a50772f2113f17783e0196a6564be2f2682c14d2f",
+      "start": "0x60073c44"
+    },
+    {
+      "end": "0x60073a00",
+      "name": "parameter import",
+      "sha256": "47044310b7b6e26b155af98bf38244b4e6f450f3a6b024ff07494a09d8406943",
+      "start": "0x6007363b"
+    },
+    {
+      "end": "0x6007558b",
+      "name": "lookup and scalar access",
+      "sha256": "982b9a136da6b5aec2478f668e7d1d41368fb8222da5f3dfb2bd461476f4973d",
+      "start": "0x6007500c"
+    },
+    {
+      "end": "0x60074db3",
+      "name": "Mode default unpack",
+      "sha256": "b93297e3b2514d764f0d27db0e88b81c3246f56788acceb263c6394eee38a08b",
+      "start": "0x600749c2"
+    },
+    {
+      "end": "0x60073625",
+      "name": "Mode envelope",
+      "sha256": "7a90d92323ef241d64cf810e8ec21f99df2b39f4a0e080c0e1099995c1f0117f",
+      "start": "0x60073153"
+    },
+    {
+      "end": "0x60075938",
+      "name": "settings requests",
+      "sha256": "60f36ead1a90d14210faf2d1a42dae56ab645feae6893387319e21758b3e6c5c",
+      "start": "0x6007561f"
+    },
+    {
+      "end": "0x602f0d54",
+      "name": "shutdown request",
+      "sha256": "d714370aa5220799e5d687419953ba2e4e71ce0c02ba17be627924c6bca31fad",
+      "start": "0x602f0d18"
+    },
+    {
+      "end": "0x61107ca8",
+      "name": "backing copy",
+      "sha256": "a9c34b63c993a145fdffb37a95b53c04e10ba0285ae017115a2f75acd453cea8",
+      "start": "0x61107c71"
+    },
+    {
+      "end": "0x6115e79a",
+      "name": "relocated copy source",
+      "sha256": "4ff0e7057d7e192a9577f435acd1b3ebd0c39a3ba79376235b97bb44f01f7cff",
+      "start": "0x6115e68e"
+    },
+    {
+      "end": "0x60ac3a75",
+      "name": "USB initiation",
+      "sha256": "3b64b988b3dd3fd70562d08b4315a47e21fb7c9290531179280bcb29e08b7468",
+      "start": "0x60ac39bc"
+    },
+    {
+      "end": "0x60096820",
+      "name": "other defaults",
+      "sha256": "71f44a1c14a21a6cd04b105cb1af043b7e3891803e582f7f54c7961c6fd5bedc",
+      "start": "0x6009679c"
+    },
+    {
+      "end": "0x602c1aab",
+      "name": "Workspace bank export",
+      "sha256": "20334c8369caf0d77a14fc56b6a8c75340d3b4f58c0821dada47251191bf8af7",
+      "start": "0x602c1950"
+    },
+    {
+      "end": "0x602c2865",
+      "name": "Workspace restore trailer",
+      "sha256": "06d6012e06dc1ef18134aabf4e235015affd804084284b9d45733100e11b6a96",
+      "start": "0x602c27da"
+    },
+    {
+      "end": "0x60ab6207",
+      "name": "file client",
+      "sha256": "2d521cca8b71695e3182845c695bec4c49409ed7705ad454ddeca7b62f1751d3",
+      "start": "0x60ab6162"
+    },
+    {
+      "end": "0x60ab6520",
+      "name": "8.3 conversion",
+      "sha256": "c59c20de4dc04770a756f8fcd47fa2148b6ab2ecf6b8f91dbcfe5493335ae8f9",
+      "start": "0x60ab6350"
+    },
+    {
+      "end": "0x60598e86",
+      "name": "file worker",
+      "sha256": "db40519083e583fbc397167f33f2b0f44406ffa8fa0d8ddb80b08a805e6afcd5",
+      "start": "0x60598a2c"
+    },
+    {
+      "end": "0x60592baf",
+      "name": "file request and callback",
+      "sha256": "09f2c869ac2c7918d3396439bc2cb7d029da169d6b031164f763cab9d07b95fb",
+      "start": "0x605926dc"
+    },
+    {
+      "end": "0x6059a2f1",
+      "name": "file gate",
+      "sha256": "dc693ce689c75ce88d7bd7cc986e245ba3d45a620e74a927a8a8d808d1163dc9",
+      "start": "0x6059a278"
+    },
+    {
+      "end": "0x6059c903",
+      "name": "task classification",
+      "sha256": "6c6edaa9761b42db1fa08067ee5fd97fd1293d40d6efa1d0dc11169628dd9ade",
+      "start": "0x6059c8db"
+    },
+    {
+      "end": "0x6059f94a",
+      "name": "drive checks",
+      "sha256": "8609c1a3da5126feb5938c6db4c165432de00db15d1eb9abb06668a58cd1d271",
+      "start": "0x6059f903"
+    },
+    {
+      "end": "0x605a3a54",
+      "name": "input gate",
+      "sha256": "5d5690786dc88de6adff14e6ed42d9eec627505ccb5e9a7e2fa1ef0d9acb3f3e",
+      "start": "0x605a3a38"
+    },
+    {
+      "end": "0x6058a5c5",
+      "name": "FAT dispatch",
+      "sha256": "9a7287590bc466ac3644751556894b316992b05ef16d9573e76c685a4d114931",
+      "start": "0x6058a1d4"
+    },
+    {
+      "end": "0x6058b8b4",
+      "name": "volume state",
+      "sha256": "b60cd246bf48d4f2ca0a0acdd5c0f0f6e45d7330a3d772128d0dc9ad7a9500f0",
+      "start": "0x6058b7df"
+    },
+    {
+      "end": "0x60589f08",
+      "name": "directory fields",
+      "sha256": "621e1712adb05c8a1db89dcb68fa0b6ec8e684ca22db31e5097dfdc67ce7997e",
+      "start": "0x60589dc6"
+    }
+  ],
+  "workspace": {
+    "alternate_words_preserved": 36,
+    "bank": 1,
+    "exports": [
+      {
+        "sha256": "13d9ecacfb0829ed22433eba34ec1a9f26f402f06302bcd2623863f01bdaf88f",
+        "size": 33964,
+        "steps": 24931724
+      },
+      {
+        "sha256": "13d9ecacfb0829ed22433eba34ec1a9f26f402f06302bcd2623863f01bdaf88f",
+        "size": 33964,
+        "steps": 24931724
+      }
+    ],
+    "global_preserved": true,
+    "trailer_steps": 5228811
+  }
+}

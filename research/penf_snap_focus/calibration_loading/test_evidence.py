@@ -1,0 +1,175 @@
+"""Input-free checks of the proposed file policy and saved 3101 observations."""
+
+from hashlib import sha256
+import json
+from pathlib import Path
+from struct import pack
+import unittest
+from zlib import crc32
+
+from calibration_file import MAX_BYTES, PRESETS_MM, RECORD, select
+
+HERE = Path(__file__).resolve().parent
+DIGEST = "e0ee7afd9282f1d8378cbe228a2644fd13ad3536b48308443a0c5199b41ffdcc"
+EMPTY = frozenset()
+IDS = tuple(i.to_bytes(16, "big") for i in range(1, 6))
+PAIRS = ((300, 1), (100, 0), (200, 2), (400, 3), (500, 4), (600, 5), (700, 6))
+
+
+def record(identity, pairs=PAIRS):
+    return identity + b"".join(pack("<HH", *pair) for pair in pairs)
+
+
+def fixture(*rows, magic=b"SNAP", version=1, model=122, build=3101, count=None, size=None):
+    raw = b"".join(rows)
+    header = pack("<4sBBHHH", magic, version, len(rows) if count is None else count,
+                  model, build, 80 + len(raw) if size is None else size)
+    body = header + raw
+    # Deliberately fake. This fixture does not implement a signature.
+    return body + pack("<I", crc32(body)) + bytes(64)
+
+
+def candidate(data, identity=IDS[0], builtins=EMPTY):
+    # Structural tests supply a positive trust decision independently.
+    return select(data, identity, firmware_ids=builtins, verify=lambda *_: True)
+
+
+class FileTests(unittest.TestCase):
+    def test_sizes_and_order(self):
+        self.assertEqual(PRESETS_MM, (1000, 1500, 2000, 2500, 3500, 5000, None))
+        self.assertEqual((RECORD.size, MAX_BYTES), (44, 256))
+        for count in range(1, 5):
+            data = fixture(*(record(i) for i in IDS[:count]))
+            self.assertEqual(len(data), 80 + count * 44)
+            for identity in IDS[:count]:
+                self.assertEqual(candidate(data, identity), PAIRS)
+            self.assertIsNone(candidate(data, IDS[count]))
+
+    def test_framing_and_corruption(self):
+        data = fixture(*(record(i) for i in IDS[:4]))
+        for end in range(len(data)):
+            self.assertIsNone(candidate(data[:end]))
+        for pos in range(len(data) - 64):
+            changed = bytearray(data)
+            changed[pos] ^= 1
+            self.assertIsNone(candidate(bytes(changed)))
+        for bad in (None, bytearray(data), data + b"x", fixture(), fixture(*map(record, IDS))):
+            self.assertIsNone(candidate(bad))
+        for fields in (dict(version=2), dict(magic=b"snap"), dict(model=121),
+                       dict(build=3100), dict(count=2), dict(size=125)):
+            self.assertIsNone(candidate(fixture(record(IDS[0]), **fields)))
+
+    def test_identity_conflict_rejects_complete_file(self):
+        a, b = map(record, IDS[:2])
+        for rows in ((a, a), (b, a), (record(bytes(16)), a), (a, record(b"\xff" * 16))):
+            self.assertIsNone(candidate(fixture(*rows)))
+        data = fixture(a, b)
+        self.assertIsNone(candidate(data, IDS[0], frozenset([IDS[0]])))
+        self.assertIsNone(candidate(data, IDS[0], frozenset([IDS[1]])))
+        self.assertEqual(candidate(data, IDS[1], frozenset([IDS[2]])), PAIRS)
+        for invalid in (None, b"", IDS[0][1:], b"\0" * 16, b"\xff" * 16):
+            self.assertIsNone(candidate(data, invalid))
+            self.assertIsNone(candidate(data, IDS[0], frozenset([invalid])))
+        self.assertIsNone(candidate(data, IDS[0], None))
+
+    def test_all_seven_windows_and_every_record(self):
+        for bad_pair in ((0, 1), (65535, 1), (200, 0), (203, 1), (101, 1), (500, 65535)):
+            bad = record(IDS[1], (bad_pair,) + PAIRS[1:])
+            self.assertIsNone(candidate(fixture(record(IDS[0]), bad)))
+        edge = ((65535, 0), (0, 0)) + PAIRS[2:]
+        self.assertEqual(candidate(fixture(record(IDS[0], edge))), edge)
+
+    def test_no_trust_by_default(self):
+        data = fixture(record(IDS[0]))
+        self.assertIsNone(select(data, IDS[0], firmware_ids=EMPTY))
+
+        def failure(*_):
+            raise RuntimeError("No trust service")
+
+        for check in (failure, lambda *_: 1, lambda *_: False):
+            self.assertIsNone(select(data, IDS[0], firmware_ids=EMPTY, verify=check))
+        calls = []
+
+        def accept(body, signature):
+            calls.append((body, signature))
+            return True
+
+        self.assertEqual(select(data, IDS[0], firmware_ids=EMPTY, verify=accept), PAIRS)
+        self.assertEqual(calls, [(data[:-64], data[-64:])])
+
+
+class EvidenceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        raw = (HERE / "evidence.json").read_bytes()
+        if sha256(raw).hexdigest() != DIGEST:
+            raise ValueError("Unexpected calibration loading evidence")
+        cls.data = json.loads(raw)
+
+    def test_provenance_and_scope(self):
+        manifest = json.loads((HERE.parent / "firmware-decode-manifest.json").read_text())
+        engine = json.loads((HERE.parent / "penf-build-verified.json").read_text())
+        self.assertEqual(self.data["static"]["container_sha256"], manifest["source_sha256"])
+        self.assertEqual(self.data["engine_sha256"],
+                         engine["sha256"]["toolchains/mn103-gnu-build/penf-mn103"])
+        for block in manifest["blocks"]:
+            info = self.data["components"][block["kind"]]
+            self.assertEqual(info["sha256"], block["decoded_sha256"])
+            self.assertEqual(info["key32"], 0)
+            self.assertFalse(any(info["exact_pointers"].values()))
+        self.assertEqual(self.data["physical_tests"], 0)
+        self.assertFalse(self.data["loader_qualified"])
+        for window in self.data["windows"]:
+            self.assertLess(int(window["start"], 16), int(window["end"], 16))
+            self.assertEqual(len(bytes.fromhex(window["sha256"])), 32)
+
+    def test_static_and_capacity(self):
+        survey = self.data["static"]
+        self.assertEqual(survey["middle_of_address"] + len(survey["low_of_address"])
+                         + len(survey["split"]) + len(survey["indexed"]) + 1, 61)
+        self.assertEqual([(r["descriptor"], r["record"], r["offset"]) for r in survey["indexed"]],
+                         [(11, 6, 19), (13, 5, 19)])
+        sizes = survey["unmapped_record_bytes"]
+        self.assertEqual((sizes["0x83b4"], max(sizes.values())), (4, 128))
+        self.assertEqual(self.data["free_bytes_proven"], 0)
+        budget = self.data["budget"]
+        self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
+        self.assertEqual(budget["controller"] - budget["largest_interior"], 30)
+        for i in range(2):
+            self.assertEqual(budget["subtotal"][i], budget["controller"]
+                             + budget["reader_estimate"][i] + budget["parser_estimate"][i])
+
+    def test_collisions_and_lifecycle(self):
+        self.assertEqual(self.data["access"]["getter_sequence"], [0x1234, 12345, 300, 0x1234])
+        life = self.data["lifecycle"]
+        self.assertEqual((life["defaulted"], life["after_reset"]), (873, 0))
+        self.assertEqual((life["backend_stop"], life["length"]), ("0x600720e1", 131072))
+        self.assertLessEqual(life["offset"] + 4, life["prefix_bytes"])
+        self.assertEqual(int(life["backing"], 16) + life["offset"], 0xA1EF2E50)
+        self.assertEqual(self.data["usb"]["request"], [1, 1, 0, 0, 0, 0])
+        self.assertFalse(self.data["usb"]["mode_selected"])
+        ws = self.data["workspace"]
+        self.assertEqual(ws["exports"][0], ws["exports"][1])
+        self.assertTrue(ws["global_preserved"])
+        self.assertEqual(ws["alternate_words_preserved"], 36)
+
+    def test_worker_and_file_counts(self):
+        sd = self.data["sd"]
+        self.assertEqual((sd["queue"], sd["command"], sd["gate_rejected"]), (34, 114, "0x1301"))
+        self.assertEqual(sd["media_bytes_read"], 0)
+        self.assertEqual([r["stop"] for r in sd["contexts"]],
+                         ["0x60589fdf", "return 1"] * 2 + ["0x6006d323"])
+        self.assertEqual([(r["flag"], r["read_boundary"]) for r in sd["volume"]],
+                         [(1, "0x605a0b34"), (0, "0x6059c646")])
+        missing, *success, error, small = sd["transactions"]
+        self.assertEqual((missing["sectors"], missing["status"]), (None, "0xe0c"))
+        self.assertEqual((small["requested"], small["sectors"]), (193, 1))
+        self.assertEqual((error["status"], error["returned_count"]), ("0x1", 512))
+        self.assertEqual([r["returned_count"] for r in success], [0, 255, 256, 257, 513])
+        for r in success:
+            self.assertEqual((r["status"], r["returned_count"]), ("0x0", r["directory_size"]))
+            self.assertEqual(r["sectors"], int(r["directory_size"] != 0))
+
+
+if __name__ == "__main__":
+    unittest.main()

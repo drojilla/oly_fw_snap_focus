@@ -1,0 +1,63 @@
+"""Host-only proposal for PEN-F 3101. No filesystem, camera or firmware binding."""
+
+from struct import Struct
+from zlib import crc32
+
+HEADER = Struct("<4sBBHHH")
+RECORD = Struct("<16s14H")
+CHECK = Struct("<I")
+MAX_LENSES = 4
+SIGNATURE_BYTES = 64
+MAX_BYTES = HEADER.size + RECORD.size * MAX_LENSES + CHECK.size + SIGNATURE_BYTES
+PRESETS_MM = (1000, 1500, 2000, 2500, 3500, 5000, None)
+
+
+def select(data, identity, *, firmware_ids, verify=None):
+    """Return seven candidate (pulse, tolerance) pairs or None (Unavailable).
+
+    Pass all built-in identities, or an empty frozenset for SD-only use.
+    The caller must independently verify lens identity and session continuity.
+    The verifier must authenticate the entire signed prefix under a trusted
+    calibration policy. There is deliberately no built-in acceptance path.
+    """
+    if (type(data) is not bytes or not HEADER.size <= len(data) <= MAX_BYTES
+            or type(identity) is not bytes or len(identity) != 16 or not callable(verify)
+            or type(firmware_ids) is not frozenset or len(firmware_ids) > MAX_LENSES
+            or any(type(k) is not bytes or len(k) != 16 or k in (bytes(16), b"\xff" * 16)
+                   for k in firmware_ids)):
+        return None
+    magic, version, count, model, build, size = HEADER.unpack_from(data)
+    if (magic, version, model, build) != (b"SNAP", 1, 122, 3101):
+        return None
+    if not 1 <= count <= MAX_LENSES:
+        return None
+    end = HEADER.size + count * RECORD.size
+    if len(data) != size or size != end + CHECK.size + SIGNATURE_BYTES:
+        return None
+    if CHECK.unpack_from(data, end)[0] != crc32(data[:end]):
+        return None
+    signed = end + CHECK.size
+    try:
+        if verify(data[:signed], data[signed:]) is not True:
+            return None
+    except Exception:
+        # A failed trust service must never leave the old table eligible.
+        return None
+
+    selected = None
+    previous = bytes(16)
+    for offset in range(HEADER.size, end, RECORD.size):
+        lens, *values = RECORD.unpack_from(data, offset)
+        if lens <= previous or lens == b"\xff" * 16 or lens in firmware_ids:
+            return None
+        previous = lens
+        pairs = tuple(zip(values[::2], values[1::2]))
+        intervals = []
+        for pulse, tolerance in pairs:
+            low, high = pulse - tolerance, pulse + tolerance
+            if low < 0 or high > 65535 or any(low <= b and a <= high for a, b in intervals):
+                return None
+            intervals.append((low, high))
+        if lens == identity:
+            selected = pairs
+    return selected
