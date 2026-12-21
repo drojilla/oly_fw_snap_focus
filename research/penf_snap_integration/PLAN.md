@@ -15,7 +15,7 @@ calibration storage is in scope.
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
 
 [The first Snap target](variants/README.md) uses stock COLOR. HSL remains
-a regression reference for SF-017. The combined variant is deferred.
+a regression reference for SF-017. No combined variant is planned.
 The [physical test plan](../penf_snap_focus/physical/TEST-PLAN.md) starts
 with manual reference photos and [printable A4 charts](../penf_snap_focus/physical/focus_chart.py).
 No preset has physical acceptance.
@@ -25,6 +25,7 @@ No preset has physical acceptance.
 - SF-013 needs independent verification of [MF sources and loss](../penf_snap_focus/clutch_source/README.md) and the [Fn release consumer](../penf_snap_focus/fn_release/README.md) in photo mode.
 - Trace the [stock Live View refresh](../penf_snap_focus/RENDERING.md) from the SF-015 display state through queue delivery and physical paint.
 - [Storage evidence](../penf_snap_focus/STORAGE.md) is separate from SF-016. The virtual preference still has no firmware binding.
+- [Calibration staging](../penf_snap_focus/calibration_loading/README.md) needs a qualified worker and additional code space. Built-in lens entries take precedence.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - The [lock rules](afl_assignments/SPEC.md) now run offline. [Round nine](CONTROLLER.md#mf-lock-inputs-and-reconciliation) covers changed profiles and escaped AFL requests. Physical button assignments, exposure retention, translations and display delivery remain open.
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
@@ -41,7 +42,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 136 local tests. The additional saved-input
+The [runner](verify.py) passes 139 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -52,6 +53,36 @@ missing, the runner still verifies the 123 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round ten digest changes
+
+Baseline `063034b0a1e5c18f838fc9e5809f44a8bcf3649f`, PEN-F E122 3.1 build 3101.
+The [integration report](integration-evidence.json) changed from SHA-256
+`7c48ab9a884e7344243d1b1d87d606a813e74fe4ce8aecd839d2d82cfec926ed`
+to `017ae23c0e9512bcdb23f19b5336987a8f642af98a34b91605bef3deabc2d188`.
+The table gives SHA-256 prefixes. Both routing sections include the same
+new group. The sleep probe has its own report.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `ee291160f7f9` → `1244fdeef481` | Keep ownership of rejected presses through release. Clear the virtual AEL latch on sleep. |
+| `lock_checks.py` | `14940de1626b` → `d363e60338af` | Check paired edges, blocked reconciliation and the first two toggles after wake in both adapters. |
+| `routing.py` | `a70e5ad0815c` → `5cd1dce2237c` | Run the additional histories against the Python oracle and isolated GNU controller. |
+| `lock_recovery` | new → `020d95a83634` | Eight rejected AEL holds and two sleep histories start from Focusing or Ready. |
+| [`sleep.json`](afl_assignments/sleep.json) | new → `905b849a2670` | Compare the stock getter and sleep branch under four flag values with modeled queue delivery. |
+
+The [lock adapter](CONTROLLER.md#mf-lock-inputs-and-reconciliation) owns
+the keys. The controller still sees withdrawal and sleep through the
+existing events. Its 1,918 bytes, ABI, 535 scenarios and 7,113 events
+are unchanged. All prior routing, display, stock and HSL digests match.
+The [sleep result](afl_assignments/README.md#sleep-and-the-ael-toggle)
+leaves physical wake and failed message delivery open.
+
+Run the [full native comparison](#reproduce-the-current-report) and
+the [supplementary comparisons](../penf_snap_focus/OFFLINE-PLAN.md#reproduce-from-the-repository-root).
+`python3 -B tools/ci_offline.py` also runs the new `physical` and
+`calibration_loading` steps. The coverage test checks every tracked
+`research/**/test_*.py` against the discovery roots and named steps.
 
 ## Closing digest changes
 

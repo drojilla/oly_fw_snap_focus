@@ -132,7 +132,7 @@ class Decision(NamedTuple):
 
 @dataclass(frozen=True)
 class Press:
-    generation: int
+    generation: int | None
     binding: Binding
     session: object
     selection: int
@@ -158,6 +158,8 @@ class Locks:
 
     def sleep(self):
         self.held.clear()
+        # Model delivery of stock's sleep unlock. No synthetic key-up or setter.
+        self.latched = False
         self.notice.cancel()
 
     @property
@@ -168,15 +170,28 @@ class Locks:
         if key in self.held:
             self.held[key] = replace(self.held[key], conflict=True)
 
+    def _reject_press(self, key, binding, session, generation):
+        # Retain ownership through withdrawal. No stock call needs undoing.
+        self.held[key] = Press(generation, binding, session, self.selection, True, (), True)
+        return Decision(True, withdraw=True)
+
     def edge(self, key, binding, *, edge, sequence, generation, clock, active, status,
              session, ui_ms, conflict):
         timed = self.notice.advance(ui_ms)
         prior = self.held.get(key)
         owned = bool(prior and prior.consumed)
         if not valid_switch_sequence(sequence) or edge not in ("down", "repeat", "long", "up"):
+            if active and not prior and edge in ("down", "repeat", "long"):
+                return self._reject_press(key, binding, session, None)
             self.mark_conflict(key)
             return Decision(owned or active, withdraw=active or bool(prior))
         if prior:
+            if prior.generation is None:
+                # Only a suppressed press can lack a sequence. Drain by key
+                # without inventing a generation or authorizing a stock release.
+                if edge == "up":
+                    del self.held[key]
+                return Decision(True)
             if generation is not None and (not valid_switch_sequence(generation)
                                            or generation > prior.generation):
                 self.mark_conflict(key)
@@ -203,8 +218,9 @@ class Locks:
         route = binding.resolve(key) if isinstance(binding, Binding) else "unknown"
         if sequence <= clock:
             # A delayed candidate without a proven owner cannot be passed as a fresh press.
-            unsafe = active and route != "other"
-            return Decision(unsafe, withdraw=unsafe)
+            if active and route != "other":
+                return self._reject_press(key, binding, session, sequence)
+            return Decision()
         if (conflict or edge != "down" or (generation is not None and
                                            (not valid_switch_sequence(generation) or generation != sequence))):
             route = "unknown"

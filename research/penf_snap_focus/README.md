@@ -12,6 +12,7 @@ checks lock handling and recovery in the simulation.
 - [Snap controls and blocked-button notices](../penf_snap_integration/USER-GUIDE.md)
 - [Live View output selection, focus icon and magnification text](RENDERING.md)
 - [Snap preference storage and reproduction](STORAGE.md)
+- [Per-lens calibration storage, SD loading and promotion](calibration_loading/README.md)
 - [Snap on stock 3101, component scope and physical acceptance](../penf_snap_integration/variants/README.md)
 - [Physical test plan](physical/TEST-PLAN.md) · [Printable A4 charts](physical/focus_chart.py) · [Reading the results](physical/READING-RESULTS.md)
 
@@ -27,17 +28,17 @@ python3 -B research/penf_snap_integration/verify.py
 ```
 
 The focus runner covers 274 main tests, including nine rendering tests.
-Without Pillow, 37 image tests are skipped. Six separate suites add 52
+Without Pillow, 37 image tests are skipped. Six separate suites add 53
 checks of saved evidence for [deferred switches](deferred_switches/README.md) (11),
 Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
-and lock assignments and language resources (10).
+and lock assignments, sleep and language resources (11).
 The [integration lab](../penf_snap_integration/README.md#checks) uses
 Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.
 Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md),
-including four separate [variant tests](../penf_snap_integration/variants/test_evidence.py).
-Check the eight printable sheets separately with
-`python3 -B -S research/penf_snap_focus/physical/test_focus_chart.py -v`.
+including four [variant tests](../penf_snap_integration/variants/test_evidence.py),
+nine [calibration loading tests](calibration_loading/test_evidence.py) and
+five [printable chart tests](physical/test_focus_chart.py).
 
 ## Reproduce the native results
 

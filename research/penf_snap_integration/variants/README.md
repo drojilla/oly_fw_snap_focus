@@ -6,7 +6,6 @@ status with unchanged stock resources, change only main and pair it with
 an exact stock main restore. Start from known stock components and settings.
 The UI, code placement, camera adapter and physical focus contract are
 unresolved. **Neither a build nor a hardware trial is qualified.**
-The combined Snap and HSL variant B is deferred.
 
 The original study uses base `2167ceb37a21810ec7debdb7125cd06db605160c`.
 The [round nine controller](../PLAN.md#round-nine-digest-changes) changes
@@ -14,6 +13,26 @@ the [size comparison](#can-the-controller-fit-on-stock) below.
 All ranges are half-open. Addresses refer to the main CPU mapping unless
 labelled otherwise. No package construction, new native probe, device I/O
 or firmware change took place.
+
+## Why the first release ships without HSL
+
+On 2026-12-21 the owner chose to focus this project on Snap. The HSL
+extension changes only COLOR profiles and adds nothing for MONO users.
+Before returning from HSL to stock, every saved COLOR saturation value
+must be [within −5…+5](#starting-state-and-saturation), including bank copies.
+
+HSL changes 5,145 main bytes. Against the [7,232 fragmented bytes under
+study](#can-the-controller-fit-on-stock), that leaves roughly 2,100 bytes
+for a controller of about 1,900 bytes plus hooks of unknown size. This
+rough comparison counts changed bytes. The [layout audit](evidence.json)
+counts only overlapping spans and leaves 2,416 bytes in separate gaps.
+The controller already exceeds the largest gap. Snap plus HSL is unlikely
+to fit without more space.
+
+The [two shared sites](#deferred-b--known-and-unresolved-conflicts) are
+`0x602f0c52` (settings commit) and `0x609a4668` (getter slot). Both need
+review before combining the features. No HSL variant is planned. It would
+need its own code-space study first.
 
 ## What A needs
 

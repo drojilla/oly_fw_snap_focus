@@ -42,6 +42,8 @@ jobs:
         run: python3 -B tools/ci_offline.py fn_release
       - name: Check storage evidence
         run: python3 -B tools/ci_offline.py storage
+      - name: Check per-lens calibration loading evidence
+        run: python3 -B tools/ci_offline.py calibration_loading
       - name: Check MF sources and lens loss evidence
         run: python3 -B tools/ci_offline.py clutch_source
       - name: Check stock focus coexistence evidence
@@ -52,6 +54,8 @@ jobs:
         run: python3 -B tools/ci_offline.py variants
       - name: Check Live View rendering evidence
         run: python3 -B tools/ci_offline.py rendering
+      - name: Test printable focus charts and scale
+        run: python3 -B tools/ci_offline.py physical
       - name: Run the complete offline focus suite
         run: python3 -B tools/ci_offline.py focus
       - name: Replay synthetic timed events

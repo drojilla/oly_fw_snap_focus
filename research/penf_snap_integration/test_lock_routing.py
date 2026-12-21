@@ -6,11 +6,11 @@ import unittest
 
 from lab_paths import HERE
 from body import Body
-from lock_checks import lock_matrix, synthetic_locks
+from lock_checks import fixtures, lock_matrix, lock_recovery, synthetic_locks
 from protocol import Op, STATE_WORDS
 from traces import mounted, ready_path
 from workflow import PROFILES, SUPPORTED, fixture, tap
-from snap_focus_locks import Binding, CATALOGUE, notice_asset
+from snap_focus_locks import Binding, CATALOGUE, Decision, notice_asset
 from snap_focus_session import SnapFocusSession
 
 DATA = json.loads((HERE / "afl_assignments/evidence.json").read_bytes())
@@ -62,6 +62,9 @@ class LockRouting(unittest.TestCase):
 
     def test_matrix(self):
         self.assertEqual(len(lock_matrix(False)), (209 + 158 + 36) * 4)
+
+    def test_suppressed_holds_and_toggle_sleep_toggle(self):
+        self.assertEqual(len(lock_recovery()), 10)
 
     def test_setup_conflicts_and_existing_owner(self):
         for adapter in (self.body, SnapFocusSession("MF", assigned=True)):
@@ -252,6 +255,34 @@ class EdgeCases(unittest.TestCase):
         result = body.lock_edge(0x94, Binding(9), sequence=8)
         self.assertTrue(result.consumed)
         self.assertEqual(body.status, "unavailable")
+
+    def test_rejected_hold_owns_release_even_without_a_new_lookup(self):
+        hold = Binding(7, profile=1)
+        for sequence in (1, 2, 0, False, -1, 1 << 32):
+            with self.subTest(sequence=sequence):
+                body, session = dict(fixtures(False))["ready"]
+                self.assertTrue(body.route(0x02000005, binding=hold, sequence=sequence))
+                session.key_event(0x34, binding=hold, sequence=sequence, now=10, deadline=103)
+                self.assertTrue(body.route(0x02010005, sequence=5))
+                session.key_event(0x35, sequence=5, now=11, deadline=103)
+                for adapter in (body, session):
+                    self.assertEqual(adapter.locks.history,
+                                     [Decision(True, withdraw=True), Decision(True)])
+                    self.assertFalse(adapter.active or adapter.locks.held)
+                    self.assertEqual(adapter.lock_edge(0x34, hold, edge="up", sequence=6), Decision())
+                    self.assertEqual(adapter.lock_edge(0x34, hold, sequence=7).calls, ("AEL1",))
+                    self.assertEqual(adapter.lock_edge(0x34, hold, edge="up", sequence=8).calls, ("AEL0",))
+
+    def test_unsequenced_press_cannot_be_reclassified_or_clear_a_stock_hold(self):
+        hold = Binding(7, profile=0)
+        for adapter in dict(fixtures(False))["pending"]:
+            with self.subTest(adapter=type(adapter).__name__):
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=None), Decision(True, withdraw=True))
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=5, edge="repeat"), Decision(True))
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=6, edge="up"), Decision(True))
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7).calls, ("AEL1",))
+                adapter.lock_edge(0x94, hold, sequence=None)
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=8, edge="up").calls, ("AEL0",))
 
     def test_missing_and_reversed_controller_clock_cannot_dispatch_afl(self):
         for now in (1, -1, True, 2**32):

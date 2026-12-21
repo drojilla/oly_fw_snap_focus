@@ -25,7 +25,7 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [ ] Translate both [lock notices](research/penf_snap_integration/afl_assignments/NOTICE.md) for the other 33 menu languages and review glyphs and icon comprehension.
 - [ ] Check the [dedicated SNAP label](research/penf_snap_focus/RENDERING.md#open-physical-checks) on the physical LCD and EVF across panel changes, MF assist, INFO layouts and idle expiry.
 - [ ] Verify [physical button assignments](research/penf_snap_integration/afl_assignments/README.md), hold and toggle behaviour, profile changes during a press and exposure retention on PEN-F 3101.
-- [ ] Qualify [Snap on stock 3101](research/penf_snap_integration/variants/README.md) first, including its matching stock restore. Defer combined HSL testing.
+- [ ] Qualify [Snap on stock 3101](research/penf_snap_integration/variants/README.md) and its matching stock restore. No combined HSL variant is planned.
 - [ ] SF-012: Start with the [stock manual reference series](research/penf_snap_focus/physical/TEST-PLAN.md) and [printable A4 charts](research/penf_snap_focus/physical/focus_chart.py). Stop after photo review. Each later phase needs separate approval and risk review.
 - [ ] Obtain a [firsthand camera report](CONTRIBUTING.md#hardware-testing-for-firmware-patches) before any release.
 
@@ -33,9 +33,9 @@ No preset has optical acceptance. No Snap firmware has been built.
 
 The planned 17 mm version keeps its calibration table inside the firmware.
 
-- [ ] Research how to load calibration for each lens without rebuilding firmware. Compare two options.
-  - Persistent settings storage would require proof of exclusive use by Snap. The [Mode key `0x83b4` candidate](research/penf_snap_focus/STORAGE.md#evidence-still-needed) still has an unknown owner.
-  - A calibration file on the SD card would need a verified runtime read path. Only the [updater's SD reads](docs/boot/pen-f/RECOVERY.md#sd-file-selection-and-service) have been traced for this study.
+- [x] Compare persistent settings with runtime SD loading. Stock uses Mode key `0x83b4`. The SD path still needs proof of the actual copy length.
+- [ ] Study code space for the controller and hooks on stock 3101.
+- [ ] Qualify [SD calibration staging](research/penf_snap_focus/calibration_loading/README.md) for later lenses, including identity, trust, card changes and code space.
 
 ## Additional lenses after the 17 mm passes on camera
 

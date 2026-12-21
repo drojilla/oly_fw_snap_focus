@@ -24,6 +24,28 @@ def observations(value):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_sleep_clears_the_queried_ael_bit_on_delivery(self):
+        raw = (HERE / "sleep.json").read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "905b849a26704601325c0ceacbeafa45037fdd63eeef59f8228f3f441d73afeb")
+        report = json.loads(raw)
+        for key in ("firmware_sha256", "engine_sha256"):
+            self.assertEqual(report[key], DATA[key])
+        self.assertEqual(len(report["windows"]), 22)
+        self.assertEqual([r["initial"] for r in report["cases"]], [0, 0x4000, 0x8000, 0xc000])
+        for case in report["cases"]:
+            enabled = bool(case["initial"] & 0x4000)
+            self.assertEqual(case["before"]["value"], int(enabled))
+            self.assertEqual(case["after"]["value"], 0)
+            self.assertEqual(case["final"], case["initial"] & ~0x4000)
+            sleep = case["sleep"]
+            if enabled:
+                self.assertEqual((sleep["queue"], sleep["selector"], sleep["option"]), (0x68, 0x2b, 8))
+                self.assertEqual(sleep["receiver"]["boundary"], "0x60238427")
+            else:
+                self.assertEqual(sleep["boundary"], "0x606f0878")
+                self.assertNotIn("receiver", sleep)
+
     def test_scope_and_integrity(self):
         self.assertEqual(sha256(RAW).hexdigest(),
                          "088bb47afc30343aaa9e70914644a71f949b313eb3adbbcfdf11b2149b60c070")

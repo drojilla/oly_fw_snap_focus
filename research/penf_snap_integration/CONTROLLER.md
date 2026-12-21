@@ -231,8 +231,12 @@ profile change that would switch services, is withheld for reconciliation.
 A toggle never creates a hold.
 
 The press sequence identifies the generation. The adapter can also pass
-it explicitly on later edges. Sleep drops held keys and retains the input
-watermark. Delayed releases cannot unlock a later generation. Repeats and
+it explicitly on later edges. A late or unsequenced press consumed during
+withdrawal stays held with no stock release. A late press keeps its original
+sequence. An unsequenced press consumes the next valid release of that key
+without advancing the input clock on press. Neither permits reconciliation
+while held. Sleep drops held keys, clears the [virtual AEL latch](afl_assignments/README.md#sleep-and-the-ael-toggle)
+and retains the input watermark. Delayed releases cannot unlock a later generation. Repeats and
 long presses cannot redirect the original press. AEL-only stock cleanup
 can outlive Snap. For either shutter stage the caller must explicitly
 supply `focus_neutral=True` to attest to continued exclusive focus.
@@ -256,7 +260,9 @@ the button resolver. Each of 209 ordinary pairs, 36 changed releases
 and 158 alternate handlers runs Off, Focusing, Ready and in transfer
 error. Twelve additional histories cover both combined controls,
 unrelated functions, invalid profiles, stale evidence, loss of focus
-ownership and a deferred request. The input adapter runs on the host.
+ownership and a deferred request. Ten recovery histories exercise late,
+tied, missing and zero press sequences and toggle–sleep–toggle from
+Focusing and Ready. The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.
 

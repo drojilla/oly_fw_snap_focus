@@ -29,8 +29,8 @@ def exclusions():
     print("SKIP run_focus_checks.sh without --offline or with --compare"
           " (check_focus_landmarks.py needs stock 3101, check_focus_native.py also needs GNU)")
     for probe in ("deferred_switches/probe.py", "fn_release/probe.py", "storage/probe.py",
-                  "clutch_source/probe.py", "coexistence_stock/probe.py",
-                  "afl_assignments/probe.py", "check_focus_rendering.py"):
+                  "calibration_loading/probe.py", "clutch_source/probe.py", "coexistence_stock/probe.py",
+                  "afl_assignments/probe.py", "afl_assignments/sleep.py", "check_focus_rendering.py"):
         print(f"SKIP {probe} --compare (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --native (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --controller-only (GNU MN10300 required even without stock)")
@@ -75,6 +75,10 @@ def storage():
     python("-S", FOCUS / "storage/test_evidence.py", "-v")
 
 
+def calibration_loading():
+    python("-S", FOCUS / "calibration_loading/test_evidence.py", "-v")
+
+
 def clutch_source():
     python("-S", FOCUS / "clutch_source/test_evidence.py", "-v")
 
@@ -93,6 +97,10 @@ def variants():
 
 def rendering():
     python(FOCUS / "test_focus_rendering.py", "-v")
+
+
+def physical():
+    python("-S", FOCUS / "physical/test_focus_chart.py", "-v")
 
 
 def focus():
@@ -176,8 +184,8 @@ def links():
 
 WORKFLOW = (
     exclusions, upstream, contracts, loopback, tooling, deferred_switches, fn_release,
-    storage, clutch_source, coexistence_stock, afl_assignments, variants, rendering, focus, timing,
-    interruption_order, integration, links,
+    storage, calibration_loading, clutch_source, coexistence_stock, afl_assignments, variants,
+    rendering, physical, focus, timing, interruption_order, integration, links,
 )
 
 

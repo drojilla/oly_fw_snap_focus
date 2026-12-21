@@ -144,6 +144,50 @@ configurable inputs. With 44 zero and `0x6160a854` set, the same
 lookup selects 69, action 9, which reaches AFL even without reading
 the MF profile. The second handler uses class 4 at `0x60ba60e7` for 9.
 
+### Sleep and the AEL toggle
+
+**N.** With modeled message delivery, stock sleep clears the same bit
+that the toggle reads. The [sleep probe](sleep.py) repeats the getter
+before and after the write. The [four cases](sleep.json) use a synthetic
+flags word at `0x618658c0`. With the take-control check returning 1,
+shooting slot +0x58 (`0x607375fc`) reaches `0x606d45e1`, `0x606c251e`
+and `0x60305172`. The last routine queries selector 17 at `0x6023966b`.
+
+| Initial word | Getter | Sleep request | Word at stop | Getter on replay |
+| --- | ---: | --- | --- | ---: |
+| `0x0000` | 0 | None at this branch | `0x0000` | 0 |
+| `0x4000` | 1 | Queue `0x68`, selector `0x2b` | `0x0000` | 0 |
+| `0x8000` | 0 | None at this branch | `0x8000` | 0 |
+| `0xc000` | 1 | Queue `0x68`, selector `0x2b` | `0x8000` | 0 |
+
+1. The [sleep event](../coexistence_stock/README.md#sleep-display-and-playback)
+   reaches `0x606f6338`. Starting there, `0x606f0862` calls the same
+   getter helper. When clear, execution stops at `0x606f0878`. When set,
+   `0x606c2fdf` rechecks AEL and calls `0x6030b342` at `0x606c2ffe`.
+   The synchronous operation reaches `0x6006d323` with the queue and
+   selector above and parameter words 2 and 8.
+2. **S.** The listener at `0x601c9495` uses the queue ID at `0x6004116a`,
+   prepares the state pointer and calls `0x601c94fb` at `0x601c94f4`.
+   **N.** A separate frame supplies the saved send arguments, relocated
+   parameters and an empty message at `0x6006d370`. Stop at `0x60069429`
+   and pass the message to `0x601c94fb`. The table at `0x601ca774` selects
+   `0x60238343`. Stop at `0x60238427` immediately after the flags write.
+   The next getter runs in a fresh frame with that captured word.
+
+The probe checks 22 windows in main. It supplies synthetic RAM, receiver,
+stack, allocation, successful delivery and modeled calls for logging,
+service lookup, take control, bookkeeping and synchronization. It uses
+the [coexistence harness](../coexistence_stock/probe.py) with wire traps
+and limits of 96 instructions per segment and 24 for message construction.
+No scheduler, downstream exposure operation or full wake runs here.
+
+The virtual adapters assume this sleep request completes and nothing
+reasserts AEL before the next toggle. They drop the latch on sleep.
+The first toggle after photo mode returns requests AEL(1). Snap stays
+off. **P.** Failed delivery, wake-time changes and exposure retention
+still need measurement. A real adapter needs a fresh stock reading.
+Unknown state cannot authorize a guessed toggle or a Ready indication.
+
 ### Other callers that reach AFL
 
 **S, N**. Two event rows select handlers that bypass the ordinary
@@ -211,6 +255,7 @@ verifies the saved windows and the complete generated report byte for byte.
 ```sh
 python3 -B -S research/penf_snap_integration/afl_assignments/test_evidence.py -v
 python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare
+python3 -B -S research/penf_snap_integration/afl_assignments/sleep.py --compare
 python3 -B -S research/penf_snap_integration/coexistence_stock/probe.py --compare
 sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py
@@ -225,6 +270,7 @@ sh research/penf_snap_focus/run_focus_checks.sh --compare
 | 0106 including the settings schema | `be3c04d34297eeeb1ad84d8e186d8549e131080a65889e9ebbade77b6fcc078d` |
 | GNU MN10300 runner | `12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267` |
 | `evidence.json` | `088bb47afc30343aaa9e70914644a71f949b313eb3adbbcfdf11b2149b60c070` |
+| `sleep.json` | `905b849a26704601325c0ceacbeafa45037fdd63eeef59f8228f3f441d73afeb` |
 
 The [probe](probe.py) saves 77 half-open windows and ordered simulator
 input digests covering region hashes, registers, stops and limits.

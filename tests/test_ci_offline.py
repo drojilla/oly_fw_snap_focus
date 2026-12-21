@@ -20,17 +20,29 @@ class OfflineChecks(unittest.TestCase):
         self.assertEqual(steps, [check.__name__ for check in ci.WORKFLOW])
         self.assertNotIn("browser", steps)
 
-    def test_each_tracked_evidence_suite_has_a_named_step(self):
+    def test_every_tracked_research_test_has_a_workflow_step(self):
         suites = subprocess.check_output(
-            ["git", "ls-files", "--", "research/penf_snap_*/*/test_evidence.py"],
+            ["git", "ls-files", "-z", "--", ":(glob)research/**/test_*.py"],
             cwd=ci.ROOT, text=True,
-        ).splitlines()
+        ).split("\0")[:-1]
         self.assertTrue(suites)
         steps = {check.__name__: check for check in ci.WORKFLOW}
+        # Both runners discover test_*.py directly in their own directory.
+        # Nested directories without __init__.py need an explicit invocation.
+        with patch.object(ci.subprocess, "run") as run:
+            steps["focus"]()
+            run.assert_called_with(["sh", ci.FOCUS / "run_focus_checks.sh", "--offline"],
+                                   cwd=ci.ROOT, check=True)
+        with patch.object(ci, "python") as run:
+            steps["integration"]()
+            run.assert_called_once_with(ci.LAB / "verify.py", "--source", ci.UI)
         for path in map(Path, suites):
+            if path.parent in (ci.FOCUS, ci.LAB):
+                continue
             with self.subTest(path=path), patch.object(ci, "python") as run:
+                self.assertIn(path.parent.name, steps, f"No workflow step for {path}")
                 steps[path.parent.name]()
-                run.assert_called_once_with("-S", path, "-v")
+                run.assert_any_call("-S", path, "-v")
 
     def test_pinned_helpers_direct_users_to_their_runners(self):
         helpers = ("a3", "callbacks", "display", "signals", "status", "transport")

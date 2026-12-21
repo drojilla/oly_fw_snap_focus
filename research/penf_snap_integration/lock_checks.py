@@ -149,3 +149,45 @@ def synthetic_locks(native=False):
             steps.append(check_step(body, session, "unavailable", 14, 400, None, True))
             rows.append((initial, binding.action, steps, body.trace.record()))
     return rows
+
+
+def lock_recovery(native=False):
+    """Check suppressed holds and the first stock toggle after sleep."""
+    rows = []
+    for initial, pair in fixtures(native):
+        if initial not in ("pending", "ready"):
+            continue
+        hold = Binding(7, profile=1)
+        for sequence in (1, 2, None, 0):
+            body, session = deepcopy(pair)
+            steps = []
+            for edge, seq, expected in (("down", sequence, Decision(True, withdraw=True)),
+                                        ("repeat", 10, Decision(True)),
+                                        ("up", 11, Decision(True)), ("up", 12, Decision())):
+                decisions = [a.lock_edge(0x94, hold, edge=edge, sequence=seq)
+                             for a in (body, session)]
+                require(decisions == [expected, expected], (sequence, edge, decisions))
+                if edge == "down":
+                    body.reconcile_focus()
+                    session.reconcile_focus()
+                steps.append((decisions[0], check_step(body, session, "unavailable", 10, 0, None, True)))
+            rows.append((initial, sequence, steps, body.trace.record()))
+
+        body, session = pair
+        toggle = Binding(7, profile=0, toggle=True)
+        steps = []
+        for seq, request in ((10, "AEL1"), (12, "AEL1"), (14, "AEL0")):
+            if seq == 12:
+                body.enter("sleep")
+                session.mode_indication("sleep")
+                body.enter("photo")
+                session.set_photo(True)
+                require(body.status == session.controller.state(seq) == "off", "Wake restored Snap")
+                require(not (body.active or session.active or body.lens or session.session), "Stale mount")
+            for adapter in (body, session):
+                down = adapter.lock_edge(0x94, toggle, sequence=seq)
+                up = adapter.lock_edge(0x94, toggle, sequence=seq + 1, edge="up")
+                require((down, up) == (Decision(False, (request,)), Decision()), (seq, down, up))
+            steps.append((down, up))
+        rows.append((initial, "sleep", steps, body.trace.record()))
+    return rows

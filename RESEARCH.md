@@ -4,7 +4,7 @@ The [Snap Focus offline phase](research/penf_snap_focus/SNAP-FOCUS-STATUS.md)
 is complete for PEN-F E122 3.1 build 3101. Static analysis, bounded GNU
 MN10300 execution and virtual controls leave physical focus unverified.
 
-- [PEN-F 3101 Snap without HSL](research/penf_snap_integration/variants/README.md) covers stock dependencies, placement limits and restore scope. The combined variant is deferred.
+- [PEN-F 3101 Snap without HSL](research/penf_snap_integration/variants/README.md) covers stock dependencies, placement limits and restore scope. No combined variant is planned.
 - The [physical test plan](research/penf_snap_focus/physical/TEST-PLAN.md) starts with [printable A4 charts](research/penf_snap_focus/physical/focus_chart.py) and [manual reference photos](research/penf_snap_focus/physical/READING-RESULTS.md). No camera test has run.
 
 ## PEN-F 3101 offline findings
@@ -18,6 +18,7 @@ MN10300 execution and virtual controls leave physical focus unverified.
 - [Round nine](research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) verifies virtual MF lock handling and recovery. The [closing comparison](research/penf_snap_integration/PLAN.md#closing-digest-changes) records the source hashes and shutter tests.
 - [Live View overlays and refresh](research/penf_snap_focus/RENDERING.md) cover panel selection, the focus icon and magnification text in bounded emulation.
 - The [storage survey](research/penf_snap_focus/STORAGE.md) could not establish exclusive use of Mode key `0x83b4`.
+- [Calibration loading](research/penf_snap_focus/calibration_loading/README.md) shows stock access to Mode key `0x83b4` and a runtime SD read request whose reported size can exceed its buffer.
 - The [offline CI guide](docs/tooling/OFFLINE_CHECKS.md) lists reproducible checks without private inputs and separates local browser layout tests.
 
 ## Initial upstream review

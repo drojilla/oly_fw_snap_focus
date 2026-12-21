@@ -14,10 +14,12 @@ need no external network, firmware, camera or GNU MN10300 engine.
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
 discovers 274 tests across 18 modules with Pillow, including nine rendering
-tests. It also runs the first six evidence suites below (52 tests).
+tests. It also runs the first six evidence suites below (53 tests).
 Discovery skips their subdirectories and each suite uses the filename
-`test_evidence.py`. CI runs all seven suites in separate named steps
-(56 tests counting each suite once).
+`test_evidence.py`. CI runs all eight suites in separate named steps
+(66 tests counting each suite once). The `physical` step runs five
+[printable chart tests](../../research/penf_snap_focus/physical/test_focus_chart.py)
+without a printer or camera.
 
 | Step | Tests | Saved evidence |
 | --- | ---: | --- |
@@ -26,7 +28,8 @@ Discovery skips their subdirectories and each suite uses the filename
 | `storage` | 6 | [Preference storage](../../research/penf_snap_focus/STORAGE.md) |
 | `clutch_source` | 10 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) |
 | `coexistence_stock` | 11 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
-| `afl_assignments` | 10 | [AEL/AFL assignments](../../research/penf_snap_integration/afl_assignments/README.md) and [34 menu languages](../../research/penf_snap_integration/afl_assignments/NOTICE.md) |
+| `afl_assignments` | 11 | [AEL/AFL assignments and sleep](../../research/penf_snap_integration/afl_assignments/README.md) and [34 menu languages](../../research/penf_snap_integration/afl_assignments/NOTICE.md) |
+| `calibration_loading` | 9 | [Per-lens calibration loading](../../research/penf_snap_focus/calibration_loading/README.md) |
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
 
 Each top-level focus test module also runs directly with `python3 -B`.
@@ -38,12 +41,12 @@ Direct execution of `interruption_order.py` or the [six native helpers](../../re
 exits with a usage message and a nonzero status. The tooling tests exercise
 all seven entry points without private inputs.
 
-The integration step requires the pinned UI page and runs 136 tests, 535
+The integration step requires the pinned UI page and runs 139 tests, 535
 scenarios and 7,113 events. Node.js checks 246 LCD/EVF views for 123 frames.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
 in the simulation. Physical validation remains open.
 The [tooling tests](../../tests/test_ci_offline.py) compare the workflow
-with the default command, check coverage of every tracked evidence suite
+with the default command, check coverage of every tracked `test_*.py` under `research/`
 and simulate browser startup and layout failures.
 
 ## Local viewport checks

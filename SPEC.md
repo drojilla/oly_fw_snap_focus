@@ -2,8 +2,8 @@
 
 The [first target](research/penf_snap_integration/variants/README.md) is Snap
 on stock 3101 without the HSL extension. Keep preferences volatile and
-verify stock COLOR, AF/MF, banks and restoration. The combined HSL variant
-is deferred. [Physical acceptance](research/penf_snap_focus/physical/TEST-PLAN.md)
+verify stock COLOR, AF/MF, banks and restoration. No combined HSL variant
+is planned. [Physical acceptance](research/penf_snap_focus/physical/TEST-PLAN.md)
 remains open for every preset.
 
 Target PEN-F E122 build 3101 and the first-generation M.Zuiko Digital 17 mm f/1.8. Provide an opt-in fixed-distance focus mode with presets 1, 1.5, 2, 2.5, 3.5, 5 m and infinity.
