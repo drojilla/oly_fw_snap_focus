@@ -10,6 +10,7 @@ LENS_NOTICES = (0x04060000, 0x04060060)
 # Direct key translations at 0x609b5164 and 0x609b51b4. The sleep
 # indication is a separate application event (row 0x60dafc58).
 PLAY_PRESS, MOVIE_PRESS = 0x02000087, 0x0200120A
+MOVIE_RELEASE = MOVIE_PRESS + 0x10000
 SLEEP_REQUEST = 0x03000055
 
 # Values checked by stock_inputs against both the event and UI name tables.

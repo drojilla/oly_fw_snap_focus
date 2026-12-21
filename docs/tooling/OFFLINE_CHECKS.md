@@ -41,7 +41,7 @@ Direct execution of `interruption_order.py` or the [six native helpers](../../re
 exits with a usage message and a nonzero status. The tooling tests exercise
 all seven entry points without private inputs.
 
-The integration step requires the pinned UI page and runs 139 tests, 535
+The integration step requires the pinned UI page and runs 146 tests, 535
 scenarios and 7,113 events. Node.js checks 246 LCD/EVF views for 123 frames.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
 in the simulation. Physical validation remains open.

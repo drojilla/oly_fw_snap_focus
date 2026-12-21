@@ -139,6 +139,7 @@ class Press:
     consumed: bool
     release: tuple
     conflict: bool
+    rejected: bool = False
 
 
 class Locks:
@@ -147,6 +148,7 @@ class Locks:
     def __init__(self):
         self.bindings = {}
         self.held = {}
+        self._released = {}
         self.history = []
         self.latched = False
         self.notice = Notice()
@@ -171,27 +173,43 @@ class Locks:
             self.held[key] = replace(self.held[key], conflict=True)
 
     def _reject_press(self, key, binding, session, generation):
-        # Retain ownership through withdrawal. No stock call needs undoing.
-        self.held[key] = Press(generation, binding, session, self.selection, True, (), True)
+        # A later release on this key already closed the press, even if it
+        # arrived first. A different key advancing the clock proves nothing.
+        if generation is None or generation > self._released.get(key, 0):
+            self.held[key] = Press(generation, binding, session, self.selection,
+                                   True, (), True, rejected=True)
         return Decision(True, withdraw=True)
+
+    def record_release(self, key, sequence):
+        """Remember an ordered release even if no assignment was available."""
+        self._released[key] = max(sequence, self._released.get(key, 0))
 
     def edge(self, key, binding, *, edge, sequence, generation, clock, active, status,
              session, ui_ms, conflict):
         timed = self.notice.advance(ui_ms)
         prior = self.held.get(key)
+        ordered = valid_switch_sequence(sequence)
+        current = generation is None or (valid_switch_sequence(generation) and generation == sequence)
+        if prior and prior.rejected:
+            # Only a rejected press can be drained without an ordered release
+            # or replaced by a fresh down. No stock operation needs undoing.
+            if edge == "up" and not ordered:
+                del self.held[key]
+                return Decision(True)
+            if edge == "down" and ordered and sequence > clock and current:
+                del self.held[key]
+                prior = None
         owned = bool(prior and prior.consumed)
-        if not valid_switch_sequence(sequence) or edge not in ("down", "repeat", "long", "up"):
+        if not ordered or edge not in ("down", "repeat", "long", "up"):
+            # A resolved navigation override has no lock to order.
+            if (not prior and not conflict and edge in ("down", "up") and generation is None
+                    and isinstance(binding, Binding) and binding.resolve(key) == "other"):
+                return Decision()
             if active and not prior and edge in ("down", "repeat", "long"):
                 return self._reject_press(key, binding, session, None)
             self.mark_conflict(key)
             return Decision(owned or active, withdraw=active or bool(prior))
-        if prior:
-            if prior.generation is None:
-                # Only a suppressed press can lack a sequence. Drain by key
-                # without inventing a generation or authorizing a stock release.
-                if edge == "up":
-                    del self.held[key]
-                return Decision(True)
+        if prior and prior.generation is not None:
             if generation is not None and (not valid_switch_sequence(generation)
                                            or generation > prior.generation):
                 self.mark_conflict(key)
@@ -199,8 +217,10 @@ class Locks:
             if sequence <= prior.generation or (generation is not None and generation < prior.generation):
                 # Never forward an older release to a later stock hold.
                 return Decision(owned or (edge == "up" and bool(prior.release)))
-            if edge != "up":
-                return Decision(owned)
+        if edge == "up":
+            self.record_release(key, sequence)
+            if not prior:
+                return Decision()
             del self.held[key]
             if not prior.release:
                 changed = (isinstance(binding, Binding) and isinstance(prior.binding, Binding)
@@ -213,18 +233,19 @@ class Locks:
                     or binding.context != prior.binding.context):
                 return Decision(True, withdraw=True)
             return Decision(owned, prior.release, withdraw=binding.result != 0)
-        if edge == "up":
-            return Decision()
+        if prior:
+            return Decision(owned)
         route = binding.resolve(key) if isinstance(binding, Binding) else "unknown"
         if sequence <= clock:
             # A delayed candidate without a proven owner cannot be passed as a fresh press.
             if active and route != "other":
                 return self._reject_press(key, binding, session, sequence)
             return Decision()
-        if (conflict or edge != "down" or (generation is not None and
-                                           (not valid_switch_sequence(generation) or generation != sequence))):
+        if conflict or edge != "down" or not current:
             route = "unknown"
-        consumed = active and route in ("focus", "mixed", "split", "unknown", "denied")
+        if active and route == "unknown":
+            return self._reject_press(key, binding, session, sequence)
+        consumed = active and route in ("focus", "mixed", "split", "denied")
         withdraw = route == "unknown"
         notice = None
         calls = ()
@@ -273,6 +294,11 @@ class LockInputs:
             self.focus_takeover()
         self.locks.bindings[key] = binding
 
+    def _unbound_release(self, key, sequence):
+        if valid_switch_sequence(sequence):
+            self.locks.record_release(key, sequence)
+            self._lock_clock(sequence)
+
     def lock_edge(self, key, binding, *, sequence, edge="down", generation=None,
                   now=None, ui_ms=0):
         active = self.active
@@ -283,7 +309,8 @@ class LockInputs:
             self.locks.history.append(decision)
             return decision
         status, session, clock, conflict, eligible = self._lock_context(key, now)
-        if not eligible and key not in self.locks.held:
+        prior = self.locks.held.get(key)
+        if not eligible and (prior is None or prior.rejected):
             # A non-photo key belongs to its application, even if a photo
             # shortcut was configured for the same source.
             binding = Binding("other")
@@ -295,7 +322,7 @@ class LockInputs:
                                    status=status, session=session, ui_ms=ui_ms,
                                    conflict=conflict or (eligible and self.assigned and key in SHORTCUTS))
         if valid_switch_sequence(sequence):
-            self._lock_clock(max(sequence, clock))
+            self._lock_clock(sequence)
         if decision.withdraw:
             self.focus_takeover()
         self.locks.history.append(decision)

@@ -5,6 +5,7 @@ from dataclasses import replace
 import json
 
 from body import Body, SUPPORTED
+from controls import KEYS, MOVIE_PRESS
 from evidence import digest
 from lab_paths import HERE
 from protocol import Op
@@ -191,3 +192,59 @@ def lock_recovery(native=False):
             steps.append((down, up))
         rows.append((initial, "sleep", steps, body.trace.record()))
     return rows
+
+
+def routed_cases():
+    """Raw and logical edge pairs with independent ownership and call expectations."""
+    rejected = Decision(True, withdraw=True)
+    held = Decision(False, ("AEL1",))
+    released = Decision(False, ("AEL0",))
+    fresh = (("down", 20, held), ("up", 21, released))
+    for source in (KEYS["UP_KEY"], (MOVIE_PRESS, 0x50)):
+        yield source, (("up", 6, Decision()), ("down", 5, rejected), *fresh)
+        yield source, (("down", 5, held), ("up", 6, released))
+        for sequence in (None, 0):
+            down = ("down", sequence, rejected)
+            yield source, (down, ("up", sequence, Decision(True)), *fresh)
+            yield source, (down, *fresh)
+
+
+def check_routed_case(initial, pair, source, edges):
+    body, session = deepcopy(pair)
+    raw, key = source
+    hold = Binding(7, profile=1)
+    steps = []
+    withdrawn = False
+    clocks = (body.key_clock, session._key_clock)
+    for index, (edge, sequence, expected) in enumerate(edges):
+        up = edge == "up"
+        now = 10 + index
+        args = dict(sequence=sequence, binding=hold, now=now)
+        consumed = body.route(raw + (up << 16), **args)
+        session.key_event(key + up, deadline=103, **args)
+        clocks = tuple(max(clock, sequence or 0) for clock in clocks)
+        require((body.key_clock, session._key_clock) == clocks, (source, edge, sequence, clocks))
+        require(consumed == expected.consumed, (source, edge, sequence, consumed, expected))
+        for adapter in (body, session):
+            actual = adapter.locks.history[index:]
+            require(actual == [expected],
+                    (type(adapter).__name__, source, edge, sequence, actual, expected))
+            # Only the unordered down still awaits cleanup in these histories.
+            conflict = not up and sequence in (None, 0)
+            require(adapter.locks.conflicting == conflict, (source, edge, sequence, conflict))
+        withdrawn |= expected.withdraw
+        status = "unavailable" if withdrawn else initial
+        view = check_step(body, session, status, now, 0, None, withdrawn)
+        steps.append((edge, sequence, body.locks.history[index], clocks, view))
+    for adapter in (body, session):
+        require(not adapter.locks.held, (source, edges, adapter.locks.held))
+        if withdrawn:
+            adapter.reconcile_focus()
+    require(not (body.trace.oracle.focus_pending or session.controller.focus_pending), edges)
+    return initial, source, steps, body.trace.record()
+
+
+def routed_locks(native=False):
+    return [check_routed_case(initial, pair, source, edges)
+            for initial, pair in fixtures(native) if initial in ("pending", "ready")
+            for source, edges in routed_cases()]

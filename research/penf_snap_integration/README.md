@@ -111,7 +111,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 139 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, locks, notices, persistence, CLI, report safety |
+| 146 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, locks, notices, persistence, CLI, report safety |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
@@ -180,8 +180,8 @@ python3 -B tools/run_checks.py --native
 - [SF-017](COEXISTENCE.md) documents stock release and AFL boundaries,
   mode restoration, COLOR routing, HSL descriptors and capture tests.
   The [lock checks](CONTROLLER.md#mf-lock-inputs-and-reconciliation)
-  cover 1,612 assignment cases, 12 synthetic histories and 10 release
-  and sleep histories separately.
+  cover 1,612 assignment cases, 12 synthetic histories, 10 release and
+  sleep histories and [24 comparisons of raw and logical edges](PLAN.md#round-eleven-digest-changes).
   Two [bank tests](COEXISTENCE.md#bank-witnesses) run the stock RAM
   store routine in the simulator. The 55 synthetic controller calls
   check harness isolation with a read-only snapshot.

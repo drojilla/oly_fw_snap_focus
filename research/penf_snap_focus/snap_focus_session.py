@@ -65,7 +65,7 @@ class SnapFocusSession(LockInputs):
                 self.photo and not self.controller.mode_pending)
 
     def _lock_clock(self, sequence):
-        self._key_clock = sequence
+        self._key_clock = max(self._key_clock, sequence)
 
     def focus_takeover(self, *, input_sequence=None):
         if valid_switch_sequence(input_sequence):
@@ -189,6 +189,8 @@ class SnapFocusSession(LockInputs):
                                edge="up" if key != event else "down", sequence=sequence,
                                generation=generation, now=now, ui_ms=ui_ms)
                 return None
+            if event != key:
+                self._unbound_release(key, sequence)
         if (type(event) is not int or event not in (FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE)
                 or type(sequence) is not int):
             return None

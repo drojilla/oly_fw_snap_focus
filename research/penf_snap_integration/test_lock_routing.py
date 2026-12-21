@@ -6,7 +6,8 @@ import unittest
 
 from lab_paths import HERE
 from body import Body
-from lock_checks import fixtures, lock_matrix, lock_recovery, synthetic_locks
+from lock_checks import (check_routed_case, fixtures, lock_matrix, lock_recovery, routed_cases,
+                         synthetic_locks)
 from protocol import Op, STATE_WORDS
 from traces import mounted, ready_path
 from workflow import PROFILES, SUPPORTED, fixture, tap
@@ -66,6 +67,25 @@ class LockRouting(unittest.TestCase):
     def test_suppressed_holds_and_toggle_sleep_toggle(self):
         self.assertEqual(len(lock_recovery()), 10)
 
+    def test_raw_and_logical_lock_edges_agree(self):
+        pair = dict(fixtures(False))["pending"]
+        for source, edges in routed_cases():
+            with self.subTest(source=source, edges=edges):
+                check_routed_case("pending", pair, source, edges)
+
+    def test_release_before_lookup_still_orders_a_delayed_shortcut(self):
+        for raw, key in ((0x02000005, 0x34), (0x0200120A, 0x50), (0x0200000B, 0x5C)):
+            with self.subTest(key=key):
+                body, session = dict(fixtures(False))["pending"]
+                self.assertFalse(body.route(raw + 0x10000, sequence=6))
+                session.key_event(key + 1, sequence=6, now=10, deadline=103)
+                self.assertEqual((body.key_clock, session._key_clock), (6, 6))
+                self.assertTrue(body.route(raw, binding=self.exposure, sequence=5))
+                session.key_event(key, binding=self.exposure, sequence=5, now=11, deadline=103)
+                for adapter in (body, session):
+                    self.assertEqual(adapter.locks.history, [Decision(True, withdraw=True)])
+                    self.assertFalse(adapter.active or adapter.locks.held)
+
     def test_setup_conflicts_and_existing_owner(self):
         for adapter in (self.body, SnapFocusSession("MF", assigned=True)):
             with self.assertRaises(ValueError):
@@ -73,10 +93,10 @@ class LockRouting(unittest.TestCase):
         self.body.observe(Op.DISABLE)
         self.body.assigned = False
         self.body.bind_lock(0x5C, self.focus)
-        self.assertFalse(self.body.route(0x0200000B))
+        self.assertFalse(self.body.route(0x0200000B, sequence=2))
         self.body.start()
         self.assertFalse(self.body.active)
-        self.assertFalse(self.body.route(0x0201000B))
+        self.assertFalse(self.body.route(0x0201000B, sequence=3))
         self.assertEqual([edge.calls for edge in self.body.locks.history],
                          [("AFL1",), ("AFL0",)])
         self.body.open_setup()
@@ -176,6 +196,91 @@ class LockRouting(unittest.TestCase):
 
 
 class EdgeCases(unittest.TestCase):
+    def test_release_before_rejected_press_does_not_block_reconciliation(self):
+        hold = Binding(7, profile=0)
+        for adapter in dict(fixtures(False))["pending"]:
+            with self.subTest(adapter=type(adapter).__name__):
+                self.assertEqual(adapter.lock_edge(0x94, hold, edge="up", sequence=6), Decision())
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=5), Decision(True, withdraw=True))
+                self.assertFalse(adapter.active or adapter.locks.held)
+                adapter.reconcile_focus()
+                engine = adapter.trace.oracle if isinstance(adapter, Body) else adapter.controller
+                self.assertFalse(engine.focus_pending)
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=20).calls, ("AEL1",))
+                self.assertEqual(adapter.lock_edge(0x94, hold, edge="up", sequence=21).calls, ("AEL0",))
+
+    def test_rejected_press_can_drain_or_be_superseded_without_stock_cleanup(self):
+        hold = Binding(7, profile=1)
+        for sequence in (None, 0, 2):
+            for release in (None, 0, "lost"):
+                for adapter in dict(fixtures(False))["pending"]:
+                    with self.subTest(adapter=type(adapter).__name__, press=sequence, release=release):
+                        # A newer release on another key cannot drain this one.
+                        adapter.lock_edge(0x90, hold, edge="up", sequence=6)
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=sequence),
+                                         Decision(True, withdraw=True))
+                        adapter.reconcile_focus()
+                        engine = adapter.trace.oracle if isinstance(adapter, Body) else adapter.controller
+                        self.assertTrue(engine.focus_pending and adapter.locks.conflicting)
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7, edge="long"),
+                                         Decision(True))
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7), Decision(True))
+                        if release != "lost":
+                            self.assertEqual(adapter.lock_edge(0x94, hold, sequence=release, edge="up"),
+                                             Decision(True))
+                            self.assertFalse(adapter.locks.held)
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=50).calls, ("AEL1",))
+                        self.assertFalse(adapter.locks.conflicting)
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=51, edge="up").calls,
+                                         ("AEL0",))
+                        self.assertTrue(engine.focus_pending)
+                        adapter.reconcile_focus()
+                        self.assertFalse(engine.focus_pending or adapter.active)
+
+    def test_rejected_press_expires_at_sleep_but_selection_is_not_a_release(self):
+        for adapter in dict(fixtures(False))["pending"]:
+            with self.subTest(adapter=type(adapter).__name__):
+                adapter.lock_edge(0x94, Binding(9), sequence=None)
+                adapter.locks.start()
+                self.assertTrue(adapter.locks.conflicting)
+                if isinstance(adapter, Body):
+                    adapter.enter("sleep")
+                else:
+                    adapter.sleep()
+                self.assertFalse(adapter.locks.held)
+
+    def test_only_a_fresh_down_replaces_rejection_and_old_up_cannot_unlock_it(self):
+        hold = Binding(7, profile=1)
+        for adapter in dict(fixtures(False))["pending"]:
+            with self.subTest(adapter=type(adapter).__name__):
+                adapter.lock_edge(0x94, hold, sequence=None)
+                for generation in (False, 5):
+                    self.assertEqual(adapter.lock_edge(0x94, hold, sequence=10, generation=generation),
+                                     Decision(True))
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=11, generation=11).calls,
+                                 ("AEL1",))
+                for seq, generation in ((None, None), (6, None), (12, 5)):
+                    late = adapter.lock_edge(0x94, hold, sequence=seq, edge="up", generation=generation)
+                    self.assertFalse(late.calls)
+                    self.assertEqual(adapter.locks.held[0x94].generation, 11)
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=13, edge="up", generation=11).calls,
+                                 ("AEL0",))
+
+    def test_movie_release_uses_current_assignment_after_mode_change(self):
+        body, session = dict(fixtures(False))["pending"]
+        hold = Binding(7, profile=0)
+        for adapter in (body, session):
+            adapter.bind_lock(0x50, hold)
+        for raw, key, seq, binding in ((0x0200120A, 0x50, 5, hold),
+                                       (0x0200120A, 0x50, 6, None),
+                                       (0x0201120A, 0x51, 7, None)):
+            self.assertFalse(body.route(raw, binding=binding, sequence=seq))
+            session.key_event(key, binding=binding, sequence=seq, now=seq, deadline=103)
+        for adapter in (body, session):
+            self.assertFalse(adapter.active or adapter.locks.held)
+            self.assertEqual(adapter.locks.history,
+                             [Decision(False, ("AEL1",)), Decision(False, ("AEL0",))])
+
     def test_notice_generation_priority_and_switch(self):
         body = fixture(False)
         body.start()
@@ -401,16 +506,19 @@ class EdgeCases(unittest.TestCase):
     def test_supplied_movie_shortcut_only_with_explicit_application_resolution(self):
         body = fixture(False)
         body.start()
-        self.assertTrue(body.route(0x0200120A, binding=Binding(9)))
+        self.assertTrue(body.route(0x0200120A, binding=Binding(9), sequence=2))
         self.assertEqual(body.status, "pending")
         self.assertFalse(body.route(0x0200120A))
         self.assertEqual(body.status, "off")
 
     def test_real_navigation_is_not_a_candidate(self):
-        body = fixture(False)
-        body.start()
-        self.assertFalse(body.route(0x02000005, binding=Binding(33, override=True)))
-        self.assertFalse(body.route(0x02010005, binding=Binding(33, override=True)))
+        body, session = dict(fixtures(False))["pending"]
+        arrow = Binding(33, override=True)
+        for raw, logical in ((0x02000005, 0x34), (0x02010005, 0x35)):
+            self.assertFalse(body.route(raw, binding=arrow))
+            session.key_event(logical, binding=arrow, sequence=None, now=10, deadline=103)
+        self.assertEqual(body.locks.history, [Decision(), Decision()])
+        self.assertEqual(session.locks.history, body.locks.history)
         self.assertFalse(body.route(0x02000089, binding=Binding(9)))
         self.assertEqual(body.status, "pending")
 

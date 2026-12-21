@@ -42,7 +42,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 139 local tests. The additional saved-input
+The [runner](verify.py) passes 146 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -53,6 +53,45 @@ missing, the runner still verifies the 123 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round eleven digest changes
+
+Baseline `00672c6436673a674c39620ac9cbc0f00f9ccc4e`, PEN-F E122 3.1 build 3101.
+The [integration report](integration-evidence.json) changed from SHA-256
+`017ae23c0e9512bcdb23f19b5336987a8f642af98a34b91605bef3deabc2d188`
+to `8aef75402630951297ce9ee6e5c03e76e5d3c92db6af7c76d376e7269d59a93d`.
+The table gives SHA-256 prefixes. Both routing sections record the same
+24 new histories.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `1244fdeef481` → `aa969e9eb98f` | Track ordered releases by key. Drain or replace a rejected press without releasing a genuine stock hold. |
+| `snap_focus_session.py` | `37c3f1ad5cc0` → `795ba14932dc` | Order releases that arrive before assignment lookup and keep the input clock monotonic. |
+| `body.py` | `cbcf47047913` → `93fde64ee2b0` | Preserve missing lock sequences, record unbound releases and route the movie shortcut release. |
+| `controls.py` | `9ac70d370049` → `3055e111e2a2` | Name the movie release separately from ordinary mode indications. |
+| `lock_checks.py` | `d363e60338af` → `236b9e6333a6` | Compare ownership, calls, clocks, conflicts, display and focus reconciliation through both adapters. |
+| `routing.py` | `5cd1dce2237c` → `ed6a22b53e52` | Run the new comparisons with the reference and the isolated GNU controller. |
+| `routed_locks` | new → `e731798f88bd` | Six edge sequences on the up arrow and movie key from Focusing and Ready. |
+
+The [regression tests](test_lock_routing.py) reproduced a stuck key
+`0x94` after release 6 arrived before press 5. Other failures included
+an invented sequence authorizing AEL and a missing movie unlock. The
+[adapter rules](CONTROLLER.md#mf-lock-inputs-and-reconciliation) preserve
+withdrawal until independent reconciliation. A fresh press after a lost
+release can request AEL once. The matched release closes only that hold.
+
+The [bounded stock translation](CONTROLLER.md#remount-and-mode-indications)
+maps `0x0201120a` to `0x51` with input SHA-256
+`1971edd8b6ed3353f4817a0366fcbc6476a4747a66565640a206df09d05af118`.
+The host supplies the shortcut context and models the service calls.
+The isolated controller receives the existing withdrawal and reconciliation
+events. Its 1,918 bytes, ABI, 535 scenarios and 7,113 events are unchanged.
+All previous routing, display, stock and HSL digests match. Physical button
+delivery, assignment and exposure retention remain open.
+
+Run `python3 -B -m unittest discover -s research/penf_snap_integration -p 'test_lock_routing.py'`
+from the repository root, then the [native report comparison](#reproduce-the-current-report)
+and [supplementary checks](../penf_snap_focus/OFFLINE-PLAN.md#reproduce-from-the-repository-root).
 
 ## Round ten digest changes
 

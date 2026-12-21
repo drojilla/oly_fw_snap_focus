@@ -177,7 +177,7 @@ handling. Names in the last column are isolated controller operations.
 Bank and Myset use explicit observations. No physical binding is assumed.
 Movie and play presses are conservative warnings even if reassigned.
 The [translator](../penf_snap_focus/check_focus_display.py) stops before
-application handling. To repeat the two additional translations with
+application handling. To repeat the three additional translations with
 the pinned GNU engine and main image, run from the integration directory.
 
 ```sh
@@ -186,6 +186,7 @@ from evidence import verify_stock
 from check_focus_display import ui_translation
 verify_stock()
 print(ui_translation(0x0200120a, 0x50, "EV_PRESS_MOVIE_KEY"))
+print(ui_translation(0x0201120a, 0x51, "EV_RELEASE_MOVIE_KEY"))
 print(ui_translation(0x02000087, 0x4c, "EV_PRESS_PLAY_KEY"))
 PY
 ```
@@ -214,9 +215,13 @@ supplies an effective action, the context and override, MF and composite
 profile where applicable, hold or toggle behaviour, and independent
 currency and focus ownership checks. Guard and service results are
 synthetic inputs. This is separate from the proposed Fn1 and Fn2 Snap
-shortcuts. An explicit assignment on the movie source models shortcut
-use. An ordinary movie indication still withdraws immediately. The raw
-key table is unchanged. For keys with no verified physical edge use
+shortcuts. Only an explicit binding on movie press `0x0200120a` models a
+shortcut. An ordinary movie indication still withdraws immediately. Release
+`0x0201120a` (logical `0x51`) returns to the owner of `0x50`. A held AEL
+requires a matching current assignment, supplied directly or registered
+on the adapter. The [translation check](#remount-and-mode-indications)
+does not establish which physical assignment will be active.
+For keys with no verified physical edge use
 `lock_edge` with the logical ID, never an inferred hardware event.
 
 The adapters record ownership before reporting a modeled service call.
@@ -231,12 +236,24 @@ profile change that would switch services, is withheld for reconciliation.
 A toggle never creates a hold.
 
 The press sequence identifies the generation. The adapter can also pass
-it explicitly on later edges. A late or unsequenced press consumed during
-withdrawal stays held with no stock release. A late press keeps its original
-sequence. An unsequenced press consumes the next valid release of that key
-without advancing the input clock on press. Neither permits reconciliation
-while held. Sleep drops held keys, clears the [virtual AEL latch](afl_assignments/README.md#sleep-and-the-ael-toggle)
-and retains the input watermark. Delayed releases cannot unlock a later generation. Repeats and
+it explicitly on later edges. Lock routing always receives the original
+sequence. Only the virtual Fn and menu controls can fill a missing one.
+A late or unsequenced candidate withdraws Snap without a stock call.
+
+- Each key remembers its latest ordered release, even if the assignment
+  was unavailable. A delayed press already covered by that release leaves
+  no hold. A release on another key cannot close it.
+- An outstanding rejected press blocks reconciliation. Its release can
+  drain it even without a sequence. A fresh down beyond the input clock
+  with a consistent generation replaces it if the release was lost.
+  Neither action grants focus clearance. An unsequenced edge never
+  advances the lock clock or unlocks a genuine stock hold.
+- Starting a selection preserves ownership because it supplies no evidence
+  of a release. Sleep can lose releases, so it drops all held keys and
+  clears the [virtual AEL latch](afl_assignments/README.md#sleep-and-the-ael-toggle).
+  It keeps the input and release sequences across wake.
+
+Delayed releases cannot unlock a later generation. Repeats and
 long presses cannot redirect the original press. AEL-only stock cleanup
 can outlive Snap. For either shutter stage the caller must explicitly
 supply `focus_neutral=True` to attest to continued exclusive focus.
@@ -262,7 +279,10 @@ error. Twelve additional histories cover both combined controls,
 unrelated functions, invalid profiles, stale evidence, loss of focus
 ownership and a deferred request. Ten recovery histories exercise late,
 tied, missing and zero press sequences and toggle–sleep–toggle from
-Focusing and Ready. The input adapter runs on the host.
+Focusing and Ready. [Round eleven](PLAN.md#round-eleven-digest-changes)
+adds 24 comparisons of raw and logical events on the up arrow and movie
+key, including a lost release and a release delivered before its press.
+The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.
 

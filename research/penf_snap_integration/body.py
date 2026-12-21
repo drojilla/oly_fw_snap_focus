@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import json
 
 from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS,
-                      PLAY_PRESS, SLEEP_REQUEST)
+                      MOVIE_RELEASE, PLAY_PRESS, SLEEP_REQUEST)
 from protocol import MODE_INDICATIONS, Op
 from traces import Trace
 from reference import LENS as SUPPORTED
@@ -117,7 +117,7 @@ class Body(LockInputs):
                 self.photo_available and self.draft is None)
 
     def _lock_clock(self, sequence):
-        self.key_clock = sequence
+        self.key_clock = max(self.key_clock, sequence)
 
     def focus_takeover(self):
         self.observe(Op.AFL_ON, seq=None)
@@ -306,11 +306,16 @@ class Body(LockInputs):
         if raw in LENS_NOTICES:
             self.attach(None, input_sequence=sequence)
             return False
-        if raw == MOVIE_PRESS and binding is not None:
-            # The shortcut context must be explicit. A movie indication below always wins.
-            stamp = self.key_clock + 1 if sequence is None else sequence
-            return self.lock_edge(0x50, binding, sequence=stamp, generation=generation,
-                                  now=now, ui_ms=ui_ms).consumed
+        # A movie press needs explicit shortcut context. Its release can
+        # still belong to an earlier shortcut after a mode change.
+        if raw == MOVIE_RELEASE or (raw == MOVIE_PRESS and binding is not None):
+            if binding is None:
+                binding = self.locks.bindings.get(0x50)
+                if binding is None and 0x50 not in self.locks.held:
+                    self._unbound_release(0x50, sequence)
+                    return False
+            return self.lock_edge(0x50, binding, edge="up" if raw == MOVIE_RELEASE else "down",
+                                  sequence=sequence, generation=generation, now=now, ui_ms=ui_ms).consumed
         if raw in MODE_NOTICES:
             # Stock retains the event. Never infer a bank, detent or new focus mode.
             self.observe(MODE_NOTICES[raw], input_sequence=sequence)
@@ -323,8 +328,6 @@ class Body(LockInputs):
         if raw not in EVENTS:
             return False
         logical = EVENTS[raw][0]
-        if sequence is None:
-            sequence = self.key_clock + 1
         if logical in (0x2C, 0x30) and focus_neutral is not True and self.photo_available:
             self.focus_takeover()
         if logical == MENU:
@@ -337,6 +340,11 @@ class Body(LockInputs):
                                       edge="up" if logical != key else "down", sequence=sequence,
                                       generation=generation, now=now, ui_ms=ui_ms)
             return decision.consumed
+        if logical != key and key in SOURCES:
+            self._unbound_release(key, sequence)
+        # Only the virtual Fn/menu path can supply a missing input timestamp.
+        if sequence is None:
+            sequence = self.key_clock + 1
         if type(sequence) is not int or sequence <= 0:
             return False
         if logical < 0xAC:
