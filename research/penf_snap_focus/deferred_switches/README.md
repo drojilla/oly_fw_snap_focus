@@ -15,7 +15,7 @@ and follows the deferred path through both queues.
 
 The checkout includes [test_evidence.py](test_evidence.py), [probe.py](probe.py)
 and [evidence.json](evidence.json). The runner rejects a partial set. If all
-three files are absent it reports that only the core checks will run.
+three files are absent it reports the omission and runs the other suites.
 
 The [main runner](../run_focus_checks.sh) runs the eleven tests in every mode
 and compares this report with `--compare`. To run the supplement by itself

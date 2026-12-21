@@ -2,6 +2,15 @@
 
 [Status of phases](SNAP-FOCUS-STATUS.md) · [Manual focus input](SF-005.md) · [A3 movement command](SF-006.md) · [D1/AD position and Live View status](SF-007.md) · [Positioning contract](SF-008.md) · [Controller and calibration](SF-009.md) · [Offline validation](SF-010.md) · [Interface and persistence](SF-011.md) · [Physical validation plan](SF-012.md)
 
+The [round seven review](ROUND-7.md) records the controls and remaining
+gaps. The [round eight controller checks](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications)
+cover remount and mode changes.
+
+- [MF sources and lens loss](clutch_source/README.md) · [Fn release delivery](fn_release/README.md)
+- [Stock focus coexistence](../penf_snap_integration/coexistence_stock/README.md) · [Lock assignments and release behaviour](../penf_snap_integration/afl_assignments/README.md)
+- [Live View output selection, focus icon and magnification text](RENDERING.md)
+- [Snap preference storage and reproduction](STORAGE.md)
+
 ## Reproduce the published checks
 
 Run both commands from the repository root in a clean checkout. The
@@ -10,25 +19,30 @@ are included. Neither command needs firmware or an emulator.
 
 ```sh
 sh research/penf_snap_focus/run_focus_checks.sh --offline
-python3 research/penf_snap_integration/verify.py
+python3 -B research/penf_snap_integration/verify.py
 ```
 
-The focus runner covers 235 main tests, nine
-[deferred switch checks](deferred_switches/README.md) and four
-[Fn delivery and callback checks](fn_release/README.md). Install Pillow
-for all 235 main tests. Without it, 37 image tests are skipped.
+The focus runner covers 269 main tests, including nine rendering tests.
+Without Pillow, 37 image tests are skipped. Six separate suites add 51
+checks of saved evidence for [deferred switches](deferred_switches/README.md) (11),
+Fn releases (4), storage (6), MF sources (10), stock coexistence (10)
+and lock assignments and language resources (10).
 The [integration lab](../penf_snap_integration/README.md#checks) uses
 Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.
+Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md).
 
 ## Reproduce the native results
 
 Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with the
 exact decoded stock image and [GNU MN10300 engine](penf-build-verified.json).
 The runner checks [130 stock window hashes](focus-preimages.json), compares
-[978 bounded cases](focus-native-results.json) byte for byte and separately
+[1,105 bounded cases](focus-native-results.json) byte for byte and separately
 compares [291 switch and timer cases](deferred_switches/evidence.json)
 and the [Fn registration, snapshots, delivery and forwarding results](fn_release/evidence.json).
+It also checks 15 deferred switch windows and 192 additional marked queue
+rotations. [Rendering, storage, MF sources, stock coexistence and lock assignments](OFFLINE-PLAN.md#reproduce-from-the-repository-root)
+have separate native comparisons.
 Omit the flag to execute the main probes without comparing the reports.
 See [input preparation](../../REPRODUCING.md), the
 [emulator guide](../../docs/tooling/EMULATOR.md) and

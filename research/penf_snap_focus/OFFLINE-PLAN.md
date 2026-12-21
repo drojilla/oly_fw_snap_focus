@@ -1,7 +1,9 @@
 # Offline implementation and verification
 
 Start with the [published checks](README.md#reproduce-the-published-checks)
-to verify the models and saved evidence in a clean checkout.
+to verify the models and saved evidence in a clean checkout. The
+[offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) covers the workflow
+and the local browser check.
 
 Scope is the [Snap Focus MVP](../../SPEC.md) on stock PEN-F E122 3.1 build 3101.
 The [roadmap](../../ROADMAP.md) includes physical acceptance. This checklist tracks
@@ -13,14 +15,14 @@ The physical acceptance criteria in the roadmap remain open.
 
 ## Deferred switch delivery
 
-The runner includes the supplemental SF-005 tests and compares the
-291-case report separately from the shared 978-case report.
+The runner compares 291 deferred switch cases separately from the 1,105 main
+cases and checks 192 additional marked queue rotations.
 
 | Scope | Check | Progress |
 | --- | --- | --- |
 | SF-005 | Carry switch storage across repeated events and follow the drain to the consumer | [16 three-update histories](deferred_switches/README.md) exposed three missed high levels from a low baseline |
 | SF-008 | Check queue capacity, delayed level changes, timer registration and delivery | 192 queue rotations, 51 periodic calls to expiry, full timer table and rejected software insertion checked |
-| SF-010 | Pin supplemental observations, replay without firmware and compare native output | 9 isolated checks passed, 15 window hashes verified and all 291 supplemental cases reproduced byte for byte |
+| SF-010 | Pin supplemental observations, replay without firmware and compare native output | 11 tests passed, 15 windows verified and all 291 supplemental cases reproduced byte for byte |
 
 ## Cross-preset evidence review
 
@@ -45,11 +47,15 @@ controller interface and SF-013 through SF-017 integration work are separate.
 
 | Scope | Progress |
 | --- | --- |
-| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 22 delayed interruption histories, nine clearance histories and seven invalid tolerance replacements. The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 726 combinations across the confirmation window and idle periods. |
+| SF-005 | [MF sources](clutch_source/README.md) include lens replies, a body input and a communication error. A delayed worker can miss an interruption. |
+| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 477 scenarios and 6,227 events, including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
 | SF-011 | [Clock regression](SF-011.md#logical-key-and-switch-events) restores the saved mode and displays Unavailable. The session and virtual body agree at every step in five starting modes. |
+| SF-011 | [Storage probes](STORAGE.md) checked two RAM reloads, nine bank copies and two reset paths. Ownership and physical persistence remain open. |
+| SF-011 | [Fn delivery](fn_release/README.md) reached a callback boundary in the A01 fixture. The effect of a release after wake or restart in photo mode remains unknown. |
+| SF-017 | [Stock coexistence](../penf_snap_integration/coexistence_stock/README.md) covers 195 bounded cases. Selecting MF still permits an AFL request in the tested lock profiles. |
 | SF-007 and SF-008 | IRQ120 registration, ten CPU2 deliveries and 18 paired-source controls passed. All 949 prior results were preserved. |
 | SF-009 and SF-012 | The [session comparison](OPTICAL-ANALYSIS.md#compare-two-sessions) detected an injected shift at infinity and preserved missing or ambiguous observations. |
-| SF-010 | The isolated and upstream suites passed. All four interface files retained their hashes. All 978 native cases reproduced byte for byte. |
+| SF-010 | The isolated and upstream suites passed. All 1,105 main native cases reproduced byte for byte. |
 
 ## Offline coverage
 
@@ -61,12 +67,13 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-007 | Follow interprocessor timer dispatch and record the first unsupported boundary | [All six remote routes](SF-007.md#cross-cpu-timer-delivery) and [paired interrupt sources](SF-007.md#two-pending-interrupt-sources) |
 | SF-008 | Check correlation, expiry, independent stop and rejection of stale evidence | [67 expiry histories](SF-010.md#timer-expiry-replay) and [2,400 event combinations](SF-010.md#event-ordering) |
 | SF-009 | Exercise calibration through session state for every preset and failure path | [Seven presets](SF-010.md#preset-workflow), each with seven negative controls |
-| SF-010 | Provide repeatable input-free checks and compare native evidence and pinned windows | [226 main tests and 9 supplemental tests](SF-010.md) passed. The two reports matched 130 and 15 preimages, respectively. |
+| SF-010 | Compare saved evidence and pinned windows | [269 main tests and 11 deferred switch tests](SF-010.md#reproduction) passed with 130 main and 15 deferred switch window hashes. [Five more suites](README.md#reproduce-the-published-checks) cover 40 additional tests. |
 | SF-011 | Reuse the interface contract and verify isolation of the UI files | [Display states](SF-011.md#interaction-and-states) replayed. Four interface file hashes unchanged |
 | SF-012 | Rehearse exposure and event analysis with synthetic inputs and document evidence still needed | 84 synthetic frames in two sessions, seven references and [physical validation plan](SF-012.md) |
 
-The [saved report](focus-native-results.json) preserves the prior 949 results
-and adds 29 interrupt cases. The native probes use GNU MN10300 and
+The [saved report](focus-native-results.json) contains [125 groups](SF-010.md#saved-result-index).
+The [round seven review](ROUND-7.md) describes the changed controls and
+the limits of the selected windows. The native probes use GNU MN10300 and
 stop on unmodeled hardware access. No firmware output, device access or change
 to HSL, boot, update or calibration storage is part of these checks.
 
@@ -80,13 +87,24 @@ python3 -B research/penf_snap_integration/verify.py --native
 python3 -B tools/run_checks.py --native
 ```
 
-The first command includes the deferred switch evidence tests and needs only
-the repository and Python. Pillow enables all 37 image tests. The second
+The first command includes all six evidence suites and needs only the
+repository and Python. Pillow enables all 37 image tests. The second
 checks the integration model and uses Node.js for the pinned UI. The
 last three commands need the [local stock inputs and GNU engine](../../REPRODUCING.md).
-`--compare` compares both native focus reports. The [validation report](SF-010.md#reproduction)
+`--compare` checks the main, deferred switch and Fn release reports.
+The [validation report](SF-010.md#reproduction)
 records how to compare the native output without overwriting the baseline.
 HSL verification here checks the saved reproduction record and source hashes.
+
+Run the other native comparisons separately. Storage and stock coexistence
+also require the decoded 0106 resource. The lock and language probe needs
+both 0101 and 0106 in addition to the main image.
+
+- Reproduce [Live View rendering](RENDERING.md) with `python3 -B research/penf_snap_focus/check_focus_rendering.py --compare`.
+- Reproduce [storage](STORAGE.md) with `python3 -B -S research/penf_snap_focus/storage/probe.py --compare`.
+- Reproduce [MF sources](clutch_source/README.md) with `python3 -B -S research/penf_snap_focus/clutch_source/probe.py --compare`.
+- Reproduce [stock coexistence](../penf_snap_integration/coexistence_stock/README.md) with `python3 -B -S research/penf_snap_integration/coexistence_stock/probe.py --compare`.
+- Reproduce [lock and language evidence](../penf_snap_integration/afl_assignments/README.md#reproduction) with `python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare`.
 
 ## Evidence still required
 

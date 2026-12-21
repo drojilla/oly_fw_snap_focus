@@ -3,19 +3,24 @@
 ## Phase status
 
 See the [offline checklist](OFFLINE-PLAN.md) for reproduction commands and
-the boundary between model coverage and physical acceptance.
+the boundary between model coverage and physical acceptance. The
+[offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) lists the checks
+that run without private inputs.
 
 | Phase | Outcome |
 | --- | --- |
 | SF-004 | Complete. The default `python3 -B tools/run_checks.py` passed 63 tests without proprietary inputs, including 50 camera client tests. The [native run](SF-010.md#upstream-checks) passed 87 with `--native`. The official container and main payload match the pinned hashes. HSL and stock restoration were reproduced byte for byte. |
 | SF-005 | [Manual switch delivery](SF-005.md#manual-focus-switch-and-deferred-delivery) can read a changed level after a delay. A stale pulse can trigger the ring event. Physical rotation, clutch operation and movement remain unverified. |
+| SF-005 follow-up | [MF sources and lens loss](clutch_source/README.md) cover 68 bounded cases. A delayed worker can miss loss and remount even when the final MF level agrees. |
 | SF-006 | [Synchronous A3 path](SF-006.md#a3-response-on-the-synchronous-path) traced through response conversion. One fresh byte can mimic a distance match. The 17 mm lens capabilities and physical behavior remain unverified. |
 | SF-007 | Offline identification complete. D1/AD with `0x1003` supplies pulse counts and exposes the actual copy. [Live View status](SF-007.md#live-view-status-and-pulse-counts) supplies distance and pulse counts with per-position validity. SF-008 covers A3 correlation in the adapter and stop semantics. SF-012 covers compatibility and physical validation. |
 | SF-008 | [Offline contract](SF-008.md) implemented and tested. The model tracks A3 retries separately without extending the deadline. [Both stop loops](SF-008.md#returns-without-a-state-transition) can return zero with state bit 1 still set and no valid pulse. The [shared notification](SF-008.md#what-wakes-the-stop-loops) can reach two registered callers without a new position sample. The [AF stop switch](SF-007.md#af-stop-switch-and-motion-completion) cannot confirm A3 completion. A qualified motion signal and 17 mm lens limits remain open. |
 | SF-009 | [Offline work complete](SF-009.md). The model covers calibration, manual takeover and [5,016 request interleavings](SF-009.md#manual-takeover-and-overlapping-requests). Lens measurements are pending in SF-012. |
-| SF-010 | [Offline validation complete](SF-010.md). The native suite, 978 Snap Focus cases, 226 model and verification tests, 9 supplemental tests and 291 deferred switch cases passed. Checks verified 130 candidate window preimages. A future patch must pin the instructions it changes. |
+| SF-010 | [Offline validation](SF-010.md) passed 269 main tests and [51 additional evidence checks](README.md#reproduce-the-published-checks). The 1,105 main and 291 deferred switch cases matched byte for byte. The runner also checked 192 marked queue rotations and 130 main and 15 deferred switch window hashes. A future patch must pin the instructions it changes. |
 | SF-011 | [Offline design complete](SF-011.md). [Logical keys](SF-011.md#logical-key-and-switch-events) and Live View fields were checked in emulation. Assignment, rendering and firmware storage remain open. |
+| SF-011 follow-up | [Live View overlays](RENDERING.md) were traced in 151 bounded cases. Physical LCD/EVF rendering remains open. [Fn releases](fn_release/README.md) reached a modeled callback boundary. The active still-photo handler remains unknown. |
 | SF-012 | [Validation plan](SF-012.md) and [optical analysis tool](OPTICAL-ANALYSIS.md) ready. An optional [event log](OPTICAL-ANALYSIS.md#chronological-event-log) records attempts without photographs and checks evidence at exposure. The stock camera test series, a way to observe transport and physical evidence are still needed. |
+| SF-017 | [AEL and AFL](../penf_snap_integration/afl_assignments/README.md) are separate requests. MF composite profile 2 selects AFL alone in the tested action. [Lock handling](../penf_snap_integration/afl_assignments/SPEC.md) is proposed. Physical behaviour remains open. |
 
 ## Provisional contract
 
@@ -26,15 +31,21 @@ the whole acquisition. Movement at or after the stop requires a later
 stop and fresh query. Lens loss or manual takeover invalidates clearance
 even while idle. During Snap either restores the previous mode and shows
 `Unavailable`. A backwards clock does the same when the session next
-checks its controller. The [726 ordering cases](../penf_snap_integration/CONTROLLER.md#interruption-ordering)
-compare the models with isolated GNU execution.
+checks its controller. The [739 ordering cases](../penf_snap_integration/CONTROLLER.md#interruption-ordering)
+compare the models with isolated GNU execution. A switch notice without a
+sequence revokes clearance without consuming the next real input ID.
+The [round eight model](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications)
+withdraws confirmation on ambiguous lens notices and early mode indications.
+
+[Stock coexistence probes](../penf_snap_integration/coexistence_stock/README.md)
+reached an AFL request in MF. Holding focus through exposure remains unverified.
 
 Calibrate each offered preset from both directions against an optical reference. Determine range and tolerance per lens and preset, including a separate infinity reference. The controller rejects tolerance values outside the integer range 0–65,535 pulses and withdraws any prior confirmation. All calibration examples to date use synthetic data.
 
 ## Proposed interface and persistence
 
 - Snap Focus starts off. Show distance and status while active. A failed activation or an interrupted session can also show [`Unavailable`](SF-011.md#interaction-and-states).
-- Keep the selected distance outside HSL storage. Verify a dedicated storage location and its lifecycle on 3101 before persistence.
+- The [storage survey](STORAGE.md) found no qualified persistent preference outside HSL storage. Keep Snap off at restart.
 - Power-off, lens removal, a new selection or loss of session identity invalidates confirmation. Reactivation requires a fresh request. Disabling Snap returns control to normal focusing.
 - Verify AF, HSL, bank changes, restart, lens removal and timeout behaviour before integration.
 

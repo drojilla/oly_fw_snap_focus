@@ -291,8 +291,8 @@ assumed. P applies to actual availability and timing throughout.
 From the repository root, the first command runs **10 tests** with no
 firmware or GNU binary. The second requires the existing read-only decoded
 image and verified GNU engine. It verifies preimages, reruns the cases and
-compares [the saved results](evidence.json) byte for byte. This supplement
-is separate from the shared runner.
+compares [the saved results](evidence.json) byte for byte. The shared runner
+includes the ten tests in every mode. Run the native comparison separately.
 
 ```sh
 python3 -B -S research/penf_snap_focus/clutch_source/test_evidence.py -v

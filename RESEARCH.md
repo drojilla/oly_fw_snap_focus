@@ -2,6 +2,18 @@
 
 See the [Snap Focus status report](research/penf_snap_focus/SNAP-FOCUS-STATUS.md) for subsequent native execution, model tests and open physical questions.
 
+## PEN-F 3101 offline findings
+
+- [Round seven](research/penf_snap_focus/ROUND-7.md) isolates signed ring comparisons, AF level delivery, masked stop codes and actual copy counts. An unordered switch notice revokes clearance without consuming the next input ID.
+- [MF sources and lens loss](research/penf_snap_focus/clutch_source/README.md) show how the same final level can conceal an interruption.
+- [Fn release delivery](research/penf_snap_focus/fn_release/README.md) reached a deferred callback boundary. The still-photo assignment and action remain unknown.
+- [Stock focus coexistence](research/penf_snap_integration/coexistence_stock/README.md) shows that a lock profile can request AFL in MF. Optical position through exposure remains open.
+- [Lock assignments and language resources](research/penf_snap_integration/afl_assignments/README.md) distinguish exposure and focus lock requests and cover 34 menu languages. The [draft guide](research/penf_snap_integration/USER-GUIDE.md) describes the proposal.
+- [Round eight](research/penf_snap_integration/CONTROLLER.md#remount-and-mode-indications) checks loss, remount and early mode changes in the model and isolated controller.
+- [Live View overlays and refresh](research/penf_snap_focus/RENDERING.md) cover panel selection, the focus icon and magnification text in bounded emulation.
+- The [storage survey](research/penf_snap_focus/STORAGE.md) could not establish exclusive use of Mode key `0x83b4`.
+- The [offline CI guide](docs/tooling/OFFLINE_CHECKS.md) lists reproducible checks without private inputs and separates local browser layout tests.
+
 ## Initial upstream review
 Sources: README.md, REPRODUCING.md, docs/README.md, tools/README.md, docs/boot/pen-f/RECOVERY.md.
 Stock input: OLY_E_122_3101_0000_0000.BIN; SHA-256 77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c. Main payload SHA-256 a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4; CPU base 0x60021020.

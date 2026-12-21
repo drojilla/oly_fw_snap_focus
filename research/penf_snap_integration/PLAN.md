@@ -9,23 +9,33 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 435 scenarios (5,256 events), including 120 orderings, delayed interruptions, idle clearance, invalid tolerances and late slot writes. A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 477 scenarios (6,227 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
 | 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 230 model and native views matched. Earlier Chrome Headless Shell checks covered 320, 420 and 820 px. Round seven checked the page structure and frame data. |
 | 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | 45 workflow frames matched, including notice dismissal and stale A3 and D1 replies. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
+
+**Related evidence and open integration work**
+
+- SF-013 needs independent verification of [MF sources and loss](../penf_snap_focus/clutch_source/README.md) and the [Fn release consumer](../penf_snap_focus/fn_release/README.md) in photo mode.
+- Trace the [stock Live View refresh](../penf_snap_focus/RENDERING.md) from the SF-015 display state through queue delivery and physical paint.
+- [Storage evidence](../penf_snap_focus/STORAGE.md) is separate from SF-016. The virtual preference still has no firmware binding.
+- The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
+- [Implement the lock rules](afl_assignments/SPEC.md) across the virtual body, session, controller, replay and reference paths. Test changed profiles and escaped AFL requests.
+- See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
 Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All 254 focus tests and 1,105 native comparisons passed. The switch supplement
+All [269 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 87 local tests. The additional saved-input
+The [runner](verify.py) passes 95 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)

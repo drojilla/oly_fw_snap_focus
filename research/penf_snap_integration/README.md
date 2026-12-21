@@ -9,6 +9,8 @@ The test lens is synthetic. **Ready means that the software accepted the
 supplied evidence.** The experiment has no camera connection, installable
 artifact, firmware hook or path to persistent camera settings.
 
+[Draft user guide](USER-GUIDE.md) · [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md)
+
 ## Try it
 
 The console, model preview and [offline verification](#checks) work in a
@@ -105,7 +107,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 83 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, persistence, CLI, report safety |
+| 95 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, persistence, CLI, report safety |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
@@ -140,7 +142,10 @@ target deliberately matches even stale pulse values. Of the 67 timer
 cases, three qualify and 64 stay pending. Recovery requires a fresh
 query. The unit tests run the same inputs through the Python adapter.
 
-The separate regression suites are read-only inputs to this work.
+The [offline CI runner](../../docs/tooling/OFFLINE_CHECKS.md) also checks
+[stock coexistence](coexistence_stock/README.md) and [lock and language
+evidence](afl_assignments/README.md#reproduction) in separate processes.
+The following regression suites are read-only inputs to this work.
 
 ```sh
 sh research/penf_snap_focus/run_focus_checks.sh --compare
@@ -153,9 +158,12 @@ python3 -B tools/run_checks.py --native
   A3 and D1 observations. The stock code can report a matching old buffer
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
-  435 differential scenarios. A separate [739-case comparison](CONTROLLER.md#interruption-ordering)
+  477 differential scenarios with 6,227 events. A separate
+  [739-case comparison](CONTROLLER.md#interruption-ordering)
   varies interruption order and checks recovery after an unsequenced switch.
-  Request identity, a matching live transfer,
+  [Remount and mode indications](CONTROLLER.md#remount-and-mode-indications)
+  withdraw confirmation before fresh selection. Request identity, a matching
+  live transfer,
   a subsequent independent stop and a fresh post-stop inquiry are all required.
 - [SF-015 and SF-016](workflow.py) join bounded stages in host code. The
   [virtual body](body.py) owns the proposed menu while open, can assign

@@ -6,6 +6,12 @@ below is a CPU address. The input state, RAM objects and call stacks are
 synthetic. GNU MN10300 executes the bounded stock routines. No operation
 changes the stock file, produces a package or contacts hardware.
 
+The [stock coexistence survey](coexistence_stock/README.md) adds 195
+bounded cases covering shutter, lock assignments, mode changes and power
+transitions. The [MF source study](../penf_snap_focus/clutch_source/README.md)
+traces when a level can outlive a mount. The [Fn release study](../penf_snap_focus/fn_release/README.md)
+stops before the still-photo action.
+
 ## MF switch and setting
 
 [stock_mode.py](stock_mode.py) enters at `0x60b9fc11` with d0 = 9 and
@@ -152,8 +158,9 @@ before the StlRdy2 body and supplies the upstream flags and messages.
 [routing.py](routing.py) compares ten interaction histories and five
 clock regressions with the session model. Each regression checks active
 state, mode and notice through Fn1 activation, clock failure and dismissal.
-The [726 interruption cases](CONTROLLER.md#interruption-ordering) also
-check early and late deliveries, including idle loss of clearance.
+The [739 interruption cases](CONTROLLER.md#interruption-ordering) include
+early and late deliveries, idle loss of clearance and recovery after an
+unsequenced notice.
 The routing suite checks all five previous modes with explicit
 disable and C1–C4 takeover, both shutter edges while confirmed, 140
 pass-through cases and seven isolated preference lifecycles. These

@@ -2,11 +2,20 @@
 - [x] Fork and research branch created.
 - [x] SF-004: Run input-free upstream checks, obtain exact stock input and reproduce HSL build offline.
 - [ ] SF-005: Map manual-focus input and dispatch. See [ring events and MF queue](research/penf_snap_focus/SF-005.md).
+- [ ] Confirm the [physical clutch mapping and lens loss signals](research/penf_snap_focus/clutch_source/README.md) across removal and remount.
 - [ ] SF-006: Identify lens transport and focus commands.
 - [x] SF-007: Establish whether focus distance or position feedback exists. See [offline findings](research/penf_snap_focus/SF-007.md).
 - [ ] SF-008: Identify safe positioning contract, limits and completion semantics.
 - [x] SF-009: Build offline controller and calibration model for M.Zuiko 17mm f/1.8. See [offline controller and calibration](research/penf_snap_focus/SF-009.md).
 - [x] SF-010: Validate bounded native probes, failure paths and candidate preimages. See [offline validation](research/penf_snap_focus/SF-010.md).
+- [x] Verify [round seven offline controls](research/penf_snap_focus/ROUND-7.md) and preserve the separate SF-012 physical acceptance gate.
+- [x] Run [offline CI checks](docs/tooling/OFFLINE_CHECKS.md) for models, saved evidence and local documentation links.
 - [x] SF-011: Design UI and persistence without interfering with HSL. See [offline UI and persistence](research/penf_snap_focus/SF-011.md).
+- [ ] Qualify [Snap preference storage](research/penf_snap_focus/STORAGE.md) across power cycles, C1–C4, resets and updates.
+- [ ] Verify a [dedicated SNAP label on LCD and EVF](research/penf_snap_focus/RENDERING.md) across panel changes and focus interruptions.
+- [ ] Identify the still-photo handler for [Fn releases after wake or restart](research/penf_snap_focus/fn_release/README.md).
+- [ ] Establish [focus ownership through exposure](research/penf_snap_integration/coexistence_stock/README.md) across shutter, AEL/AFL and mode changes.
+- [ ] Implement and validate the [blocked-button notice](research/penf_snap_integration/afl_assignments/NOTICE.md) on LCD and EVF.
+- [ ] Translate both notices for all 34 menu languages and verify glyphs, layout and fallback icons.
 - [ ] SF-012: Separately approve physical validation after risk review; hardware evidence required before release.
 Full Press Snap and automatic depth-of-field priority are later milestones. No E-P5 support in initial scope.
