@@ -26,6 +26,7 @@ python3 -B -m unittest discover -v -s . -p 'test_*.py'
 if [ "$supplement_files" -eq 3 ]; then
     python3 -B -S deferred_switches/test_evidence.py -v
 fi
+python3 -B -S fn_release/test_evidence.py -v
 if [ "${1-}" = "--offline" ]; then
     echo "Model and saved evidence checks finished. No stock instructions were executed."
     exit 0
@@ -42,4 +43,7 @@ if [ "${1-}" = "--compare" ]; then
     if [ "$supplement_files" -eq 3 ]; then
         python3 -B -S deferred_switches/probe.py --compare
     fi
+    python3 -B -S fn_release/probe.py --compare
+else
+    python3 -B -S fn_release/probe.py > /dev/null
 fi

@@ -54,6 +54,9 @@ class RunnerTests(unittest.TestCase):
                     self.assertEqual(sum("deferred_switches/test_evidence.py" in c for c in calls), 1)
                     self.assertEqual(sum("deferred_switches/probe.py --compare" in c for c in calls),
                                      int(mode == "--compare"))
+                    self.assertEqual(sum("fn_release/test_evidence.py" in c for c in calls), 1)
+                    self.assertEqual(sum("fn_release/probe.py --compare" in c for c in calls),
+                                     int(mode == "--compare"))
                     self.assertEqual(any("check_focus_native.py" in c for c in calls), mode == "--compare")
 
 

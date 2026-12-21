@@ -13,9 +13,10 @@ sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 research/penf_snap_integration/verify.py
 ```
 
-The focus runner covers 226 main tests and nine
-[deferred switch checks](deferred_switches/README.md). Install Pillow
-for all 226 main tests. Without it, 37 image tests are skipped.
+The focus runner covers 235 main tests, nine
+[deferred switch checks](deferred_switches/README.md) and four
+[Fn delivery and callback checks](fn_release/README.md). Install Pillow
+for all 235 main tests. Without it, 37 image tests are skipped.
 The [integration lab](../penf_snap_integration/README.md#checks) uses
 Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.
@@ -26,7 +27,8 @@ Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with the
 exact decoded stock image and [GNU MN10300 engine](penf-build-verified.json).
 The runner checks [130 stock window hashes](focus-preimages.json), compares
 [978 bounded cases](focus-native-results.json) byte for byte and separately
-compares [291 switch and timer cases](deferred_switches/evidence.json).
+compares [291 switch and timer cases](deferred_switches/evidence.json)
+and the [Fn registration, snapshots, delivery and forwarding results](fn_release/evidence.json).
 Omit the flag to execute the main probes without comparing the reports.
 See [input preparation](../../REPRODUCING.md), the
 [emulator guide](../../docs/tooling/EMULATOR.md) and

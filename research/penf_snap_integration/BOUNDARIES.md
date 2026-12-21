@@ -41,6 +41,31 @@ shutter controls the model supplies worker ordinal 5, first-release state
 at `0xa1c583d8` consistent with the edge and the second button up when
 releasing the first. Neither shutter is assigned to Snap.
 
+### Fn release follow-up
+
+The [separate probe](../penf_snap_focus/fn_release/README.md) checks both
+board variants and all three Fn sources. Its 24 snapshot cases preserve
+the distinction between a repeated sample and a release. The following
+stages replay the four distinct raw events in fresh fixtures.
+
+- With the delivery gate open and the filter enabled, execution stops at
+  `0x602edee8` before reading the destination for a possible indirect
+  call at `0x602edef2`. With the filter disabled and empty mappings, the
+  probe checks the 12-byte message for queue 6 at `0x60069429` and stops
+  before the CPU configuration read at `0x6003921e`.
+- The forwarder at `0x606bb606` receives the raw event separately. Under
+  the A01 registration and inactive filter rows, the producer appends one
+  item and stops before notification at `0x606b4fdc`. A fresh worker
+  frame uses the captured item. At `0x606b9403` the command is 35 and
+  the release status in d1 is `0x5d` or `0x61`. The destination comes
+  from forwarder +28 via event +12. The probe stops before the call.
+  A null registration does not queue an item in this fixture.
+
+The active photo callback, its context and the application key state
+after wake or restart are unresolved. The [saved results](../penf_snap_focus/fn_release/evidence.json)
+do not establish the effect of an orphan release. The virtual routing
+tests exercise the handoff decision without executing a stock action.
+
 ## MF switch
 
 The [earlier worker probe](../penf_snap_focus/SF-005.md#switch-delivery)

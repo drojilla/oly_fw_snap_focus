@@ -1,6 +1,7 @@
 """Offline photo, menu and storage behavior under malformed and delayed inputs."""
 
 from dataclasses import replace
+from itertools import product
 import json
 import unittest
 
@@ -273,6 +274,60 @@ class Interactions(unittest.TestCase):
                     body.manual(body.trace.oracle.session, False)
                 tap(body, "CUSTOM_KEY")
                 self.assertEqual((body.status, body.active), ("pending", True))
+
+    def _after_consumed_press(self, raw, transition):
+        body = fixture(False)
+        self.assertTrue(body.route(raw, sequence=5))
+        self.assertEqual((body.active, body.distance),
+                         (True, 2000) if raw == FN1 else (False, 2500))
+        if transition == "sleep":
+            body.enter("sleep")
+            body.enter("photo")
+        else:
+            body.restart()
+        self.assertEqual(body.assigned, transition == "sleep")
+        self.assertFalse(body.active)
+        self.assertEqual(body.key_clock, 5)
+        self.assertFalse(body.held or body.last_edge)
+        return body
+
+    def test_orphan_fn_release_after_sleep_or_restart(self):
+        for raw in (FN1, FN2):
+            for transition in ("sleep", "restart"):
+                for sequence in (6, 4):
+                    with self.subTest(raw=raw, transition=transition, release=sequence):
+                        body = self._after_consumed_press(raw, transition)
+                        before = body.trace.record(), body.distance, body.store.record
+                        # False hands off the release. No stock consumer runs here.
+                        self.assertFalse(body.route(raw + RELEASE, sequence=sequence))
+                        self.assertEqual(body.key_clock, max(5, sequence))
+                        self.assertFalse(body.route(raw + RELEASE, sequence=sequence + 1))
+                        self.assertEqual((body.trace.record(), body.distance, body.store.record), before)
+                        self.assertFalse(body.active)
+
+    def test_new_fn_press_after_lost_or_delayed_release(self):
+        for raw, transition, late in product((FN1, FN2), ("sleep", "restart"), (False, True)):
+            with self.subTest(raw=raw, transition=transition, late=late):
+                body = self._after_consumed_press(raw, transition)
+                body.manual(body.attach(SUPPORTED, PROFILES), False, sequence=7)
+                before = body.trace.record(), body.distance
+                self.assertFalse(body.route(raw, sequence=5))
+                self.assertEqual((body.trace.record(), body.distance), before)
+                # The previous press still has no matching release.
+                snap = transition == "sleep"
+                self.assertEqual(body.route(raw, sequence=8), snap)
+                self.assertEqual(body.active, snap and raw == FN1)
+                self.assertEqual(body.distance, 2000 if raw == FN1 else (3500 if snap else 2500))
+                after = body.trace.record(), body.distance
+                if late:
+                    self.assertEqual(body.route(raw + RELEASE, sequence=6), snap)
+                # In the lost-release control only the new release arrives.
+                self.assertEqual(body.key_clock, 8)
+                self.assertEqual(body.held, {EVENTS[raw][0]: snap})
+                self.assertEqual(body.route(raw + RELEASE, sequence=9), snap)
+                self.assertFalse(body.held)
+                self.assertFalse(body.route(raw + RELEASE, sequence=10))
+                self.assertEqual((body.trace.record(), body.distance), after)
 
     def test_restart_releases_assigned_keys_for_stock_even_if_key_up_was_lost(self):
         for raw in (FN1, FN2):
