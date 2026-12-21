@@ -1,0 +1,54 @@
+name: Offline checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: '3.12.12'
+      - name: Set up Node.js
+        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '26.0.0'
+          package-manager-cache: false
+      - name: Install Pillow for the image tests
+        run: 'python3 -m pip install --no-cache-dir --only-binary=:all: Pillow==11.1.0'
+
+      - name: List excluded stock and GNU checks
+        run: python3 -B tools/ci_offline.py exclusions
+      - name: Check upstream tools, containers and simulated client
+        run: python3 -B tools/ci_offline.py upstream
+      - name: Test upstream model contracts
+        run: python3 -B tools/ci_offline.py contracts
+      - name: Test HTTP client against the loopback server
+        run: python3 -B tools/ci_offline.py loopback
+      - name: Check deferred switch evidence
+        run: python3 -B tools/ci_offline.py deferred_switches
+      - name: Check storage evidence
+        run: python3 -B tools/ci_offline.py storage
+      - name: Check Live View rendering evidence
+        run: python3 -B tools/ci_offline.py rendering
+      - name: Run the complete offline focus suite
+        run: python3 -B tools/ci_offline.py focus
+      - name: Replay synthetic timed events
+        run: python3 -B tools/ci_offline.py timing
+      - name: Test interruption ordering
+        run: python3 -B tools/ci_offline.py interruption_order
+      - name: Verify integration digests and Node.js LCD and EVF views
+        run: python3 -B tools/ci_offline.py integration
+      - name: Check viewport layout if Chrome Headless Shell is installed
+        run: python3 -B tools/ci_offline.py browser
+      - name: Check local documentation links and headings
+        run: python3 -B tools/ci_offline.py links
