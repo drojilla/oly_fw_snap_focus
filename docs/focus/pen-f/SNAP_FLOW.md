@@ -1,0 +1,95 @@
+# Snap shows Ready only after a fresh position check confirms the preset
+
+**Olympus PEN-F E122 · Stock 3.1 build 3101 · Offline model**
+
+Snap lets you choose a fixed focus distance for still photos. This preview
+uses a simulated lens. No Snap firmware has been built or tested on a camera.
+
+## What you see
+
+In the [LCD and EVF preview](../../../research/penf_snap_integration/README.md#lcd-and-evf),
+**SNAP 2.0 m** is the distance you chose. **Focusing** means Snap is
+still checking it. Only **Ready** confirms it for this attempt.
+Switching displays alone leaves the result unchanged.
+
+![Enlarged LCD and EVF labels for the same 2 m preset. Focusing waits for confirmation, Ready confirms this attempt and Unavailable means Snap is inactive.](assets/snap-displays.svg)
+
+**Off** hides the label. **Unavailable** leaves the chosen distance visible
+with Snap inactive. The [other results](../../../research/penf_snap_integration/CONTROLLER.md#identity-time-and-decisions)
+are **Focus error**, **Timed out** and **Out of tolerance**. None confirms focus.
+
+## Choose a distance and start Snap
+
+At [power-on](../../../research/penf_snap_focus/SF-011.md#interaction-and-states),
+Snap is always off. A fresh simulation starts at 2 m with no shortcuts
+assigned. With the [preview shortcuts](../../../research/penf_snap_focus/SF-011.md#logical-key-and-switch-events)
+assigned, each key acts once per press. Release it before pressing again.
+
+- **Fn2** cycles through 1, 1.5, 2, 2.5, 3.5 and 5 m, then infinity
+  (**SNAP ∞**) and back to 1 m. You can choose a preset before enabling
+  Snap. While active, Snap drops the old confirmation and checks the new preset.
+- **Fn1** starts Snap if the checks pass. Snap remembers your focus mode
+  and uses manual focus (MF). Press Fn1 again to turn Snap off and
+  restore your mode.
+- **If Unavailable is showing**, press Fn1 once to dismiss it. Snap stays
+  off. Release Fn1, resolve the interruption and press again to try.
+  Holding Fn1 cannot do both.
+
+![Off leads through the lens, MF switch and calibration checks to Focusing. Ready requires A3 submission, successful A3 ACK, independent motion stop, D1/AD activation, full reply copy and successful callback, in that order. Failed checks lead to Unavailable.](assets/snap-flow.svg)
+
+The [six steps](../../../research/penf_snap_focus/SNAP-FOCUS-STATUS.md#provisional-contract)
+must belong to the same attempt. After the A3 acknowledgement, Snap
+needs independent evidence that the lens stopped. A position query
+(D1/AD) started before that stop cannot qualify, even if the reading
+matches. Movement at or after the stop sends Snap back to **Focusing**
+for a later stop and a fresh query under the original deadline.
+
+## When Ready disappears
+
+- **Both shutter stages** [remain available](../../../research/penf_snap_integration/USER-GUIDE.md#when-ready-disappears).
+  A half or full press withdraws Ready before the shot unless the model
+  can verify focus through exposure. Releasing the shutter cannot restore it.
+- **Lens loss, remount or manual takeover** [end the attempt](../../../research/penf_snap_focus/SF-011.md#interaction-and-states).
+  An uncertain MF switch does too. Snap restores the previous mode and
+  shows **Unavailable**. Even the same lens needs a fresh switch check
+  after remounting.
+- **Changing modes** turns Snap off at the [first indication](../../../research/penf_snap_integration/CONTROLLER.md#remount-and-mode-indications).
+  The new settings take precedence even if they also use MF. Back in
+  photo mode, Snap needs a fresh switch check. Sleep also clears held
+  keys and requires the model to identify the lens again.
+
+## What the AEL/AFL button does
+
+While Snap is active, the [button's function in MF](../../../research/penf_snap_integration/afl_assignments/README.md#per-assignment-result)
+determines what happens. To meter a bright area and recompose, choose
+exposure lock. A hold lasts until you release the button. A toggle lasts
+until the next press.
+
+![During Focusing or Ready, exposure lock keeps its hold or toggle. Snap blocks focus lock. A simulated combined press keeps AEL only if the actions can be separated. Otherwise Snap blocks the entire press.](assets/snap-locks.svg)
+
+The [one-second notices](../../../research/penf_snap_integration/afl_assignments/NOTICE.md#behaviour-and-placement)
+describe what Snap blocked. Neither confirms exposure lock.
+[Sleep clears the simulated AEL toggle](../../../research/penf_snap_integration/afl_assignments/README.md#sleep-and-the-ael-toggle).
+
+An unknown assignment, a lock press without a valid sequence number or
+an AFL request that gets through makes Snap **Unavailable**.
+A [rejected press](../../../research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation)
+starts no lock. Release that key to clear it. If the release is lost, a
+fresh press in sequence can replace it. A late release cannot unlock a
+newer hold. Before restarting Snap, wait for conflicting focus operations
+to finish and for a fresh switch check.
+
+## Verified offline and still to check on camera
+
+The [offline checks](../../../research/penf_snap_focus/SNAP-FOCUS-STATUS.md#phase-status)
+include static analysis and bounded GNU MN10300 runs with simulated inputs.
+The [isolated controller and Python model](../../../research/penf_snap_integration/CONTROLLER.md#differential-evidence)
+tested all 120 orders of the five events after submission. Only one
+qualified. The [virtual tests](../../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
+cover buttons and both display previews.
+
+**Camera tests are still pending.** The first-generation M.Zuiko Digital
+17 mm f/1.8 needs [optical checks](../../../research/penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+at every preset from both directions. Lens travel, stop detection, fresh
+position feedback, focus through exposure, button assignments, exposure
+lock and both displays still need physical tests.

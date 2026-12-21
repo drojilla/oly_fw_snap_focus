@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1120 456" role="img" aria-labelledby="title description">
+  <title id="title">The LCD and EVF show the same distance and status</title>
+  <desc id="description">Enlarged preview labels for the 2 m preset. The LCD centers
+    the label, and the EVF places it at upper left. Both show SNAP 2.0 m above
+    Focusing, Ready or Unavailable. Only Ready confirms the position in the model.</desc>
+  <style>
+    text { font-family: Inconsolata, monospace; font-size: 24px; fill: #eeeeee; }
+    .panel { fill: #252525; font-size: 27px; font-weight: bold; }
+    .distance { font-size: 29px; font-weight: bold; }
+    .ready text { fill: #87f4aa; }
+  </style>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#878787"/>
+      <stop offset="0.72" stop-color="#eaeaea"/>
+    </linearGradient>
+    <g id="view">
+      <rect width="336" height="178" fill="url(#sky)"/>
+      <circle cx="277" cy="85" r="20" fill="#fafafa"/>
+      <path d="M0 94L69 63 139 103 199 128 267 100 336 119V178H0Z" fill="#888888"/>
+      <path d="M0 84L70 102 153 145 242 120 336 76V178H0Z" fill="#565656"/>
+      <path d="M0 126L31 130 106 147 172 155 89 146Z" fill="#727272"/>
+      <path d="M0 137L138 163 336 123V178H0Z" fill="#303030"/>
+      <path d="M0 158L22 141 29 147 38 134 43 142 47 138 58 148 66 145 96 178H0Z" fill="#191919"/>
+      <path d="M112 0V178M224 0V178M0 63H336M0 123H336"
+            fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-dasharray="3 5"/>
+    </g>
+    <path id="target" d="M148 118v-9h11m18 0h11v9m0 12v9h-11m-18 0h-11v-9"
+          fill="none" stroke-width="2.5"/>
+    <g id="lcd">
+      <use xlink:href="#view"/>
+      <rect x="57" y="20" width="222" height="78" rx="6" fill="#101010"/>
+    </g>
+    <g id="evf">
+      <use xlink:href="#view"/>
+      <rect x="16" y="10" width="222" height="78" rx="6" fill="#101010"/>
+    </g>
+  </defs>
+  <rect width="1120" height="456" fill="#f5f5f5"/>
+  <text class="panel" x="36" y="37">LCD</text>
+  <text class="panel" x="36" y="257">EVF</text>
+  <g text-anchor="middle" transform="translate(36 50)">
+    <use xlink:href="#lcd"/>
+    <use xlink:href="#target" stroke="#eeeeee"/>
+    <text class="distance" x="168" y="53">SNAP 2.0 m</text>
+    <text x="168" y="83">Focusing</text>
+  </g>
+  <g class="ready" text-anchor="middle" transform="translate(392 50)">
+    <use xlink:href="#lcd"/>
+    <use xlink:href="#target" stroke="#87f4aa"/>
+    <text class="distance" x="168" y="53">SNAP 2.0 m</text>
+    <text x="168" y="83">Ready</text>
+  </g>
+  <g text-anchor="middle" transform="translate(748 50)">
+    <use xlink:href="#lcd"/>
+    <use xlink:href="#target" stroke="#eeeeee"/>
+    <text class="distance" x="168" y="53">SNAP 2.0 m</text>
+    <text x="168" y="83">Unavailable</text>
+  </g>
+  <g transform="translate(36 270)">
+    <use xlink:href="#evf"/>
+    <use xlink:href="#target" stroke="#eeeeee"/>
+    <text class="distance" x="32" y="43">SNAP 2.0 m</text>
+    <text x="32" y="73">Focusing</text>
+  </g>
+  <g class="ready" transform="translate(392 270)">
+    <use xlink:href="#evf"/>
+    <use xlink:href="#target" stroke="#87f4aa"/>
+    <text class="distance" x="32" y="43">SNAP 2.0 m</text>
+    <text x="32" y="73">Ready</text>
+  </g>
+  <g transform="translate(748 270)">
+    <use xlink:href="#evf"/>
+    <use xlink:href="#target" stroke="#eeeeee"/>
+    <text class="distance" x="32" y="43">SNAP 2.0 m</text>
+    <text x="32" y="73">Unavailable</text>
+  </g>
+</svg>

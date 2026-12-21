@@ -1,6 +1,6 @@
 # Snap Focus UI design — proposal
 
-These mockups illustrate an early design for the Olympus PEN-F 3.1 build 3101. The [current interaction model](../../../research/penf_snap_focus/SF-011.md) starts with Snap off and can restore only the selected distance.
+These Olympus PEN-F 3.1 build 3101 mockups are historical. See [the current Snap flow](SNAP_FLOW.md) for the controls and display states in the offline model.
 
 ## 1. Focus mode
 The initial design uses MF internally. A later version could add SNAP to the existing S-AF, C-AF, MF, S-AF+MF and C-AF+TR selector and the Super Control Panel.

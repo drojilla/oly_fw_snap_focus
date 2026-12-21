@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1120" viewBox="0 0 1120 1120"
+     role="img" aria-labelledby="title description">
+  <title id="title">Snap starts off and uses manual focus while active</title>
+  <desc id="description">In photo mode, press the assigned Fn1 to check the lens, switch and preset.
+    A failed selection shows Unavailable. Fn1 dismisses it. Release and press again to try.
+    A valid selection enters Focusing. Ready requires A3 submission, successful ACK,
+    independent stop, D1/AD activation, full copy and successful callback in order,
+    before the deadline, with a position within tolerance.
+    Movement cancels confirmation. Lens or focus interruptions end the attempt.
+    Fn2 changes the preset. Fn1 turns Snap off. Mode changes and sleep also turn it off.</desc>
+  <style>
+    text { font-family: Inconsolata, monospace; font-size: 24px; fill: #252525; }
+    .state { font-size: 36px; font-weight: bold; }
+    .heading { font-size: 27px; font-weight: bold; }
+    .note { font-size: 22px; fill: #444444; }
+    .active text { fill: #eeeeee; }
+    .box { fill: #ffffff; stroke: #969696; stroke-width: 2; }
+    .line { fill: none; stroke: #444444; stroke-width: 3; stroke-linejoin: round; }
+    .tip { fill: #444444; }
+  </style>
+  <rect width="1120" height="1120" fill="#f5f5f5"/>
+  <rect class="box" x="36" y="32" width="400" height="112" rx="10"/>
+  <text class="state" x="62" y="79">Off</text>
+  <text x="62" y="118">Always off at power-on</text>
+  <rect class="box" x="684" y="32" width="400" height="112" rx="10"/>
+  <text class="state" x="710" y="79">Unavailable</text>
+  <text x="710" y="118">Snap is inactive.</text>
+  <text x="560" y="72" text-anchor="middle">Fn1 dismisses</text>
+  <path class="line" d="M684 90H451"/>
+  <path class="tip" d="M437 90l16-8v16z"/>
+  <text class="note" x="560" y="121" text-anchor="middle">Then release Fn1</text>
+
+  <path class="line" d="M84 144V204"/>
+  <path class="tip" d="M84 218l-8-16h16z"/>
+  <text x="111" y="190">Press Fn1 in photo mode</text>
+  <rect class="box" x="36" y="219" width="516" height="207" rx="10"/>
+  <text class="heading" x="62" y="262">Activation checks</text>
+  <g fill="#555555">
+    <circle cx="70" cy="304" r="4"/>
+    <circle cx="70" cy="347" r="4"/>
+    <circle cx="70" cy="390" r="4"/>
+  </g>
+  <text x="90" y="312">Supported lens present</text>
+  <text x="90" y="355">MF switch verified clear</text>
+  <text x="90" y="398">Calibration matches preset</text>
+  <path class="line" d="M552 249H792V159"/>
+  <path class="tip" d="M792 145l-8 16h16z"/>
+  <text x="674" y="230" text-anchor="middle">A check fails</text>
+  <path class="line" d="M84 426V487"/>
+  <path class="tip" d="M84 501l-8-16h16z"/>
+  <text x="111" y="474">Snap saves the mode if all pass</text>
+
+  <path class="line" d="M1050 502V159"/>
+  <path class="tip" d="M1050 145l-8 16h16z"/>
+  <text class="heading" x="593" y="297">Interruptions</text>
+  <text x="593" y="335">Lens loss or remount</text>
+  <text x="593" y="373">MF switch engaged or unknown</text>
+  <text x="593" y="411">Half or full shutter press</text>
+  <text x="593" y="441">if focus could change</text>
+
+  <rect x="36" y="502" width="1048" height="372" rx="12" fill="#222222"/>
+  <text class="heading" x="62" y="549" style="fill: #ffffff">Snap active in MF</text>
+  <rect x="62" y="577" width="246" height="82" rx="8" fill="#eeeeee"/>
+  <text class="state" x="185" y="630" text-anchor="middle">Focusing</text>
+  <rect x="812" y="577" width="246" height="82" rx="8" fill="#87f4aa"/>
+  <text class="state" x="935" y="630" text-anchor="middle">Ready</text>
+  <path d="M331 603H775M789 637H345" fill="none" stroke="#eeeeee" stroke-width="3"/>
+  <path d="M790 603l-16-8v16zM330 637l16-8v16z" fill="#eeeeee"/>
+  <text x="560" y="587" text-anchor="middle" style="fill: #ffffff">All six steps in order</text>
+  <text x="560" y="671" text-anchor="middle" style="fill: #ffffff">Movement at or after the stop</text>
+  <path d="M62 697H1058" stroke="#696969" stroke-width="2"/>
+  <g class="active">
+    <text x="62" y="738">Fn2 with a valid next preset</text>
+    <text x="62" y="789">Fn1 restores the previous focus mode</text>
+    <text x="62" y="840">Mode dial, C1–C4, Myset, video, playback or sleep</text>
+    <path d="M804 730h72M804 781h72M804 832h72" stroke="#eeeeee" stroke-width="3"/>
+    <path d="M890 730l-16-8v16zM890 781l-16-8v16zM890 832l-16-8v16z" fill="#eeeeee"/>
+    <text x="914" y="738">Focusing</text>
+    <text x="914" y="789">Off</text>
+    <text x="914" y="840">Off</text>
+  </g>
+
+  <text class="heading" x="36" y="925">Six steps to Ready</text>
+  <text class="note" x="1084" y="924" text-anchor="end">One attempt, before its deadline</text>
+  <path d="M110 975H1010" stroke="#777777" stroke-width="2"/>
+  <g stroke="#777777" stroke-width="2" fill="#ffffff">
+    <circle cx="110" cy="975" r="23"/>
+    <circle cx="290" cy="975" r="23"/>
+    <circle cx="470" cy="975" r="23"/>
+    <circle cx="650" cy="975" r="23"/>
+    <circle cx="830" cy="975" r="23"/>
+    <circle cx="1010" cy="975" r="23"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="110" y="983">1</text>
+    <text x="290" y="983">2</text>
+    <text x="470" y="983">3</text>
+    <text x="650" y="983">4</text>
+    <text x="830" y="983">5</text>
+    <text x="1010" y="983">6</text>
+    <text x="110" y="1033">Submit<tspan x="110" dy="30">A3</tspan></text>
+    <text x="290" y="1033">A3 ACK<tspan x="290" dy="30">succeeds</tspan></text>
+    <text x="470" y="1033">Motion<tspan x="470" dy="30">stops</tspan></text>
+    <text x="650" y="1033">Activate<tspan x="650" dy="30">D1/AD</tspan></text>
+    <text x="830" y="1033">Copy all<tspan x="830" dy="30">4 bytes</tspan></text>
+    <text x="1010" y="1033">Callback<tspan x="1010" dy="30">succeeds</tspan></text>
+    <text class="note" x="560" y="1102">The reported position must be within tolerance for this preset.</text>
+  </g>
+</svg>
