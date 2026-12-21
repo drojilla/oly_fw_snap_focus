@@ -1,0 +1,313 @@
+"""Reproducible differential scenarios for the isolated controller."""
+
+from hashlib import sha256
+from itertools import permutations, product
+from random import Random
+
+from protocol import Event, INFINITY, Op, State, UINT_MAX
+from reference import Reference
+from snap_focus_calibration import PRESETS_MM
+
+
+class Trace:
+    def __init__(self, *, native=False):
+        self.oracle = Reference()
+        self.native = native
+        self.state = State()
+        self.history = []
+        self.now = 0
+
+    def send(self, op, *, now=None, seq=None, **changes):
+        model = self.oracle
+        if seq is None:
+            seq = model.last_seq + 1
+        if now is None:
+            now = self.now + 1
+        args = dict(session=model.session, attempt=model.attempt, query=model.activation)
+        args.update(changes)
+        event = Event(op, seq, now, **args)
+        expected = model.update(event)
+        self.now = now
+        if self.native:
+            from native_controller import run_event
+            self.state = run_event(self.state, event)
+            s = self.state
+            actual = (s.name, s.session, s.clear, s.attempt, s.query, s.field, s.retries,
+                      s.last_seq, s.success, s.stop, s.target, s.tolerance)
+            predicted = (expected, model.session, model.clear, model.attempt,
+                         model.activation, model.field, model.retries, model.last_seq, model.succeeded,
+                         model.stop.observed_sequence if model.stop else 0,
+                         model.target.position if model.target else 0,
+                         model.target.tolerance if model.target else 0)
+            if actual != predicted:
+                raise AssertionError((actual, predicted, event, self.history[-8:]))
+            if model.target and s.deadline != model.target.deadline:
+                raise AssertionError("Deadline changed across an activation")
+        self.history.append((event, expected))
+        return expected
+
+    def begin(self, mm=2000, target=100, tolerance=1, **changes):
+        mm = INFINITY if mm is None else mm
+        args = dict(mm=mm, calibration_session=self.oracle.session, calibration_mm=mm,
+                    target=target, tolerance=tolerance, deadline=100)
+        args.update(changes)
+        return self.send(Op.START, **args)
+
+    def ack(self, **changes):
+        args = dict(copied=2, echo=self.oracle.field)
+        args.update(changes)
+        return self.send(Op.ACK, **args)
+
+    def copied(self, pulse=100, **changes):
+        args = dict(copied=4, upper_count=4, pulse=pulse, reply_pulse=pulse)
+        args.update(changes)
+        return self.send(Op.COPY, **args)
+
+    def finish(self, expected):
+        if self.oracle.status != expected:
+            raise AssertionError((self.oracle.status, expected, self.history[-6:]))
+        return self.record()
+
+    def record(self):
+        digest = sha256()
+        for e, status in self.history:
+            digest.update(e.pack())
+            digest.update(status.encode())
+        return dict(events=len(self.history), final=self.oracle.status, trace=digest.hexdigest())
+
+
+def mounted(native=False):
+    tr = Trace(native=native)
+    tr.send(Op.ATTACH)
+    tr.send(Op.SWITCH)
+    return tr
+
+
+def ready_path(tr, pulse, **copy):
+    tr.ack()
+    tr.send(Op.STOP, value=1)
+    tr.send(Op.QUERY)
+    tr.copied(pulse, **copy)
+    tr.send(Op.ENQUEUE)
+    tr.send(Op.CALLBACK)
+
+
+def preset_checks(native):
+    for mm in PRESETS_MM:
+        for target, tolerance, pulse in ((0, 0, 0), (0, 2, 3), (0xFFFF, 1, 0xFFFE),
+                                         (100, 2, 98), (100, 2, 103),
+                                         (65535, 65535, 0), (0, 65535, 65535)):
+            tr = mounted(native)
+            tr.begin(mm, target, tolerance)
+            ready_path(tr, pulse)
+            result = "ready" if abs(pulse - target) <= tolerance else "out_of_tolerance"
+            yield tr.finish(result)
+
+
+def order_checks(native):
+    # With no enqueue observations, the model still needs both terminal
+    # statuses, the live copy and a strictly earlier qualified stop.
+    for order in permutations((Op.ACK, Op.STOP, Op.QUERY, Op.COPY, Op.CALLBACK)):
+        tr = mounted(native)
+        tr.begin()
+        for op in order:
+            if op == Op.ACK:
+                tr.ack()
+            elif op == Op.COPY:
+                tr.copied()
+            else:
+                tr.send(op, value=int(op == Op.STOP))
+        valid = (max(order.index(Op.ACK), order.index(Op.STOP)) < order.index(Op.QUERY)
+                 < order.index(Op.COPY) < order.index(Op.CALLBACK))
+        yield tr.finish("ready" if valid else "pending")
+
+
+def invalid_checks(native):
+    for bad in (dict(mm=0), dict(mm=1001), dict(mm=1005), dict(calibration_session=0),
+                dict(calibration_mm=5000), dict(target=65536), dict(tolerance=65536),
+                dict(deadline=3), dict(deadline=2)):
+        tr = mounted(native)
+        tr.begin(**bad)
+        ready_path(tr, 100)
+        yield tr.finish("unavailable")
+    for mm in PRESETS_MM:
+        for bad in (dict(copied=0), dict(copied=1), dict(copied=3), dict(echo=0),
+                    dict(echo=65536), dict(value=1)):
+            tr = mounted(native)
+            tr.begin(mm)
+            tr.ack(**bad)
+            ready_path(tr, 100)
+            yield tr.finish("transfer_error")
+    for args in (dict(copied=0), dict(copied=1), dict(copied=2), dict(copied=3),
+                 dict(copied=5), dict(upper_count=3), dict(upper_count=5),
+                 dict(reply_pulse=99), dict(reply_pulse=65536), dict(query=1),
+                 dict(attempt=1), dict(session=7)):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100, **args)
+        yield tr.finish("pending")
+    for op, value, expected in ((Op.SWITCH, 1, "unavailable"), (Op.SWITCH, 2, "unavailable"),
+                                (Op.LOST, 0, "unavailable"), (Op.ATTACH, 0, "unavailable"),
+                                (Op.DISABLE, 0, "off"), (Op.MOVEMENT, 0, "pending"),
+                                (Op.SLOT, 101, "pending"), (Op.SLOT, 100, "ready")):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        tr.send(op, value=value, pulse=value)
+        tr.send(Op.CALLBACK, session=1, attempt=3, query=6)
+        yield tr.finish(expected)
+
+
+def retry_checks(native):
+    for retries, old_stop, queued, expiry in product(range(4), (True, False),
+                                                      ((), (1,), (1, 0), (0, 1)), (True, False)):
+        tr = mounted(native)
+        tr.begin()
+        tr.send(Op.STOP, value=1)
+        for _ in range(retries):
+            previous = tr.oracle.attempt
+            tr.send(Op.RETRY)
+            tr.send(Op.ACK, attempt=previous, value=1)
+        if not old_stop:
+            tr.send(Op.STOP, value=1)
+        tr.ack()
+        tr.send(Op.QUERY)
+        tr.copied()
+        for status in queued:
+            tr.send(Op.ENQUEUE, value=status)
+        if expiry:
+            tr.send(Op.EXPIRE)
+        tr.send(Op.CALLBACK)
+        expected = "ready"
+        if expiry or queued == (1,) or (old_stop and retries):
+            expected = "pending"
+        if retries == 3:
+            expected = "transfer_error"
+        yield tr.finish(expected)
+
+
+def replacement_checks(native):
+    for old in (Op.ACK, Op.COPY, Op.CALLBACK, Op.EXPIRE, Op.SLOT, Op.ENQUEUE):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        old_id = tr.oracle.activation
+        tr.send(Op.QUERY)
+        tr.send(old, value=1, query=old_id, pulse=102)
+        tr.copied()
+        tr.send(Op.CALLBACK)
+        tr.finish("ready")
+        tr.begin(1500)
+        tr.send(old, attempt=3, query=old_id, value=1, pulse=102)
+        yield tr.finish("pending")
+    for late in (Op.ACK, Op.STOP, Op.QUERY, Op.CALLBACK, Op.SLOT, Op.RETRY, Op.TICK):
+        tr = mounted(native)
+        tr.begin()
+        tr.send(late, now=100)
+        tr.send(Op.TICK, now=99)
+        yield tr.finish("timeout")
+    for failure in ("clock", "duplicate", "late_write", "early_queue", "bad_status", "movement"):
+        tr = mounted(native)
+        tr.begin()
+        tr.ack()
+        tr.send(Op.STOP, value=1)
+        tr.send(Op.QUERY)
+        if failure == "early_queue":
+            tr.send(Op.ENQUEUE)
+        tr.copied()
+        if failure == "duplicate":
+            tr.copied()
+        tr.send(Op.CALLBACK, value=int(failure == "bad_status"))
+        if failure == "clock":
+            tr.send(Op.TICK, now=4)
+            tr.send(Op.TICK)
+            yield tr.finish("unavailable")
+            continue
+        if failure == "late_write":
+            tr.send(Op.SLOT, pulse=100, seq=12)
+            tr.send(Op.SLOT, pulse=101, seq=10)
+        if failure == "movement":
+            tr.send(Op.MOVEMENT)
+        tr.finish("pending")
+        tr.send(Op.STOP, value=1)
+        tr.send(Op.QUERY)
+        tr.copied()
+        tr.send(Op.CALLBACK)
+        yield tr.finish("ready")
+
+
+def boundary_checks(native):
+    # e.seq identifies the observed write, e.now is the adapter clock at review.
+    for seq, pulse, now, result in ((10, 100, 11, "ready"), (10, 101, 11, "pending"),
+                                    (11, 100, 100, "timeout"), (11, 101, 99, "pending"),
+                                    (10, 100, 9, "unavailable"), (10, 65536, 11, "pending"),
+                                    (8, UINT_MAX, 11, "ready"), (9, UINT_MAX, 11, "ready"),
+                                    (12, 100, 100, "timeout"), (13, UINT_MAX, 15, "pending")):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        tr.send(Op.TICK, seq=12)
+        tr.send(Op.SLOT, seq=seq, pulse=pulse, now=now)
+        tr.finish(result)
+        tr.send(Op.TICK)
+        yield tr.finish(result if now != 99 else "timeout")
+    for source in (dict(seq=5), dict(seq=9, session=17), dict(session=32), dict(attempt=2)):
+        for now, expected in ((7, "unavailable"), (99, "ready"), (100, "timeout")):
+            tr = mounted(native)
+            tr.begin()
+            ready_path(tr, 100)
+            tr.send(Op.CALLBACK, now=now, value=1, **source)
+            yield tr.finish(expected)
+    for session in (0x7FFFFFFE, 0x80000000, UINT_MAX - 9):
+        tr = Trace(native=native)
+        tr.send(Op.ATTACH, seq=session, now=UINT_MAX - 9)
+        tr.send(Op.SWITCH)
+        tr.begin(None, 65535, 65535, deadline=UINT_MAX)
+        ready_path(tr, 0)
+        tr.finish("ready")
+        tr.send(Op.TICK)
+        yield tr.finish("timeout")
+    for op in (Op.DISABLE, Op.SWITCH, Op.LOST, Op.ATTACH, Op.START, Op.MOVEMENT, Op.QUERY):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        tr.send(op, value=1, seq=7)
+        yield tr.finish("ready")
+    for prior in (False, True):
+        for pulse in (98, 99, 100, 101, 102):
+            tr = mounted(native)
+            tr.begin()
+            ready_path(tr, pulse)
+            tr.send(Op.MOVEMENT)
+            tr.send(Op.CALLBACK, query=6)
+            if prior:
+                tr.send(Op.STOP, value=1)
+            tr.send(Op.QUERY)
+            tr.copied()
+            tr.send(Op.CALLBACK)
+            yield tr.finish("ready" if prior else "pending")
+
+
+def mixed_checks(native):
+    random = Random(3101)
+    for _ in range(32):
+        tr = mounted(native)
+        tr.begin()
+        for _ in range(32):
+            op = random.choice((Op.ACK, Op.STOP, Op.QUERY, Op.COPY, Op.ENQUEUE, Op.CALLBACK,
+                                Op.SLOT, Op.RETRY, Op.EXPIRE, Op.MOVEMENT, Op.START, Op.TICK))
+            if op == Op.START:
+                tr.begin(random.choice(PRESETS_MM))
+            elif op == Op.ACK:
+                tr.ack(value=random.randrange(2))
+            elif op == Op.COPY:
+                tr.copied(random.randint(98, 102))
+            else:
+                tr.send(op, value=random.randrange(2), pulse=random.randint(98, 102))
+        yield tr.record()
+
+
+def scenarios(native=False):
+    return {f.__name__: list(f(native)) for f in (preset_checks, order_checks, invalid_checks,
+                                                 retry_checks, replacement_checks, boundary_checks,
+                                                 mixed_checks)}

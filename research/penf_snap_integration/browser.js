@@ -1,0 +1,65 @@
+// Injected only into a disposable local browser check.
+(() => {
+  const report = document.createElement('pre');
+  report.id = 'integration-check';
+  const check = (ok, what) => {
+    if (!ok) throw Error(what + ' in ' + scenario.value + ' at ' + progress.value);
+  };
+  const onscreen = element => {
+    const {left, top, right, bottom} = element.getBoundingClientRect();
+    const screen = document.querySelector('.screen').getBoundingClientRect();
+    return left >= screen.left && top >= screen.top && right <= screen.right && bottom <= screen.bottom;
+  };
+  try {
+    let count = 0;
+    check(saved && !find('replay').hidden && find('manual').hidden, 'Initial mode');
+    for (const name of names) {
+      scenario.value = name;
+      scenario.dispatchEvent(new Event('change'));
+      for (let i = 0; i < frames.length; ++i) {
+        const f = frames[i];
+        if (i) find('forward').click();
+        check(Number(progress.value) === i, 'Next frame');
+        for (const view of ['lcd', 'evf']) {
+          if (preview.dataset.view !== view) find('view').click();
+          check(preview.dataset.view === view, 'View selection');
+          check(out.hidden === (f.status === 'Off'), 'Indicator visibility');
+          check(out.dataset.ready === String(f.status === 'Ready'), 'Ready flag');
+          check(out.textContent === (out.hidden ? '' : f.label + f.status), 'Status');
+          check(out.hidden || onscreen(out), 'Label bounds');
+          check(find('scale').hidden === ['Off','Unavailable'].includes(f.status), 'Scale');
+          check(find('scale').dataset.ready === out.dataset.ready, 'Range confirmation');
+          check(find('bank').textContent === (f.bank || 'A'), 'Bank');
+          check(find('event').textContent === f.event, 'Event');
+          const expectedMode = out.hidden || f.status === 'Unavailable' ? f.mode : 'SN';
+          check(find('mode').textContent === expectedMode && onscreen(find('mode')), 'Mode');
+          check(find('history').children.length === f.history.length, 'History');
+          if (!find('scale').hidden) {
+            check(onscreen(find('scale')), 'Scale bounds');
+            check(out.getBoundingClientRect().bottom <= find('scale').getBoundingClientRect().top,
+                  'Indicator overlaps scale');
+          }
+          check(document.documentElement.scrollWidth <= window.innerWidth, 'Viewport width');
+          count++;
+        }
+        find('view').click();
+      }
+      if (frames.length > 1) {
+        find('back').click();
+        check(Number(progress.value) === frames.length - 2, 'Back');
+      }
+    }
+    find('run').click();
+    check(!saved && find('replay').hidden && !find('manual').hidden, 'Sandbox mode');
+    find('toggle').click();
+    check(state.value === 'Focusing', 'Fn1');
+    find('next').click();
+    check(out.textContent === 'SNAP 2.5 mFocusing', 'Fn2');
+    find('run').click();
+    check(saved && find('manual').hidden, 'Return to controller');
+    report.textContent = JSON.stringify({count, width: innerWidth});
+  } catch (error) {
+    report.textContent = 'FAIL ' + error.message;
+  }
+  document.body.append(report);
+})();

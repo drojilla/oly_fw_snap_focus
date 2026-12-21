@@ -1,0 +1,218 @@
+"""Join observed stock boundaries to the virtual body. No continuous firmware run."""
+
+from functools import lru_cache
+
+from body import Body, SUPPORTED, cycle
+from controls import CHANGES, KEYS, MF_SWITCH
+from snap_focus_calibration import Calibration, PRESETS_MM
+from preview import frame
+from protocol import Op
+from snap_focus_model import encode_a3_distance
+
+# Deliberately non-monotone, arbitrary fixtures. No optical meaning.
+PULSES = dict(zip(PRESETS_MM, (104, 96, 100, 102, 99, 101, 98), strict=True))
+PROFILES = tuple(Calibration(SUPPORTED, mm, target, 0) for mm, target in PULSES.items())
+BINDINGS = {
+    "CUSTOM_KEY": (1, 2), "CUSTOM2_KEY": (1, 1),
+    "OK_KEY": (0, 4), "MENU_KEY": (5, 0),
+    "UP_KEY": (5, 1), "DOWN_KEY": (5, 2), "LEFT_KEY": (5, 3), "RIGHT_KEY": (5, 4),
+}
+
+
+def require(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+@lru_cache(maxsize=32)
+def edge(key, release, stock):
+    if stock:
+        from stock_inputs import key_case
+        return key_case(0, *BINDINGS[key], key, release)["raw"]
+    return KEYS[key][0] + (release << 16)
+
+
+def tap(body, key, stock=False):
+    for release in (0, 1):
+        require(body.route(edge(key, release, stock)), f"Unexpected routing of {key}")
+
+
+def fixture(native, mode="S-AF", profiles=PROFILES):
+    body = Body(native=native, mode=mode, assigned=True)
+    identity = body.attach(SUPPORTED, profiles)
+    body.manual(identity, False)
+    return body
+
+
+def record(body, description):
+    return frame(body.trace, body.distance, body.mode, description, body.bank)
+
+
+def query(body, *, stock=False, inhibited=False, flags=0, offset=0):
+    """Observe activation, actual writes, enqueue and callback in that order."""
+    body.observe(Op.QUERY)
+    pulse = PULSES[body.distance] + offset
+    if stock:
+        from stock_lens import d1_case
+        result = d1_case(pulse, flags, inhibited)
+        delivery = result["delivery"]
+        copied = delivery["copied"]
+        count = delivery["upper_count"]
+        decoded = int.from_bytes(bytes.fromhex(delivery["buffer"])[:2], "little")
+        position = result["pulse"]
+        status = delivery["status"]
+    else:
+        copied, count = (0 if inhibited else 4), 4
+        decoded = position = pulse
+        status = 0
+    body.observe(Op.COPY, copied=copied, upper_count=count, pulse=position, reply_pulse=decoded)
+    # callback_input reached the successful queue consumer. We model the
+    # adapter's insertion observation and ordering separately.
+    body.observe(Op.ENQUEUE, value=0)
+    body.observe(Op.CALLBACK, value=status)
+
+
+def acknowledge(body, prefix, stock, *, inhibited=False):
+    expected = encode_a3_distance(body.distance)
+    field = body.trace.state.field if body.trace.native else body.trace.oracle.field
+    require(body.active and field == expected, "No valid A3 selection")
+    if stock:
+        from stock_lens import a3_case
+        row = a3_case(body.distance, prefix, inhibited)
+        require(field == row["field"], "A3 packet mismatch")
+        echo = encode_a3_distance(None if row["result"] == -1 else row["result"])
+        status, copied = row["status"], row["copied"]
+    else:
+        echo, status, copied = expected, 0, 0 if inhibited else 2
+    body.observe(Op.ACK, value=status, copied=copied, echo=echo)
+
+
+def sweep(native=False, stock=False):
+    """Exercise all preset changes with and without independently supplied evidence."""
+    body = fixture(native)
+    frames = [record(body, "Photo mode with a synthetic lens profile. Snap is off.")]
+    seen = []
+    for index in range(len(PRESETS_MM)):
+        if index:
+            old_attempt = body.trace.oracle.attempt
+            old_query = body.trace.oracle.activation
+            expected = cycle(body.distance, 1)
+            tap(body, "CUSTOM2_KEY", stock)
+            require(body.distance == expected, "Distance selection")
+            body.observe(Op.CALLBACK, attempt=old_attempt, query=old_query)
+        else:
+            tap(body, "CUSTOM_KEY", stock)
+        require(body.mode == "MF" and body.status == "pending", "New request")
+        seen.append(body.distance)
+        frames.append(record(body, "Fn2 advances the distance. The previous callback is ignored."
+                             if index else "Fn1 enables Snap and saves S-AF."))
+        acknowledge(body, index % 2, stock)
+        query(body, stock=stock)
+        require(body.status == "pending", "Unqualified stop")
+        frames.append(record(body, "Fresh position. The independent stop is missing."))
+        body.observe(Op.STOP, value=1)
+        query(body, stock=stock, inhibited=True)
+        require(body.status == "pending", "Stale response")
+        frames.append(record(body, "Synthetic stop. Matching old buffer with zero new bytes."))
+        query(body, stock=stock)
+        require(body.status == "ready", "Fresh response after stop")
+        frames.append(record(body, "A new query copied all four bytes and completed successfully."))
+    require(set(seen) == set(PRESETS_MM), "Preset coverage")
+    tap(body, "CUSTOM_KEY", stock)
+    require(body.mode == "S-AF" and body.status == "off", "S-AF restoration")
+    frames.append(record(body, "Fn1 disables Snap and returns control to S-AF."))
+    return frames
+
+
+def interruptions(native=False, stock=False):
+    body = fixture(native, mode="C-AF")
+    tap(body, "CUSTOM_KEY", stock)
+    acknowledge(body, 1, stock)
+    body.observe(Op.STOP, value=1)
+    query(body, stock=stock)
+    require(body.status == "ready", "Initial confirmation")
+    frames = [record(body, "The synthetic 2 m request is confirmed.")]
+    attempt = body.trace.oracle.attempt
+    session = body.trace.oracle.session
+    raw = CHANGES["FOCUS_RING"][0]
+    require(not body.route(raw) and body.status == "ready", "Ambiguous ring observation")
+    frames.append(record(body, "A ring notification alone does not establish manual takeover."))
+    if stock:
+        from stock_inputs import switch_case, switch_delivery, MF
+        switch = switch_case(0, 0, 1, 1, 0, switch_delivery(MF, 1))
+        require(switch["after"] == "0xe7", "Simulated switch event")
+    require(not body.route(MF_SWITCH), "Switch event must reach stock handling")
+    require(body.status == "unavailable" and body.mode == "C-AF", "Switch uncertainty")
+    frames.append(record(body, "The switch is now uncertain. Snap restores C-AF."))
+    body.attach(None)
+    new = body.attach(SUPPORTED, PROFILES)
+    body.manual(session, False)
+    tap(body, "CUSTOM_KEY", stock)
+    require(body.status == "unavailable", "Old level after remount")
+    frames.append(record(body, "Same lens label, new session. Old clearance is invalid."))
+    body.manual(new, False)
+    tap(body, "CUSTOM_KEY", stock)
+    body.observe(Op.ACK, session=session, attempt=attempt, value=1)
+    require(body.status == "pending", "Old attempt after remount")
+    frames.append(record(body, "Independent clearance. Fn1 starts a fresh request."))
+    body.change_mode("S-AF + MF", bank="C3")
+    require(body.status == "off" and body.mode == "S-AF + MF", "Bank override")
+    frames.append(record(body, "Bank C3 takes ownership before another callback can arrive."))
+    return frames
+
+
+def setup_scenario(native=False, stock=False):
+    body = fixture(native)
+    body.assigned = False
+    frames = [record(body, "Open the proposed Snap submenu. Buttons are unassigned.")]
+    body.open_setup()
+    tap(body, "RIGHT_KEY", stock)
+    tap(body, "DOWN_KEY", stock)
+    for dial in ("MAIN_DIAL", "SUB_DIAL"):
+        raw, logical = CHANGES[dial]
+        if stock:
+            from check_focus_display import ui_translation
+            row = ui_translation(raw, logical, "EV_CHANGE_" + dial)
+            raw = int(row["event"], 16)
+        require(body.route(raw, delta=1), "Dial editing")
+    tap(body, "DOWN_KEY", stock)
+    tap(body, "RIGHT_KEY", stock)
+    require(body.distance == 2000 and not body.assigned and body.status == "off", "Draft leaked")
+    tap(body, "OK_KEY", stock)
+    require(body.assigned and body.distance == 3500 and body.active, "Setup commit")
+    frames.append(record(body, "OK applies 3.5 m, enables Fn1 and Fn2 and starts Snap."))
+    body.open_setup()
+    tap(body, "RIGHT_KEY", stock)
+    tap(body, "MENU_KEY", stock)
+    require(body.active, "Cancel affected the request")
+    frames.append(record(body, "Menu cancels a draft change without replacing the request."))
+    body.restart()
+    require(not body.assigned and not body.active and body.distance == 3500, "Restart contract")
+    frames.append(record(body, "Simulated restart. Only the distance preference survives."))
+    return frames
+
+
+def stale_ack(native=False, stock=False):
+    body = fixture(native, mode="S-AF + MF")
+    tap(body, "CUSTOM_KEY", stock)
+    frames = [record(body, "The 2 m request is waiting for its A3 reply.")]
+    acknowledge(body, 0, stock, inhibited=True)
+    require(body.status == "transfer_error", "A3 copy was inhibited")
+    frames.append(record(body, "A3 returned success and 2 m from an old buffer. Zero bytes arrived."))
+    body.observe(Op.STOP, value=1)
+    query(body, stock=stock)
+    require(body.status == "transfer_error", "D1 must not rescue a failed A3")
+    frames.append(record(body, "Later evidence cannot rescue this failed attempt."))
+    tap(body, "CUSTOM_KEY", stock)
+    require(body.mode == "S-AF + MF" and body.status == "off", "Previous focus mode")
+    frames.append(record(body, "Fn1 clears the error and restores the previous focus mode."))
+    return frames
+
+
+def workflows(native=False, stock=False):
+    return {
+        "Seven distances · Stop and reply": sweep(native, stock),
+        "Switch, remount and bank": interruptions(native, stock),
+        "Menu, dials and restart": setup_scenario(native, stock),
+        "Stale A3 reply": stale_ack(native, stock),
+    }

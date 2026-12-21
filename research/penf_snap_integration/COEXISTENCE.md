@@ -1,0 +1,146 @@
+# SF-017 · Focus, shooting and COLOR coexistence
+
+Scope is PEN-F E122 3.1 build 3101. [Run the full comparison](README.md#checks)
+to reproduce the [result digests](integration-evidence.json). Every address
+below is a CPU address. The input state, RAM objects and call stacks are
+synthetic. GNU MN10300 executes the bounded stock routines. No operation
+changes the stock file, produces a package or contacts hardware.
+
+## MF switch and setting
+
+[stock_mode.py](stock_mode.py) enters at `0x60b9fc11` with d0 = 9 and
+executes the branch identified by the diagnostic
+`checkChangeFocusModeSubAppModuleFocusChange`. The trigger for that call
+is outside this experiment. The fixture uses the [same saved switch
+snapshot](BOUNDARIES.md#mf-switch) as the key tests.
+
+Object construction uses the prefixes at `0x606f61c4` and `0x60735649`.
+They install tables `0x609821a0` and `0x609a4660` in the fixture objects.
+Name lookup at `0x606bc2c2` uses the relocated pointer initializer. The
+calls select the following slots.
+
+| Service | ID | Slot | Target | Observation |
+| --- | --- | --- | --- | --- |
+| `CameraCommon::getLensMfSwitchState` | `0x10148` | `+0xe4` | `0x606f75ac` | 1 for saved bit 12 set, 0 for clear |
+| `SettingController::getLensMfMode` | `0x10227` | `+0x88` | `0x60735982` | 1 for byte 1, 0 for sampled bytes 0, 2 and 255 |
+| `SettingController::setLensMfMode` | `0x10226` | `+0x84` | `0x6073634a` | Stop at entry with d0 equal to the switch result |
+
+The first getter reaches `0x606bd3ba` and calls `0x60314faf` for
+`0x02021519`. Its Boolean sense reverses the lower getter's result.
+A pending opposite snapshot in the input queue leaves the saved level
+unchanged. This is relevant when evaluating delayed takeover notifications.
+
+The second getter reaches `0x6075f53b`, `0x602b9da3` and `0x602bad44`
+with setting 599 (`0x257`). All three [registry
+initializers](../../docs/color/pen-f/STRUCTURES.md#settings-registry-and-the-three-representations)
+run on the stock descriptors. The row at `0x603faab4` contains
+`(0xe8e1, 0)`. The cached pointer at `0xa1c59510` is supplied and
+targets a single read-only byte. Injecting 2 and 255 tests the comparison.
+It does not establish that either value is legal on a body.
+
+The first 64 cases cross two board variants, two saved switch levels,
+presence of the unconsumed opposite level, four bytes and two modeled
+release returns. In 32 matching cases the branch skips the release call.
+All 32 mismatches reach `0x60b9e2fc`. A modeled zero return proceeds to
+`0x60b9fc94`, before a further lens check. With return 1, a modeled
+successful clear at `0x60b9bade` leads to the setter boundary in 16 cases.
+The setter body is never mapped for execution. The diagnostic calls,
+parameter lookup and synchronization assumptions are explicit in
+`BOUNDARIES` and the input probe.
+
+## Why the release boundary matters
+
+[stock_release.py](stock_release.py) repeats the mismatch and continues
+from that actual call frame instead of supplying the release return.
+It preserves the MF getter results, stack and registers. Only diagnostic
+calls are skipped during the continuation, with checked return PCs and
+frame sizes. Both switch directions and board variants use each pair
+of words in {0, 1, 2} × {0, 1, 2}, giving 36 cases. The second word
+is zero in the mapped initializer at `0x601f8bb8`. The other values are
+controls. No real-time producer or hardware timing is assumed.
+
+| Word at `0x619a8c88` | Word at `0x6160a8f8` | Cases | First stop | d0, d1 |
+| --- | --- | ---: | --- | --- |
+| 1 | Any tested value | 12 | `0x607383c7` · `Shooting::ctrlRelease` | 1, 0 |
+| 0 or 2 | 1 | 8 | `0x60737115` · `Shooting::setAflState` | 0, 1 |
+| 0 or 2 | 0 or 2 | 16 | `0x60ba6b24` · `ctrlMovieEffect` | `0x18`, `0x5d` |
+
+The first branch preserves a nonzero witness at `0x619a8c8c` up to its
+stop. The other branches clear it. The stock constructor at `0x60736a4a`
+installs the shooting table at `0x609a48b8`. The first two calls use
+offsets `0xe4` and `0x4c`. The name resolver verifies IDs `0x20106`
+and `0x2012b` against their wrapper operands. The third stop is named
+by a separate six-byte argument setup at its entry. No shooting method
+is run past these boundaries.
+
+On the third path the release service has returned 1 at `0x60b9fc82`.
+The clear service receives ID `0x5d`. Its function-name lookup at
+`0x60b96298` supplies **FOCUS_CHANGE**. The first dispatched helper at
+`0x60b9bc06` then reaches the movie-effect boundary. The UI event table
+uses the same number for a logical Fn1 release in a different namespace.
+These results rule out treating the clear call as an unused key edge or
+the release service as a side-effect-free permission test.
+
+## COLOR and HSL
+
+[coexist.py](coexist.py) checks 24 HSL source hashes, all 153 stock
+preimages in `main_ranges` and the 99 `data_edits` inputs. These two
+manifest lists include some of the same fields. It compares their
+intervals with the 130 existing focus, 19 input and 69 additional
+mode, shooting and capture windows. This tests the listed windows only.
+
+The only intersecting fields are in the type conversion descriptors
+at `0x603dffcc`. The check resolves the key from every 20-byte row and
+accepts exactly the pointer at +4 and the length at +12 for each of
+931–966. It requires the same 72 named fields and sizes in both lists.
+A second 64-case matrix substitutes those fields in a temporary,
+read-only descriptor table. Both the setup and execution input hashes
+must change. Every observed MF decision, setter argument and stop must
+match the stock case. The HSL executable and image processor are
+outside this comparison.
+
+The existing [COLOR probe](../../tools/penf_color_controls_probe.py)
+checks 13 pairs of editor and global routes, 12 arrow dispatches, 36
+property IDs, 54 mode filters, 16 bank selections and four paired
+registration paths. The GUI pre-filter uses its own event namespace.
+An unlisted editor event gives no assurance that Fn1 or Fn2 is free.
+The store helper returns are supplied, excluding persistent writes.
+
+### Bank witnesses
+
+The [HSL bank format](../../docs/color/pen-f/SETTINGS_STORAGE.md)
+uses part 1 of keys 931–966. The test fills nine two-part banks with
+different synthetic words, including 324 valid H/L cells covering all
+225 legal axis pairs. Each bank comprises 2 × 1,274 words.
+
+1. Execute the RAM store at `0x602f067a` nine times. Compare every byte
+   of the source and all nine banks after each store.
+2. Run [55 controller calls](isolation.py) during a seven-distance
+   preference cycle, C4 override and restart. Include the same complete
+   bank snapshot as a read-only region on every call. Check its digest
+   and pass the captured result to the next call.
+3. Recall the banks in reverse order at `0x602f063e`. Compare each
+   complete active record and all saved banks. The separate stock
+   filter test also saves and restores part 0 in all nine banks.
+
+No bank or camera settings word is reserved for Snap. The regular
+controller map excludes the banks entirely. Five negative controls remove
+the event or restrict writes or execution in the controller, caller,
+stack or state. Every run must stop with the expected address and
+access type.
+
+## Capture and virtual ownership
+
+The [capture transition probe](../../tools/penf_capture_transition_probe.py)
+uses two initial fills. Twelve status cases test the first word's
+`0x04008000` busy mask including unrelated bits and a nonzero second
+word. Four cases reverse the two delivered commands. The harness stops
+before the StlRdy2 body and supplies the upstream flags and messages.
+
+[routing.py](routing.py) compares ten interaction histories with the
+existing session model. It checks all five previous modes with explicit
+disable and C1–C4 takeover, both shutter edges while confirmed, 140
+pass-through cases and seven isolated preference lifecycles. These
+are decisions of a virtual body. Physical button ownership, concurrency,
+actual shutter timing, AF performance, power-loss persistence and
+unchanged image rendering on a camera still need independent evidence.

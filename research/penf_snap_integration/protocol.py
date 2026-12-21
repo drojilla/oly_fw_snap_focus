@@ -1,0 +1,104 @@
+"""Event ABI for the isolated experiment. Nothing here is an Olympus API."""
+
+from dataclasses import astuple, dataclass, fields
+from enum import IntEnum
+from struct import Struct
+
+UINT_MAX = 0xFFFFFFFF
+INFINITY = UINT_MAX
+
+
+class Op(IntEnum):
+    ATTACH = 1
+    SWITCH = 2
+    LOST = 3
+    DISABLE = 4
+    START = 5
+    RETRY = 6
+    ACK = 7
+    STOP = 8
+    QUERY = 9
+    COPY = 10
+    ENQUEUE = 11
+    CALLBACK = 12
+    EXPIRE = 13
+    SLOT = 14
+    TICK = 15
+    MOVEMENT = 16
+
+
+class Status(IntEnum):
+    OFF = 0
+    PENDING = 1
+    READY = 2
+    UNAVAILABLE = 3
+    TRANSFER_ERROR = 4
+    TIMEOUT = 5
+    OUT_OF_TOLERANCE = 6
+
+
+def words(record):
+    return Struct("<" + "I" * len(fields(record)))
+
+
+@dataclass(frozen=True)
+class Event:
+    op: Op
+    seq: int
+    now: int
+    session: int = 0
+    attempt: int = 0
+    query: int = 0
+    value: int = 0
+    mm: int = 0
+    calibration_session: int = 0
+    calibration_mm: int = 0
+    target: int = 0
+    tolerance: int = 0
+    deadline: int = 0
+    copied: int = 0
+    upper_count: int = 0
+    pulse: int = 0
+    reply_pulse: int = 0
+    echo: int = 0
+
+    def pack(self):
+        values = astuple(self)
+        if (type(self.op) is not Op or self.seq == 0 or
+                any(type(v) is not int or not 0 <= v <= UINT_MAX for v in values[1:])):
+            raise ValueError("Expected a known operation, nonzero sequence and unsigned words")
+        return EVENT_WORDS.pack(*values)
+
+
+@dataclass(frozen=True)
+class State:
+    status: int = Status.OFF
+    last_seq: int = 0
+    session: int = 0
+    clear: int = 0
+    attempt: int = 0
+    retries: int = 0
+    field: int = 0
+    target: int = 0
+    tolerance: int = 0
+    deadline: int = 0
+    now: int = 0
+    success: int = 0
+    stop: int = 0
+    query: int = 0
+    copy_ok: int = 0
+    pulse: int = 0
+    queued: int = 0
+    finished: int = 0
+    callback: int = 0
+
+    @property
+    def name(self):
+        return Status(self.status).name.lower()
+
+    def pack(self):
+        return STATE_WORDS.pack(*astuple(self))
+
+
+EVENT_WORDS = words(Event)
+STATE_WORDS = words(State)

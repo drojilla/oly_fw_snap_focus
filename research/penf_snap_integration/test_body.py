@@ -1,0 +1,265 @@
+"""Offline photo, menu and storage behavior under malformed and delayed inputs."""
+
+from dataclasses import replace
+import json
+import unittest
+
+from body import Body, DistanceStore, SUPPORTED, cycle
+from controls import CHANGES, EVENTS, KEYS, MF_SWITCH
+from protocol import Op
+from routing import routing
+from workflow import PROFILES, PULSES, fixture, query, tap, workflows, acknowledge
+
+FN1 = KEYS["CUSTOM_KEY"][0]
+FN2 = KEYS["CUSTOM2_KEY"][0]
+RELEASE = 0x10000
+
+
+class Preferences(unittest.TestCase):
+    def test_exact_record_restarts_off(self):
+        for mm in PULSES:
+            body = fixture(False)
+            tap(body, "CUSTOM_KEY")
+            body.select(mm)
+            expected = {"version": 1, "distance_mm": mm}
+            self.assertEqual(json.loads(body.store.record), expected)
+            body.restart()
+            self.assertEqual((body.distance, body.status, body.mode), (mm, "off", "S-AF"))
+            self.assertFalse(body.active or body.assigned or body.profiles)
+            self.assertIsNone(body.lens)
+
+    def test_corrupt_records_restore_only_default(self):
+        valid = b'{"version":1,"distance_mm":1500}'
+        for data in (b"", valid[:-1], b"\xff", b"[]", b"null", b"1", valid + b"{}",
+                     b'{"version":1,"distance_mm":0}', b'{"version":true,"distance_mm":null}',
+                     b'{"version":2,"distance_mm":1000}', b'{"version":1,"distance_mm":1.5e3}',
+                     b'{"version":1,"version":1,"distance_mm":null}',
+                     b'{"version":1,"distance_mm":null,"active":true}', bytes(129),
+                     b'{"version":1,"distance_mm":false}', valid.decode(), bytearray(valid), None):
+            with self.subTest(data=data):
+                body = Body(store=DistanceStore(data))
+                self.assertEqual((body.status, body.distance), ("off", 2000))
+
+    def test_refuse_bad_distance_without_side_effects(self):
+        body = fixture(False)
+        tap(body, "CUSTOM_KEY")
+        record = body.store.record
+        for distance in (0, 1005, "2", 1500.0, False, -1):
+            with self.assertRaises(ValueError):
+                body.select(distance)
+            self.assertEqual((body.distance, body.store.record, body.status), (2000, record, "pending"))
+
+    def test_repeat_distance_does_not_replace_request(self):
+        body = fixture(False)
+        tap(body, "CUSTOM_KEY")
+        before = body.trace.record()
+        body.select(body.distance)
+        self.assertEqual(before, body.trace.record())
+
+    def test_cycle_in_both_directions(self):
+        self.assertEqual(cycle(None, 1), 1000)
+        self.assertIsNone(cycle(1000, -1))
+        for mm in PULSES:
+            self.assertEqual(cycle(cycle(mm, -1), 1), mm)
+
+
+class LensSafety(unittest.TestCase):
+    def test_missing_unsupported_and_invalid_profiles(self):
+        base = PROFILES[2]
+        for lens, profiles in (
+                (SUPPORTED, ()), (None, PROFILES), ("unknown", PROFILES), (SUPPORTED, ("bad",)),
+                (SUPPORTED, (base, base)), (SUPPORTED, (base, replace(base, nominal_pulse=1))),
+                (SUPPORTED, (replace(base, observed_deviation=False),)),
+                (SUPPORTED, (replace(base, observed_deviation=65536),)),
+                (SUPPORTED, (replace(base, nominal_pulse=-1),)),
+                (SUPPORTED, (replace(base, nominal_pulse=True),)),
+                (SUPPORTED, (replace(base, preset_mm=2000.0),)),
+                (SUPPORTED, (replace(base, lens_id="different"),))):
+            with self.subTest(lens=lens, profiles=profiles):
+                body = Body(mode="C-AF", assigned=True)
+                body.manual(body.attach(lens, profiles), False)
+                tap(body, "CUSTOM_KEY")
+                self.assertEqual((body.mode, body.status, body.active), ("C-AF", "unavailable", False))
+
+    def test_missing_new_calibration_clears_old_ready(self):
+        body = fixture(False, profiles=[PROFILES[2]])
+        tap(body, "CUSTOM_KEY")
+        acknowledge(body, 0, False)
+        body.observe(Op.STOP, value=1)
+        query(body)
+        self.assertEqual(body.status, "ready")
+        tap(body, "CUSTOM2_KEY")
+        self.assertEqual((body.mode, body.status, body.active), ("S-AF", "unavailable", False))
+
+    def test_clearance_is_session_specific(self):
+        body = fixture(False)
+        old = body.trace.oracle.session
+        tap(body, "CUSTOM_KEY")
+        new = body.attach(SUPPORTED, PROFILES)
+        self.assertNotEqual(old, new)
+        self.assertEqual(body.status, "unavailable")
+        body.manual(old, False)
+        tap(body, "CUSTOM_KEY")
+        self.assertFalse(body.active)
+        body.manual(new, False)
+        tap(body, "CUSTOM_KEY")
+        self.assertTrue(body.active)
+
+    def test_raw_mf_hint_never_authorizes(self):
+        body = fixture(False)
+        tap(body, "CUSTOM_KEY")
+        self.assertFalse(body.route(MF_SWITCH))
+        self.assertEqual((body.status, body.mode), ("unavailable", "S-AF"))
+        self.assertFalse(body.route(MF_SWITCH))
+        tap(body, "CUSTOM_KEY")
+        self.assertFalse(body.active)
+
+    def test_late_clearance_cannot_override_new_engagement(self):
+        body = fixture(False)
+        session = body.trace.oracle.session
+        body.manual(session, True, sequence=9)
+        body.manual(session, False, sequence=8)
+        tap(body, "CUSTOM_KEY")
+        self.assertEqual(body.status, "unavailable")
+        body.manual(session, False, sequence=12)
+        body.route(MF_SWITCH, sequence=11)
+        tap(body, "CUSTOM_KEY")
+        self.assertTrue(body.active)
+
+    def test_unqualified_and_invalid_levels_disarm(self):
+        for state, seq in ((None, 8), (0, 8), (False, 0), (False, True), (True, 6)):
+            body = fixture(False)
+            tap(body, "CUSTOM_KEY")
+            body.manual(body.trace.oracle.session, state, sequence=seq)
+            self.assertEqual((body.mode, body.status), ("S-AF", "unavailable"))
+
+    def test_loss_invalidates_draft(self):
+        body = fixture(False)
+        body.open_setup()
+        tap(body, "RIGHT_KEY")
+        body.attach(None)
+        self.assertIsNone(body.draft)
+        self.assertFalse(body.route(KEYS["OK_KEY"][0]))
+
+    def test_control_operations_require_adapter(self):
+        body = Body()
+        for op in (Op.START, Op.ATTACH, Op.SWITCH, Op.LOST):
+            with self.assertRaises(ValueError):
+                body.observe(op)
+
+
+class Interactions(unittest.TestCase):
+    def test_unassigned_defaults(self):
+        body = Body()
+        for raw in EVENTS:
+            self.assertFalse(body.route(raw))
+        self.assertEqual((body.assigned, body.active, body.distance), (False, False, 2000))
+
+    def test_mode_and_routing_matrix(self):
+        results = routing()
+        self.assertEqual({k: len(v) for k, v in results.items()}, dict(
+            model_sessions=10, focus_modes=25, pass_through=140, preference_lifecycle=7))
+
+    def test_only_one_action_per_edge(self):
+        body = fixture(False)
+        self.assertTrue(body.route(FN1, sequence=2))
+        self.assertTrue(body.route(FN2, sequence=4))
+        request = body.trace.record()
+        for sequence in (4, 5, 6):
+            self.assertTrue(body.route(FN2, sequence=sequence))
+        self.assertTrue(body.route(FN1 + RELEASE, sequence=3))
+        self.assertTrue(body.route(FN2 + RELEASE, sequence=5))
+        self.assertTrue(body.route(FN2, sequence=7))
+        self.assertEqual(body.trace.record(), request)
+        self.assertTrue(body.route(FN2 + RELEASE, sequence=8))
+        self.assertFalse(body.route(FN2, sequence=7))
+        self.assertEqual(body.distance, 2500)
+        tap(body, "CUSTOM2_KEY")
+        self.assertEqual(body.distance, 3500)
+
+    def test_key_ownership_survives_context_change(self):
+        body = fixture(False)
+        self.assertTrue(body.route(FN1))
+        body.enter("hsl")
+        self.assertTrue(body.route(FN1 + RELEASE))
+        self.assertFalse(body.route(FN1))
+        body.enter("photo")
+        self.assertFalse(body.route(FN1))
+        self.assertFalse(body.route(FN1 + RELEASE))
+        self.assertFalse(body.active)
+        tap(body, "CUSTOM_KEY")
+        self.assertTrue(body.active)
+
+    def test_invalid_key_inputs(self):
+        body = fixture(False)
+        for raw, seq in ((True, 6), (0, 6), (FN1, False), (FN1, 0), (FN1, 2.5), (float(FN1), 7)):
+            self.assertFalse(body.route(raw, sequence=seq))
+        self.assertFalse(body.active)
+
+    def test_canceled_draft_has_no_effect(self):
+        body = fixture(False)
+        body.assigned = False
+        body.open_setup()
+        tap(body, "RIGHT_KEY")
+        tap(body, "DOWN_KEY")
+        tap(body, "LEFT_KEY")
+        self.assertFalse(body.route(FN1))
+        self.assertFalse(body.route(FN1 + RELEASE))
+        tap(body, "MENU_KEY")
+        self.assertEqual((body.active, body.assigned, body.distance, body.store.record),
+                         (False, False, 2000, b""))
+
+    def test_dial_input_requires_known_direction_and_new_sequence(self):
+        body = fixture(False)
+        dial = CHANGES["MAIN_DIAL"][0]
+        self.assertFalse(body.route(dial, delta=1))
+        body.open_setup()
+        tap(body, "DOWN_KEY")
+        for value in (None, False, True, 0, -2, 1.0):
+            self.assertFalse(body.route(dial, delta=value))
+        self.assertTrue(body.route(dial, delta=-1, sequence=25))
+        self.assertFalse(body.route(dial, delta=1, sequence=25))
+        self.assertEqual((body.distance, body.draft.distance), (2000, 1500))
+        tap(body, "OK_KEY")
+        self.assertEqual(body.distance, 1500)
+        self.assertFalse(body.active)
+
+    def test_apply_and_disable_from_setup(self):
+        body = fixture(False)
+        body.open_setup()
+        tap(body, "RIGHT_KEY")
+        tap(body, "UP_KEY")
+        tap(body, "LEFT_KEY")
+        tap(body, "OK_KEY")
+        self.assertTrue(body.active)
+        self.assertFalse(body.assigned)
+        body.open_setup()
+        tap(body, "RIGHT_KEY")
+        tap(body, "OK_KEY")
+        self.assertFalse(body.active)
+        self.assertEqual(body.mode, "S-AF")
+
+    def test_reject_unknown_modes_banks_and_contexts(self):
+        with self.assertRaises(ValueError):
+            Body(mode="unknown")
+        body = fixture(False)
+        with self.assertRaises(ValueError):
+            body.change_mode("MF", bank="C5")
+        with self.assertRaises(ValueError):
+            body.enter("unknown")
+        body.enter("video")
+        body.open_setup()
+        body.start()
+        self.assertIsNone(body.draft)
+        self.assertFalse(body.active)
+
+    def test_end_to_end_replay(self):
+        sweep, interruption, menu, stale = workflows().values()
+        self.assertEqual({f["mm"] for f in sweep if f["status"] == "Ready"}, set(PULSES))
+        self.assertEqual(interruption[-1]["bank"], "C3")
+        self.assertEqual((menu[-1]["status"], menu[-1]["mm"]), ("Off", 3500))
+        self.assertEqual([f["status"] for f in stale], ["Focusing", "Focus error", "Focus error", "Off"])
+
+
+if __name__ == "__main__":
+    unittest.main()

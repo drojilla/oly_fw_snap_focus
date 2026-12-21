@@ -1,0 +1,116 @@
+[
+  {
+    "name": "UI dispatch",
+    "start": "0x6075dd64",
+    "end": "0x6075ddc7",
+    "sha256": "c9fa8e2d64c49ce37b64c9335e331132f300ea369402b16a42abf4a919414714"
+  },
+  {
+    "name": "UI event tables",
+    "start": "0x609b50ac",
+    "end": "0x609b5554",
+    "sha256": "b48c3501790db193389579de2ded4a62c9e4615a612b81820fcd6fe0fd9b935e"
+  },
+  {
+    "name": "snapshot caller",
+    "start": "0x60197e26",
+    "end": "0x60197e2b",
+    "sha256": "b32879cadb01bd90740f717730fd256bfafd5c3288fc74f052ff7624e02e01cf"
+  },
+  {
+    "name": "read key",
+    "start": "0x60198e64",
+    "end": "0x60198f57",
+    "sha256": "78f81f1ba00f1f51d1248113c6e70653135f78e683f966c273b90c07693725b6"
+  },
+  {
+    "name": "input filter and consumption",
+    "start": "0x601996f5",
+    "end": "0x601999a3",
+    "sha256": "b054db5e1f67f7b325d5c2eed93123ade8c042bcf6df0c73c8fc443e56a47ced"
+  },
+  {
+    "name": "input comparison and formation",
+    "start": "0x60199dee",
+    "end": "0x6019a301",
+    "sha256": "26d6de0ee47aa0ae3d34852195c00a4c4d1ff1497988ade9bf065d0bbac02c92"
+  },
+  {
+    "name": "input predicate",
+    "start": "0x6019a386",
+    "end": "0x6019a3c8",
+    "sha256": "b7e4cb46c017eed40cada23a801d9f7233d7406c47f1b9bdeb1c36a4a6acfcb7"
+  },
+  {
+    "name": "snapshot ring",
+    "start": "0x6019a477",
+    "end": "0x6019a572",
+    "sha256": "d807cc92137be7cf4058d10d883670dec70bc02e4669f30823f434ef520000bd"
+  },
+  {
+    "name": "key lookup",
+    "start": "0x6019ac8e",
+    "end": "0x6019addb",
+    "sha256": "6833e8dc7d8019ce76bace045595cd185ad23e4778769f0dac5b619355a0c5c8"
+  },
+  {
+    "name": "switch write",
+    "start": "0x6019ba34",
+    "end": "0x6019bafa",
+    "sha256": "76ee014291586398693e772cea87355d7baf891f073c75e645b626b8f4985229"
+  },
+  {
+    "name": "input helper",
+    "start": "0x6019bea9",
+    "end": "0x6019beac",
+    "sha256": "27bea7d8f2553c0ed4081cc731c5b541fe9ff5e085904d92ed4442095436f0b5"
+  },
+  {
+    "name": "second release filter",
+    "start": "0x601a51d3",
+    "end": "0x601a5227",
+    "sha256": "86c3fa56f03380905fb719779cea8a1b8a7b49ab619fa2228dc42bf7c34921db"
+  },
+  {
+    "name": "key definitions",
+    "start": "0x601c3674",
+    "end": "0x601c3ef0",
+    "sha256": "5f2a015a81756d13a940ba273045d25954a30c9cd7a35eaf2da2f25699af90bf"
+  },
+  {
+    "name": "diagnostics",
+    "start": "0x602e12a6",
+    "end": "0x602e1319",
+    "sha256": "89e7ba2ef44b2957be7d18018561035c3972822bc10391cf0aa92473c18beb81"
+  },
+  {
+    "name": "user state filters",
+    "start": "0x602edede",
+    "end": "0x602ee200",
+    "sha256": "116d61e2bed12fa5b248b44d7cc8f4b8d71c9ce6706bfbfbdca11e9279cbd1cd"
+  },
+  {
+    "name": "user state",
+    "start": "0x60314faf",
+    "end": "0x603150ef",
+    "sha256": "33b12f64244270a91cee2e2fe2be14a882931c9c3f570782553485f209bea495"
+  },
+  {
+    "name": "user state options",
+    "start": "0x60315619",
+    "end": "0x60315675",
+    "sha256": "a4bea69431c020c04573eb85e623daceffdd2a9e2305455a5c4010cb5765156a"
+  },
+  {
+    "name": "copy",
+    "start": "0x6115e68e",
+    "end": "0x6115e79a",
+    "sha256": "4ff0e7057d7e192a9577f435acd1b3ebd0c39a3ba79376235b97bb44f01f7cff"
+  },
+  {
+    "name": "key pointers",
+    "start": "0x601eadc0",
+    "end": "0x601eaee0",
+    "sha256": "6e18594414d80b0823b5923b7b6df13ca12208b1380191f94470c21230bc7c65"
+  }
+]

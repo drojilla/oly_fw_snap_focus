@@ -1,0 +1,33 @@
+{
+  "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
+  "cpu_base": "0x60021020",
+  "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+  "input_windows": {
+    "cases": 19,
+    "sha256": "4cb675864331350d766a03e3cadf18044a11207aa5d5da77daddc6cb46d26ace"
+  },
+  "focus_windows": {
+    "cases": 130,
+    "sha256": "d394c71b8e67074ca52bbcd2e53e7a6970c1dba8a6287c6cafdd2ecd1c3c658e"
+  },
+  "translation": {
+    "cases": 27,
+    "sha256": "9aa337db7801fb021d7bebf0805a0927bf541f7621bbef1e6a7a05671acff420"
+  },
+  "key_snapshots": {
+    "cases": 88,
+    "sha256": "40ceb1d397e016bf570f6dd0320587f316b971965fdfb5454dfbea91d391f85a"
+  },
+  "switch_delivery": {
+    "cases": 32,
+    "sha256": "afe8fc8647db0537e6f5897be96f7d924d22fbd6be83c3e8b97a8a10ae118869"
+  },
+  "a3": {
+    "cases": 28,
+    "sha256": "541ddb4264f5975a2fdac427c9512c5527aa41876b9161e25e82c3c5e7b7e3a0"
+  },
+  "d1": {
+    "cases": 40,
+    "sha256": "748b7a54a3d99be5a8226dbd8ef7a5bb3fc3417488d3ffba7bcafd4e62b92f74"
+  }
+}

@@ -1,0 +1,251 @@
+"""Assemble and execute the isolated Snap controller on GNU MN10300.
+
+The Python builder emits one fixed function independently of event values.
+The simulator performs all event decisions. No vendor code is mapped here.
+"""
+
+from dataclasses import fields
+from functools import lru_cache
+from struct import pack
+
+from mn103 import Program
+from protocol import INFINITY, Op, STATE_WORDS, State, Status
+from lab_paths import add_inputs
+
+add_inputs()
+from penf_emulator import INITIAL_SP, WRAPPER, Region, execute
+
+# Synthetic addresses, not proposed camera RAM.
+CODE, CONTEXT, INPUT = 0x19000000, 0x20000000, 0x21000000
+SAVED_REGS = dict(d2=0x22334455, d3=0x66778899, a2=0xAABBCCDD, a3=0x11223344)
+ATTEMPT_FIELDS = tuple("s." + item.name for item in fields(State))[4:]
+QUERY_FIELDS = ("s.copy_ok", "s.pulse", "s.queued", "s.finished", "s.callback")
+
+
+def check_clock(p):
+    p.branch("s.attempt", "==", 0, "done")
+    p.branch("s.status", "==", Status.TRANSFER_ERROR, "done")
+    p.branch("s.status", "==", Status.TIMEOUT, "done")
+    p.branch("e.now", "<", "s.now", "unavailable")
+    p.set("s.now", "e.now")
+    p.branch("e.now", ">=", "s.deadline", "timeout")
+
+
+def dispatch(p):
+    # Sequence values double as unique session, attempt and activation IDs.
+    # An out-of-order conflicting slot write after a callback can revoke it.
+    p.branch("e.seq", ">", "s.last_seq", "ordered")
+    p.branch("e.op", "!=", Op.SLOT, "clock_only")
+    p.branch("e.session", "!=", "s.session", "clock_only")
+    # The normal path checks both the attempt and query before using the slot.
+    p.jump("clock")
+
+    p.label("ordered")
+    p.set("s.last_seq", "e.seq")
+    p.branch("e.op", "==", Op.DISABLE, "off")
+    p.branch("e.op", "!=", Op.ATTACH, "check_session")
+    p.set("s.session", "e.seq")
+    p.set("s.clear", 0)
+    p.branch("s.attempt", "!=", 0, "unavailable")
+    p.jump("off")
+
+    p.label("check_session")
+    p.branch("e.session", "!=", "s.session", "clock_only")
+    p.branch("e.op", "!=", Op.LOST, "switch")
+    p.clear("s.session", "s.clear")
+    p.branch("s.attempt", "!=", 0, "unavailable")
+    p.jump("off")
+
+    p.label("switch")
+    p.branch("e.op", "!=", Op.SWITCH, "active")
+    p.set("s.clear", 0)
+    p.branch("s.session", "==", 0, "done")
+    p.branch("e.value", "==", 0, "clear")
+    p.branch("s.attempt", "!=", 0, "unavailable")
+    p.jump("done")
+    p.label("clear")
+    p.set("s.clear", 1)
+    p.jump("clock")
+
+    p.label("active")
+    p.branch("e.op", "==", Op.START, "start")
+    p.label("clock")
+    check_clock(p)
+    p.branch("e.attempt", "!=", "s.attempt", "done")
+    for op in (Op.RETRY, Op.ACK, Op.STOP, Op.MOVEMENT, Op.QUERY):
+        p.branch("e.op", "==", op, op.name.lower())
+    p.branch("s.query", "==", 0, "done")
+    p.branch("e.query", "!=", "s.query", "done")
+    p.branch("e.op", "==", Op.SLOT, "slot")
+    p.branch("s.finished", "!=", 0, "done")
+    for op in (Op.COPY, Op.ENQUEUE, Op.EXPIRE, Op.CALLBACK):
+        p.branch("e.op", "==", op, op.name.lower())
+    p.jump("done")
+
+    p.label("clock_only")
+    # A rejected payload cannot preserve an expired confirmation. The event
+    # contains the current adapter clock even when its source sequence is old.
+    check_clock(p)
+    p.jump("done")
+
+
+def request(p):
+    p.label("start")
+    p.clear(*ATTEMPT_FIELDS)
+    p.branch("s.session", "==", 0, "unavailable")
+    p.branch("s.clear", "!=", 1, "unavailable")
+    p.branch("e.calibration_session", "!=", "s.session", "unavailable")
+    p.branch("e.calibration_mm", "!=", "e.mm", "unavailable")
+    p.branch("e.target", ">", 65535, "unavailable")
+    p.branch("e.tolerance", ">", 65535, "unavailable")
+    p.branch("e.deadline", "<=", "e.now", "unavailable")
+    # Only the SPEC presets. No truncation or arbitrary diagnostic values.
+    for mm in (1000, 1500, 2000, 2500, 3500, 5000, INFINITY):
+        skip = f"skip_{mm}"
+        p.branch("e.mm", "!=", mm, skip)
+        p.set("s.field", 0xFFFF if mm == INFINITY else mm // 5)
+        p.jump("submit")
+        p.label(skip)
+    p.jump("unavailable")
+
+    p.label("submit")
+    for name in ("target", "tolerance", "deadline", "now"):
+        p.set("s." + name, "e." + name)
+    p.jump("attempt")
+
+    p.label("retry")
+    p.branch("s.success", "!=", 0, "done")
+    p.branch("s.retries", ">=", 2, "error")
+    p.add("s.retries", "s.retries", 1)
+    p.label("attempt")
+    p.set("s.attempt", "e.seq")
+    p.set("s.stop", 0)
+    p.jump("pending")
+
+    p.label("ack")
+    p.branch("s.success", "!=", 0, "done")
+    p.branch("e.value", "!=", 0, "error")
+    p.branch("e.copied", "!=", 2, "error")
+    p.branch("e.echo", "!=", "s.field", "error")
+    p.set("s.success", 1)
+    p.jump("done")
+
+    p.label("stop")
+    # Only a qualified external observation can supply this event.
+    p.branch("e.value", "!=", 1, "done")
+    p.branch("s.stop", "!=", 0, "done")
+    p.set("s.stop", "e.seq")
+    p.jump("done")
+
+    p.label("movement")
+    p.clear("s.stop", "s.query", *QUERY_FIELDS)
+    p.jump("pending")
+
+
+def feedback(p):
+    p.label("query")
+    p.branch("s.success", "!=", 1, "done")
+    p.set("s.query", "e.seq")
+    p.clear(*QUERY_FIELDS)
+    p.jump("pending")
+
+    p.label("copy")
+    # Require one full live copy and a matching independent pulse decode.
+    p.branch("s.copy_ok", "!=", 0, "expire")
+    p.branch("e.copied", "!=", 4, "expire")
+    p.branch("e.upper_count", "!=", 4, "expire")
+    p.branch("e.pulse", ">", 65535, "expire")
+    p.branch("e.pulse", "!=", "e.reply_pulse", "expire")
+    p.set("s.pulse", "e.pulse")
+    p.set("s.copy_ok", 1)
+    p.jump("done")
+
+    p.label("enqueue")
+    # 0 = no evidence, 1 = attempts only, 2 = accepted after the copy.
+    p.branch("s.queued", "==", 2, "done")
+    p.set("s.queued", 1)
+    p.branch("e.value", "!=", 0, "done")
+    p.branch("s.copy_ok", "!=", 1, "done")
+    p.set("s.queued", 2)
+    p.jump("done")
+
+    p.label("expire")
+    p.set("s.finished", 1)
+    p.jump("pending")
+
+    p.label("callback")
+    p.set("s.finished", 1)
+    p.branch("e.value", "!=", 0, "pending")
+    p.branch("s.copy_ok", "!=", 1, "pending")
+    p.branch("s.queued", "==", 1, "pending")
+    p.branch("s.stop", "==", 0, "pending")
+    p.branch("s.stop", ">=", "s.query", "pending")
+    p.set("s.callback", "e.seq")
+    # Both sums fit in 17 bits. Avoid unsigned subtraction at pulse zero.
+    p.sum_below("s.pulse", "s.tolerance", "s.target", "outside")
+    p.sum_below("s.target", "s.tolerance", "s.pulse", "outside")
+    p.set("s.status", Status.READY)
+    p.jump("done")
+
+    p.label("outside")
+    p.set("s.status", Status.OUT_OF_TOLERANCE)
+    p.jump("done")
+
+    p.label("slot")
+    p.branch("s.callback", "==", 0, "done")
+    p.branch("s.status", "==", Status.TIMEOUT, "done")
+    p.branch("e.seq", "<=", "s.callback", "done")
+    p.branch("e.pulse", "==", "s.pulse", "done")
+    p.set("s.callback", 0)
+    p.jump("pending")
+
+
+@lru_cache(maxsize=1)
+def controller():
+    p = Program()
+    dispatch(p)
+    request(p)
+    feedback(p)
+    for label, status in (("pending", Status.PENDING), ("timeout", Status.TIMEOUT),
+                          ("error", Status.TRANSFER_ERROR), ("off", Status.OFF),
+                          ("unavailable", Status.UNAVAILABLE)):
+        p.label(label)
+        if label in ("off", "unavailable"):
+            p.clear(*ATTEMPT_FIELDS)
+        p.set("s.status", status)
+        p.jump("done")
+    p.label("done")
+    return p.finish()
+
+
+def inputs_for(state, event):
+    """Map only the controller, caller, exact records and minimal stack."""
+    code = controller()
+    wrapper = b"\xdd" + pack("<i", CODE - WRAPPER) + b"\0\4"
+    inputs = event.pack()
+    regs = dict(SAVED_REGS, pc=WRAPPER, sp=INITIAL_SP, a0=CONTEXT, a1=INPUT)
+    regions = [
+        Region("caller", WRAPPER, wrapper, "rx"),
+        Region("controller", CODE, code, "rx"),
+        Region("state", CONTEXT, state.pack(), "rw", True),
+        Region("event", INPUT, inputs),
+        Region("stack", INITIAL_SP - 4, bytes(8), "rw"),
+    ]
+    return regions, regs, WRAPPER + len(wrapper)
+
+
+def run_event(state, event):
+    """Call the function with an exact state region and a read-only event."""
+    return check_return(execute(*inputs_for(state, event), limit=500))
+
+
+def check_return(result):
+    out = result["registers"]
+    if (result["fault"] or result["status"] != "returned" or out["sp"] != INITIAL_SP
+            or any(out[k] != v for k, v in SAVED_REGS.items())):
+        raise AssertionError((result["status"], result["fault"], hex(out["pc"])))
+    data = bytes.fromhex(next(m["hex"] for m in result["memory"] if m["name"] == "state"))
+    updated = State(*STATE_WORDS.unpack(data))
+    if updated.status != out["d0"]:
+        raise AssertionError("Controller status register and context disagree")
+    return updated
