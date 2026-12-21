@@ -83,11 +83,12 @@ the release service as a side-effect-free permission test.
 
 ## COLOR and HSL
 
-[coexist.py](coexist.py) checks 24 HSL source hashes, all 153 stock
-preimages in `main_ranges` and the 99 `data_edits` inputs. These two
-manifest lists include some of the same fields. It compares their
-intervals with the 130 existing focus, 19 input and 69 additional
-mode, shooting and capture windows. This tests the listed windows only.
+The [runner](verify.py) checks 24 HSL source hashes through
+[evidence.py](evidence.py). Separately, [coexist.py](coexist.py)
+checks all 153 stock preimages in `main_ranges` and the 99 `data_edits`
+inputs. These two manifest lists include some of the same fields.
+The comparison covers 130 focus, 19 input and 69 additional mode,
+shooting and capture windows.
 
 The only intersecting fields are in the type conversion descriptors
 at `0x603dffcc`. The check resolves the key from every 20-byte row and
@@ -99,35 +100,46 @@ must change. Every observed MF decision, setter argument and stop must
 match the stock case. The HSL executable and image processor are
 outside this comparison.
 
-The existing [COLOR probe](../../tools/penf_color_controls_probe.py)
-checks 13 pairs of editor and global routes, 12 arrow dispatches, 36
-property IDs, 54 mode filters, 16 bank selections and four paired
-registration paths. The GUI pre-filter uses its own event namespace.
-An unlisted editor event gives no assurance that Fn1 or Fn2 is free.
-The store helper returns are supplied, excluding persistent writes.
+The [COLOR probe](../../tools/penf_color_controls_probe.py) checks 13
+pairs of editor and global routes, 12 arrow dispatches and 36 property
+IDs. The GUI pre-filter uses its own event namespace. An unlisted editor
+event gives no assurance that Fn1 or Fn2 is free. The separate static
+check in `coexist.mode_filters()` covers 54 mode filters.
 
 ### Bank witnesses
 
-The [HSL bank format](../../docs/color/pen-f/SETTINGS_STORAGE.md)
-uses part 1 of keys 931–966. The test fills nine two-part banks with
-different synthetic words, including 324 valid H/L cells covering all
-225 legal axis pairs. Each bank comprises 2 × 1,274 words.
+Two groups in [`coexist.regressions()`](coexist.py) execute the stock RAM
+store at `0x602f067a`, once per bank in each group. It copies ACTIVE into
+a selected bank in simulated RAM. The load at `0x602f063e` copies the bank
+back into ACTIVE. The [bank layout](../../docs/color/pen-f/STRUCTURES.md#settings-registry-and-the-three-representations)
+uses two parts of 1,274 words per bank. The fixture maps nine banks
+starting at `0x61b7bdc8`.
 
-1. Execute the RAM store at `0x602f067a` nine times. Compare every byte
-   of the source and all nine banks after each store.
-2. Run [55 controller calls](isolation.py) during a seven-distance
-   preference cycle, C4 override and restart. Include the same complete
-   bank snapshot as a read-only region on every call. Check its digest
-   and pass the captured result to the next call.
-3. Recall the banks in reverse order at `0x602f063e`. Compare each
-   complete active record and all saved banks. The separate stock
-   filter test also saves and restores part 0 in all nine banks.
+| Regression group | Cases | What the test exercises |
+| --- | ---: | --- |
+| `two_part_banks` | 9 | `roundtrips()` calls `bulk()` to store each synthetic record. It compares the source and all nine banks after each store, then recalls the records in reverse order and checks every byte. |
+| `stock_filter_roundtrips` | 9 | [`filter_roundtrip()`](../../tools/penf_color_controls_probe.py) filters LIVE into ACTIVE, runs both stock RAM copy helpers and checks the full filtered record and the 36 part 0 COLOR values on recall. |
+| `bank_selection` | 16 | The selector returns a bank index and mode data. It does not store a bank. |
+| `bank_pairs` | 4 | `save_pair()` records the two requested indices and supplies the return at `0x602bdaa5`. Execution stops short of the [stock store](../../docs/color/pen-f/EDIT_AND_CAPTURE_MAP.md#4-bank-changes-and-publication-timing) on each call. |
 
-No bank or camera settings word is reserved for Snap. The regular
-controller map excludes the banks entirely. Five negative controls remove
-the event or restrict writes or execution in the controller, caller,
-stack or state. Every run must stop with the expected address and
-access type.
+The `two_part_banks` fixtures include 324 synthetic H/L cells in part 1
+of keys 931–966, covering all 225 legal [axis pairs](../../docs/color/pen-f/SETTINGS_STORAGE.md#alternate-cells-used-by-the-hsl-extension).
+The stock copies preserve these bytes. Neither group executes the HSL
+extension or writes persistent camera settings.
+
+Between the nine stores and the reverse recalls, [`protected_preferences()`](isolation.py)
+replays 55 events from a seven-distance cycle, a C4 override and a restart.
+For each `guarded_preferences` call the harness adds a read-only copy of
+the saved banks to the [synthetic controller map](native_controller.py),
+checks the returned state and verifies the captured bank digest. The
+controller has no pointer to the banks and never addresses them. The
+unchanged snapshot demonstrates **test harness isolation**. Coexistence
+with HSL during a firmware settings change remains untested.
+
+The regular controller map omits the banks. Five separate `strict_memory`
+controls remove the event or restrict access to the controller, caller,
+stack or state. Each must fault at the expected address with the expected
+access type. No bank or camera settings word is reserved for Snap.
 
 ## Capture and virtual ownership
 

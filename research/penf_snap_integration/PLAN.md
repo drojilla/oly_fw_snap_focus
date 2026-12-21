@@ -12,7 +12,17 @@ calibration storage is in scope.
 | 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 435 scenarios (5,256 events), including 120 orderings, delayed interruptions, idle clearance, invalid tolerances and late slot writes. A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 726 cases (9,438 raw events). |
 | 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 230 model and native views matched. Chrome Headless Shell checked the model views at 320, 420 and 820 px. |
 | 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | 45 workflow frames matched, including notice dismissal and stale A3 and D1 replies. The console demo produced 26 frames. |
-| 5 | SF-017 | Verify AF pass-through, HSL isolation, regression suites and reproducible evidence. | 128 MF cases and nine two-part bank copies passed. All 226 focus tests and 978 native comparisons passed. The switch supplement passed 9 tests and 291 native comparisons. [Upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) passed 63 tests by default and 87 with `--native`. Five memory guards and 55 read-only bank checks passed. All 36 release-service continuations stopped before shooting operations. The complete integration report reproduced byte for byte. |
+| 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
+
+In `guarded_preferences`, the harness replays 55 events on the synthetic
+Snap controller with a read-only bank snapshot. The controller never
+addresses the banks. The unchanged snapshot verifies isolation in the
+harness. HSL behavior with Snap running in firmware remains unverified.
+
+All 226 focus tests and 978 native comparisons passed. The switch supplement
+passed 9 tests and 291 native comparisons. [Upstream checks](../penf_snap_focus/SF-010.md#upstream-checks)
+passed 63 tests by default and 87 with `--native`. The complete integration
+report reproduced byte for byte.
 
 The [runner](verify.py) passes 83 local tests. The additional saved-input
 comparison covers 136 transport records on both Python and GNU MN10300.
@@ -126,11 +136,14 @@ regression digests and both focus evidence reports.
 
 ## Reproduce the current report
 
-To compare a new run without overwriting a baseline, use an unused report path.
+Use an unused report path under the ignored `generated/` directory.
+From the repository root, run the full comparison and check the bytes.
 
 ```sh
-python3 -B research/penf_snap_integration/verify.py --native --report local-verification.json
-cmp local-verification.json research/penf_snap_integration/integration-evidence.json
+out=research/penf_snap_integration/generated
+mkdir -p "$out"
+python3 -B research/penf_snap_integration/verify.py --native --report "$out/local-verification.json"
+cmp "$out/local-verification.json" research/penf_snap_integration/integration-evidence.json
 ```
 
 Stock observations do not reserve a hook or declare an API safe. Readiness in

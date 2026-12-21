@@ -45,14 +45,17 @@ also accepts commands on separate lines through standard input.
 ## LCD and EVF
 
 Open the local `research/penf_snap_integration/generated/snap-focus-3101.html`
-if present. It is a standalone, generated file. To create another copy,
-choose an unused output path. The current directory must be writable.
+if present. It is a standalone, generated file. The examples below
+keep local previews in the ignored `generated/` directory. Choose an
+unused filename for each new run.
 
 ```sh
-python3 -B research/penf_snap_integration/preview.py snap-model.html
-python3 -B research/penf_snap_integration/lab.py --demo --html my-session.html
-python3 -B research/penf_snap_integration/preview.py --controller-only snap-gnu.html
-python3 -B research/penf_snap_integration/preview.py --native snap-stock.html
+out=research/penf_snap_integration/generated
+mkdir -p "$out"
+python3 -B research/penf_snap_integration/preview.py "$out/snap-model.html"
+python3 -B research/penf_snap_integration/lab.py --demo --html "$out/my-session.html"
+python3 -B research/penf_snap_integration/preview.py --controller-only "$out/snap-gnu.html"
+python3 -B research/penf_snap_integration/preview.py --native "$out/snap-stock.html"
 ```
 
 The eleven scenarios contain 115 frames. Four workflows cover all seven
@@ -105,7 +108,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 | 83 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, persistence, CLI, report safety |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
-| `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL and capture regressions |
+| `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
 | `test_records.py --native` | Pinned engine and saved results | Replay 136 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
@@ -119,8 +122,9 @@ evidence ship with this checkout. See the
 The [integration manifest](integration-evidence.json) records the exact
 source revisions by hash. Keep Python assertions enabled.
 
-Add `--report new-report.json` to save a verified subset or the full
-comparison. Reports and HTML files use exclusive creation. A mismatch
+Use [`--report` with an unused path](PLAN.md#reproduce-the-current-report)
+to save a verified subset or the full comparison in `generated/`.
+Reports and HTML files use exclusive creation. A mismatch
 fails the run and leaves the baseline intact. Add `--browser PATH` with
 a local Chromium executable that supports 320, 420 and 820 pixel viewports
 using a temporary profile. Desktop Chrome can impose a wider minimum.
@@ -161,8 +165,10 @@ python3 -B tools/run_checks.py --native
   reassigned. Only the distance persists in the separate in-memory
   versioned record. Infinity is JSON `null`.
 - [SF-017](COEXISTENCE.md) documents stock release and AFL boundaries,
-  mode restoration, COLOR ownership, HSL fields, banks, strict memory
-  controls and capture tests.
+  mode restoration, COLOR routing, HSL descriptors and capture tests.
+  Two [bank tests](COEXISTENCE.md#bank-witnesses) run the stock RAM
+  store routine in the simulator. The 55 synthetic controller calls
+  check harness isolation with a read-only snapshot.
 
 No experiment executes the camera as a continuous system. The physical
 switch mapping, a stop tied to the actual motor request, optics at each
