@@ -13,7 +13,7 @@ artifact, firmware hook or path to persistent camera settings.
 
 The console, model preview and [offline verification](#checks) work in a
 clean checkout. The [companion files](ENGINE-SOURCES.md) include
-`snap_focus_session.py` for routing and the [978-case focus report](../penf_snap_focus/focus-native-results.json)
+`snap_focus_session.py` for routing and the [1,105-case focus report](../penf_snap_focus/focus-native-results.json)
 for transport replay.
 
 Run from the repository root. Python 3.10 or later is required. The console
@@ -109,7 +109,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_records.py --native` | Pinned engine and saved results | Replay 136 transport records on the isolated controller without a stock image |
+| `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
 `analysis/penf_3.1/00_0100_403a0020.decoded.bin`. The [stock
@@ -153,8 +153,8 @@ python3 -B tools/run_checks.py --native
   A3 and D1 observations. The stock code can report a matching old buffer
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
-  435 differential scenarios. A separate [726-case comparison](CONTROLLER.md#interruption-ordering)
-  varies interruption order across selection, confirmation and idle periods.
+  435 differential scenarios. A separate [739-case comparison](CONTROLLER.md#interruption-ordering)
+  varies interruption order and checks recovery after an unsequenced switch.
   Request identity, a matching live transfer,
   a subsequent independent stop and a fresh post-stop inquiry are all required.
 - [SF-015 and SF-016](workflow.py) join bounded stages in host code. The

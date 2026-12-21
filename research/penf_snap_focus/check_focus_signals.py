@@ -23,15 +23,15 @@ def status_update(request, state, builder, low):
     source = dict(lv=lv["inputs_sha256"])
     if low is not None:
         data, handoff, reply = d1_handoff(builder, data, bytes((100, 0, 0x47, low)))
-        source["d1"] = reply["inputs_sha256"]
+        source.update(d1=reply["inputs_sha256"], af_before=reply["af_before"],
+                      af_level=reply["af_level"])
     return data, handoff, source
 
 
 def af_transition(request, builder, state, low, previous):
     data, handoff, source = status_update(request, state, builder, low)
-    # d1_handoff verifies the actual halfword written at AF_LEVEL.
     if low is not None:
-        previous = low & 1
+        previous = source["af_level"]
     flags, = struct.unpack_from("<I", data, 4)
     if flags != (state if low is None else (state & ~0xFF) | low):
         raise AssertionError(flags)
@@ -75,12 +75,13 @@ def mf_transition(request, builder, state, low, mode, previous):
                 **evidence(run))
 
 
-def switch_delivery(event, level, *, change=False, store=False):
+def switch_delivery(event, level, *, index=0, change=False, store=False):
     """Test the two dispatch paths, including a level change while work is pending."""
     mf = event == MF
     address = MF_LEVEL if mf else AF_LEVEL
     handler = 0x6015DF08 if mf else 0x6015DE71
-    index = 31 if change else 0
+    if not 0 <= index < 32:
+        raise ValueError("Invalid switch queue index")
     queue = half(index) * 2 + bytes(32 * 8)
     regions = [
         image_region("event dispatcher", PUBLISH, 0x6015E42E),
@@ -132,7 +133,15 @@ def switch_delivery(event, level, *, change=False, store=False):
     if (regs["a0"] != address or regs["d0"] != expected_event
             or mf and regs["d1"] != 1 - current):
         raise AssertionError(regs)
+    # For a fixed producer and slot the only varying worker input must be
+    # the contents of the pointed-to halfword. Keep its address and size.
+    manifest = take["inputs"]
+    fixed = [dict(region, sha256=None) if region["name"] == "level" else region
+             for region in manifest["regions"]]
+    worker = dict(take, inputs=dict(manifest, regions=fixed))
     return dict(row, slot=index, level_at_delivery=current, event_at_delivery=hex(regs["d0"]),
+                producer_sha256=evidence(enter, route, setup, put)["inputs_sha256"],
+                worker_fixed_sha256=evidence(worker)["inputs_sha256"],
                 argument=regs["d1"] if mf else None, boundary=hex(boundary),
                 **evidence(enter, route, setup, put, take))
 
@@ -153,7 +162,14 @@ def run_signal_checks(build_d1):
     mf = [mf_transition(request, builder, state, low, mode, previous)
           for (state, low), mode, previous in product(
               ((0x100, None), (0x101, None), (0x101, 0x80), (0x100, 0x81)), (0, 1), (0, 1))]
-    deliveries = [switch_delivery(event, level, change=change, store=store)
-                  for event, level in ((AF_ON, 1), (AF_OFF, 0), (MF, 0), (MF, 1))
-                  for change, store in ((False, False), (True, False), (False, True))]
+    deliveries = []
+    for event, level in ((AF_ON, 1), (AF_OFF, 0), (MF, 0), (MF, 1)):
+        for index in (0, 31):
+            stable, changed = (switch_delivery(event, level, index=index, change=change)
+                               for change in (False, True))
+            for key in ("producer_sha256", "worker_fixed_sha256"):
+                if stable[key] != changed[key]:
+                    raise AssertionError((event, index, key))
+            deliveries.extend((stable, changed))
+        deliveries.append(switch_delivery(event, level, store=True))
     return dict(af_switch_updates=af, mf_switch_updates=mf, switch_deliveries=deliveries)

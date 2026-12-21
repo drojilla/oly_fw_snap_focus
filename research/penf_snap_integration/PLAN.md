@@ -9,8 +9,8 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 435 scenarios (5,256 events), including 120 orderings, delayed interruptions, idle clearance, invalid tolerances and late slot writes. A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 726 cases (9,438 raw events). |
-| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 230 model and native views matched. Chrome Headless Shell checked the model views at 320, 420 and 820 px. |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 435 scenarios (5,256 events), including 120 orderings, delayed interruptions, idle clearance, invalid tolerances and late slot writes. A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
+| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 230 model and native views matched. Earlier Chrome Headless Shell checks covered 320, 420 and 820 px. Round seven checked the page structure and frame data. |
 | 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | 45 workflow frames matched, including notice dismissal and stale A3 and D1 replies. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
 
@@ -19,13 +19,14 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All 226 focus tests and 978 native comparisons passed. The switch supplement
-passed 9 tests and 291 native comparisons. [Upstream checks](../penf_snap_focus/SF-010.md#upstream-checks)
-passed 63 tests by default and 87 with `--native`. The complete integration
-report reproduced byte for byte.
+All 254 focus tests and 1,105 native comparisons passed. The switch supplement
+passed 11 tests, 291 native comparisons and 192 additional marked rotations.
+The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
+63 default tests and 87 with `--native`. The full integration report reproduced
+byte for byte.
 
-The [runner](verify.py) passes 83 local tests. The additional saved-input
-comparison covers 136 transport records on both Python and GNU MN10300.
+The [runner](verify.py) passes 87 local tests. The additional saved-input
+comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
 and [stock report](stock-evidence.json) contain hashes and counts.
@@ -35,6 +36,358 @@ missing, the runner still verifies the 115 frame records from 11 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round seven evidence
+
+The [audit notes](../penf_snap_focus/ROUND-7.md) compare PEN-F E122 3101
+with `a73dfc5966af823eb6aa8be45f38ceab51afef44`. All results are offline.
+The two saved files changed for different reasons.
+
+| Report | Previous SHA-256 | Current SHA-256 | Reason |
+| --- | --- | --- | --- |
+| [Integration](integration-evidence.json) | `63240cbf9d019c40dc313f486a853a2d59f136e8cf78bc391a3dbea878605584` | `46391ad8d29277c52cbf506c03553b2f1da6e66e728f512c519b873e7d319b65` | Reserve zero for a switch withdrawal, exercise 13 new orderings and pin the changed sources. |
+| [Focus](../penf_snap_focus/focus-native-results.json) | `48fc5b511a87ae5f58ea8653120c9bd3f943b937a87b246bd019f001e6a17dd9` | `b68c78cf4021825215ef47a157290c65c8de58a44da69e02abc47f480b04c5ed` | Add 127 cases and distinguish observed writes, inputs, omitted services and branch destinations. Update both report checks in `test_focus_landmarks.py` and `test_records.py`. |
+
+### Integration digest changes
+
+The following tables use 12 hexadecimal digits of SHA-256. Identical
+changes in the offline, isolated controller and stock sections appear once.
+Replaying the old numbering for the hint alone reproduces the previous
+demo, frame and page digests. Only the history labels change in four of
+115 scenario frames and four of 26 demo frames. All 435 controller scenarios,
+the SF-013 stock report, the HSL inputs and the UI source match the baseline.
+
+| Record or source | Previous → current | Reason |
+| --- | --- | --- |
+| Display scenarios in all three modes | `83540816ba0d` → `07208a271735` | Four history fields in the remount scenario show session 11 instead of 12. One of them shows attempt 15 instead of 16. |
+| GNU and stock LCD/EVF pages | `053763c3deaa` → `bb1098e26a26` | Render those updated history IDs in both views. The UI source and 230-view count are unchanged. |
+| Python and GNU interruption order | `43335707d137` → `30f5dfdc8f0c` | Extend 726 cases to 739 with eleven unsequenced notices and the next press or clear. The original slice still hashes to `43335707d137`. |
+| Python and native demo events | `045ae8e06d1e` → `00daa7c710dc` | Use the unsequenced withdrawal for the manual hint and keep the next real sequence free. |
+| Python and native demo frames | `0bb0ddea0778` → `60b90471b953` | Four history labels now show attempt 38 or 41 in place of 39 or 42. |
+| Strict memory faults | `658e805fa253` → `f7943a093244` | The denied state write at `0x20000004` moves from synthetic PC `0x1900009e` to `0x190000a9`. Restoring just this PC reproduces the old digest. |
+| `check_focus_a3.py` | `25edbffe97f7` → `304b32db4d1e` | Check initialization, captured callback status and the number of attempted errors. |
+| `check_focus_callbacks.py` | `ba1ff94552f4` → `78b49071bd1e` | Compare signed pulses, observe gate arguments, carry the selection and precharge AF. |
+| `check_focus_display.py` | `37965ea457bf` → `4d510ea21d61` | Require the corresponding display stop and pin the ordered 24 diagnostics. |
+| `check_focus_native.py` | `73046ca60b13` → `4eb38de169a8` | Add signed, diagnostic, selector and error controls with seeded fields and exact hardware stops. |
+| `check_focus_signals.py` | `b4ebfbd0e10d` → `9853dac671a2` | Carry the AF capture into dispatch and vary delivery level independently of index. |
+| `check_focus_status.py` | `ef797a0a67b8` → `b6dbd6b2e554` | Check masked codes, retained and forced slots, diagnostic fields, stop reason and engine identity. |
+| `check_focus_transport.py` | `ad042e61218c` → `6a4c54c31914` | Check actual copy length independently of pulse value and carry distance through the signed ring histories. |
+| Isolated MN10300 controller | `0e8748f89bbe` → `51bfbd8d3a87` | The withdrawal branch adds 11 bytes, from 1,648 to 1,659. State stays at 84 bytes and events at 72. |
+| Python LCD/EVF page | `7733a54984ce` → `f76ae4c09eda` | Render the same four changed history records with the model header. |
+| `body.py` | `9c46b1f30bce` → `d793931fbad4` | Preserve both counters, withdraw clearance and cancel any draft on an unordered hint. |
+| `interruption_order.py` | `f9e03fa1619d` → `684da6fe84ce` | Verify the clocks, clearance, next two inputs and previous ordering paths across adapters. |
+| `isolation.py` | `5dde27407e53` → `601e60c3e4e3` | Supply a real fixture clearance sequence for guarded preference checks. |
+| `lab.py` | `35ebad06be11` → `10dbf950e785` | Order explicit synthetic switch commands while keeping hints unsequenced. |
+| `native_controller.py` | `62989af87f40` → `235d059b978b` | Dispatch an unknown zero-sequence level only for the current mount. |
+| `protocol.py` | `74f436bdf28d` → `c84025243beb` | Normalize invalid source IDs to the dedicated SWITCH withdrawal encoding. |
+| `reference.py` | `4bfa24d9883f` → `bc40f697003f` | Apply normalized withdrawal independently of the ordering watermark. |
+| `routing.py` | `ebdecc746398` → `f0d8de89f778` | Supply an ordered initial clearance for the virtual body. |
+| `stock_inputs.py` | `b2cfd1a8febd` → `f7c358325eb1` | Select the original two slot fixtures explicitly while the probe exercises the full cross product. |
+| `stock_lens.py` | `f5a75708ff84` → `380b836ac55a` | Use signed ring comparisons and verify AF precharge separately from the original SF-013 transfer. |
+| `traces.py` | `a2fa454a4c83` → `efe40b05fbaf` | Distinguish generated fixture order from an explicit missing sequence. |
+| `workflow.py` | `8efe1fe3adde` → `200d5b69fa01` | Supply ordered clearances on attachment and recovery. |
+| `snap_focus_controller.py` | `2890549a30e1` → `37f450e2cfe5` | Share the nonzero unsigned word predicate for incoming switch sequences. |
+| `snap_focus_session.py` | `94b86407dee6` → `23b84837a868` | Revoke uncertain clearance while preserving both input clocks. |
+
+### Focus digest changes
+
+The [group index](../penf_snap_focus/SF-010.md#saved-result-index) covers
+all 1,105 records. Seven groups are new, 48 existing groups change
+and the rest match the original JSON arrays. The group digest covers all
+fields, including new records, added hashes and nested input manifests.
+For each array `rows`, hash the UTF-8 bytes of
+`json.dumps(rows, sort_keys=True, separators=(",", ":"), allow_nan=False)`.
+These group digests describe the comparison and do not replace the input
+hashes in the report.
+
+| Group | Cases | Previous → current | Reason for the group and its nested changes |
+| --- | ---: | --- | --- |
+| `decoding` | 5 | `170ab32cac9f` → `32ea2dbc415a` | Seed the distance field before decoding zero and the four other values. |
+| `ad_replies` | 4 | `6fbf2d03400d` → `d83308fe4e09` | Set selector `0x1002`, capture the setter and verify the opposite AF halfword changes. The single raw manifest becomes a two-stage digest. |
+| `gates` | 5 → 10 | `e52b22dadf15` → `a625d89a4133` | Repeat every short gate with `d2` precharged to `0xa55a`. |
+| `lens_status` | 6 | `2e3a6afafb52` → `7f428d17f07e` | Seed both status fields to distinguish the selected channel from the untouched one. |
+| `feedback_dispatch` | 4 | `a15fd371b7ee` → `4e51beb2f908` | Seed the two result bytes and record the selected write or retained marker. |
+| `d1_receive_copy` | 2 | `5a7bafafae81` → `55f6bf36d6bb` | Seed `a3` before measuring actual byte copies, including zero. |
+| `d1_receive_gate` | 6 | `a9c7a2b0c2a9` → `6def1dc6432c` | Record the exact permitted exit for each status and register combination. |
+| `irq_error_conversion` | 0 → 32 | new → `4e73b73506ba` | Separate setup from the converter across an omitted service and test all 16 bit patterns with and without unrelated bits. |
+| `d1_completion_dispatch` | 5 → 7 | `e2624e9cf26f` → `a342b23b4d3c` | Record the supplied `d2` and add a counterexample for each of two status and register pairs. |
+| `d1_reply_pointer_binding` | 3 | `7dab7aeed6bb` → `7f99fb0b5687` | Precharge all three active pointers before binding, including the null case. |
+| `d1_reused_reply` | 3 | `891e47a83597` → `c343cd9b003a` | Carry the new `a3` seed in the nested extractor manifest. |
+| `d1_reply_after_completion` | 2 | `613a10ab2bf0` → `618c64a62518` | Record the extractor seed, completion input and receive-gate PC. |
+| `unmodeled_mmio` | 2 | `8125531ce414` → `1292aea5b79a` | Check both fault PCs and access widths. The read manifest includes the extractor seed. |
+| `ring_delta` | 5 → 11 | `72eb2e2cda6f` → `7ba3f7aa84cd` | Add six signed boundary orders and check the exact destination. |
+| `lens_focus_arguments` | 5 → 9 | `3d4972435b53` → `ae7baa35c778` | Exercise eight-digit truncation, non-hex termination, mixed case and a negative conversion. |
+| `af_switch_updates` | 20 | `b8035506e277` → `cdfa83f2a94f` | Include the opposite AF precharge and captured halfword on D1 sources. |
+| `mf_switch_updates` | 16 | `4d65f7f6e8fa` → `4836cd23dd05` | Carry the same D1 source evidence into the MF comparison. |
+| `switch_deliveries` | 12 → 20 | `22161056e58e` → `81a6c1f23ffa` | Cross level changes with both indices independently and record paired producer and worker inputs. |
+| `stop_callers` | 0 → 2 | new → `093664c36a0a` | Isolate each context source at the service boundary. |
+| `stop_saved_marker` | 0 → 2 | new → `8727d6aec9b7` | Change only the saved stack byte during the eleventh wait. |
+| `stop_updates` | 16 | `b5223caaa038` → `e3260bc3e4c8` | Refresh nested extractor and D1 callback inputs for `a3` and the opposite AF seed. |
+| `stop_state_clear` | 4 | `625ec9f9ad69` → `6b04e1173981` | Use the same extractor and AF controls before each loop resumes. |
+| `wait_notifications` | 24 → 48 | `4e7d5f703d74` → `751ef91ad1a0` | Cross the two signal selectors with each source and registration order. Mark each stack cell and carry D1 source evidence. |
+| `wait_early_cancel` | 2 | `89196dbba04c` → `2ec30076f6c0` | Mark the waiting cell and count the cancellation signal before the registration store. |
+| `wait_repeat` | 2 | `368685e59d8e` → `0bcd720a02c2` | Precharge both deliveries and record the D1 callback and signal evidence. |
+| `wait_kernel_results` | 14 | `f0d232f5ff2b` → `56f83292433b` | Mark the status cell at delivery and carry the new D1 callback inputs. |
+| `wait_reentries` | 32 | `b63cc07845d3` → `46e71b27dbae` | Precharge even repeated writes on the same stack. Count actual registration, return and signal boundaries. |
+| `wait_staggered` | 16 | `b1ab88c7b191` → `3be56143be8a` | Mark the two caller stacks at their separate delivery points and carry D1 inputs. |
+| `display_selection` | 2 | `e4882b00a36d` → `ae9b43835ab4` | Require the exact stop for selectors 6 and 5 in addition to the selected pointer. |
+| `live_view_records` | 4 | `ba21eeef720e` → `224b62bce45c` | Require 24 distinct diagnostic pointers and names in order and capture the first address and sequence digest. |
+| `irq_deliveries` | 27 | `56374d940c04` → `d0cc3a77116b` | Record the callback PC for A3 and observed AF levels for D1. |
+| `d1_copy_controls` | 0 → 4 | new → `1f6144e9ed08` | Cross 100 and 102 pulses with full or omitted copies using identical old and offered bytes. |
+| `d1_lv_order` | 48 | `36b470f47328` → `6f253cbb67ba` | Record the D1 parser digest with the opposite initial AF value. |
+| `d1_lv_history` | 23 | `8e380a680dc8` → `c8a1897a9291` | Retain distance on every observation and update the D1 parser input. |
+| `d1_recheck` | 12 | `b591c75cb723` → `35f0b545a9a4` | Check distance on all three observations and precharge both D1 parsers. |
+| `queue_errors` | 2 | `ec62d224d918` → `21996ab20a5d` | Include the observed callback PC in both injected error responses. |
+| `d1_queue_order` | 48 | `75f38ac0983c` → `8c771f6e7441` | Record distance and opposite AF initialization for both parser calls. |
+| `d1_timer_boundary` | 16 | `c332c0d0b42d` → `7e8d4bb55408` | Mark the standalone table as unmapped. Only local dispatch checks both the slots and the counters. |
+| `d1_timer_expiry` | 27 | `3461b6d1fa29` → `e5b71fbcac26` | Carry the local boundary coverage into expiry histories. |
+| `d1_timer_cross_cpu` | 30 | `0073e33e91a0` → `d6a851aad3dd` | Distinguish local timer evidence from unmapped remote tables. |
+| `d1_timer_cpu2` | 10 | `1a417bc96c62` → `4dcc067969bc` | Record the same remote mapping limit for CPU2. |
+| `a3_initialization` | 0 → 1 | new → `f092c8f46b3d` | Observe the first request word changing from a marker to zero. |
+| `a3_sync_results` | 20 | `a68fa081efa8` → `c6e0c5fe7199` | Split completion at callback entry to check status in the captured registers. |
+| `a3_null_reply` | 2 | `ca4169eef3e0` → `55776c19161a` | Use the same callback boundary with a null response. |
+| `a3_retries` | 12 | `39c974ea9572` → `53997f0dad14` | Check each observed callback and attempted error count, including subsequent success. |
+| `d1_callbacks` | 2 | `0ee39e41ff8f` → `764d096c249c` | Record initial and final AF levels, including the null path. |
+| `ring_null_reply` | 4 | `c8ed3f5a5794` → `3efc9f8898eb` | Record callback levels, exit PC and next selection even without a new sample. |
+| `lv_ring_events` | 13 | `f7611f564b10` → `4dd86c393929` | Record the dispatch destination and next selection. |
+| `ring_controls` | 9 | `b68914e7124e` → `e524f2291b33` | Split at the gate argument, retain the captured stack and carry the selected value. |
+| `d1_ring_boundaries` | 0 → 6 | new → `3683348ce53b` | Exercise all six signed boundary orders after D1 parsing. |
+| `d1_ring_events` | 4 | `2fee3aa88970` → `a772aa2871fd` | Record the seeded extractor, AF levels, destination and next selection. |
+| `lv_then_d1` | 4 | `10f9c0aa0481` → `d72eb22212d2` | Precharge `a3` in the nested extraction before D1 parsing. |
+| `lv_stop_decisions` | 11 → 41 | `1fe97a86e0b0` → `0e6dacd151bf` | Vary all remaining high nibbles of the two codes at state 2. |
+| `forced_stop_slots` | 0 → 1 | new → `b8f4f15a41d4` | Contrast explicit writes of two `0x8000` slots with the retained Live View slots. |
+| `lens_dump_fields` | 1 | `c8e8c0deadab` → `5a3d77ec1ae8` | Map only the claimed field and verify each diagnostic label pointer. |
+
+<details>
+<summary>All 178 distinct SHA-256 replacements in the matched rows (441 occurrences)</summary>
+
+The groups below refer to the reasons above. Each pair shows the previous
+and current hash prefix. A multiplier counts repeated uses of the same
+pair across the named groups. Rows match by original order except for
+switch deliveries (event, initial level, service result, slot and delivery
+level), wait notifications (source, ordered callers and signal) and stop
+decisions (skip the 30 additional codes after the first four cases).
+These comparisons exclude newly added fields. In `ad_replies` the former
+single-window manifest is superseded by two-stage input digests
+`5c612f620a3f`, `fa3689a29c50`, `e3e586f6a7d0` and `50934bba8818` for
+flags 0, 1, 128 and 129 respectively.
+
+- `decoding`, `lens_status`
+  `df3f619804a9 → 9cc333e041fa` ×17
+- `feedback_dispatch`
+  `96a296d224f2 → 857b915078ad` ×4
+- `d1_reply_pointer_binding`
+  `7955cb2de90d → 924ef5864cb2` ×3
+- `af_switch_updates`
+  `f442b05e9b2c → 38253a298ff3`,
+  `11a0d0458128 → 963948977302`,
+  `0d7fce396383 → c61ac3202175`,
+  `2b484f7ac9fe → e3c798871880`
+- `mf_switch_updates`
+  `356dcadd3f83 → 940fea6f7540` ×4
+- `stop_updates`
+  `5b996dc26ea2 → 239fdd5a2553` ×6,
+  `a49f81db1fd0 → bfe87ebc0988` ×4,
+  `793d4fc1a65a → 9b2a10c3bb66` ×2,
+  `c55b0944594a → e6c74c541eb6` ×2,
+  `11a513babf0b → fb41980fdea1` ×2,
+  `20a5b3edc624 → 521808458aa4` ×2
+- `stop_updates`, `wait_notifications`, `wait_reentries`, `wait_staggered`
+  `1726bb5699b7 → 5d298b90d522` ×18
+- `stop_state_clear`, `wait_kernel_results`, `wait_notifications`, `wait_reentries`, `wait_repeat`, `wait_staggered`
+  `a7d90643697c → 58264194ada3` ×40
+- `stop_state_clear`
+  `45421d82f631 → ffb01933dc89` ×4
+- `wait_notifications`
+  `b560c884b612 → fe3b35d553a3`,
+  `60697bcfb890 → 02dba7232a89`,
+  `3fc17fa7b97e → 7f6a13909157`,
+  `407d60c14495 → 929567916ec1`,
+  `44d376b15dba → 6afae8cea1b9`,
+  `f98dce972271 → b66d3c9028b5`,
+  `01749a07ee77 → 165bceee2c17`,
+  `bcc95a66a011 → 85d9fd5a3a8d`,
+  `4661f6ba3292 → 8849411ad505`,
+  `1aa75220f6c2 → 4cbab5641bac`,
+  `b14010b9eedf → 67582b081b90`,
+  `e4115e66d87f → 672edf328756`,
+  `715f12e9d3a0 → aa3692df507d`,
+  `dea7b11b8336 → c35b8780d9c0`,
+  `73caaf1a28a6 → d17970900dda`,
+  `ac8d626c14d1 → 6eff8d2576c5`,
+  `85900050d13e → 028199c671ac`,
+  `89d7654304a0 → c5a09f152b2d`,
+  `4b5c2a70a8a9 → 35b83d14a500`,
+  `bb7ec2a0e65a → e1cdeb944e4e`,
+  `8fb76f67dee6 → da12d3264da4`,
+  `7d8ac89f46a5 → 73c4e7cfc513`,
+  `a38ac2bf2f5f → d6984a8e699d`,
+  `bb76c29959ac → 5d97453c0cad`
+- `wait_early_cancel`
+  `dc342fff3dd3 → 5bc0b7d2a477`,
+  `5441c7716503 → a73f0bc39c22`
+- `wait_repeat`
+  `a16e94b8b3f7 → eda2f1cafd35`,
+  `03452798db09 → 91c13db22ee0`
+- `wait_kernel_results`
+  `266b5c2f077a → c30a2c62e55d`,
+  `08f5746b3c81 → e4ce5391310c`,
+  `561194553dc9 → 06dfaf72170a`,
+  `f6d92b1c2814 → c4be52afd36b`
+- `wait_reentries`
+  `d2ea7009defd → 45459445ffc0`,
+  `3369b6d49b5a → 3162bb9c6115`,
+  `795f217d74a4 → 0a309e42a03a`,
+  `bd3ff59f269f → f2da44435cf5`,
+  `4d138a4be17c → 5cb6fd473551`,
+  `c3ce16ff284d → e9aeda0933d1`,
+  `865a3759f7af → 515f3a8cf7dc`,
+  `8a64f8d627bd → 43d6736aed5a`,
+  `8944eab9f2b3 → e8c92e115001` ×2,
+  `2971e2736507 → 75606ee0119c` ×2,
+  `27f2f858926f → 56196bb23382` ×2,
+  `ef9b880a0a89 → 24ba43e5ae58` ×2,
+  `b8283678285e → ab2670203d3f`,
+  `fa3a3e56b433 → 3ab07dcdccef`,
+  `ae1b2abade03 → fe37dc565715`,
+  `f5600f66c1ca → d7e4f62b1dcc`,
+  `37f875defc02 → 41460ce3f16f`,
+  `2e0885002323 → d4528e26fc0c`,
+  `4b9dfa6747f9 → 2e52f10d5552`,
+  `3b692f323813 → eebdba742f8e`,
+  `129bd66e817e → 5caf4f8d12eb` ×2,
+  `0ff0b1e24c7e → 4edd4d2dcf65` ×2,
+  `5381070d2d90 → 3d1fd71fa025` ×2,
+  `737d93e85429 → 84993c18dc9b` ×2
+- `wait_staggered`
+  `6d64df1ad624 → 92e663918f68`,
+  `ce359ed635e0 → 86a9a37db659`,
+  `0ee1007eca7c → 3ea6c137cab0`,
+  `e72f1cb4d3ac → 83efcdfa3455`,
+  `5444b765f9a9 → 88de985a5240`,
+  `8325828c0145 → 010ee06d1e82`,
+  `97ac46450c3a → 7617426ee55a`,
+  `5321ddf32fef → 403a31511b35`,
+  `ff6db5734bcc → ab7e962c604d`,
+  `8dfa47f0bc9c → 5e0aaa098504`,
+  `46fc71491617 → 2c432767d331`,
+  `e7c25c4e730d → fd6fb6248cc5`,
+  `351145f04899 → d38218494541`,
+  `5b457e9ab976 → 9523795243e2`,
+  `ddd0d3fbfccf → b3a4c4ba02b0`,
+  `9adb0749df2d → d66f42a8e09d`
+- `d1_lv_order`
+  `ccb7d3c5c197 → 9bf854dca472` ×12,
+  `1921efa823d3 → d5d9f3deb304` ×2,
+  `255f9b240560 → 525c4dc238c1` ×12,
+  `c14181ed8594 → 281e6ea53c16` ×2,
+  `12733a65e4b2 → d473e9f0bf94`,
+  `d08b8448b9eb → ca1d10fecc6d`,
+  `3faaba32d51f → 1ff7f11105a2`,
+  `405ef5a666d2 → c83225155551`,
+  `2677ee340a55 → b4428f1b9c33`,
+  `e98c571145f7 → 0e2391cca464`,
+  `766e6384810f → 0aad19bea3c4`,
+  `76febd2516ab → 065885071586`,
+  `c3e7d32a3ec3 → b2d7b67d52a6` ×2,
+  `292ad824064b → 5b292ba58592` ×2,
+  `6b11bcf1f765 → 95f3dd57d888`,
+  `42da483e0485 → 6c8bc79f02fe`,
+  `b2fc52bb7a68 → 27de0577afeb`,
+  `34da5fd70dcc → ab3fd5493308`,
+  `7b89195b69fa → e21b9f977047`,
+  `fb1f9cd48faf → 42da0ec36795`,
+  `c4ced0393d00 → 76483b33a270`,
+  `f19f686fda80 → c75aecb50fa2`
+- `d1_lv_history`, `d1_queue_order`, `d1_recheck`
+  `f5b78d311a3b → bc166d240672` ×44
+- `d1_recheck`
+  `165f3fb8f258 → ee5ad8058cad` ×2,
+  `0bb6f401d65d → 2c3fcb89c7de`,
+  `b106f8cb6cb9 → aa43f8490627`,
+  `900f862dc969 → 074ef46c1cc4` ×2,
+  `1d0fe5f2b4be → bc16b7fc4d2d`,
+  `8302862f490f → c4210618a343`,
+  `ef888c4a5b8c → 4f43a51c85b4` ×2,
+  `c62397d6c01a → 665926604b0c`,
+  `84e2dff5dfb7 → cb3e8e01d8bc`
+- `d1_queue_order`
+  `f3a8a5d10a55 → f3d03600e937` ×18,
+  `520bc0707485 → 73be7d971524` ×18,
+  `ddfbd41ea8a3 → 7be02629175c` ×12,
+  `59c350aa43e2 → d801c7e537fc` ×6,
+  `eb898d94526e → 5d86ea778fc3` ×9,
+  `a206d82320c8 → 2fb9055069a2` ×3,
+  `04e39d8cdba4 → 75379ef4075d` ×9,
+  `dcd1718275f8 → 9dfb21df0b66` ×9,
+  `95dfcbc4fce6 → e0e1c3793ddc` ×3
+- `a3_sync_results`
+  `bb9a26fde7ff → c58881e5cee5` ×2,
+  `4f89479f8d37 → 42520c94ea4e` ×2,
+  `23bd9b92c4b0 → b6a35d41c94d`,
+  `2dae97627c49 → 902ca13b320b`,
+  `78600cf0ac0f → 33c2fe1fd66e`,
+  `b999c95bb49c → 636d892873f9`,
+  `71e7cde732a7 → fb45a7131b7e`,
+  `ab228c2b8d8b → c185b6dfbce8`,
+  `aa7b3d7594cf → d577a7ca752b` ×2,
+  `35a06713d308 → 389f455b0a08` ×2,
+  `39366eddb1d1 → 0342c3c2f34a`,
+  `2836ca0330d2 → 6027694536e4`,
+  `61a1ea7c4f50 → d667e163c1b3`,
+  `1f879a5fa46d → bcf7507c31ed`,
+  `5593e175a4c4 → 096efd29f802`,
+  `bf6ca1026d85 → 9ec02bc7c8d2`
+- `a3_null_reply`
+  `d723ffe8e448 → a97e90e20c97`,
+  `3acf674ac5cb → 029df2591449`
+- `a3_retries`
+  `b3e46d0a4bbe → 53e8ed8a9e50`,
+  `27249bc9e0b4 → f14fa14028d1` ×3,
+  `bb6c44fd94c6 → 7ff69bdc52aa`,
+  `befe587401d6 → a555f05cecb8` ×2,
+  `88cf735ff8c8 → 4a4bc385c36e`,
+  `708eefa32598 → f4f27ccdc9be`,
+  `505d88fd9b58 → b0a12290862f`,
+  `63e37a14e4d3 → 430ecee8a5e7`,
+  `cf7951886a65 → 12d3616a00cc`,
+  `425dd4cbe134 → 7602044730f4`,
+  `12a524b270ee → f402eee27350` ×3,
+  `3734e4217557 → a53e4fb3f83e`,
+  `66a700dd097a → 82224aaea5f1` ×2,
+  `d172a492051c → 4ddfde4f6103`,
+  `a5014eda549a → 457f883b9e92`,
+  `3ec3a22fef72 → efce59284895`,
+  `906d3ecd5a07 → 328fa17e48ba`,
+  `fa87bbd6d37d → 2fe0e99d37df`
+- `ring_controls`
+  `cc5947b7aab8 → 4bb19f176e6a`,
+  `dc6255d2b3f8 → f081b2b409be`,
+  `eb99fac874f9 → a6e4c6eaef59`
+- `d1_ring_events`
+  `eaa7f914a647 → 17068a664e6d`,
+  `d7e0da23decc → 62168c966ac8`,
+  `de997a49b756 → f98c02e3522f`,
+  `0f5c540b61f8 → d8607a2f46ec`
+- `lv_then_d1`
+  `788c19a68013 → 3f82eb212cc7`,
+  `545def4cbd52 → e1ba972b49f9`,
+  `1890616e3951 → 03f90a49142e`,
+  `650dd65945fa → 1fab3e8d2f0e`
+- `lens_dump_fields`
+  `2a9f35dc1234 → 0ce84fa0ab6e`
+
+</details>
+
+The 130 selected preimages, 15 supplementary windows and the 291-case
+[switch report](../penf_snap_focus/deferred_switches/evidence.json) are
+unchanged. The extra queue checks have separate `MARKED_TRIALS` pins in
+[the probe](../penf_snap_focus/deferred_switches/probe.py). For occupancies
+0, 30 and 31, with MF alone then AF followed by MF, the new digests are
+`9fa6a6648c1e`, `e52decf450eb`, `2518c221c928`, `2f8ca58b97f2`,
+`92be84eb628d` and `8be68ffdd616`. Each includes all 32 marked rotations.
+The Live View diagnostic order has its own new digest `5fdd58836f2b`
+over 24 ordered pointer and field-name pairs. The separate [range audit](../penf_snap_focus/ROUND-7.md#coverage-of-requested-ranges) measures requested mappings outside the selected windows. Its new JSON output digest is `58c69a2a05c218cfb58b74ccc9c4d0da77244650cae04167ba0cf17668aadc47`. It covers the two input report hashes, image and engine identities, interval counts in each manifest, unique requested byte counts and uncovered ranges.
 
 ## Evidence changes for late interruptions and idle clearance
 

@@ -370,7 +370,7 @@ def reply_lifetime(cpu, data, inputs, builder, baseline, mode):
     return dict(record, after=indices(drained), **evidence(*runs))
 
 
-def timer_boundary(kind, pending, argument, controller, *, dispatch=None):
+def timer_boundary(kind, pending, argument, controller, *, dispatch=None, remote=False):
     """Run an isolated or dispatched timer entry up to the first controller write."""
     pointer = int.from_bytes(pending[:4], "little")
     regions = [
@@ -401,11 +401,18 @@ def timer_boundary(kind, pending, argument, controller, *, dispatch=None):
             or fault["access"] != "write" or fault["size"] != 4 or run["registers"]["d2"] != 0x6C20
             or capture(run, "channel flags") != bytes((1, controller))):
         raise AssertionError("Unexpected timer controller boundary")
+    table = "unmapped"
     if dispatch is not None:
-        for region in caller:
-            if region.name in ("timer slots", "timer counters") and capture(run, region.name) != region.data:
+        required = {"timer slots", "timer counters"}
+        mapped = {r.name: r.data for r in caller if r.name in required}
+        if mapped.keys() != (set() if remote else required):
+            raise AssertionError("Unexpected timer mappings at callback entry")
+        if not remote:
+            if any(capture(run, name) != data for name, data in mapped.items()):
                 raise AssertionError("Dispatched callback altered the timer table")
+            table = "unchanged"
     return dict(kind=kind, argument=argument, controller=controller, pointer=hex(pointer),
+                timer_table=table,
                 before_handle=u16(pending, 8), after_handle=u16(updated, 8),
                 code=service["registers"]["d0"], pc=hex(pc), address=hex(address),
                 access=fault["access"], size=fault["size"], **evidence(service, run))

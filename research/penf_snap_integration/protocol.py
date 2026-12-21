@@ -64,19 +64,26 @@ class Event:
 
     def pack(self):
         values = astuple(self)
-        if (type(self.op) is not Op or self.seq == 0 or
+        notice = self.op is Op.SWITCH and self.value == 2
+        if (type(self.op) is not Op or (self.seq == 0 and not notice) or
                 any(type(v) is not int or not 0 <= v <= UINT_MAX for v in values[1:])):
             raise ValueError("Expected a known operation, nonzero sequence and unsigned words")
         return EVENT_WORDS.pack(*values)
 
+    def switch_notice(self):
+        """Reserve sequence zero for revocation alone, never for a clear level."""
+        if self.op is Op.SWITCH and (type(self.seq) is not int or not 0 < self.seq <= UINT_MAX):
+            return replace(self, seq=0, value=2)
+        return self
+
     def pack_for_controller(self):
-        """Deliver an invalid START even when its tolerance cannot fit an ABI word."""
+        """Deliver withdrawals even when their source fields cannot fit an ABI word."""
         if self.op is Op.START and (type(self.tolerance) is not int
                                     or not 0 <= self.tolerance <= UINT_MAX):
             # The first out-of-range pulse count forces rejection without truncating
             # to a valid value or dropping the request that cancels a previous Ready.
             return replace(self, tolerance=65536).pack()
-        return self.pack()
+        return self.switch_notice().pack()
 
 
 @dataclass(frozen=True)

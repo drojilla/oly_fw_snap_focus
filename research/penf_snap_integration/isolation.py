@@ -37,7 +37,7 @@ def protected_preferences(banks):
     """Replay changes between real bulk store/recall helpers over a read-only bank snapshot."""
     store = DistanceStore()
     body = Body(store=store, mode="C-AF", assigned=True)
-    body.manual(body.attach(SUPPORTED, PROFILES), False)
+    body.manual(body.attach(SUPPORTED, PROFILES), False, sequence=1)
     tap(body, "CUSTOM_KEY")
     for mm in PULSES:
         body.select(mm)

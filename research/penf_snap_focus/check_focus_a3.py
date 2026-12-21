@@ -1,6 +1,6 @@
 """Bounded PEN-F E122 3101 probes for the synchronous A3 result and retries."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import struct
 
 from check_focus_status import (
@@ -94,13 +94,13 @@ def signal_boundary(mode):
                 **evidence(result))
 
 
-def build_request(mm, flag):
-    """Start at a local selector, stop at each allocator and skip queue service."""
+def request_prefix(mm, initial=0):
+    """Run the local selector up to the first allocation with a seeded request word."""
     value = 0xFFFFFFFF if mm is None else mm
-    field = encode_a3_distance(mm)
     source = bytes(8) + word(4) + word(value) + bytes(44)
     frame = bytearray(0x500)
     struct.pack_into("<I", frame, 0x110, SOURCE)
+    struct.pack_into("<I", frame, 0x328, initial)
     start = checked([
         image_region("outer selector", 0x60AB0AF2, 0x60AB0B78),
         image_region("selector table", 0x60D62868, 0x60D628A4, "r"),
@@ -114,7 +114,14 @@ def build_request(mm, flag):
     if (regs["a2"] != CALLER or regs["d2"] != 0x2001
             or frame[0x328:0x338] != bytes(8) + word(3) + word(value)):
         raise AssertionError(regs)
+    return start
 
+
+def build_request(mm, flag):
+    """Start at a local selector, stop at each allocator and skip queue service."""
+    field = encode_a3_distance(mm)
+    start = request_prefix(mm)
+    frame = capture(start, "caller stack")
     owner_run = checked([
         image_region("focus builder", 0x6017BC94, 0x6017BCE7),
         image_region("dispatch allocation", 0x6015C32B, 0x6015C529),
@@ -215,18 +222,7 @@ def process_response(request, desc, buffer, raw, retry, *, enabled=True, rejecte
                      delivery=None):
     """Enter via upper transport completion, or a direct local gate rejection."""
     release, empty, exhausted, error = 0x60172B0D, 0x60172B14, 0x60172BDC, 0x60172C41
-    frame = bytes(288)
-    if delivery is not None:
-        regs = delivery["registers"]
-        delivered = {0: 0, 1: 0x6C21, 0x6CF0: 0x6CF0}[raw]
-        if rejected or (regs["pc"], regs["a0"], regs["d0"]) != (CALLBACK, TRANSPORT, delivered):
-            raise AssertionError("Unexpected A3 delivery")
-        frame = capture(delivery, "stack")
-    elif rejected:
-        gate = transport_gate(desc, 0)
-        regs = gate["registers"]
-    else:
-        regs = dict(pc=0x60180F61, a0=TRANSPORT, sp=WORKER, d0=raw)
+    frame = capture(delivery, "stack") if delivery is not None else bytes(288)
     regions = [
         image_region("completion", 0x60180F61, 0x6018114B),
         image_region("response", CALLBACK, 0x60172C41),
@@ -242,11 +238,29 @@ def process_response(request, desc, buffer, raw, retry, *, enabled=True, rejecte
     ]
     if buffer is not None:
         regions.append(Region("reply", REPLY, buffer))
+    runs = []
+    if delivery is not None:
+        if rejected:
+            raise AssertionError("Local rejection cannot have an upper delivery")
+        regs = delivery["registers"]
+    elif rejected:
+        gate = transport_gate(desc, 0)
+        runs.append(gate)
+        regs = gate["registers"]
+    else:
+        entry = checked(regions, dict(pc=0x60180F61, a0=TRANSPORT, sp=WORKER, d0=raw),
+                        CALLBACK, limit=500)
+        runs.append(entry)
+        regs = entry["registers"]
+        regions = [replace(r, data=capture(entry, r.name)) if r.capture else r for r in regions]
+    status = regs["d0"]
+    expected_status = 0x650A if rejected else {0: 0, 1: 0x6C21, 0x6CF0: 0x6CF0}[raw]
+    if (regs["pc"], regs["a0"], status) != (CALLBACK, TRANSPORT, expected_status):
+        raise AssertionError("Unexpected A3 callback arguments")
     result = checked(regions, regs, release, limit=500,
                      breakpoints=(empty, exhausted, error, GATE))
     out = result["registers"]
     count = u16(capture(result, "counter"), 0)
-    status = 0x650A if rejected else {0: 0, 1: 0x6C21, 0x6CF0: 0x6CF0}[raw]
     expected = release if buffer is not None else empty
     if status:
         if rejected or not enabled:
@@ -274,9 +288,9 @@ def process_response(request, desc, buffer, raw, retry, *, enabled=True, rejecte
         expected_field = u16(request.owner, 0x60)
     if raw_field != expected_field:
         raise AssertionError((raw_field, expected_field))
-    runs = [gate, result] if rejected else [result]
+    runs.append(result)
     row = dict(transport_input=raw, status=status, counter_before=retry, counter_after=count,
-               enabled=enabled,
+               enabled=enabled, callback=hex(regs["pc"]),
                boundary=hex(expected), resubmitted=expected == GATE, **evidence(*runs))
     return result, row
 
@@ -380,8 +394,10 @@ def retry_sequence(request, complete, errors, *, enabled=True, reject=False):
         step["gate"] = dict(destination=hex(gate["registers"]["pc"]), **evidence(gate))
     else:
         outcome = receive_result(request, complete, 0x1EE, 400, 2, False, 2000, retry=counter)
+    if len(steps) != len(errors):
+        raise AssertionError("Retry sequence ended before the requested error count")
     return dict(packet=request.record["packet"], local_rejection=reject, steps=steps,
-                outcome=outcome)
+                attempted_errors=len(errors), outcome=outcome)
 
 
 def run_a3_checks(complete):
@@ -415,6 +431,12 @@ def run_a3_checks(complete):
             retries.append(retry_sequence(finite, complete, errors))
         retries.append(retry_sequence(finite, complete, (1,), enabled=False))
         retries.append(retry_sequence(finite, complete, (None,), reject=True))
-    return dict(a3_sync_requests=requests, a3_signals=[signal_boundary(m) for m in (0, 1)],
+    marker = 0x5AA5A55A
+    prefix = request_prefix(2000, marker)
+    after, = struct.unpack_from("<I", capture(prefix, "caller stack"), 0x328)
+    initialized = dict(before=marker, after=after, destination=hex(prefix["registers"]["pc"]),
+                       **evidence(prefix))
+    return dict(a3_initialization=[initialized], a3_sync_requests=requests,
+                a3_signals=[signal_boundary(m) for m in (0, 1)],
                 a3_sync_results=results,
                 a3_null_reply=nulls, a3_retries=retries)

@@ -63,7 +63,8 @@ class Lab:
         elif key in ("clear", "manual"):
             if not model.session:
                 raise ValueError("Attach the synthetic lens first")
-            body.manual(model.session, key == "manual")
+            # These commands generate ordered synthetic levels. The hint has no ID.
+            body.manual(model.session, key == "manual", sequence=body.key_clock + 1)
         elif key in ("ack", "old-ack", "retry", "stop", "move", "sample", "stale", "miss", "timeout"):
             if not body.active or body.status in ("timeout", "transfer_error"):
                 raise ValueError("Start a fresh request first")

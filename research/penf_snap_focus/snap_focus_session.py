@@ -1,7 +1,7 @@
 """Opt-in interaction model for PEN-F 3101. No input, display or lens I/O."""
 
 from snap_focus_calibration import PRESETS_MM
-from snap_focus_controller import SnapFocusController, accepts_switch
+from snap_focus_controller import SnapFocusController, accepts_switch, valid_switch_sequence
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
 
@@ -76,14 +76,15 @@ class SnapFocusSession:
         """Accept only an independently qualified level for this session."""
         if session is None or session != self.session:
             return
-        if type(sequence) is not int or sequence <= 0:
+        if valid_switch_sequence(sequence):
+            if not accepts_switch(sequence, clear=engaged is False, latest=self._manual_sequence,
+                                  clear_at_selection=self._clear_at_selection):
+                return
+            self._manual_sequence = max(self._manual_sequence or 0, sequence)
+            self._key_clock = max(self._key_clock, sequence)
+        else:
+            # Uncertainty revokes clearance without claiming the next source ID.
             engaged = None
-            sequence = self._key_clock + 1
-        if not accepts_switch(sequence, clear=engaged is False, latest=self._manual_sequence,
-                              clear_at_selection=self._clear_at_selection):
-            return
-        self._manual_sequence = max(self._manual_sequence or 0, sequence)
-        self._key_clock = max(self._key_clock, sequence)
         self.manual = engaged if type(engaged) is bool else None
         if self.manual is not False and self.active:
             self.disable()

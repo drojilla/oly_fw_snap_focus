@@ -235,6 +235,6 @@ def cross_cpu_cases(prepare, *, cpu2=False):
                 row["receiver"] = receiver
                 if callback is not None:
                     row["boundary"] = timer_boundary(mode, pending, receiver["argument"], controller,
-                                                     dispatch=callback)
+                                                     dispatch=callback, remote=True)
             rows.append(row)
     return rows

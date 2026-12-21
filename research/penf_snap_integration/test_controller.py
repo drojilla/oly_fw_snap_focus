@@ -43,6 +43,27 @@ class ABI(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     inputs_for(State(), replace(event, op=Op.TICK))
 
+    def test_unsequenced_switch_uses_an_unknown_level_outside_the_id_space(self):
+        for bad in (None, 0, -1, True, 3.0, "3", UINT_MAX + 1):
+            with self.subTest(sequence=bad):
+                event = Event(Op.SWITCH, bad, 3, session=1)
+                with self.assertRaises(ValueError):
+                    event.pack()
+                encoded = EVENT_WORDS.unpack(event.pack_for_controller())
+                self.assertEqual((encoded[1], encoded[6]), (0, 2))
+                with self.assertRaises(ValueError):
+                    replace(event, now=-1).pack_for_controller()
+                with self.assertRaises(ValueError):
+                    replace(event, op=Op.TICK).pack_for_controller()
+                tr = mounted()
+                tr.send(Op.SWITCH, seq=bad, session=2)
+                self.assertTrue(tr.oracle.clear)
+                tr.send(Op.SWITCH, seq=bad)
+                self.assertFalse(tr.oracle.clear)
+                self.assertEqual((tr.oracle.last_seq, tr.oracle.switch_seq), (2, 2))
+                tr.send(Op.SWITCH, seq=3)
+                self.assertEqual(tr.begin(seq=5), "pending")
+
     def test_sequence_exhaustion_does_not_wrap(self):
         tr = Trace()
         tr.send(Op.ATTACH, seq=UINT_MAX)

@@ -156,7 +156,7 @@ def preference_lifecycle(native=False):
     for mm in PULSES:
         store = DistanceStore()
         body = Body(native=native, store=store, assigned=True)
-        body.manual(body.attach(SUPPORTED, PROFILES), False)
+        body.manual(body.attach(SUPPORTED, PROFILES), False, sequence=1)
         tap(body, "CUSTOM_KEY")
         body.select(mm)
         require(body.active and body.distance == mm, "Preference change")

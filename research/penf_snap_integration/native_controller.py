@@ -43,6 +43,7 @@ def dispatch(p):
     p.branch("e.op", "==", Op.LOST, "lost")
     p.branch("e.op", "!=", Op.SWITCH, "late_movement")
     p.branch("e.value", "==", 0, "clock_only")
+    p.branch("e.seq", "==", 0, "switch")  # Unsequenced notice, current mount only.
     p.branch("e.seq", ">=", "s.switch_seq", "switch")
     # A newer clear cannot cover up an engagement during this selection.
     p.branch("s.clear_at_selection", "==", 0, "clock_only")

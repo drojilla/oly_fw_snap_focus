@@ -17,9 +17,10 @@ class Trace:
         self.history = []
         self.now = 0
 
-    def send(self, op, *, now=None, seq=None, **changes):
+    def send(self, op, *, now=None, seq=..., **changes):
+        """Omitting seq generates an ordered fixture. Explicit None is missing data."""
         model = self.oracle
-        if seq is None:
+        if seq is ...:
             seq = model.last_seq + 1
         if now is None:
             now = self.now + 1

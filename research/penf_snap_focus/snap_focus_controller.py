@@ -5,6 +5,11 @@ from dataclasses import replace
 from snap_focus_model import check_d1_queue, prepare_a3, readiness, valid_pulse, valid_time
 
 
+def valid_switch_sequence(sequence):
+    """Only nonzero unsigned 32-bit source IDs can order a level observation."""
+    return type(sequence) is int and 0 < sequence <= 0xFFFFFFFF
+
+
 def accepts_switch(sequence, *, clear, latest, clear_at_selection):
     """A later clear cannot erase a takeover that may have spanned selection."""
     if latest is None or sequence > latest:

@@ -117,6 +117,36 @@ class DeferredSwitchTests(unittest.TestCase):
             self.assertEqual((result["first"] or {}).get("event"), event)
         self.assertFalse(outcomes)
 
+    def test_capacity_controls_mark_slots_and_reject_a_wrong_first_trial(self):
+        import probe
+        for row in self.report["capacity"]:
+            occupancy, af = row["occupancy"], row["with_af"]
+            trial = row["example"]
+            probe.check_rotation(trial, occupancy, af, 0)
+            for bad in (dict(indices=[1, 1]), dict(puts=[]), dict(first=dict(event=OFF))):
+                with self.assertRaises(AssertionError):
+                    probe.check_rotation(dict(trial, **bad), occupancy, af, 0)
+            for read in range(32):
+                write = (read + occupancy) % 32
+                queue = probe.marked_queue(write, read)
+                self.assertEqual(len(queue), 260)
+                slots = [queue[4 + i * 8:12 + i * 8] for i in range(32)]
+                self.assertEqual(len(set(slots)), 32)
+                self.assertNotEqual(slots[write], probe.word(probe.AF_HANDLER) + probe.word(probe.AF_LEVEL))
+                if occupancy:
+                    self.assertEqual(slots[read], probe.word(probe.AF_HANDLER) + probe.word(probe.AF_LEVEL))
+
+    def test_mf_consumer_rejects_an_inconsistent_queue_address(self):
+        import probe
+        from unittest.mock import patch
+        queue = (probe.half(1) + probe.half(0) + probe.word(probe.MF_HANDLER)
+                 + probe.word(probe.AF_LEVEL) + bytes(31 * 8))
+        result = dict(registers=dict(pc=0x6019BA34, a0=probe.MF_LEVEL, d0=MF, d1=0))
+        with (patch.object(probe, "code"), patch.object(probe, "image_region"),
+              patch.object(probe, "checked", return_value=result),
+              patch.object(probe, "capture", return_value=queue), self.assertRaises(AssertionError)):
+            probe.worker(queue, 1, 1)
+
     def test_wake_status_does_not_determine_slot_contents(self):
         combinations = set(product((1, 2), (False, True), (0, 1), (0, 1)))
         for row in self.report["wake"]:

@@ -6,7 +6,7 @@ from struct import pack, unpack_from
 
 from stock_inputs import require
 from check_focus_a3 import build_request, build_transport, deliver_result, half, process_response
-from check_focus_callbacks import RING_EVENT, d1_handoff, ring_update
+from check_focus_callbacks import d1_handoff, ring_update
 from check_focus_native import run_stock_d1_request
 from check_focus_status import evidence, parse_status, response_bytes, status_request, stop_decisions
 from check_focus_transport import INHIBIT, RECEIVE, activate, callback_input, deliver_packet
@@ -60,9 +60,16 @@ def d1_case(pulse, flags, inhibited=False, *, previous=100):
     require(buffer == sample and delivery["upper_count"] == 4 and
             delivery["copied"] == (0 if inhibited else 4), "D1 copy")
     data, handoff, parser = d1_handoff(builder, baseline, buffer, transport=updated)
+    if parser["af_before"]:
+        # Reproduce the original SF-013 transfer fixture separately. Its fixed
+        # zero level is unsuitable as evidence of a write of zero by the setter.
+        original, original_handoff, original_parser = d1_handoff(
+            builder, baseline, buffer, transport=updated, initial_af=0)
+        require((original, original_handoff, original_parser["af_level"]) ==
+                (data, handoff, parser["af_level"]), "AF precharge changed transfer observations")
+        parser = original_parser
     stop = stop_decisions(data)
-    expected = RING_EVENT if abs(previous - pulse) > 1 else None
-    ring = ring_update(handoff, data, previous, expected)
+    ring = ring_update(handoff, data, previous)
     require(stop["return_values"] == ([None, None] if flags & 2 else [0, 0]) and
             stop["slots"][0] == pulse == ring["current"], "unexpected D1 decision")
     return dict(pulse=pulse, flags=flags, previous=previous, returns=stop["return_values"],

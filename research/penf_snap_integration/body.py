@@ -8,7 +8,7 @@ from protocol import Op
 from traces import Trace
 from reference import LENS as SUPPORTED
 from snap_focus_calibration import Calibration, PRESETS_MM, valid_preset
-from snap_focus_controller import accepts_switch
+from snap_focus_controller import accepts_switch, valid_switch_sequence
 from snap_focus_ui import encode_preference, restore_distance
 
 MODES = ("S-AF", "C-AF", "MF", "S-AF + MF", "C-AF + TR")
@@ -128,21 +128,20 @@ class Body:
         """Only for independently observed levels, including explicit uncertainty."""
         if type(session) is not int or session != self.trace.oracle.session or not session:
             return
-        if sequence is None:
-            sequence = self.key_clock + 1
-        if type(sequence) is not int or sequence <= 0:
+        if valid_switch_sequence(sequence):
+            # Key and switch sequences are independent of controller ticks.
+            if not accepts_switch(sequence, clear=engaged is False, latest=self.switch_clock,
+                                  clear_at_selection=self.clear_at_selection):
+                return
+            self.switch_clock = max(self.switch_clock, sequence)
+            self.key_clock = max(self.key_clock, sequence)
+            value = int(engaged) if type(engaged) is bool else 2
+            self.trace.send(Op.SWITCH, session=session, value=value)
+        else:
             engaged = None
-            sequence = self.key_clock + 1
-        # Key and switch sequences are independent of controller ticks.
-        if not accepts_switch(sequence, clear=engaged is False, latest=self.switch_clock,
-                              clear_at_selection=self.clear_at_selection):
-            return
-        self.switch_clock = max(self.switch_clock, sequence)
-        self.key_clock = max(self.key_clock, sequence)
+            self.trace.send(Op.SWITCH, session=session, seq=0, value=2)
         if engaged is not False:
             self.draft = None
-        value = int(engaged) if type(engaged) is bool else 2
-        self.trace.send(Op.SWITCH, session=session, value=value)
         self._sync_mode()
 
     def select(self, distance):

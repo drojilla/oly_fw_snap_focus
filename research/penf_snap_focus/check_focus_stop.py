@@ -122,6 +122,37 @@ class StopLoop:
         return self.finish(1, resume=third + 7)
 
 
+def caller_context(index, lens):
+    """Leave just one of the two proposed context sources non-null."""
+    probe = StopLoop(index, lens)
+    a2, stack_arg = (CONTEXT, 0) if index == 0 else (0, CONTEXT)
+    probe.regs["a2"] = a2
+    probe.stack = probe.stack[:520] + word(stack_arg) + probe.stack[524:]
+    probe.wait(1)
+    return dict(a2=a2, sp_plus_8=stack_arg, service_context=probe.regs["a0"],
+                destination=hex(probe.regs["pc"]), **evidence(*probe.runs))
+
+
+def saved_marker(lens, marker):
+    """Change one stack byte after the eleventh wait starts. Keep the lens fixed."""
+    probe = StopLoop(0, lens)
+    for count in range(1, 11):
+        probe.wait(count)
+        probe.elapsed(count)
+    probe.wait(11)
+    offset = probe.regs["sp"] - probe.stack_top + 512 + 0x34
+    saved = probe.stack[offset]
+    if saved != lens[8] or saved == marker:
+        raise AssertionError((saved, lens[8], marker))
+    probe.stack = probe.stack[:offset] + bytes([marker]) + probe.stack[offset + 1:]
+    probe.advance(0x6046DA0C, resume=RESUME[0])
+    diagnostic = probe.regs["a1"]
+    if diagnostic != marker:
+        raise AssertionError((diagnostic, marker))
+    return dict(lens_marker=lens[8], saved=saved, injected=marker, diagnostic=diagnostic,
+                **probe.finish(0, resume=0x6046DA13))
+
+
 def deadline_case(index, lens, start):
     probe = StopLoop(index, lens, start=start)
     for count, elapsed in enumerate((DEADLINE - 1, DEADLINE), 1):
@@ -229,6 +260,8 @@ def run_stop_checks(build_d1, receive_copy):
         (0, dict(enabled=0)), (0, dict(option=0)), (0, dict(channel=0)),
         (0, dict(code=0x600)), (0, dict(code=0x500)),
     )]
-    return dict(stop_deadlines=[deadline_case(index, initial, start) for index in (0, 1)
+    return dict(stop_callers=[caller_context(index, initial) for index in (0, 1)],
+                stop_saved_marker=[saved_marker(initial, value) for value in (0x48, 0x4A)],
+                stop_deadlines=[deadline_case(index, initial, start) for index in (0, 1)
                                 for start in (5_000_000, 120)],
                 stop_updates=changes, stop_state_clear=cleared, stop_second_predicates=predicates)

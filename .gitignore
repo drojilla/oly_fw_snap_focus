@@ -40,8 +40,9 @@
 __pycache__/
 *.pyc
 .venv/
-analysis/
-toolchains/
+/analysis/penf_3.1
+/artifacts/
+/toolchains
 photos/
 private_settings/
 settings_backups/

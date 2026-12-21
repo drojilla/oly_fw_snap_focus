@@ -40,7 +40,7 @@ def tap(body, key, stock=False):
 def fixture(native, mode="S-AF", profiles=PROFILES):
     body = Body(native=native, mode=mode, assigned=True)
     identity = body.attach(SUPPORTED, profiles)
-    body.manual(identity, False)
+    body.manual(identity, False, sequence=1)
     return body
 
 
@@ -146,11 +146,11 @@ def interruptions(native=False, stock=False):
     frames.append(record(body, "The switch is now uncertain. Snap restores C-AF."))
     body.attach(None)
     new = body.attach(SUPPORTED, PROFILES)
-    body.manual(session, False)
+    body.manual(session, False, sequence=body.key_clock + 1)
     tap(body, "CUSTOM_KEY", stock)
     require(body.status == "unavailable", "Old level after remount")
     frames.append(record(body, "Same lens label, new session. Old clearance is invalid."))
-    body.manual(new, False)
+    body.manual(new, False, sequence=body.key_clock + 1)
     tap(body, "CUSTOM_KEY", stock)
     require(body.status == "off" and not body.active, "Dismissal must not reactivate Snap")
     frames.append(record(body, "Fn1 dismisses Unavailable. Snap stays off in C-AF."))

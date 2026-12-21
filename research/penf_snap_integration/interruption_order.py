@@ -24,6 +24,8 @@ MODE = "C-AF"
 def expected_status(op, source, gap):
     # A START already overtaken at delivery cannot select a target. If
     # movement overtakes the ACK, no successful transfer can be established.
+    if source is None:
+        return "unavailable"
     if source >= 6 and gap <= 1:
         return "off"
     if op != Op.MOVEMENT:
@@ -39,7 +41,7 @@ def view(status, active):
             "unavailable" if status == "unavailable" else None, display_snap(2000, status))
 
 
-def replay(op, source, gap, native):
+def initial_models(native):
     # Exercise raw controller delivery independently of Body's input clock.
     tr = mounted(native)
     body = Body(native=native, mode=MODE, assigned=True)
@@ -48,6 +50,26 @@ def replay(op, source, gap, native):
     session = SnapFocusSession(MODE, assigned=True)
     lens = session.observe_lens(SUPPORTED, input_sequence=1)
     session.manual_switch(lens, 2, False)
+    return tr, body, ident, session, lens
+
+
+def withdraw(tr, body, ident, session, lens):
+    def clocks():
+        return (tr.oracle.last_seq, tr.oracle.switch_seq, body.key_clock, body.switch_clock,
+                body.trace.oracle.last_seq, body.trace.oracle.switch_seq,
+                session._key_clock, session._manual_sequence)
+
+    before = clocks()
+    tr.send(Op.SWITCH, seq=None, value=0)
+    body.manual(ident, False, sequence=None)
+    session.manual_switch(lens, None, False)
+    require(before == clocks(), ("Unsequenced switch consumed an ID", before, clocks()))
+    require(not tr.oracle.clear and not body.trace.oracle.clear and session.manual is None,
+            "Unsequenced switch retained clearance")
+
+
+def replay(op, source, gap, native):
+    tr, body, ident, session, lens = initial_models(native)
     engine = session.controller
     target = stop = query = copy = None
     events = list(STEPS)
@@ -65,6 +87,8 @@ def replay(op, source, gap, native):
                 tr.send(event, seq=seq, session=1)
                 body.attach(None, input_sequence=seq)
                 session.observe_lens(None, input_sequence=seq)
+            elif seq is None:
+                withdraw(tr, body, ident, session, lens)
             else:
                 tr.send(event, seq=seq, value=1)
                 body.manual(ident, True, sequence=seq)
@@ -105,7 +129,30 @@ def replay(op, source, gap, native):
                 tr.send(event, session=1, attempt=6, query=query_id, seq=seq, **data)
                 body.observe(event, session=ident, attempt=body_attempt, query=query_id, seq=seq, **data)
 
-    expected = expected_status(op, source, gap)
+    if op == Op.LOST:
+        require(not (tr.oracle.session or body.lens or session.session), "Session survived loss")
+    return compare((op.name, source, gap), expected_status(op, source, gap), tr, body, session, now)
+
+
+def next_input(clear_first, native):
+    tr, body, ident, session, lens = initial_models(native)
+    withdraw(tr, body, ident, session, lens)
+    if clear_first:
+        tr.send(Op.SWITCH, seq=3)
+        body.manual(ident, False, sequence=3)
+        session.manual_switch(lens, 3, False)
+    seq = 5 if clear_first else 3
+    tr.begin(seq=seq)
+    raw, logical = KEYS["CUSTOM_KEY"]
+    require(body.route(raw, sequence=seq), "First real press was lost")
+    session.key_event(logical, sequence=seq, now=tr.now, deadline=100,
+                      calibration=PROFILE, tolerance=1)
+    case = ("NEXT_CLEAR" if clear_first else "NEXT_PRESS", None, 0)
+    return compare(case, "pending" if clear_first else "unavailable", tr, body, session, tr.now)
+
+
+def compare(case, expected, tr, body, session, now):
+    engine = session.controller
     wanted = view(expected, expected in ("ready", "pending"))
     display = session.display(now)
     state = engine.state(now)
@@ -117,19 +164,19 @@ def replay(op, source, gap, native):
         "controller": view(tr.oracle.engine.state(tr.now), tr.oracle.target is not None),
         "reference": view(tr.oracle.status, bool(tr.oracle.attempt)),
     }
-    if native:
+    if tr.native:
         outcomes["GNU"] = view(tr.state.name, bool(tr.state.attempt))
-    case = (op.name, source, gap)
     require(state == (expected if wanted[1] else "off"), (case, "session controller", state, wanted))
     for name, result in outcomes.items():
         require(result == wanted, (case, name, result, wanted))
-    if op == Op.LOST:
-        require(not (tr.oracle.session or body.lens or session.session), (case, "Session survived loss"))
     return (*case, *wanted[:4], tr.record())
 
 
 def interruption_order(native=False):
     """Include ties with the initial clear and every subsequent path event."""
-    return [replay(op, source, gap, native)
-            for op, source, gap in product(CRITICAL, range(2, STEPS[-1][0] + 2),
-                                           range(len(STEPS) + 1))]
+    gaps = range(len(STEPS) + 1)
+    rows = [replay(op, source, gap, native)
+            for op, source, gap in product(CRITICAL, range(2, STEPS[-1][0] + 2), gaps)]
+    rows.extend(replay(Op.SWITCH, None, gap, native) for gap in gaps)
+    rows.extend(next_input(clear_first, native) for clear_first in (False, True))
+    return rows

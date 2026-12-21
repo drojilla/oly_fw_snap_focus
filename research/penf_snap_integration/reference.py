@@ -35,6 +35,7 @@ class Reference:
 
     def update(self, event):
         event.pack_for_controller()
+        event = event.switch_notice()
         if event.seq > self.last_seq:
             self.last_seq = event.seq
             self.ordered(event)
@@ -53,6 +54,8 @@ class Reference:
         if event.op == Op.LOST:
             return True
         if event.op == Op.SWITCH and event.value != 0:
+            if event.seq == 0:
+                return True
             return accepts_switch(event.seq, clear=False, latest=self.switch_seq,
                                   clear_at_selection=self.clear_at_selection)
         return event.op == Op.MOVEMENT and self.engine.interruption_applies(event.seq)

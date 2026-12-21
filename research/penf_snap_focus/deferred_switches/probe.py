@@ -173,8 +173,8 @@ def worker(queue, mf_level, af_level):
         return None, result
     handler, address = struct.unpack_from("<II", queue, 4 + 8 * read)
     if handler == MF_HANDLER:
-        require((regs["pc"], regs["a0"], regs["d0"], regs["d1"]) ==
-                (mf_post, MF_LEVEL, MF, 1 - mf_level), "MF consumer")
+        require((address, regs["pc"], regs["a0"], regs["d0"], regs["d1"]) ==
+                (MF_LEVEL, mf_post, MF_LEVEL, MF, 1 - mf_level), "MF consumer")
         return dict(event=MF, argument=regs["d1"]), result
     require((handler, address, regs["pc"], regs["a0"], regs["d0"]) ==
             (AF_HANDLER, AF_LEVEL, af_post, AF_LEVEL, AF_ON if af_level else AF_OFF), "AF consumer")
@@ -212,14 +212,30 @@ def enqueue(path, mf, context, wake_result):
         path.require_args(d0=0x140A0001, mdr=0x6017C860)
     path.step(0x6015E51E)
     require(path.data("queue") == expected, "Unexpected queue change after release")
+    require(path.regs["d0"] == int(collision or wake_result != 0), "Unexpected producer return")
     return dict(handler="mf" if mf else "af", slot=write, collision=collision,
                 wake_result=None if collision else wake_result, returned=path.regs["d0"])
 
 
+def marked_queue(write, read):
+    """Distinguish every free slot and every untouched occupied slot."""
+    occupancy = (write - read) % 32
+    slots = bytearray()
+    for i in range(32):
+        if i == read and occupancy:
+            # Only the head of an occupied queue can be consumed in this probe.
+            slots += word(AF_HANDLER) + word(AF_LEVEL)
+        else:
+            occupied = (i - read) % 32 < occupancy
+            slots += bytes([(0x80 if occupied else 0x40) + i]) * 8
+    return half(write) + half(read) + slots
+
+
 def drain(data, *, gate=1, write=0, read=0, mf_level=1, af_level=1, context=0, wake_result=0,
-          deferred=False, change=False, irq=None):
+          deferred=False, change=False, irq=None, marked=False):
     """Execute the update tail or the later deferred function, through actual producer calls."""
-    initial = half(write) + half(read) + (word(AF_HANDLER) + word(AF_LEVEL)) * 32
+    initial = (marked_queue(write, read) if marked else
+               half(write) + half(read) + (word(AF_HANDLER) + word(AF_LEVEL)) * 32)
     regions = [code("update tail"), code("timer and drain"), code("event tables", "r"),
                code("switch queue"), code("wake ID", "r"), code("diagnostic policy"), *gate_regions(gate),
                stack(), memory(data), Region("queue", QUEUE, initial, "rw", True),
@@ -409,23 +425,50 @@ def ordered_cases():
     return result
 
 
-def capacity_cases():
+def check_rotation(trial, occupancy, with_af, read):
+    """Predict even the first trial from the initial occupancy and publication order."""
+    handlers = ("af", "mf") if with_af else ("mf",)
+    write = (read + occupancy) % 32
+    puts = []
+    for n, handler in enumerate(handlers):
+        collision = occupancy + n == 31
+        puts.append(dict(handler=handler, slot=(write + n) % 32, collision=collision,
+                         returned=int(collision), wake_result=None if collision else 0))
+    total = occupancy + len(handlers)
+    if total == 32:
+        first = None
+    elif total == 33 or (not occupancy and not with_af):
+        first = dict(event=MF, argument=0)
+    else:
+        first = dict(event=AF_ON)
+    require((trial["write"], trial["read"], trial["indices"], trial["count"], trial["puts"], trial["first"])
+            == (write, read, [(read + total) % 32, read], 0, puts, first),
+            ("Unexpected queue rotation", occupancy, with_af, read))
+
+
+# Separate controls preserve the original 291-case report. Each digest covers
+# 32 marked trials, including the complete ordered emulator input hashes.
+MARKED_TRIALS = {
+    (0, False): "9fa6a6648c1e7575d57213d9e625a34480b30849ce34f3bd3d570a522a4bb95e",
+    (0, True): "e52decf450ebc054ff70b8269ec5ada3796a04eab07f51b70552defd83118f1e",
+    (30, False): "2518c221c928eda8624850077c7a9484ea6a6a63be2b208cbfeee739f46f5b5b",
+    (30, True): "2f8ca58b97f2c8cd38ad5d70cfee12a15c5cb1eb4eb11e9871d9abf2894f3057",
+    (31, False): "92be84eb628dc6b040279dd51e8893f790f1a9cc190ccc55464f4d4dbbeb0178",
+    (31, True): "8be68ffdd616e110d9df1253e0c615a3b7bf91118f11e43862ec59f589a2db91",
+}
+
+
+def capacity_cases(*, marked=False):
     """Rotate the same queue occupancy through every read index."""
     result = []
     for occupancy, af in product((0, 30, 31), (0, AF_ON)):
         trials = []
         for read in range(32):
-            record, _ = drain(state(af, MF), write=(read + occupancy) % 32, read=read)
+            record, _ = drain(state(af, MF), write=(read + occupancy) % 32, read=read, marked=marked)
+            check_rotation(record, occupancy, bool(af), read)
             trials.append(record)
-        example = trials[0]
-        for offset, trial in enumerate(trials):
-            require(trial["indices"] == [(i + offset) % 32 for i in example["indices"]]
-                    and trial["first"] == example["first"], "Queue rotation changed consumer outcome")
-            for n, put in enumerate(trial["puts"]):
-                require(put == dict(example["puts"][n], slot=(offset + occupancy + n) % 32),
-                        "Queue rotation changed insertion")
         result.append(dict(occupancy=occupancy, with_af=bool(af), rotations=len(trials),
-                           trials_sha256=digest(trials), example=example))
+                           trials_sha256=digest(trials), example=trials[0]))
     return result
 
 
@@ -480,6 +523,10 @@ def main():
     if args.compare:
         require(output.encode() == baseline, "Deferred switch evidence mismatch")
         print("Deferred switch evidence matches the saved report byte for byte.")
+        guarded = capacity_cases(marked=True)
+        require({(row["occupancy"], row["with_af"]): row["trials_sha256"] for row in guarded}
+                == MARKED_TRIALS, "Marked rotation evidence mismatch")
+        print("Verified 192 additional switch queue rotations with distinct slot markers.")
     else:
         sys.stdout.write(output)
 

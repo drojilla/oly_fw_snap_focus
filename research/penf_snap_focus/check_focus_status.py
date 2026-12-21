@@ -26,7 +26,9 @@ def capture(result, name):
 
 def checked(regions, registers, stop, *, limit=200, breakpoints=()):
     result = execute(regions, registers, stop, limit=limit, breakpoints=breakpoints)
-    if result["fault"] or result["registers"]["pc"] not in (stop, *breakpoints):
+    pc = result["registers"]["pc"]
+    reason = "returned" if pc == stop else "breakpoint"
+    if result["fault"] or pc not in (stop, *breakpoints) or result["status"] != reason:
         raise AssertionError(result)
     return result
 
@@ -34,6 +36,8 @@ def checked(regions, registers, stop, *, limit=200, breakpoints=()):
 def evidence(*runs):
     # Keep repeated region manifests compact. Hash the complete ordered inputs
     # (including all code and RAM hashes, registers, stop addresses and limits).
+    if len({r["engine_sha256"] for r in runs}) != 1:
+        raise AssertionError("Inconsistent simulator identities")
     manifest = json.dumps([r["inputs"] for r in runs], sort_keys=True, separators=(",", ":"))
     return dict(engine_sha256=runs[0]["engine_sha256"], firmware_sha256=MAIN_SHA256,
                 inputs_sha256=sha256(manifest.encode()).hexdigest())
@@ -350,7 +354,8 @@ def stop_decisions(data, *, present=True, code=0x600, replace_pointer=False):
         breakpoints=(0x6046DD22, 0x6046DDA9))
     destinations = (first["registers"]["pc"], second["registers"]["pc"])
     if present and state & 2:
-        expected = (0x6046D6DE, 0x6046DDA9 if code == 0x500 or state & 0x100 else 0x6046DD22)
+        special = (code & 0xFFF) == 0x500 or state & 0x100
+        expected = (0x6046D6DE, 0x6046DDA9 if special else 0x6046DD22)
     else:
         expected = (first_ret, second_ret)
         for run in (first, second):
@@ -377,32 +382,34 @@ def diagnostic_fields():
     base = setup["registers"]["a2"]
     if base != LENS + 4:
         raise AssertionError(hex(base))
-    # Resume after the heading and each skipped print. Use distinct byte values
-    # at every tested offset, including both candidate clock locations.
-    data = bytes((n + 59 * (n >> 8)) % 256 for n in range(0x230))
+    # Each fresh window maps only the claimed field. A different offset,
+    # even with identical bytes, or a wider read must fault.
     runs = [setup]
-    fields = {}
-    for start, end, offset, size, label in (
-            (0x601680C4, 0x601680D2, 4, 4, "state"),
-            (0x601680D2, 0x601680E3, 8, 1, "zm_enc"),
-            (0x601680E3, 0x601680F4, 9, 1, "fc_enc"),
-            (0x601680F4, 0x60168104, 12, 4, "obj_dst"),
-            (0x601681CA, 0x601681DB, 0x228, 4, "state_time"),
-            (0x601681DB, 0x601681EC, 0x22C, 4, "status_private")):
+    fields, labels, widths = {}, {}, {}
+    for start, end, offset, size, label, address in (
+            (0x601680C4, 0x601680D2, 4, 4, "state", 0x601BADE1),
+            (0x601680D2, 0x601680E3, 8, 1, "zm_enc", 0x601BADF5),
+            (0x601680E3, 0x601680F4, 9, 1, "fc_enc", 0x601BAE09),
+            (0x601680F4, 0x60168104, 12, 4, "obj_dst", 0x601BAE1D),
+            (0x601681CA, 0x601681DB, 0x228, 4, "state_time", 0x601BAECF),
+            (0x601681DB, 0x601681EC, 0x22C, 4, "status_private", 0x601BAEE3)):
+        field = word(0x12345A00 | offset)[:size]
         result = checked([
             image_region("dump field", start, end),
             Region("stack", STACK - 160, bytes(164) + word(base) + bytes(16), "rw"),
-            Region("lens", LENS, data),
-        ], dict(pc=start, sp=STACK, a2=base), 0x6016C18D, limit=15)
+            Region("lens", LENS + offset, field),
+        ], dict(pc=start, sp=STACK, a2=base, d0=0xA5A5), 0x6016C18D, limit=15)
         regs = result["registers"]
         pos = regs["a0"] - BASE
         name = firmware()[pos:pos + 20].split(b"=", 1)[0].rstrip()
-        if (name != label.encode() or regs["mdr"] != end
-                or regs["d0"] != int.from_bytes(data[offset:offset + size], "little")):
+        if (regs["a0"] != address or name != label.encode() or regs["mdr"] != end
+                or regs["d0"] != int.from_bytes(field, "little")):
             raise AssertionError((label, regs))
         runs.append(result)
         fields[label] = hex(offset)
-    return dict(offsets=fields, **evidence(*runs))
+        labels[label] = hex(regs["a0"])
+        widths[label] = len(field)
+    return dict(offsets=fields, labels=labels, mapped_bytes=widths, **evidence(*runs))
 
 
 def apply_d1_reply(data, extraction):
@@ -443,7 +450,7 @@ def recheck_after_d1(data, extraction):
 def run_status_checks(receive_copy, complete):
     single, one = status_request(1)
     pair, two = status_request(0)
-    replies, decisions = [], []
+    replies, decisions, forced = [], [], []
     for state, pulses in (
             (0, (100,)), (2, (100,)), (0x100, (100,)), (0x102, (100,)),
             (0, (0x8000,)), (0, (100, 125)), (0, (0x8000, 125)),
@@ -454,6 +461,16 @@ def run_status_checks(receive_copy, complete):
         if state == 2:
             decisions.append(stop_decisions(data, code=0x500))
             decisions.append(stop_decisions(data, present=False))
+            decisions.extend(stop_decisions(data, code=(high << 12) | low)
+                             for high in range(1, 16) for low in (0x500, 0x600))
+        if pulses == (0x8000, 0x8000):
+            prior = decisions[-1]
+            if prior["valid"] or prior["slots"] != OLD_PULSES:
+                raise AssertionError(prior)
+            # Contrast the retained slots with a separate, imposed RAM image.
+            altered = bytearray(data)
+            struct.pack_into("<HH", altered, 0x26, *pulses)
+            forced.append(dict(prior_slots=prior["slots"], **stop_decisions(bytes(altered))))
     for options in (dict(raw_distance=0xFFFF), dict(status=0x6CF0),
                     dict(has_reply=False), dict(enabled=False)):
         _, reply = status_reply(single, 0, (0xFFFF,), **options)
@@ -475,4 +492,5 @@ def run_status_checks(receive_copy, complete):
                 for short, inhibited in ((False, False), (True, False), (False, True))]
     return dict(lv_changed_pointer=replaced, lv_receive=received, lv_then_d1=histories,
                 lv_status_requests=[one, two], lv_status_replies=replies,
-                lv_stop_decisions=decisions, lens_dump_fields=[diagnostic_fields()])
+                lv_stop_decisions=decisions, forced_stop_slots=forced,
+                lens_dump_fields=[diagnostic_fields()])

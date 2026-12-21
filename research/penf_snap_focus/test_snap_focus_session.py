@@ -35,6 +35,34 @@ def confirm(session):
 
 
 class SessionTests(unittest.TestCase):
+    def test_unsequenced_switch_leaves_the_next_real_input_available(self):
+        for bad in (None, 0, -1, True, 3.0, "3", 1 << 32):
+            for recover in (False, True):
+                with self.subTest(sequence=bad, recover=recover):
+                    session = SnapFocusSession("C-AF", assigned=True)
+                    lens = session.observe_lens("fixture", input_sequence=1)
+                    session.manual_switch(lens, 2, False)
+                    session.manual_switch(lens, bad, False)
+                    self.assertIsNone(session.manual)
+                    self.assertEqual((session._manual_sequence, session._key_clock), (2, 2))
+                    if recover:
+                        session.manual_switch(lens, 3, False)
+                        self.assertIs(session.manual, False)
+                        self.assertIsNotNone(key(session, FN1_PRESS, 5))
+                    else:
+                        self.assertIsNone(key(session, FN1_PRESS, 3))
+                        self.assertEqual(session.notice, "unavailable")
+
+    def test_unsequenced_switch_revokes_ready_without_changing_either_clock(self):
+        session = mounted("C-AF")
+        confirm(session)
+        session.manual_switch("foreign", None, True)
+        self.assertEqual(session.controller.state(9), "ready")
+        session.manual_switch(session.session, None, False)
+        self.assertEqual((session.manual, session.active, session.mode, session.notice),
+                         (None, False, "C-AF", "unavailable"))
+        self.assertEqual((session._manual_sequence, session._key_clock), (1, 3))
+
     def test_idle_takeover_blocks_late_press_without_creating_a_notice(self):
         session = mounted("C-AF")
         session.manual_switch(session.session, 8, True)

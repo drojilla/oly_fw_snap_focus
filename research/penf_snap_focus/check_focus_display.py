@@ -1,5 +1,7 @@
 """Read-only PEN-F 3101 probes for logical key translation and Live View records."""
 
+from hashlib import sha256
+import json
 from struct import pack_into, unpack_from
 
 from check_focus_a3 import WORKER, half
@@ -73,9 +75,11 @@ def display_branch(selector, expected_pointer, expected_label):
     ], dict(pc=0x60B96EDD, sp=WORKER, d0=selector), 0x60B96F12,
         breakpoints=(0x60B96EEB,))
     pointer = result["registers"]["a1"]
-    if pointer != expected_pointer or label(pointer).strip() != expected_label:
+    destination = result["registers"]["pc"]
+    if (destination != {6: 0x60B96EEB, 5: 0x60B96F12}[selector]
+            or pointer != expected_pointer or label(pointer).strip() != expected_label):
         raise AssertionError(result["registers"])
-    return dict(selector=selector, label=expected_label, **evidence(result))
+    return dict(selector=selector, label=expected_label, destination=hex(destination), **evidence(result))
 
 
 def live_view_record(assist, tft):
@@ -98,7 +102,7 @@ def live_view_record(assist, tft):
     ]
     runs = []
     regs = dict(pc=0x60CD0A7B, sp=WORKER)
-    fields = {}
+    fields, order = {}, []
     for _ in range(24):
         # The 24 diagnostics share a callee. Model its return from the saved frame.
         call = checked(regions, regs, 0x60D1075C)
@@ -110,7 +114,11 @@ def live_view_record(assist, tft):
         name = label(fmt)
         if not name.startswith("[GUI App lv]:"):
             raise AssertionError(hex(fmt))
-        fields[name.split(":", 1)[1].split("=")[0]] = value
+        key = name.split(":", 1)[1].split("=")[0]
+        if key in fields:
+            raise AssertionError("Duplicate Live View diagnostic field")
+        order.append((fmt, key))
+        fields[key] = value
         regions = saved(regions, call)
         regs = dict(out, sp=WORKER, pc=out["mdr"])
     result = checked(regions, regs, 0x60CD0D23)
@@ -122,10 +130,15 @@ def live_view_record(assist, tft):
     expected[0x30:0x32] = half(values[19])
     selected = dict(disable_update=values[0], record_movie=values[3], disp_shooting=values[11],
                     target_af=values[19], mf_assist=assist, tft_display=tft)
-    if ("rec_info_update" not in fields or capture(result, "record") != expected
+    # Pin all 24 pointer and field-name pairs without storing the diagnostic text.
+    sequence = sha256(json.dumps(order, separators=(",", ":")).encode()).hexdigest()
+    if (order[0] != (0x60F80052, "rec_info_update") or len({p for p, _ in order}) != 24
+            or sequence != "5fdd58836f2be29a15be1fee1d00b0611ce13f7c993cd9be28b8f9d48512b12b"
+            or capture(result, "record") != expected
             or any(fields.get(k) != v for k, v in selected.items())):
         raise AssertionError((fields, capture(result, "record").hex()))
-    return dict(fields=selected, **evidence(*runs, result))
+    diagnostics = dict(count=len(order), first=hex(order[0][0]), order_sha256=sequence)
+    return dict(fields=selected, diagnostics=diagnostics, **evidence(*runs, result))
 
 
 def run_display_checks():

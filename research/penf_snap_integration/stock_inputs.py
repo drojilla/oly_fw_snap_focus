@@ -203,8 +203,11 @@ def switch_case(variant, initial, worker_level, gate, slot, delivery):
 
 
 def switch_matrix():
-    deliveries = {(level, change): switch_delivery(MF, level ^ change, change=bool(change))
-                  for level in (0, 1) for change in (0, 1)}
+    # Preserve the two historical SF-013 queue placements. The signal probe
+    # independently crosses each level change with both producer indices.
+    deliveries = {(level, change): switch_delivery(MF, level ^ change, index=index,
+                                                    change=bool(change))
+                  for level in (0, 1) for change, index in ((0, 0), (1, 31))}
     return [switch_case(variant, initial, level, gate, slot, deliveries[level, int(slot == 9)])
             for variant in (0, 1) for initial in (0, 1) for level in (0, 1)
             for gate in (0, 1) for slot in (0, 9)]

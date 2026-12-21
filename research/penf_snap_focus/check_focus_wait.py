@@ -130,7 +130,7 @@ class Waiter(ServicePath):
             *gate_regions(level), *clock(12),
             Region("second mode", 0x6189F8BC, bytes(1)),
             Region(self.name, self.base, self.loop.stack, "rw", True),
-            Region("lens", LENS, self.loop.lens),
+            Region("lens", LENS, self.loop.lens, "r", True),
             pool_region(pool),
         ]
         super().__init__(regions, self.loop.regs, self.loop.runs)
@@ -342,6 +342,8 @@ def deliver(path, waiters, status, signal_mode, *, arriving=None, phase=None):
     if status:
         path.regions.append(Region("diagnostics", 0x618A36A0, word(0)))
     signal = 0x60470363 if signal_mode else 0x6047036E
+    first_run = len(path.runs)
+    status_before = []
     resume = None
     for waiter in waiters:
         path.advance(CALLBACK, resume=resume)
@@ -349,8 +351,15 @@ def deliver(path, waiters, status, signal_mode, *, arriving=None, phase=None):
             raise AssertionError(path.regs)
         if phase == "callback":
             register_during_delivery(path, arriving)
+        # Seed each live status cell at callback entry, even on repeated
+        # delivery to a single stack. A missing write of zero must be visible.
+        offset = waiter.slot - waiter.base
+        marked = bytearray(path.data(waiter.name))
+        struct.pack_into("<H", marked, offset, 0x5AA5)
+        path.replace_data(waiter.name, bytes(marked))
+        status_before.append(struct.unpack_from("<H", path.data(waiter.name), offset)[0])
         path.advance(0x60470355)
-        struct.pack_into("<H", expected_stacks[waiter], waiter.slot - waiter.base, status)
+        struct.pack_into("<H", expected_stacks[waiter], offset, status)
         if any(path.data(w.name) != expected_stacks[w] for w in callers):
             raise AssertionError("Unexpected stack write during callback")
         path.advance(signal, resume=0x6047035C, result=int(signal_mode))
@@ -372,7 +381,10 @@ def deliver(path, waiters, status, signal_mode, *, arriving=None, phase=None):
         arriving.replace_data("waiters", pool)
     for waiter in callers:
         waiter.replace_data("waiters", pool)
-    return hex(signal)
+    signals = sum(r["registers"]["pc"] == signal for r in path.runs[first_run:])
+    if signals != len(released):
+        raise AssertionError("Signal boundaries differ from the drained list")
+    return dict(signal=hex(signal), signals=signals, status_before=status_before)
 
 
 def prepare_delivery(request, builder, receive_copy, source, prior, pool, runs, inputs):
@@ -422,10 +434,10 @@ def notification(request, builder, receive_copy, source, indices, signal_mode):
     path, lens, status = prepare_delivery(
         request, builder, receive_copy, source, prior, pool, runs, inputs)
     state = u32(lens, 4)
-    signal = deliver(path, waiters, status, signal_mode)
+    delivery = deliver(path, waiters, status, signal_mode)
     results = [w.wake(path.data(w.name), lens, status) for w in waiters]
     return dict(source=source, inputs=inputs, state=hex(state), valid=lens[0x24],
-                status=status, signal=signal, event_id=0x1F, mask=1, waiters=results,
+                status=status, event_id=0x1F, mask=1, waiters=results, **delivery,
                 **evidence(*runs))
 
 
@@ -437,7 +449,7 @@ def early_cancel(request, index):
     w.register(0, early=True)
     runs = [init]
     path = cancellation_path(w.data("waiters"), runs)
-    signal = deliver(path, [w], CANCELLED, 0)
+    delivery = deliver(path, [w], CANCELLED, 0)
     w.replace_data(w.name, path.data(w.name))
     offset = w.slot - w.base
     before = struct.unpack_from("<H", w.data(w.name), offset)[0]
@@ -446,7 +458,7 @@ def early_cancel(request, index):
     if (before, after) != (CANCELLED, 0):
         raise AssertionError((before, after))
     # No assumption about how the kernel treats a signal sent before the wait.
-    return dict(check=index + 1, signal=signal, before_store=before, at_wait=after,
+    return dict(check=index + 1, **delivery, before_store=before, at_wait=after,
                 caller_inputs=evidence(*w.runs)["inputs_sha256"], **evidence(*runs))
 
 
@@ -462,10 +474,10 @@ def repeat_wait(request, builder, index):
         waiter.register(0)
         lens, handoff, callback = d1_handoff(builder, lens, reply)
         path = status_path(handoff, lens, waiter.data("waiters"), runs, level=2)
-        signal = deliver(path, [waiter], 0, 0)
+        delivery = deliver(path, [waiter], 0, 0)
         pool = path.data("waiters")
         result = waiter.wake(path.data(waiter.name), lens, 0)
-        outcomes.append(dict(signal=signal, callback=callback["inputs_sha256"], **result))
+        outcomes.append(dict(**delivery, callback=callback["inputs_sha256"], **result))
     if [row["next_step"] for row in outcomes] != ["wait_again", "return"]:
         raise AssertionError(outcomes)
     return dict(check=index + 1, deliveries=outcomes, **evidence(*runs))
@@ -650,11 +662,14 @@ def reenter_wait(request, builder, receive_copy, index, depth, results, source):
     inputs = dict(initial=original["inputs_sha256"])
     path, lens, status = prepare_delivery(
         request, builder, receive_copy, source, prior, pool, runs, inputs)
-    signal = deliver(path, [w] * depth, status, 0)
+    # Count completed registrations and returns before waking the last caller.
+    registrations = sum(r["registers"]["pc"] == 0x60469FA8 for r in w.runs)
+    returns = sum(r["registers"]["pc"] == RESUME[index] for r in w.runs)
+    delivery = deliver(path, [w] * depth, status, 0)
     outcome = w.wake(path.data(w.name), lens, status)
-    return dict(source=source, inputs=inputs, registrations=depth, distinct_slots=len(slots),
-                waits_without_delivery=depth - 1, kernel_results_per_wait=[hex(v) for v in results],
-                signals=depth, signal=signal, status=hex(status), queued=w.data("waiters")[COUNT - POOL],
+    return dict(source=source, inputs=inputs, registrations=registrations, distinct_slots=len(slots),
+                waits_without_delivery=returns, kernel_results_per_wait=[hex(v) for v in results],
+                **delivery, status=hex(status), queued=w.data("waiters")[COUNT - POOL],
                 state=hex(u32(lens, 4)), pulse=struct.unpack_from("<H", lens, 0x26)[0],
                 worker=evidence(*runs)["inputs_sha256"], **outcome)
 
@@ -673,7 +688,7 @@ def staggered_wait(request, builder, receive_copy, index, phase, source):
         request, builder, receive_copy, "D1 null", prior, pool, runs, inputs)
     if unchanged != prior or status:
         raise AssertionError("Unexpected first D1 response")
-    first_signal = deliver(path, [first], status, 0, arriving=second, phase=phase)
+    first_delivery = deliver(path, [first], status, 0, arriving=second, phase=phase)
     outcome = first.wake(path.data(first.name), unchanged, status)
     pool = second.data("waiters")
     if outcome["next_step"] != "wait_again" or first.slot == second.slot:
@@ -684,11 +699,11 @@ def staggered_wait(request, builder, receive_copy, index, phase, source):
     following = {}
     path, lens, status = prepare_delivery(
         request, builder, receive_copy, source, unchanged, pool, runs, following)
-    second_signal = deliver(path, [second], status, 0)
+    second_delivery = deliver(path, [second], status, 0)
     result = second.wake(path.data(second.name), lens, status)
-    return dict(phase=phase, first_inputs=inputs, first_signal=first_signal, first=outcome,
+    return dict(phase=phase, first_inputs=inputs, first_signal=first_delivery["signal"], first=outcome,
                 counter_between=pool[COUNT - POOL], pending_head=hex(u32(pool, HEAD - POOL + 4)),
-                source=source, inputs=following, signal=second_signal, status=hex(status),
+                source=source, inputs=following, signal=second_delivery["signal"], status=hex(status),
                 state=hex(u32(lens, 4)), second=result, **evidence(*runs))
 
 
@@ -698,8 +713,8 @@ def run_wait_checks(build_d1, receive_copy):
     sources = ("D1 active", "D1 inhibited", "D1 clear", "D1 null", "LV", "cancel")
     return dict(
         wait_notifications=[notification(request, builder, receive_copy, source, indices, selector)
-                            for source in sources for indices, selector in (
-                                ((0,), 0), ((1,), 1), ((0, 1), 0), ((1, 0), 1))],
+                            for source in sources for indices in ((0,), (1,), (0, 1), (1, 0))
+                            for selector in (0, 1)],
         wait_early_cancel=[early_cancel(request, index) for index in (0, 1)],
         wait_repeat=[repeat_wait(request, builder, index) for index in (0, 1)],
         wait_delay=[delayed(request, index) for index in (0, 1)],

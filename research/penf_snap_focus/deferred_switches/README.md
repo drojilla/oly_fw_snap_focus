@@ -17,7 +17,7 @@ The checkout includes [test_evidence.py](test_evidence.py), [probe.py](probe.py)
 and [evidence.json](evidence.json). The runner rejects a partial set. If all
 three files are absent it reports that only the core checks will run.
 
-The [main runner](../run_focus_checks.sh) runs the nine tests in every mode
+The [main runner](../run_focus_checks.sh) runs the eleven tests in every mode
 and compares this report with `--compare`. To run the supplement by itself
 from the repository root, run the first command with Python alone.
 The second command requires the [exact stock image and local GNU engine](../../../REPRODUCING.md).
@@ -42,7 +42,7 @@ pins the decoded payload, GNU engine and 15 address ranges with exclusive ends.
 The [evidence helper](../check_focus_status.py) hashes ordered emulator
 inputs, including register values, stop points and memory region hashes.
 Queue rotations and periodic passes use SHA-256 of ordered results with
-sorted JSON keys and no extra whitespace. The [nine evidence tests](test_evidence.py)
+sorted JSON keys and no extra whitespace. The [eleven evidence tests](test_evidence.py)
 check the saved observations and replay a session counterexample without
 executing firmware. An unexpected access stops native execution.
 
@@ -55,7 +55,7 @@ executing firmware. An unexpected access stops native execution.
 | Worker notification | 16 | Two gates, two service branches, two service results and two level histories |
 | Timer registration | 2 | Free table and all 32 slots occupied |
 | Software queue | 3 | Timer callback followed by insertion with 0, 30 or 31 entries |
-| Total | 291 | Supplemental cases, counted separately from the [978-case report](../SF-010.md) |
+| Total | 291 | Supplemental cases, counted separately from the [1,105-case report](../SF-010.md) |
 
 ## What survives in pending storage
 
@@ -119,6 +119,18 @@ row the report includes the read-index-zero example and a digest over all
 return of 1 from either wake service (`0x6006906e` or `0x600690e9`) also
 yields producer return 1, this time with a newly written slot. The return
 alone cannot distinguish these outcomes.
+
+The probe predicts every rotation directly from occupancy, the read index
+and the AF/MF insertion order, including rotation zero. It checks the wake
+or collision return at the producer and the MF pointer in the queue.
+The original queue fill cannot distinguish an AF write from an unchanged
+slot containing that same pair. After matching the original report,
+`--compare` repeats all 192 rotations. Each slot has a distinct marker
+except the head of a nonempty queue, which holds the AF handler and level
+pointer for the worker. Occupied and free markers use different ranges.
+The first worker never needs to interpret a marker as an address.
+The six `MARKED_TRIALS` digests in [the probe](probe.py) pin these separate
+checks, including all input hashes. They add no rows to the 291-case file.
 
 ## Timer and software queue
 

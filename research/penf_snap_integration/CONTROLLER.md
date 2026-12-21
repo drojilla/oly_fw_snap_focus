@@ -11,7 +11,7 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,648 bytes regardless of the event. The
+The output is 1,659 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
@@ -32,8 +32,8 @@ wrong registers or an unexpected return fail the test. The negative
 
 ## Identity, time and decisions
 
-The adapter assigns strictly increasing nonzero 32-bit sequences at the
-source. Delivery can be out of order.
+The adapter orders source events by nonzero unsigned 32-bit sequence.
+Delivery can be out of order.
 The sequence of ATTACH identifies a lens session. START and accepted
 RETRY sequences identify attempts. QUERY identifies the activation.
 Every response is tied to those IDs. A repeated lens label after removal
@@ -62,6 +62,12 @@ rules cover negative evidence.
   after that level disarms the selection even behind a newer clear.
   The higher sequence still prevents replaying the clear. Only a fresh
   clear can authorize a subsequent request.
+  An invalid or missing source sequence cannot establish a level. The host
+  encodes this as SWITCH with `seq = 0` and `value = 2` (unknown). For the
+  current mount it revokes clearance, closes any selection and leaves
+  `last_seq` and `switch_seq` unchanged. The body and session likewise keep
+  both input counters. The deadline clock still advances. Zero is reserved
+  for this withdrawal. A foreign mount cannot revoke the current clearance.
 - MOVEMENT must match the attempt and session. Its lower bound is the
   qualifying stop, or submission before a stop exists. A tie invalidates
   the stop. With a stop at 8, query at 10, copy at 12 and callback at 14,
@@ -75,6 +81,9 @@ overtaken press without comparing independent hardware clocks. When the
 mount has a known input sequence, both the body and session require the
 first clear level to follow it strictly. A clear before or at the mount
 cannot establish the state of the new lens.
+A caller of `Body.manual` must supply a valid `sequence` for clearance.
+`Trace.send` generates ordered test inputs when `seq` is omitted. An explicit
+`None` simulates missing source data.
 
 | Observation | Decision |
 | --- | --- |
@@ -165,12 +174,17 @@ For controllers without a UI it projects the status and attempt onto
 the same C-AF and MF modes. Both the raw trace and the virtual body run
 on GNU MN10300 with `--native` or `--controller-only`.
 
-The 726 cases cover 9,438 raw events. There are 412 Unavailable, 128
-Focusing, 108 Off and 78 Ready outcomes. Off means the critical input
-overtook the press. All 78 confirmations have movement strictly before
-the qualifying stop. No loss, takeover or movement at or after the stop
-leaves Ready. This bounded comparison varies one interruption per path.
-It makes no claim about the physical order of deliveries.
+The original 726 cases still cover 9,438 raw events. A separate set of 11
+cases inserts an unsequenced SWITCH at each delivery point. All end
+Unavailable. Two more start with mount 1, clear 2 and a missing sequence.
+The real press at 3 reaches Unavailable. In the other case the real clear
+at 3 permits a press at 5 to enter Focusing. Neither path loses event 3.
+
+The 739 cases cover 9,590 raw events. Totals are 424 Unavailable, 129
+Focusing, 108 Off and 78 Ready. Off means the critical input overtook
+the press. Every Ready result has movement strictly before the qualifying
+stop. No loss, takeover or movement at or after the stop leaves Ready.
+These are synthetic delivery orders. Physical scheduling remains unknown.
 
 Synthetic fixture pulses, a one-pulse tolerance, the 100-tick request
 budget and the two-retry policy are test choices. None is a measured

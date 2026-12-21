@@ -15,9 +15,17 @@ from penf_emulator import Region, image_region
 UPDATE = 0x6015D354
 PUBLISH = 0x6015E0E5
 RING_EVENT = 0x04060053
+RING_BOUNDARIES = tuple(pair for a, b in ((0x7FFF, 0x8000), (0xFFFF, 0), (0xFFFE, 0))
+                        for pair in ((a, b), (b, a)))
 CACHE = 0x6184D736
 FRAME = STACK - 0x310
 D1_RELEASE = 0x60172B0D
+
+
+def ring_event(previous, current):
+    """Sign-extend each pulse halfword before subtracting in a wider domain."""
+    before, after = struct.unpack("<hh", struct.pack("<HH", previous, current))
+    return RING_EVENT if abs(after - before) > 1 else None
 
 
 def dispatch_regions(present):
@@ -91,7 +99,8 @@ def d1_parser_code():
     ]
 
 
-def d1_handoff(builder, data, reply, *, present=True, transport=None, counter=12, offset=0):
+def d1_handoff(builder, data, reply, *, present=True, transport=None, counter=12, offset=0,
+               initial_af=None):
     """Run the D1 callback on the previous LV descriptor with transport status zero."""
     owner = 0x6184E3B8
     address, destination = TRANSPORT + offset, REPLY + offset
@@ -111,6 +120,8 @@ def d1_handoff(builder, data, reply, *, present=True, transport=None, counter=12
                 or transfer[28:32] != word(destination) or reply is None):
             raise AssertionError("Unexpected D1 delivery")
     notify = 0x60172B14
+    if initial_af is None:
+        initial_af = 1 - (reply[3] & 1) if reply is not None else 0
     parsed = checked([
         *d1_parser_code(),
         *clock(counter),
@@ -122,19 +133,20 @@ def d1_handoff(builder, data, reply, *, present=True, transport=None, counter=12
         *([Region("reply", destination, reply)] if reply is not None else []),
         Region("lens pointer", 0xA1C40090, word(LENS)),
         Region("lens", LENS, data, "rw", True),
-        Region("D1 flag", 0xA1C3FE00, bytes(2), "rw", True),
+        Region("D1 flag", 0xA1C3FE00, struct.pack("<H", initial_af), "rw", True),
     ], dict(pc=0x60172799, sp=STACK, a0=address, d0=0),
         D1_RELEASE if reply is not None else notify, limit=450)
     regs = parsed["registers"]
     updated = capture(parsed, "lens")
     saved = capture(parsed, "parent")
+    af_level, = struct.unpack("<H", capture(parsed, "D1 flag"))
     if reply is None:
-        if updated != data or saved[68:] != parent[68:]:
+        if updated != data or saved[68:] != parent[68:] or af_level != initial_af:
             raise AssertionError("Unexpected update without a D1 buffer")
     else:
         verify_d1_update(data, reply, updated, counter=counter)
         if (regs["a0"] != destination or saved[68 + 80:68 + 84] != reply
-                or capture(parsed, "D1 flag") != struct.pack("<H", reply[3] & 1)):
+                or af_level != reply[3] & 1):
             raise AssertionError("Unexpected D1 output at buffer release")
         regs = dict(pc=notify, sp=regs["sp"])
     end = 0x601805AC
@@ -152,6 +164,7 @@ def d1_handoff(builder, data, reply, *, present=True, transport=None, counter=12
         raise AssertionError(result["registers"])
     return updated, result, dict(present=present, destination=hex(result["registers"]["pc"]),
                                  reply=reply.hex() if reply is not None else None,
+                                 af_before=initial_af, af_level=af_level,
                                  **evidence(builder, parsed, result))
 
 
@@ -211,24 +224,29 @@ def ring_prefix(handoff, data, previous, **options):
     return regions, first, load, decision
 
 
-def ring_update(handoff, data, previous, expected_event, *, selected=1, inhibit=0, gate=0):
+def ring_update(handoff, data, previous, expected_event=..., *, selected=1, inhibit=0, gate=0):
     _, first, load, decision = ring_prefix(
         handoff, data, previous, selected=selected, inhibit=inhibit, gate=gate)
     current = load["registers"]["d2"]
     regs = decision["registers"]
     event = regs["d0"] if regs["pc"] == PUBLISH else None
-    if event != expected_event:
-        raise AssertionError((previous, current, expected_event, event))
+    predicted = ring_event(previous, current) if selected and not (inhibit or gate) else None
+    if event != predicted or (expected_event is not ... and event != expected_event):
+        raise AssertionError((previous, current, predicted, expected_event, event))
     record = dict(selected=selected, inhibit=inhibit, gate=gate, previous=previous,
+                  destination=hex(regs["pc"]),
                   current=current, valid=data[0x24], event=event,
                   **evidence(first, load, decision))
     if event is None:
         updated = capture(decision, "cache")
+        selection, inhibition = struct.unpack_from("<HH", updated)
         retained, = struct.unpack_from("<H", updated, 12)
         baseline, = struct.unpack_from("<H", updated, 22)
-        if updated[2:4] != bytes(2) or retained != (0 if gate == 2 else gate) or baseline != current:
+        if ((selection, inhibition) != (selected, 0)
+                or retained != (0 if gate == 2 else gate) or baseline != current):
             raise AssertionError(updated.hex())
-        record.update(next_gate=retained, next_baseline=baseline, next_inhibit=0)
+        record.update(next_selected=selection, next_gate=retained, next_baseline=baseline,
+                      next_inhibit=inhibition)
     return record
 
 
@@ -240,16 +258,18 @@ def ring_history_step(result, cache, expected, counter):
     stop = stop_decisions(data)
     current = load["registers"]["d2"]
     stamp, = struct.unpack_from("<I", data, 0x228)
-    if (current != expected or stop["slots"] != (expected, 110) or stop["valid"] != 1
+    distance, = struct.unpack_from("<i", data, 12)
+    if (distance != 2000 or current != expected or stop["slots"] != (expected, 110) or stop["valid"] != 1
             or stop["state"] != 0x100 or stop["return_values"] != [0, 0]
             or stamp != 0x3FFFFFFF - counter):
         raise AssertionError(stop)
     regs = decision["registers"]
     dispatched = regs["pc"] == PUBLISH
-    if dispatched != (abs(current - previous) > 1) or (dispatched and regs["d0"] != RING_EVENT):
+    event = regs["d0"] if dispatched else None
+    if event != ring_event(previous, current):
         raise AssertionError((previous, current, regs))
     record = dict(pulse=current, reference=previous, state_time=stamp, returns=stop["return_values"],
-                  event=regs["d0"] if dispatched else None, descriptor_sha256=sha256(data).hexdigest(),
+                  distance=distance, event=event, descriptor_sha256=sha256(data).hexdigest(),
                   parser=parser["inputs_sha256"], checks=stop["inputs_sha256"],
                   ring=evidence(first, load, decision)["inputs_sha256"])
     if dispatched:
@@ -283,16 +303,23 @@ def ring_selection(mode, initial):
 def ring_gate(start, end, expected):
     """Start at a stock argument load and stop at queue entry or after return."""
     dest = 0x6017C7B0 if expected == 1 else end
-    result = checked([
+    regions = [
         image_region("gate argument", start, end),
         image_region("gate setter", 0x6015ECF9, 0x6015ED82),
-        Region("stack", STACK - 64, bytes(80), "rw"),
+        Region("stack", STACK - 64, bytes(80), "rw", True),
         Region("gate", CACHE + 12, bytes(2), "rw", True),
-    ], dict(pc=start, sp=STACK), dest)
+    ]
+    entry = checked(regions, dict(pc=start, sp=STACK, d0=0xA5), 0x6015ECF9)
+    argument = entry["registers"]["d0"]
+    if argument != expected - 1:
+        raise AssertionError((start, argument))
+    regions = [replace(r, data=capture(entry, r.name)) if r.capture else r for r in regions]
+    result = checked(regions, entry["registers"], dest)
     gate, = struct.unpack("<H", capture(result, "gate"))
     if gate != expected or (gate == 1 and result["registers"]["a0"] != 0x6015DD6C):
         raise AssertionError((gate, result["registers"]))
-    return dict(start=hex(start), destination=hex(dest), gate=gate, **evidence(result))
+    return dict(start=hex(start), destination=hex(dest), argument=argument, gate=gate,
+                **evidence(entry, result))
 
 
 def check_d1_gate(build_d1, lv, success):
@@ -348,15 +375,12 @@ def check_ring_controls(single):
         select = setup.get("selected", 1)
         inhibit = setup.get("inhibit", 0)
         gate = setup.get("gate", 0)
-        expected = RING_EVENT if select and not inhibit and not gate else None
-        step = ring_update(handoff1, data1, 100, expected, selected=select,
-                           inhibit=inhibit, gate=gate)
+        step = ring_update(handoff1, data1, 100, selected=select, inhibit=inhibit, gate=gate)
         row = dict(setup=setup, first=step)
-        if expected is None:
-            follow = RING_EVENT if select and gate != 1 else None
-            row["second"] = ring_update(handoff2, data2, step["next_baseline"], follow,
-                                        selected=select, inhibit=step["next_inhibit"],
-                                        gate=step["next_gate"])
+        if step["event"] is None:
+            row["second"] = ring_update(handoff2, data2, step["next_baseline"],
+                                        selected=step["next_selected"],
+                                        inhibit=step["next_inhibit"], gate=step["next_gate"])
         sequences.append(row)
     return sequences
 
@@ -371,14 +395,31 @@ def check_d1_events(builder, baseline, receive_copy):
             extraction = receive_copy(inhibited, received.hex(), initial=initial, wire=wire)
             reply = bytes.fromhex(extraction["reply"])
             updated, handoff, source = d1_handoff(builder, baseline, reply)
-            expected = RING_EVENT if (old if inhibited else new) == 102 else None
             rows.append(dict(old=old, wire=new, copied=extraction["copied_count"],
                              extraction=evidence(extraction), source=source,
-                             **ring_update(handoff, updated, 100, expected)))
+                             **ring_update(handoff, updated, 100)))
+    return rows
+
+
+def check_ring_boundaries(builder, baseline):
+    """D1 can carry 0x8000 through the descriptor without Live View filtering."""
+    rows = []
+    for previous, pulse in RING_BOUNDARIES:
+        reply = struct.pack("<HBB", pulse, 0x47, 0)
+        data, handoff, source = d1_handoff(builder, baseline, reply)
+        step = ring_update(handoff, data, previous)
+        if step["current"] != pulse:
+            raise AssertionError((pulse, step))
+        rows.append(dict(source=source, **step))
     return rows
 
 
 def run_callback_checks(build_d1, receive_copy):
+    # Check the target of the skipped long relative CALL independently.
+    call = image_region("queue call", 0x6015D425, 0x6015D42C)
+    displacement, = struct.unpack_from("<i", call.data, 1)
+    if call.data[0] != 0xDD or call.address + displacement != 0x6017C7B0:
+        raise AssertionError("Unexpected ring service target")
     single, _ = status_request(1)
     pair, _ = status_request(0)
     reply = response_bytes(0x102, (100,))
@@ -400,4 +441,5 @@ def run_callback_checks(build_d1, receive_copy):
     return dict(lv_callbacks=callbacks, lv_d1_gate=[interval], d1_callbacks=d1_callbacks,
                 ring_null_reply=empty, lv_ring_events=check_lv_events(single, pair),
                 ring_controls=check_ring_controls(single),
+                d1_ring_boundaries=check_ring_boundaries(builder, baseline),
                 d1_ring_events=check_d1_events(builder, baseline, receive_copy))

@@ -55,10 +55,14 @@ The 11 companion tests are `test_d1_evidence.py`, `test_d1_queue.py`,
 The companion modules work with `check_focus_callbacks.py`, `check_focus_native.py`,
 `check_focus_status.py`, `snap_focus_calibration.py`, `snap_focus_controller.py`
 and `snap_focus_model.py`. The [runner](../penf_snap_focus/run_focus_checks.sh)
-also runs `test_focus_landmarks.py`, `test_snap_focus_calibration.py`,
+also runs `test_focus_landmarks.py`, `test_probe_controls.py`, `test_snap_focus_calibration.py`,
 `test_snap_focus_controller.py`, `test_snap_focus_model.py` and
 `test_snap_focus_ui.py`. The [integration manifest](integration-evidence.json)
 pins the integration sources, model and selected native probes by hash.
+
+The additional [preimage coverage audit](../penf_snap_focus/audit_focus_windows.py)
+checks both native suites and reports the requested image ranges outside
+the selected preimages. It requires the complete deferred supplement.
 
 ### Data and provenance
 
@@ -68,7 +72,7 @@ pins the integration sources, model and selected native probes by hash.
 | [focus-timed-events.csv](../penf_snap_focus/focus-timed-events.csv) | Empty timed log template |
 | [optical-observations.csv](../penf_snap_focus/optical-observations.csv) | Empty exposure manifest |
 | [synthetic-timed-events.csv](../penf_snap_focus/synthetic-timed-events.csv) | Twelve synthetic events covering a retry, a late reply and a cancellation |
-| [focus-native-results.json](../penf_snap_focus/focus-native-results.json) | 978 bounded GNU MN10300 cases with input hashes, modeled registers, synthetic buffers and observations |
+| [focus-native-results.json](../penf_snap_focus/focus-native-results.json) | 1,105 bounded GNU MN10300 cases with input hashes, modeled registers, synthetic buffers and observations |
 | [focus-preimages.json](../penf_snap_focus/focus-preimages.json) | Names, address ranges and SHA-256 digests for 130 stock windows |
 | [deferred_switches/evidence.json](../penf_snap_focus/deferred_switches/evidence.json) | 291 supplemental cases with modeled switch and timer outcomes and 15 window hashes |
 

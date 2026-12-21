@@ -12,8 +12,8 @@ from check_focus_stop import run_stop_checks
 from check_focus_timers import run_timer_checks
 from check_focus_transport import run_transport_checks
 from check_focus_wait import run_wait_checks
-from check_focus_callbacks import run_callback_checks
-from check_focus_status import run_status_checks
+from check_focus_callbacks import RING_BOUNDARIES, ring_event, run_callback_checks
+from check_focus_status import capture, checked, evidence, run_status_checks
 from penf_emulator import Region, call_function, execute, image_region
 from snap_focus_calibration import Calibration, PRESETS_MM
 from snap_focus_model import encode_a3_distance
@@ -24,6 +24,7 @@ STOP = 0x6017BCE0
 MODE = 0x18002000
 INPUT = 0x18003000
 OUTPUT = 0x18004000
+WORD_MARKER = 0x12345AA5
 
 
 def run_case(mode, value, expected):
@@ -56,7 +57,7 @@ def run_distance_response(raw, expected):
         Region("response pointer", response_pointer, struct.pack("<I", INPUT)),
         Region("response distance", INPUT + 4, struct.pack("<H", raw)),
         Region("output pointer", MODE, struct.pack("<I", OUTPUT)),
-        Region("decoded distance", OUTPUT + 84, bytes(4), "rw", True),
+        Region("decoded distance", OUTPUT + 84, struct.pack("<I", WORD_MARKER), "rw", True),
     ]
     result = execute(regions, dict(pc=entry, sp=stack, a3=MODE), stop, limit=30)
     if result["fault"] or result["registers"]["pc"] != stop:
@@ -65,16 +66,17 @@ def run_distance_response(raw, expected):
     actual = int.from_bytes(bytes.fromhex(capture["hex"]), "little", signed=True)
     if actual != expected:
         raise AssertionError((raw, actual, expected))
-    return dict(raw=raw, millimeters=actual,
+    return dict(raw=raw, seed=WORD_MARKER, millimeters=actual,
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
-def check_unmodeled_access(result, pc, address, access):
+def check_unmodeled_access(result, pc, address, access, size):
     fault = result["fault"]
-    if (result["status"] != "memory_fault" or result["registers"]["pc"] != pc
+    if (result["status"] != "memory_fault" or not fault or result["registers"]["pc"] != pc
+            or fault["pc"] != pc or fault["size"] != size
             or fault["address"] != address or fault["access"] != access):
         raise AssertionError(result)
-    return dict(pc=hex(pc), address=hex(address), access=access,
+    return dict(pc=hex(pc), address=hex(address), access=access, size=size,
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
@@ -92,7 +94,7 @@ def run_transport(prefix, encoded, *, operation=0xA3, model_mmio=True):
         regions.append(Region("modeled MMIO register", 0x9BB00044, bytes(4), "rw", True))
     result = execute(regions, dict(pc=entry, sp=stack), stop, limit=30)
     if not model_mmio:
-        return check_unmodeled_access(result, 0x6017D6DF, 0x9BB00044, "write")
+        return check_unmodeled_access(result, 0x6017D6DF, 0x9BB00044, "write", 4)
     if result["fault"] or result["registers"]["pc"] != stop:
         raise AssertionError(result)
     capture = next(row for row in result["memory"] if row["name"] == "modeled MMIO register")
@@ -204,15 +206,24 @@ def run_d1_ad_reply(flag):
         Region("result pointer", MODE + 8, struct.pack("<I", OUTPUT)),
         Region("result bytes", OUTPUT + 82, bytes(2), "rw", True),
     ]
-    result = execute(regions, dict(pc=entry, sp=stack, a3=MODE + 8), stop, limit=50)
-    if result["fault"] or result["registers"]["pc"] != stop:
-        raise AssertionError(result)
-    copied = bytes.fromhex(result["memory"][0]["hex"])
-    if copied != bytes([0x47, flag]) or result["registers"]["d0"] != flag & 1:
-        raise AssertionError((flag, copied, result["registers"]["d0"]))
-    return dict(raw_flag=flag, forwarded_bit=result["registers"]["d0"],
-                copied=copied.hex(), engine_sha256=result["engine_sha256"],
-                inputs=result["inputs"])
+    selector = 0x1002
+    result = checked(regions, dict(pc=entry, sp=stack, d2=selector, a3=MODE + 8), stop, limit=50)
+    copied = capture(result, "result bytes")
+    regs = result["registers"]
+    if (copied != bytes([0x47, flag]) or regs["d0"] != flag & 1
+            or regs["mdr"] != 0x60172925):
+        raise AssertionError((flag, copied, regs))
+    before = 1 - (flag & 1)
+    setter = checked([
+        image_region("D1 flag setter", stop, 0x6015E5EB),
+        Region("AF level", 0xA1C3FE00, struct.pack("<H", before), "rw", True),
+    ], regs, regs["mdr"], limit=16)
+    level, = struct.unpack("<H", capture(setter, "AF level"))
+    if level != regs["d0"]:
+        raise AssertionError((flag, level))
+    return dict(raw_flag=flag, selector=selector, forwarded_bit=regs["d0"],
+                copied=copied.hex(), af_before=before, af_level=level,
+                destination=hex(setter["registers"]["pc"]), **evidence(result, setter))
 
 
 def run_prefix_selection(channel_word, channel_flag, expected):
@@ -238,7 +249,7 @@ def run_prefix_selection(channel_word, channel_flag, expected):
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
-def run_transport_gate(prefix, operation, request_type, lens_flags, expected):
+def run_transport_gate(prefix, operation, request_type, lens_flags, expected, *, initial=0):
     entry, stop = 0x60175F6B, 0x60175FD7
     request = struct.pack("<H2xBB", request_type, prefix, operation)
     regions = [
@@ -246,7 +257,7 @@ def run_transport_gate(prefix, operation, request_type, lens_flags, expected):
         Region("request fields", INPUT + 14, request),
         Region("lens flags", MODE + 4, struct.pack("<I", lens_flags)),
     ]
-    result = execute(regions, dict(pc=entry, a3=INPUT, a2=MODE, d2=0),
+    result = execute(regions, dict(pc=entry, a3=INPUT, a2=MODE, d2=initial),
                      stop, limit=65)
     if result["fault"] or result["registers"]["pc"] != stop:
         raise AssertionError(result)
@@ -267,8 +278,8 @@ def run_lens_status_flag(raw, channel_argument):
         image_region("little-endian reader", 0x60188CC7, 0x60188CD4),
         Region("stack", stack, bytes(0x100), "rw"),
         Region("lens pointer", 0xA1C40090, struct.pack("<I", OUTPUT)),
-        Region("main status", OUTPUT + 4, bytes(4), "rw", True),
-        Region("alternate status", alternate, bytes(4), "rw", True),
+        Region("main status", OUTPUT + 4, struct.pack("<I", WORD_MARKER), "rw", True),
+        Region("alternate status", alternate, struct.pack("<I", WORD_MARKER), "rw", True),
         Region("modeled response", INPUT, struct.pack("<H", raw)),
     ]
     result = execute(regions, dict(pc=entry, sp=stack + 0x80, a2=INPUT,
@@ -278,9 +289,9 @@ def run_lens_status_flag(raw, channel_argument):
     fields = {r["name"]: int.from_bytes(bytes.fromhex(r["hex"]), "little")
               for r in result["memory"]}
     expected = raw | 0x8000
-    if fields != ({"main status": 0, "alternate status": expected}
+    if fields != ({"main status": WORD_MARKER, "alternate status": expected}
                   if channel_argument else
-                  {"main status": expected, "alternate status": 0}):
+                  {"main status": expected, "alternate status": WORD_MARKER}):
         raise AssertionError((raw, channel_argument, fields))
     return dict(raw=raw, channel_argument=channel_argument, fields=fields,
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
@@ -439,7 +450,7 @@ def run_d1_feedback_dispatch(prefix, selector, expected):
                struct.pack("<I", INPUT) + bytes([prefix])),
         Region("reply bytes", INPUT, bytes.fromhex("7d004701")),
         Region("result pointer", MODE + 8, struct.pack("<I", OUTPUT)),
-        Region("reply result bytes", OUTPUT + 82, bytes(2), "rw", True),
+        Region("reply result bytes", OUTPUT + 82, bytes.fromhex("a55a"), "rw", True),
     ]
     result = execute(regions, dict(pc=entry, sp=stack, d2=selector, a3=MODE + 8),
                      exit_pc, limit=50, breakpoints=(0x60162875, 0x60162810,
@@ -447,7 +458,10 @@ def run_d1_feedback_dispatch(prefix, selector, expected):
     actual = result["registers"]["pc"]
     if result["fault"] or actual != expected:
         raise AssertionError((prefix, selector, actual, result["fault"]))
-    return dict(prefix=prefix, selector=selector, destination=hex(actual),
+    pair = capture(result, "reply result bytes").hex()
+    if pair != ("4701" if (prefix, selector) == (0xD1, 0x1002) else "a55a"):
+        raise AssertionError((prefix, selector, pair))
+    return dict(prefix=prefix, selector=selector, destination=hex(actual), result_bytes=pair,
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
@@ -630,9 +644,10 @@ def run_d1_receive_copy(copy_inhibited, expected, *,
     ]
     if wire is not None:
         regions.append(Region("simulated receive registers", 0x9BB000D8, wire))
-    result = execute(regions, dict(pc=entry, sp=stack, d0=int(copy_inhibited)), stop, limit=150)
+    result = execute(regions, dict(pc=entry, sp=stack, d0=int(copy_inhibited), a3=0x5AA5),
+                     stop, limit=150)
     if wire is None:
-        return check_unmodeled_access(result, 0x6017DE71, 0x9BB000D8, "read")
+        return check_unmodeled_access(result, 0x6017DE71, 0x9BB000D8, "read", 1)
     if result["fault"] or result["registers"]["pc"] != stop:
         raise AssertionError(result)
     captures = {row["name"]: bytes.fromhex(row["hex"]) for row in result["memory"]}
@@ -663,11 +678,38 @@ def run_d1_receive_gate(status, controller_state, expected):
         breakpoints=(extract, 0x6017D0FC, 0x6017D111))
     registers = result["registers"]
     actual = registers["d0"] if registers["pc"] == extract else None
-    expected_pcs = (extract,) if expected is not None else (0x6017D0FC, 0x6017D111)
-    if result["fault"] or registers["pc"] not in expected_pcs or actual != expected:
+    expected_pc = extract if expected is not None else (
+        0x6017D111 if status & 0x00100000 else 0x6017D0FC)
+    if (result["fault"] or result["status"] != "breakpoint"
+            or registers["pc"] != expected_pc or actual != expected):
         raise AssertionError((status, controller_state, expected, result))
     return dict(status=status, controller_state=controller_state, extraction_argument=actual,
-                engine_sha256=result["engine_sha256"], inputs=result["inputs"])
+                destination=hex(registers["pc"]), engine_sha256=result["engine_sha256"],
+                inputs=result["inputs"])
+
+
+def run_error_conversion(status):
+    """Stop before the hardware service. Test the arithmetic in a fresh register file."""
+    entry, stop = 0x6017D0BA, 0x6017D0E0
+    stack = 0x18005000
+    prefix = checked([
+        image_region("error setup", 0x6017D0A9, entry),
+        Region("stack", stack - 64, bytes(96), "rw"),
+        Region("channel flags", 0x6184E36F, bytes(2), "rw"),
+    ], dict(pc=0x6017D0A9, d0=status, d2=0xA55A, sp=stack), 0x6017D472, limit=16)
+    regs = prefix["registers"]
+    if (regs["mdr"], regs["d2"], regs["d3"]) != (entry, 0, status):
+        raise AssertionError(regs)
+    # Assume d2 and d3 survive the omitted service. No IRQ, stack or MMIO
+    # state crosses this gap. The arithmetic ends before the return.
+    converted = checked([image_region("isolated error conversion", entry, stop)],
+                        dict(pc=entry, d0=0xA55A, d2=regs["d2"], d3=regs["d3"]), stop, limit=40)
+    actual = converted["registers"]["d0"]
+    expected = (status & 3) | ((status & 0x100) >> 6) | ((status & 0x1000) >> 9)
+    if actual != expected:
+        raise AssertionError((status, actual, expected))
+    return dict(status=status, d2=regs["d2"], d3=regs["d3"], entry=hex(entry), stop=hex(stop),
+                result=actual, **evidence(prefix, converted))
 
 
 def run_completion_dispatch(status, controller_state, code, completes, *, packet=b"\xd1\xad"):
@@ -690,7 +732,7 @@ def run_completion_dispatch(status, controller_state, code, completes, *, packet
     actual = registers["d0"] if completes else None
     if completes and actual != code:
         raise AssertionError((status, controller_state, code, actual))
-    return dict(status=status, controller_state=controller_state, completion_code=actual,
+    return dict(status=status, controller_state=controller_state, preloaded=code, completion_code=actual,
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
@@ -723,11 +765,14 @@ def run_d1_reply_pointer_binding(reply_address):
     struct.pack_into("<I", parent, 28, reply_address)
     # Keep the parent's other pointer distinct to detect offset confusion.
     struct.pack_into("<I", parent, 36, MODE + 0x100)
+    seeded = bytearray(52)
+    for offset in (24, 32, 40):
+        struct.pack_into("<I", seeded, offset, WORD_MARKER)
     result = execute([
         image_region("transport buffer binding", entry, stop),
         Region("stack argument", stack + 16, struct.pack("<I", INPUT)),
         Region("parent descriptor", INPUT, bytes(parent)),
-        Region("active descriptor", OUTPUT, bytes(52), "rw", True),
+        Region("active descriptor", OUTPUT, bytes(seeded), "rw", True),
         Region("command prefix", MODE, b"\xd1"),
     ], dict(pc=entry, sp=stack, a3=OUTPUT, d3=MODE), stop, limit=70)
     if result["fault"] or result["registers"]["pc"] != stop:
@@ -737,7 +782,7 @@ def run_d1_reply_pointer_binding(reply_address):
     pointers = tuple(struct.unpack_from("<I", active, offset)[0] for offset in (24, 32, 40))
     if pointers != (reply_address, MODE + 0x100, reply_address):
         raise AssertionError((reply_address, pointers))
-    return dict(reply_address=reply_address, active_pointers=pointers,
+    return dict(reply_address=reply_address, seed=WORD_MARKER, active_pointers=pointers,
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
@@ -920,7 +965,7 @@ def run_focus_stop_cached_status(status, expected_branch):
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
 
 
-def run_ring_delta(previous, current, inhibited, expected_event):
+def run_ring_delta(previous, current, inhibited, expected_event=...):
     entry, stop, dispatch = 0x6015D488, 0x6015D4C9, 0x6015E0E5
     stack = 0x18005000
     result = execute([
@@ -930,14 +975,15 @@ def run_ring_delta(previous, current, inhibited, expected_event):
     ], dict(pc=entry, sp=stack, a2=previous, d2=current),
         stop, limit=40, breakpoints=(dispatch, 0x601636DB))
     registers = result["registers"]
-    expected_pc = dispatch if expected_event is not None else (
-        0x601636DB if abs(previous - current) <= 1 else stop
-    )
-    if result["fault"] or registers["pc"] != expected_pc:
+    change = ring_event(previous, current)
+    expected_pc = 0x601636DB if change is None else (stop if inhibited else dispatch)
+    if (result["fault"] or registers["pc"] != expected_pc
+            or result["status"] != ("returned" if expected_pc == stop else "breakpoint")):
         raise AssertionError(result)
     event = registers["d0"] if registers["pc"] == dispatch else None
-    if event != expected_event:
-        raise AssertionError((previous, current, inhibited, event))
+    predicted = None if inhibited else change
+    if event != predicted or (expected_event is not ... and event != expected_event):
+        raise AssertionError((previous, current, inhibited, predicted, expected_event, event))
     return dict(previous=previous, current=current, inhibited=inhibited, event=event,
                 destination=hex(registers["pc"]),
                 engine_sha256=result["engine_sha256"], inputs=result["inputs"])
@@ -1150,10 +1196,12 @@ if __name__ == "__main__":
                               (0, 0, 0xb0), (0, 1, 0xb1), (2, 0, 0xb1),
                               (8, 0, 0xb1), (0x0b0a, 0, 0xb0),
                           )],
-                          gates=[run_transport_gate(prefix, command, kind, flags, expected)
+                          gates=[run_transport_gate(prefix, command, kind, flags, expected,
+                                                    initial=initial)
+                                 for initial in (0, 0xA55A)
                                  for prefix, command, kind, flags, expected in (
-                                     (0xb0, 0xa3, 0, 0, 0),
-                                     (0xb1, 0xa3, 0, 0, 0),
+                                     (0xb0, 0xa3, 0, 0, initial),
+                                     (0xb1, 0xa3, 0, 0, initial),
                                      (0xb1, 0x89, 0, 0, 1),
                                      (0xb0, 0xa3, 1, 0, 1),
                                      (0xb0, 0xa3, 0, 0x8000, 1),
@@ -1220,6 +1268,11 @@ if __name__ == "__main__":
                                   (0x00100000, 0, 0), (0x00100000, 1, None),
                                   (0x01100000, 0, 1), (0x01100000, 1, 1),
                               )],
+                          irq_error_conversion=[
+                              run_error_conversion(extra | bits | low)
+                              for extra in (0, 0x100004)
+                              for bits in (0, 0x100, 0x1000, 0x1100)
+                              for low in range(4)],
                           d1_completion_dispatch=[
                               run_completion_dispatch(*case) for case in (
                                   (0x00100000, 0, 0, True),
@@ -1227,6 +1280,8 @@ if __name__ == "__main__":
                                   (0x01100000, 0, 0, True),
                                   (0x01100000, 1, 0, True),
                                   (0x00100001, 1, 1, True),
+                                  (0x00100001, 1, 0, True),
+                                  (0x00100000, 0, 1, True),
                               )],
                           d1_upper_completion=[
                               run_d1_upper_completion(*case) for case in (
@@ -1279,6 +1334,7 @@ if __name__ == "__main__":
                               (100, 100, 0, None), (100, 101, 0, None),
                               (100, 102, 0, 0x04060053), (102, 100, 0, 0x04060053),
                               (100, 102, 1, None),
+                              *((a, b, 0) for a, b in RING_BOUNDARIES),
                           )],
                           ring_dispatch=[run_ring_dispatch(*case) for case in (
                               (0x04060053, 0x6015E3CA), (0x04060054, 0x6015E409),
@@ -1295,6 +1351,10 @@ if __name__ == "__main__":
                                   ("3", "FFFFFFFF", 3, 0xFFFFFFFF, 0xFFFF),
                                   ("3", "ffffffff", 3, 0xFFFFFFFF, 0xFFFF),
                                   ("0x0003", "0x07d0", 0, 0, 0),
+                                  ("3", "000007D01", 3, 2000, 400),
+                                  ("3", "7xD0", 3, 7, 1),
+                                  ("3", "fFfFfFfF0", 3, 0xFFFFFFFF, 0xFFFF),
+                                  ("3", "FFFFFFF6", 3, 0xFFFFFFF6, 0xFFFE),
                               )],
                           ring_callback=[run_ring_callback(a, b, cb)
                                          for a, b in ((100, 102), (102, 100))

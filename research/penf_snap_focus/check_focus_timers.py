@@ -141,7 +141,8 @@ class TimerTable:
             count += 1
         if (result["registers"]["d0"] != handle or self.data != expected
                 or self.counters != word(count) + half(0) + half(max(peak, count))
-                or self.calls[-1]["logs"] != (163 if slot is None else 0)):
+                or self.calls[-1]["logs"] != (163 if slot is None else 0)
+                or self.calls[-1]["diagnostic"] != ("0x19001808" if slot is None else None)):
             raise AssertionError("Unexpected timer registration result")
         return result
 
@@ -158,7 +159,8 @@ class TimerTable:
             count -= 1
         result = self.run(caller, args, False)
         self.calls[-1].update(requested=handle, matched=matched)
-        if (self.data != expected or self.counters != word(count) + half(0) + half(peak)
+        if (result["registers"]["d0"] != 0 or self.data != expected
+                or self.counters != word(count) + half(0) + half(peak)
                 or self.calls[-1]["diagnostic"] != ("0x19001806" if in_range and not matched else None)):
             raise AssertionError("Unexpected timer cancellation result")
         return result

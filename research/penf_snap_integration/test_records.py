@@ -10,7 +10,7 @@ from lab_paths import FOCUS
 from protocol import Op
 from traces import mounted
 
-RECORD_HASH = "48fc5b511a87ae5f58ea8653120c9bd3f943b937a87b246bd019f001e6a17dd9"
+RECORD_HASH = "b68c78cf4021825215ef47a157290c65c8de58a44da69e02abc47f480b04c5ed"
 
 
 class RecordedInputs(unittest.TestCase):
@@ -72,6 +72,26 @@ class RecordedInputs(unittest.TestCase):
         tr.send(Op.STOP, value=1)
         tr.send(Op.QUERY)
         return tr
+
+    def test_d1_equal_bytes_need_an_independent_stop_and_a_full_copy(self):
+        results = Counter()
+        for row in self.rows["d1_copy_controls"]:
+            pulse = row["stop"]["slots"][0]
+            count = row["irq"]["copied"]
+            for stopped in (False, True):
+                tr = mounted(self.native)
+                tr.begin(target=100, tolerance=2)
+                tr.ack()
+                if stopped:
+                    tr.send(Op.STOP, value=1)
+                tr.send(Op.QUERY)
+                tr.copied(pulse, copied=count, upper_count=row["notification"]["upper_count"])
+                tr.send(Op.CALLBACK, value=row["queue"]["callback_status"])
+                expected = "ready" if stopped and count == 4 else "pending"
+                tr.finish(expected)
+                self.assertEqual(row["model"]["synthetic_stop" if stopped else "no_stop"], expected)
+                results[expected] += 1
+        self.assertEqual(results, {"pending": 6, "ready": 2})
 
     def test_d1_register_and_prefix_evidence(self):
         results = Counter()

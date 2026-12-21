@@ -13,7 +13,7 @@ from check_focus_a3 import (
     ALLOC, CALLBACK, SEND, WORKER, after_allocation, build_request, build_transport,
     deliver_result, diagnostics_off, half, process_response, u16,
 )
-from check_focus_callbacks import RING_EVENT, d1_handoff, lv_handoff, ring_history_step, ring_update
+from check_focus_callbacks import d1_handoff, lv_handoff, ring_history_step, ring_update
 from check_focus_status import (
     REPLY, TRANSPORT, capture, checked, evidence, parse_status, response_bytes,
     status_request, stop_decisions, word,
@@ -349,13 +349,22 @@ def deliveries(desc, activations, previous, offered, *, builder, short=False):
 def position_result(data, row, slots, *, d1=False):
     """Check both stop routines against the bytes that reached the parser."""
     stop = stop_decisions(data)
-    fresh = row["irq"]["copied"] > 0
-    expected = 0x181 if d1 else 0x100
-    if fresh:
-        expected |= 2
+    copied = row["irq"]["copied"]
+    size = 4 if d1 else len(bytes.fromhex(row["offered"]))
+    if copied not in (0, size):
+        raise AssertionError(("Incomplete position reply", copied, size))
+    fresh = copied == size
+    if d1:
+        payload = bytes.fromhex(row["offered"] if fresh else row["previous"])
+        pulse, marker, flags = struct.unpack("<HBB", payload)
+        expected = 0x100 | flags
+        if data[8] != marker:
+            raise AssertionError((marker, data[8]))
+    else:
+        expected, pulse = (0x102, 102) if fresh else (0x100, 100)
     if (stop["state"] != expected or stop["valid"] != slots
-            or stop["slots"][:slots] != (102 if fresh else 100,) * slots
-            or stop["return_values"] != ([None, None] if fresh else [0, 0])):
+            or stop["slots"][:slots] != (pulse,) * slots
+            or stop["return_values"] != ([None, None] if expected & 2 else [0, 0])):
         raise AssertionError(stop)
     row["stop"] = stop
     if d1:
@@ -378,11 +387,29 @@ def check_feedback(row, pulse):
         stop = target.motion_stopped(3) if stopped else None
         controller.complete_query(query, row["queue"]["callback_status"], sample, now=2, stop=stop)
         state = controller.state(2)
-        expected = "ready" if stopped and pulse == 102 else "pending"
+        expected = "ready" if stopped and row["irq"]["copied"] == 4 else "pending"
         if state != expected or controller.state(100) != "timeout":
             raise AssertionError((pulse, stopped, state))
         outcomes["synthetic_stop" if stopped else "no_stop"] = state
     return outcomes
+
+
+def d1_copy_controls(builder, desc, baseline):
+    """Offer exactly the retained bytes. Only the IRQ copy decision varies per pulse."""
+    active, pending, activation = activate(desc)
+    controls = []
+    for pulse in (100, 102):
+        payload = struct.pack("<HBB", pulse, 0x47, 0x81)
+        for inhibited in (False, True):
+            bits = RECEIVE | INHIBIT if inhibited else RECEIVE
+            updated, buffer, terminal, row = deliver_packet(
+                desc, active, pending, payload, payload, [(bits, 0)], not inhibited)
+            if terminal["registers"]["d0"] != 0 or buffer != payload:
+                raise AssertionError("Unexpected D1 copy control")
+            data, _, parser = d1_handoff(builder, baseline, buffer, transport=updated)
+            position_result(data, row, 1, d1=True)
+            controls.append(dict(row, activation=activation["inputs_sha256"], parser=parser))
+    return controls
 
 
 def error_boundary(active, bits, check_unmodeled_access):
@@ -398,12 +425,12 @@ def error_boundary(active, bits, check_unmodeled_access):
         Region("IRQ register", 0x9BB00008, word(bits), "rw"),
         Region("controller", 0x9BB00014, word(0)),
     ], dict(pc=0x6017CF68, sp=WORKER), COMPLETE, limit=150)
-    fault = check_unmodeled_access(run, 0x6017D4CD, 0x9BB00034, "write")
-    if (run["fault"]["size"] != 4 or capture(run, "active") != active
+    fault = check_unmodeled_access(run, 0x6017D4CD, 0x9BB00034, "write", 4)
+    if (capture(run, "active") != active
             or capture(run, "channel flags") != half(1)
             or capture(run, "accumulated") != word(bits)):
         raise AssertionError("Unexpected IRQ error boundary")
-    return dict(packet=active[10:14].hex(), bits=hex(bits), size=4, **fault)
+    return dict(packet=active[10:14].hex(), bits=hex(bits), **fault)
 
 
 def delivery_controls(request, check_unmodeled_access):
@@ -472,11 +499,11 @@ def d1_length_checks(builder, desc, baseline, check_unmodeled_access):
         regions = receive_regions(active, initial + guard, word(0), RECEIVE, 0,
                                   None, wire[:available])
         run = execute(regions, dict(pc=0x6017CF68, sp=WORKER), COPY_END, limit=900)
-        fault = check_unmodeled_access(run, 0x6017DE71, 0x9BB000D8 + available, "read")
+        fault = check_unmodeled_access(run, 0x6017DE71, 0x9BB000D8 + available, "read", 1)
         count = u16(capture(run, "active"), 36)
         copied = run["registers"]["a3"]
         buffer = capture(run, "buffer")
-        if (run["fault"]["size"] != 1 or count != 4 or copied != available
+        if (count != 4 or copied != available
                 or buffer != wire[:available] + initial[available:] + guard
                 or capture(run, "accumulated") != word(RECEIVE)):
             raise AssertionError("Unexpected D1 read boundary")
@@ -531,8 +558,7 @@ def observe_callback(result, counter):
     data, handoff, parser = result
     stop = stop_decisions(data)
     current = stop["slots"][0]
-    event = RING_EVENT if abs(current - 100) > 1 else None
-    ring = ring_update(handoff, data, 100, event)
+    ring = ring_update(handoff, data, 100)
     stamp, = struct.unpack_from("<I", data, 0x228)
     distance, = struct.unpack_from("<i", data, 12)
     if (stamp != 0x3FFFFFFF - counter or data[9] != 0x23
@@ -697,6 +723,7 @@ def run_transport_checks(build_d1, check_unmodeled_access):
         position_result(data, row, 1, d1=True)
         results.append(dict(row, baseline=prior["inputs_sha256"], parser=parser))
 
+    controls = d1_copy_controls(builder, desc, baseline)
     lengths = d1_length_checks(builder, desc, baseline, check_unmodeled_access)
     orders = d1_lv_orders(builder, desc)
     history_inputs = d1_history_inputs(builder, desc)
@@ -712,6 +739,6 @@ def run_transport_checks(build_d1, check_unmodeled_access):
                                         status=terminal["registers"]["d0"])
             position_result(data, row, slots)
             results.append(dict(row, parser=parser))
-    return dict(transport_activations=activations, irq_deliveries=results,
+    return dict(transport_activations=activations, irq_deliveries=results, d1_copy_controls=controls,
                 d1_lv_order=orders, d1_lv_history=histories, d1_recheck=rechecks, **lengths,
                 **delivery_controls(requests[0], check_unmodeled_access))

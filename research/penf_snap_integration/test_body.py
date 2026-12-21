@@ -90,10 +90,16 @@ class LensSafety(unittest.TestCase):
 
     def test_every_interruption_position_and_delivery_gap(self):
         rows = interruption_order()
-        self.assertEqual(len(rows), 3 * 22 * 11)
-        self.assertEqual({row[:3] for row in rows},
-                         {(op, source, gap) for op in ("MOVEMENT", "LOST", "SWITCH")
-                          for source in range(2, 24) for gap in range(11)})
+        expected = {(op, source, gap) for op in ("MOVEMENT", "LOST", "SWITCH")
+                    for source in range(2, 24) for gap in range(11)}
+        expected.update(("SWITCH", None, gap) for gap in range(11))
+        expected.update({("NEXT_PRESS", None, 0), ("NEXT_CLEAR", None, 0)})
+        self.assertEqual(len(rows), len(expected))
+        self.assertEqual({row[:3] for row in rows}, expected)
+        self.assertEqual([row[3] for row in rows if row[1] is None and row[0] == "SWITCH"],
+                         ["unavailable"] * 11)
+        self.assertEqual({row[0]: row[3] for row in rows if row[0].startswith("NEXT_")},
+                         {"NEXT_PRESS": "unavailable", "NEXT_CLEAR": "pending"})
         for op, source, gap, status, *_ in rows:
             if op != "MOVEMENT" or source >= 10:
                 self.assertNotEqual(status, "ready", (op, source, gap))
@@ -118,7 +124,7 @@ class LensSafety(unittest.TestCase):
                 (SUPPORTED, (replace(base, lens_id="different"),))):
             with self.subTest(lens=lens, profiles=profiles):
                 body = Body(mode="C-AF", assigned=True)
-                body.manual(body.attach(lens, profiles), False)
+                body.manual(body.attach(lens, profiles), False, sequence=1)
                 tap(body, "CUSTOM_KEY")
                 self.assertEqual((body.mode, body.status, body.active), ("C-AF", "unavailable", False))
 
@@ -139,12 +145,42 @@ class LensSafety(unittest.TestCase):
         new = body.attach(SUPPORTED, PROFILES)
         self.assertNotEqual(old, new)
         self.assertEqual(body.status, "unavailable")
-        body.manual(old, False)
+        body.manual(old, False, sequence=body.key_clock + 1)
         tap(body, "CUSTOM_KEY")
         self.assertFalse(body.active)
-        body.manual(new, False)
+        body.manual(new, False, sequence=body.key_clock + 1)
         tap(body, "CUSTOM_KEY")
         self.assertTrue(body.active)
+
+    def test_unsequenced_level_withdraws_clearance_without_consuming_an_edge(self):
+        for bad in (None, 0, -1, True, 3.0, "3", 1 << 32):
+            with self.subTest(sequence=bad):
+                body = Body(mode="C-AF", assigned=True)
+                ident = body.attach(SUPPORTED, PROFILES, input_sequence=1)
+                body.manual(ident, False, sequence=2)
+                body.open_setup()
+                body.manual(ident + 1, True, sequence=bad)
+                self.assertIsNotNone(body.draft)
+                body.manual(ident, False, sequence=bad)
+                self.assertIsNone(body.draft)
+                self.assertFalse(body.trace.oracle.clear)
+                self.assertEqual((body.key_clock, body.switch_clock, body.trace.oracle.last_seq,
+                                  body.trace.oracle.switch_seq), (2, 2, 2, 2))
+                body.manual(ident, False, sequence=2)
+                self.assertFalse(body.trace.oracle.clear)
+                body.manual(ident, False, sequence=3)
+                self.assertTrue(body.route(FN1, sequence=5))
+                self.assertEqual((body.status, body.mode), ("pending", "MF"))
+                self.assertFalse(body.route(MF_SWITCH))
+                self.assertEqual((body.key_clock, body.switch_clock), (5, 3))
+                self.assertEqual((body.status, body.mode), ("unavailable", "C-AF"))
+
+    def test_omitted_switch_sequence_cannot_clear(self):
+        body = Body(assigned=True)
+        ident = body.attach(SUPPORTED, PROFILES, input_sequence=1)
+        body.manual(ident, False)
+        self.assertTrue(body.route(FN1, sequence=2))
+        self.assertEqual(body.status, "unavailable")
 
     def test_raw_mf_hint_never_authorizes(self):
         body = fixture(False)
@@ -234,7 +270,7 @@ class Interactions(unittest.TestCase):
     def test_mode_and_routing_matrix(self):
         results = routing()
         self.assertEqual({k: len(v) for k, v in results.items()}, dict(
-            model_sessions=10, clock_failures=5, interruption_order=726,
+            model_sessions=10, clock_failures=5, interruption_order=739,
             focus_modes=25, pass_through=140,
             preference_lifecycle=7))
 
@@ -260,9 +296,9 @@ class Interactions(unittest.TestCase):
             with self.subTest(clear_first=clear_first):
                 body = fixture(False)
                 tap(body, "CUSTOM_KEY")
-                body.manual(body.trace.oracle.session, True)
+                body.manual(body.trace.oracle.session, True, sequence=body.key_clock + 1)
                 if clear_first:
-                    body.manual(body.trace.oracle.session, False)
+                    body.manual(body.trace.oracle.session, False, sequence=body.key_clock + 1)
                 self.assertEqual((body.status, body.active), ("unavailable", False))
                 self.assertTrue(body.route(FN1))
                 self.assertEqual((body.status, body.active, body.mode), ("off", False, "S-AF"))
@@ -271,7 +307,7 @@ class Interactions(unittest.TestCase):
                 self.assertFalse(body.active)
                 self.assertTrue(body.route(FN1 + RELEASE))
                 if not clear_first:
-                    body.manual(body.trace.oracle.session, False)
+                    body.manual(body.trace.oracle.session, False, sequence=body.key_clock + 1)
                 tap(body, "CUSTOM_KEY")
                 self.assertEqual((body.status, body.active), ("pending", True))
 
@@ -345,7 +381,7 @@ class Interactions(unittest.TestCase):
         self.assertTrue(body.route(FN2, sequence=5))
         body.enter("sleep")
         body.enter("photo")
-        body.manual(body.attach(SUPPORTED, PROFILES), False)
+        body.manual(body.attach(SUPPORTED, PROFILES), False, sequence=6)
         self.assertFalse(body.route(FN1, sequence=4))
         self.assertFalse(body.route(FN2 + RELEASE, sequence=6))
         self.assertFalse(body.active)
