@@ -9,6 +9,8 @@ from snap_focus_ui import display_snap, restore_distance
 # Logical UI events. Binding the two custom keys to Snap is a proposal.
 FN1_PRESS, FN1_RELEASE = 0x5C, 0x5D
 FN2_PRESS, FN2_RELEASE = 0x60, 0x61
+LENS_NOTICES = (0x16, 0x17, 0x18)  # Down, setup and trouble all break continuity.
+MODE_NOTICES = {0xAC: "mode_dial", 0x50: "movie", 0x4C: "playback"}
 
 
 class SnapFocusSession:
@@ -43,11 +45,12 @@ class SnapFocusSession:
         self._clear_at_selection = None
         self.notice = None
 
-    def observe_lens(self, lens_id, *, input_sequence=None):
-        """Pass None on loss, even between two sightings of the same identity."""
-        stamp = input_sequence if type(input_sequence) is int and input_sequence > 0 else None
-        if stamp is not None:
-            self._key_clock = max(self._key_clock, stamp)
+    def observe_lens(self, lens_id, *, input_sequence=None, remount=False):
+        """Distinguish polling a stable ID from a known remount of the same lens."""
+        if valid_switch_sequence(input_sequence):
+            self._key_clock = max(self._key_clock, input_sequence)
+        if remount:
+            self._sessions.invalidate()
         session = self._sessions.observe(lens_id)
         if session != self.session:
             interrupted = self.active
@@ -56,7 +59,7 @@ class SnapFocusSession:
                 self.notice = "unavailable"
             self.session = session
             self.manual = None
-            self._manual_sequence = stamp if session is not None else None
+            self._manual_sequence = self._key_clock if session is not None else None
             self.controller.observe_lens(lens_id, session)
         return session
 
@@ -67,10 +70,20 @@ class SnapFocusSession:
         return self.controller.observe_movement(target, sequence, now=now)
 
     def sleep(self):
+        self.mode_indication("sleep")
+
+    def mode_indication(self, reason, *, input_sequence=None):
+        """Accept dial, bank, Myset, movie, playback or sleep before publication."""
+        if valid_switch_sequence(input_sequence):
+            self._key_clock = max(self._key_clock, input_sequence)
         self.disable()
-        # A release may never arrive. Retain sequence numbers across wake.
-        self._held.clear()
-        self.observe_lens(None)
+        self.controller.mode_indication(reason)
+        self.manual = None
+        self._manual_sequence = self._key_clock
+        if reason == "sleep":
+            # A release may never arrive. Retain sequence numbers across wake.
+            self._held.clear()
+            self.observe_lens(None)
 
     def manual_switch(self, session, sequence, engaged):
         """Accept only an independently qualified level for this session."""
@@ -85,23 +98,38 @@ class SnapFocusSession:
         else:
             # Uncertainty revokes clearance without claiming the next source ID.
             engaged = None
-        self.manual = engaged if type(engaged) is bool else None
+        self.manual = engaged if type(engaged) is bool and not self.controller.mode_pending else None
+        if self.manual is False:
+            self.controller.manual_clearance(session)
         if self.manual is not False and self.active:
             self.disable()
             self.notice = "unavailable"
 
     def set_photo(self, enabled):
-        self.photo = enabled is True
-        if not self.photo:
-            self.disable()
+        if enabled is not True:
+            self.photo = False
+            self.mode_indication("movie")
+        elif not self.photo or self.controller.mode_pending:
+            self.photo = True
+            self.external_mode(self.mode)
 
     def external_mode(self, mode):
         """A new bank or an independently confirmed takeover owns the mode."""
         self.disable()
         self.mode = mode
+        if self.photo:
+            self.controller.photo_mode()
+            self.manual = None
+            self._manual_sequence = self._key_clock
 
     def key_event(self, event, *, now, deadline, sequence, calibration=None, tolerance=None):
         """Consume assigned press edges and return a modeled request, if any."""
+        if type(event) is int and event in LENS_NOTICES:
+            self.observe_lens(None, input_sequence=sequence)
+            return None
+        if type(event) is int and event in MODE_NOTICES:
+            self.mode_indication(MODE_NOTICES[event], input_sequence=sequence)
+            return None
         if (type(event) is not int or event not in (FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE)
                 or type(sequence) is not int):
             return None
@@ -120,7 +148,7 @@ class SnapFocusSession:
         if event in self._held:
             return None
         self._held.add(event)
-        if not self.assigned or not self.photo:
+        if not self.assigned or not self.photo or self.controller.mode_pending:
             return None
         if event == FN1_PRESS and (self.active or self.notice == "unavailable"):
             self.disable()

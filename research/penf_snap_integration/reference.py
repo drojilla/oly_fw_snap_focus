@@ -5,7 +5,7 @@ Additional constraints here belong to the integration ABI, not the lens.
 """
 
 from lab_paths import add_inputs
-from protocol import INFINITY, Op
+from protocol import INFINITY, MODE_INDICATIONS, Op
 
 add_inputs()
 from snap_focus_calibration import Calibration
@@ -35,10 +35,21 @@ class Reference:
 
     def update(self, event):
         event.pack_for_controller()
-        event = event.switch_notice()
-        if event.seq > self.last_seq:
+        event = event.withdrawal()
+        if event.op in MODE_INDICATIONS:
+            self.last_seq = max(event.seq, self.last_seq)
+            self.engine.mode_indication(event.op.name.lower())
+            self.clear = False
+            if event.op == Op.SLEEP:
+                self.session = self.switch_seq = 0
+            self.reset()
+        elif event.seq > self.last_seq:
             self.last_seq = event.seq
             self.ordered(event)
+        elif (event.op == Op.ATTACH and self.session
+              and (event.seq == 0 or event.seq >= self.session)):
+            # A delayed remount breaks continuity but cannot supply a fresh ID.
+            self.lost()
         elif event.op == Op.SLOT and self.matches_query(event):
             self.ordered(event)
         elif self.late_interruption(event):
@@ -73,7 +84,18 @@ class Reference:
             return False
         return self.status not in ("transfer_error", "timeout")
 
+    def lost(self):
+        self.session = self.switch_seq = 0
+        self.clear = False
+        self.engine.observe_lens(None, None)
+        self.reset("unavailable" if self.target else None)
+
     def ordered(self, e):
+        if e.op == Op.PHOTO:
+            self.engine.photo_mode()
+            self.clear = False
+            self.reset()
+            return
         if e.op == Op.DISABLE:
             self.reset()
             return
@@ -87,15 +109,14 @@ class Reference:
             self.review_clock(e.now)
             return
         if e.op == Op.LOST:
-            self.session = self.switch_seq = 0
-            self.clear = False
-            self.engine.observe_lens(None, None)
-            self.reset("unavailable" if self.target else None)
+            self.lost()
             return
         if e.op == Op.SWITCH:
             if self.session:
                 self.switch_seq = max(self.switch_seq, e.seq)
-            self.clear = e.value == 0 and bool(self.session)
+            self.clear = e.value == 0 and bool(self.session) and not self.engine.mode_pending
+            if self.clear:
+                self.engine.manual_clearance(str(self.session))
             if not self.clear and self.target:
                 self.reset("unavailable")
                 return

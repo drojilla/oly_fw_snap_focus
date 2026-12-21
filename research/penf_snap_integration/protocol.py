@@ -25,6 +25,18 @@ class Op(IntEnum):
     SLOT = 14
     TICK = 15
     MOVEMENT = 16
+    MODE_DIAL = 17
+    BANK = 18
+    MYSET = 19
+    MOVIE = 20
+    PLAYBACK = 21
+    SLEEP = 22
+    PHOTO = 23
+
+
+# Synthetic body-wide notifications, separate from the stock event numbers.
+MODE_INDICATIONS = (Op.MODE_DIAL, Op.BANK, Op.MYSET, Op.MOVIE, Op.PLAYBACK, Op.SLEEP)
+WITHDRAWALS = (*MODE_INDICATIONS, Op.LOST, Op.ATTACH)
 
 
 class Status(IntEnum):
@@ -64,16 +76,19 @@ class Event:
 
     def pack(self):
         values = astuple(self)
-        notice = self.op is Op.SWITCH and self.value == 2
+        notice = self.op in WITHDRAWALS or (self.op is Op.SWITCH and self.value == 2)
         if (type(self.op) is not Op or (self.seq == 0 and not notice) or
                 any(type(v) is not int or not 0 <= v <= UINT_MAX for v in values[1:])):
             raise ValueError("Expected a known operation, nonzero sequence and unsigned words")
         return EVENT_WORDS.pack(*values)
 
-    def switch_notice(self):
-        """Reserve sequence zero for revocation alone, never for a clear level."""
-        if self.op is Op.SWITCH and (type(self.seq) is not int or not 0 < self.seq <= UINT_MAX):
-            return replace(self, seq=0, value=2)
+    def withdrawal(self):
+        """Reserve sequence zero for revocation alone, never for positive evidence."""
+        if type(self.seq) is not int or not 0 < self.seq <= UINT_MAX:
+            if self.op is Op.SWITCH:
+                return replace(self, seq=0, value=2)
+            if self.op in WITHDRAWALS:
+                return replace(self, seq=0)
         return self
 
     def pack_for_controller(self):
@@ -83,7 +98,7 @@ class Event:
             # The first out-of-range pulse count forces rejection without truncating
             # to a valid value or dropping the request that cancels a previous Ready.
             return replace(self, tolerance=65536).pack()
-        return self.switch_notice().pack()
+        return self.withdrawal().pack()
 
 
 @dataclass(frozen=True)
@@ -109,6 +124,7 @@ class State:
     callback: int = 0
     switch_seq: int = 0
     clear_at_selection: int = 0
+    mode_pending: int = 0
 
     @property
     def name(self):

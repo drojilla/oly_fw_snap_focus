@@ -12,7 +12,7 @@ sys.path.insert(0, str(HERE.parent))
 from test_snap_focus_session import FN1_PRESS, confirm, key, mounted
 
 
-DIGEST = "f081692320e458184fd09a2e73594ad866d0d9f40ff747f53dd9894d2941fef2"
+DIGEST = "d9a44b9f8e993ade8ebd3d2be7df2ad41df3e50f7c2f6adcc25dec0f8fa0bb1d"
 MF, ON, OFF = 0x02021519, 0xE7, 0xE8
 
 

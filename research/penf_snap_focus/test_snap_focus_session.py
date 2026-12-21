@@ -122,6 +122,7 @@ class SessionTests(unittest.TestCase):
         key(session, FN1_PRESS, 2)
         key(session, FN2_PRESS, 3, preset=2500)
         session.sleep()
+        session.set_photo(True)
         identity = session.observe_lens("fixture")
         session.manual_switch(identity, 4, False)
         key(session, FN2_PRESS, 3, preset=3500)
@@ -273,6 +274,40 @@ class SessionTests(unittest.TestCase):
                 session.manual_switch(session.session, 11, False)
                 self.assertIsNot(session.manual, False)
 
+    def test_lens_notices_retire_the_mount_even_without_a_level_change(self):
+        for event in (0x16, 0x17, 0x18):
+            with self.subTest(event=event):
+                session = mounted("C-AF")
+                confirm(session)
+                old = session.session
+                key(session, event, 9)
+                self.assertIsNone(session.session)
+                self.assertEqual((session.mode, session.notice), ("C-AF", "unavailable"))
+                new = session.observe_lens("fixture")
+                self.assertNotEqual(new, old)
+                session.manual_switch(old, 10, False)
+                session.manual_switch(new, 9, False)
+                self.assertIsNone(key(session, FN1_PRESS, 11))
+                key(session, FN1_RELEASE, 12)
+                session.manual_switch(new, 13, False)
+                self.assertIsNone(key(session, FN1_PRESS, 14))
+                key(session, FN1_RELEASE, 15)
+                self.assertIsNotNone(key(session, FN1_PRESS, 16))
+
+    def test_remount_cannot_replay_clearance_under_a_new_identity(self):
+        session = mounted()
+        session.observe_lens(None, input_sequence=10)
+        lens = session.observe_lens("fixture", input_sequence=7)
+        session.manual_switch(lens, 10, False)
+        self.assertIsNone(session.manual)
+        session.manual_switch(lens, 11, False)
+        new = session.observe_lens("fixture", remount=True)
+        self.assertNotEqual(new, lens)
+        session.manual_switch(new, 11, False)
+        self.assertIsNone(session.manual)
+        session.manual_switch(new, 12, False)
+        self.assertIsNotNone(key(session, FN1_PRESS, 13))
+
     def test_disconnection_cannot_be_cleared_by_an_old_switch_release(self):
         session = mounted()
         original = session.session
@@ -313,6 +348,38 @@ class SessionTests(unittest.TestCase):
             idle = mounted()
             idle.observe_lens(replacement)
             self.assertIsNone(idle.display(9))
+
+    def test_early_logical_takeover_revokes_even_a_delayed_or_unordered_notice(self):
+        for event, sequence in product((0xAC, 0x50, 0x4C), (None, 2, 9)):
+            with self.subTest(event=event, sequence=sequence):
+                session = mounted("C-AF")
+                _, query, copy, stop = confirm(session)
+                key(session, event, sequence)
+                self.assertIsNone(session.display(9))
+                self.assertIsNone(session.manual)
+                session.controller.complete_query(query, 0, copy, now=10, stop=stop)
+                self.assertEqual(session.controller.state(10), "off")
+                session.manual_switch(session.session, 11, False)
+                self.assertIsNone(key(session, FN1_PRESS, 12))
+                self.assertFalse(session.active)
+                key(session, FN1_RELEASE, 13)
+                session.external_mode("MF")
+                self.assertIsNone(session.manual)
+                session.manual_switch(session.session, 14, False)
+                self.assertIsNotNone(key(session, FN1_PRESS, 15))
+
+    def test_settled_mode_does_not_inherit_manual_clearance(self):
+        for action in ("bank", "video"):
+            with self.subTest(action=action):
+                session = mounted()
+                confirm(session)
+                if action == "bank":
+                    session.external_mode("MF")
+                else:
+                    session.set_photo(False)
+                    session.set_photo(True)
+                self.assertIsNone(key(session, FN1_PRESS, 10))
+                self.assertFalse(session.active)
 
     def test_sleep_video_takeover_and_bank_change(self):
         for action in ("sleep", "video", "MF", "C-AF"):

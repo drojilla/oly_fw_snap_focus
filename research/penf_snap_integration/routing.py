@@ -3,9 +3,9 @@
 from itertools import product
 
 from body import BANKS, CONTEXTS, MODES, Body, DistanceStore, SUPPORTED, cycle
-from controls import EVENTS, KEYS, MF_SWITCH
+from controls import CHANGES, EVENTS, KEYS, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
 from interruption_order import interruption_order
-from protocol import Op
+from protocol import MODE_INDICATIONS, Op
 from workflow import PROFILES, PULSES, acknowledge, fixture, query, require, tap
 from snap_focus_session import SnapFocusSession
 from snap_focus_ui import display_snap
@@ -132,6 +132,66 @@ def focus_modes(native=False):
     return rows
 
 
+def early_indications(native=False):
+    """Compare the adapters before and after the stock destination is known."""
+    rows = []
+    profile = next(p for p in PROFILES if p.preset_mm == 2000)
+    keys = {Op.MODE_DIAL: CHANGES["MODE_DIAL"], Op.MOVIE: (MOVIE_PRESS, 0x50),
+            Op.PLAYBACK: (PLAY_PRESS, 0x4C)}
+    for op in MODE_INDICATIONS:
+        body = fixture(native, mode="C-AF")
+        session = SnapFocusSession("C-AF", assigned=True)
+        lens = session.observe_lens(SUPPORTED)
+        session.manual_switch(lens, 1, False)
+        raw, logical = KEYS["CUSTOM_KEY"]
+
+        def tap_both(seq):
+            tap(body, "CUSTOM_KEY")
+            result = session.key_event(logical, sequence=seq, now=seq, deadline=100,
+                                       calibration=profile, tolerance=1)
+            session.key_event(logical + 1, sequence=seq + 1, now=seq + 1, deadline=100)
+            return result
+
+        _, target = tap_both(2)
+        acknowledge(body, 0, False)
+        body.observe(Op.STOP, value=1)
+        query(body)
+        engine = session.controller
+        engine.complete_a3(target, 0, 4, now=4)
+        stop = engine.observe_stop(target, 5, now=5)
+        activation = engine.activate_query(target, 6, now=6)
+        copy = activation.response_copied(7, 4, 100)
+        engine.complete_query(activation, 0, copy, now=8, stop=stop)
+        require(body.status == engine.state(8) == "ready", op)
+        body.open_setup()
+        if op in keys:
+            event, key = keys[op]
+            require(not body.route(event, sequence=9), op)
+            session.key_event(key, sequence=9, now=9, deadline=100)
+        elif op == Op.SLEEP:
+            require(not body.route(SLEEP_REQUEST, sequence=9), op)
+            session.mode_indication("sleep", input_sequence=9)
+        else:
+            body.observe(op, input_sequence=9)
+            session.mode_indication(op.name.lower(), input_sequence=9)
+        require(body.trace.history[-1][0].op == op, op)
+        require(body.status == engine.state(9) == "off" and body.mode == session.mode == "C-AF", op)
+        require(not (body.active or session.active or body.draft or body.bank), op)
+        require(not body.route(raw, sequence=10) and not body.route(raw + 0x10000, sequence=11), op)
+        body.change_mode("MF", bank="C1" if op in (Op.BANK, Op.MYSET) else None)
+        session.external_mode("MF")
+        if op == Op.SLEEP:
+            body.attach(SUPPORTED, PROFILES)
+            lens = session.observe_lens(SUPPORTED)
+        require(session.manual is None and not body.trace.oracle.clear, op)
+        body.manual(body.trace.oracle.session, False, sequence=12)
+        session.manual_switch(lens, 12, False)
+        require(tap_both(13) and body.status == engine.state(14) == "pending", op)
+        require(body.previous == "MF" and session.mode == "MF", op)
+        rows.append((op.name, body.bank, body.trace.record()))
+    return rows
+
+
 def pass_through(native=False):
     rows = []
     for context in CONTEXTS:
@@ -172,5 +232,5 @@ def preference_lifecycle(native=False):
 
 def routing(native=False):
     return {f.__name__: f(native) for f in (
-        model_sessions, clock_failures, interruption_order, focus_modes, pass_through,
+        model_sessions, clock_failures, interruption_order, focus_modes, early_indications, pass_through,
         preference_lifecycle)}

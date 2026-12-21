@@ -68,6 +68,54 @@ class Preferences(unittest.TestCase):
 
 
 class LensSafety(unittest.TestCase):
+    def test_ambiguous_raw_lens_notices_require_reidentification(self, *, native=False):
+        for raw, seq, stage in product((0x04060000, 0x04060060), (None, 0, 2, 12),
+                                       ("off", "pending", "ready")):
+            with self.subTest(raw=raw, sequence=seq, stage=stage):
+                body = fixture(native, mode="C-AF")
+                old = body.trace.oracle.session
+                if stage != "off":
+                    tap(body, "CUSTOM_KEY")
+                if stage == "ready":
+                    acknowledge(body, 0, False)
+                    body.observe(Op.STOP, value=1)
+                    query(body)
+                self.assertEqual(body.status, stage)
+                body.open_setup()
+                self.assertFalse(body.route(raw, sequence=seq))
+                expected = "off" if stage == "off" else "unavailable"
+                self.assertEqual((body.status, body.mode, body.lens, body.draft),
+                                 (expected, "C-AF", None, None))
+                self.assertFalse(body.profiles or body.trace.oracle.session)
+                # The setup event can repeat the loss notification without any MF edge.
+                self.assertFalse(body.route(0x04060000, sequence=13))
+                new = body.attach(SUPPORTED, PROFILES)
+                self.assertNotEqual(old, new)
+                body.manual(old, False, sequence=15)
+                body.manual(new, False, sequence=13)
+                body.start()
+                self.assertEqual(body.status, "unavailable")
+                body.manual(new, False, sequence=16)
+                body.start()
+                self.assertEqual(body.status, "pending")
+                acknowledge(body, 0, False)
+                body.observe(Op.STOP, value=1)
+                query(body)
+                self.assertEqual(body.status, "ready")
+
+    def test_remount_preserves_the_latest_input_boundary(self):
+        for stamp in (None, 7, 10):
+            with self.subTest(stamp=stamp):
+                body = fixture(False)
+                body.manual(body.trace.oracle.session, False, sequence=10)
+                new = body.attach(SUPPORTED, PROFILES, input_sequence=stamp)
+                body.manual(new, False, sequence=10)
+                body.start()
+                self.assertEqual(body.status, "unavailable")
+                body.manual(new, False, sequence=11)
+                body.start()
+                self.assertEqual(body.status, "pending")
+
     def test_clearance_must_follow_a_timestamped_mount(self):
         profile = next(p for p in PROFILES if p.preset_mm == 2000)
         for seq, status in ((9, "unavailable"), (10, "unavailable"), (11, "pending")):
@@ -261,6 +309,54 @@ class LensSafety(unittest.TestCase):
 
 
 class Interactions(unittest.TestCase):
+    def test_early_stock_indication_precedes_key_filter_and_draft_edit(self):
+        for raw, seq in product((0x02021901, 0x0200120A, 0x02000087, 0x03000055),
+                                (None, 0, 2, 12)):
+            with self.subTest(raw=raw, sequence=seq):
+                body = fixture(False, mode="C-AF")
+                tap(body, "CUSTOM_KEY")
+                body.open_setup()
+                self.assertFalse(body.route(raw, sequence=seq))
+                self.assertEqual((body.status, body.active, body.draft, body.bank),
+                                 ("off", False, None, None))
+                self.assertEqual(body.store.record, b"")
+                self.assertFalse(body.trace.oracle.clear)
+                if raw == 0x03000055:
+                    self.assertIsNone(body.lens)
+                body.manual(body.trace.oracle.session, False, sequence=13)
+                self.assertFalse(body.route(FN1, sequence=14))
+                self.assertFalse(body.route(FN1 + RELEASE, sequence=15))
+                body.open_setup()
+                body.start()
+                self.assertIsNone(body.draft)
+                self.assertFalse(body.active)
+
+    def test_direct_mode_publication_or_return_needs_new_clearance(self):
+        for context in ("video", "playback", "bank"):
+            with self.subTest(context=context):
+                body = fixture(False)
+                tap(body, "CUSTOM_KEY")
+                if context == "bank":
+                    body.change_mode("MF", bank="C2")
+                else:
+                    body.enter(context)
+                    body.enter("photo")
+                body.start()
+                self.assertEqual(body.status, "unavailable")
+                body.manual(body.trace.oracle.session, False, sequence=body.key_clock + 1)
+                body.start()
+                self.assertEqual(body.status, "pending")
+
+    def test_unordered_mode_notice_preserves_the_next_input(self):
+        body = fixture(False)
+        tap(body, "CUSTOM_KEY")
+        self.assertFalse(body.route(0x02021901, sequence=1 << 32))
+        self.assertEqual((body.key_clock, body.status), (3, "off"))
+        body.change_mode("MF", bank="C1")
+        body.manual(body.trace.oracle.session, False, sequence=4)
+        self.assertTrue(body.route(FN1, sequence=5))
+        self.assertEqual(body.status, "pending")
+
     def test_unassigned_defaults(self):
         body = Body()
         for raw in EVENTS:
@@ -271,7 +367,7 @@ class Interactions(unittest.TestCase):
         results = routing()
         self.assertEqual({k: len(v) for k, v in results.items()}, dict(
             model_sessions=10, clock_failures=5, interruption_order=739,
-            focus_modes=25, pass_through=140,
+            focus_modes=25, early_indications=6, pass_through=140,
             preference_lifecycle=7))
 
     def test_only_one_action_per_edge(self):

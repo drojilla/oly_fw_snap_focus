@@ -4,7 +4,7 @@ from hashlib import sha256
 from itertools import permutations, product
 from random import Random
 
-from protocol import Event, INFINITY, Op, State, UINT_MAX
+from protocol import Event, INFINITY, MODE_INDICATIONS, Op, State, UINT_MAX
 from reference import Reference
 from snap_focus_calibration import PRESETS_MM
 
@@ -21,6 +21,8 @@ class Trace:
         """Omitting seq generates an ordered fixture. Explicit None is missing data."""
         model = self.oracle
         if seq is ...:
+            if model.last_seq == UINT_MAX:
+                raise ValueError("Synthetic sequence exhausted")
             seq = model.last_seq + 1
         if now is None:
             now = self.now + 1
@@ -35,13 +37,13 @@ class Trace:
             s = self.state
             actual = (s.name, s.session, s.clear, s.attempt, s.query, s.field, s.retries,
                       s.last_seq, s.success, s.stop, s.target, s.tolerance, s.callback,
-                      s.switch_seq, s.clear_at_selection)
+                      s.switch_seq, s.clear_at_selection, s.mode_pending)
             predicted = (expected, model.session, model.clear, model.attempt,
                          model.activation, model.field, model.retries, model.last_seq, model.succeeded,
                          model.stop.observed_sequence if model.stop else 0,
                          model.target.position if model.target else 0,
                          model.target.tolerance if model.target else 0, model.callback or 0,
-                         model.switch_seq, model.clear_at_selection or 0)
+                         model.switch_seq, model.clear_at_selection or 0, model.engine.mode_pending)
             if actual != predicted:
                 raise AssertionError((actual, predicted, event, self.history[-8:]))
             if model.target and s.deadline != model.target.deadline:
@@ -282,7 +284,7 @@ def boundary_checks(native):
         tr.send(Op.TICK)
         yield tr.finish("timeout")
     for op, result in ((Op.DISABLE, "ready"), (Op.SWITCH, "unavailable"),
-                       (Op.LOST, "unavailable"), (Op.ATTACH, "ready"), (Op.START, "ready"),
+                       (Op.LOST, "unavailable"), (Op.ATTACH, "unavailable"), (Op.START, "ready"),
                        (Op.MOVEMENT, "pending"), (Op.QUERY, "ready")):
         tr = mounted(native)
         tr.begin()
@@ -397,6 +399,72 @@ def clearance_checks(native):
         yield tr.finish("ready")
 
 
+def remount_checks(native):
+    """Same lens, no observed MF edge. A late attach cannot mint an old session."""
+    for interruption in ("lost", "remount", "delayed", "tie", "unordered_loss", "unordered_mount"):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        tr.finish("ready")
+        previous = tr.oracle.session
+        if interruption == "lost":
+            tr.send(Op.LOST)
+        elif interruption.startswith("unordered"):
+            tr.send(Op.LOST if interruption == "unordered_loss" else Op.ATTACH, seq=None)
+        elif interruption != "remount":
+            tr.send(Op.ATTACH, seq=7 if interruption == "delayed" else tr.oracle.last_seq)
+        if interruption != "remount":
+            tr.finish("unavailable")
+            if tr.oracle.session or tr.oracle.clear:
+                raise AssertionError("Uncertain mount retained identity or clearance")
+        tr.send(Op.ATTACH)
+        mount = tr.oracle.session
+        tr.send(Op.SWITCH, session=previous)
+        tr.send(Op.SWITCH, seq=mount)
+        tr.send(Op.CALLBACK, session=previous, attempt=3, query=6)
+        tr.begin()
+        tr.finish("unavailable")
+        tr.send(Op.SWITCH)
+        tr.begin()
+        tr.finish("pending")
+        ready_path(tr, 100)
+        yield tr.finish("ready")
+
+
+def mode_checks(native):
+    """A body-wide warning revokes even if late or carrying an old mount ID."""
+    for op, ready, seq in product(MODE_INDICATIONS, (False, True), (12, 7, None)):
+        tr = mounted(native)
+        tr.begin()
+        if ready:
+            ready_path(tr, 100)
+            tr.finish("ready")
+        tr.send(Op.TICK, seq=10)
+        tr.send(op, seq=seq, session=0)
+        tr.finish("off")
+        if tr.oracle.clear or tr.oracle.attempt or tr.oracle.last_seq != (12 if seq == 12 else 10):
+            raise AssertionError(("Mode indication retained ownership or moved sequence", op))
+        if bool(tr.oracle.session) != (op != Op.SLEEP):
+            raise AssertionError(("Unexpected mount after mode indication", op))
+        tr.send(Op.CALLBACK, session=1, attempt=3, query=6)
+        tr.finish("off")
+        tr.send(Op.PHOTO, seq=10)  # A stale return cannot settle the transition.
+        tr.send(Op.DISABLE)
+        if op == Op.SLEEP:
+            tr.send(Op.ATTACH)
+        tr.send(Op.SWITCH)
+        tr.begin()
+        tr.finish("unavailable")
+        tr.send(Op.PHOTO)
+        tr.begin()
+        tr.finish("unavailable")
+        tr.send(Op.SWITCH)
+        tr.begin()
+        tr.finish("pending")
+        ready_path(tr, 100)
+        yield tr.finish("ready")
+
+
 def mixed_checks(native):
     random = Random(3101)
     for _ in range(32):
@@ -420,4 +488,5 @@ def scenarios(native=False):
     return {f.__name__: list(f(native)) for f in (preset_checks, order_checks, invalid_checks,
                                                  retry_checks, replacement_checks, boundary_checks,
                                                  interruption_checks, clearance_checks,
-                                                 tolerance_checks, mixed_checks)}
+                                                 tolerance_checks, remount_checks, mode_checks,
+                                                 mixed_checks)}

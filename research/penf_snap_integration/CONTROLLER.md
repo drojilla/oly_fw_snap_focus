@@ -11,13 +11,13 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,659 bytes regardless of the event. The
+The output is 1,819 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
 | --- | --- |
-| a0 | 84 writable bytes at synthetic `0x20000000`. Initially all zero. |
+| a0 | 88 writable bytes at synthetic `0x20000000`. Initially all zero. |
 | a1 | 72 read-only bytes at synthetic `0x21000000`. The host validates types and ranges. |
 | d0 | Returned status, checked against the first state word |
 | d1 | Scratch |
@@ -48,11 +48,14 @@ adapter would have to extend a wrapping clock and handle sequence
 exhaustion before submitting any further request.
 
 The controller retains the highest reviewed sequence in `last_seq`.
-Late positive evidence cannot advance a request. Three independent
+Late positive evidence cannot advance a request. Four independent
 rules cover negative evidence.
 
 - A matching LOST ends the mount at any sequence. ATTACH supplies a
   unique session ID, so a loss from a retired session cannot end a newer one.
+  An ATTACH at or after the current mount but no later than `last_seq`
+  can only invalidate the mount. An unordered ATTACH also invalidates it.
+  An ATTACH known to predate the current mount cannot replace it.
 - `switch_seq` (state offset 76) records ATTACH or the highest accepted
   switch sequence for the mount. A negative level at or after this
   sequence withdraws clearance even while idle. An unrelated tick, a
@@ -66,21 +69,33 @@ rules cover negative evidence.
   encodes this as SWITCH with `seq = 0` and `value = 2` (unknown). For the
   current mount it revokes clearance, closes any selection and leaves
   `last_seq` and `switch_seq` unchanged. The body and session likewise keep
-  both input counters. The deadline clock still advances. Zero is reserved
-  for this withdrawal. A foreign mount cannot revoke the current clearance.
+  both input counters. The deadline clock still advances. A switch notice
+  for a foreign mount cannot revoke the current clearance.
 - MOVEMENT must match the attempt and session. Its lower bound is the
   qualifying stop, or submission before a stop exists. A tie invalidates
   the stop. With a stop at 8, query at 10, copy at 12 and callback at 14,
   movement 11 delivered after tick 15 discards the stop and query. The
   retained callback sequence still orders writes to the shared slot.
+- Mode indications apply to the body, even with a foreign lens ID or
+  a late sequence. They clear the attempt and set `mode_pending` at
+  offset 84. DISABLE, ATTACH, a new level or an old PHOTO cannot release
+  this block. Only an ordered PHOTO attests to a settled photo mode.
+  It withdraws any intermediate clearance and leaves Snap off.
+
+The host converts an unusable source sequence on SWITCH, LOST, ATTACH
+or a mode indication to zero. This can only withdraw evidence. It
+cannot open a session, advance the sequence or certify a return to
+photo mode. Exhausting the generated trace sequence is an error.
 
 The virtual body orders switches and keys on an input counter. Supply
 `input_sequence` to `Body.observe` or `Body.attach` when the lens observation
 also has a position in that stream. This lets the adapter reject an
 overtaken press without comparing independent hardware clocks. When the
 mount has a known input sequence, both the body and session require the
-first clear level to follow it strictly. A clear before or at the mount
-cannot establish the state of the new lens.
+first clear level to follow it strictly. With a missing or delayed stamp
+they retain the highest observed input sequence as a lower bound. A
+session token must identify the mount at acquisition. Retagging a queued
+snapshot at delivery would violate that assumption.
 A caller of `Body.manual` must supply a valid `sequence` for clearance.
 `Trace.send` generates ordered test inputs when `seq` is omitted. An explicit
 `None` simulates missing source data.
@@ -88,6 +103,8 @@ A caller of `Body.manual` must supply a valid `sequence` for clearance.
 | Observation | Decision |
 | --- | --- |
 | ATTACH, LOST | Clear the previous clearance, query and stop. An interrupted attempt becomes unavailable. |
+| MODE_DIAL, BANK, MYSET, MOVIE, PLAYBACK, SLEEP | Withdraw immediately, including while idle. Sleep also retires the lens session. |
+| PHOTO | Accept an ordered observation of the settled destination. Require new manual clearance before START. |
 | SWITCH | Only independent clearance for the current session permits a request. Uncertainty or engagement revokes it. |
 | START | Require the selected preset and session to match the supplied profile. Check the deadline, 16-bit target and 16-bit tolerance. |
 | RETRY | Accept at most two observed A3 resubmissions before completion. Drop old stop evidence and preserve the original deadline. A third retry fails the attempt. |
@@ -125,6 +142,62 @@ renders as confirmed. The controller adds both sides of the tolerance
 comparison as unsigned 32-bit values to avoid subtraction underflow
 at zero. With validated inputs each sum uses at most 17 bits.
 
+## Remount and mode indications
+
+The [loss and setup observations](../penf_snap_focus/clutch_source/README.md#loss-remount-and-ordering)
+show how a complete MF excursion can disappear. `Body.route` treats
+`0x04060000` and trouble `0x04060060` as loss, passes both through to
+stock and discards the profiles and draft. A new `Body.attach` always
+opens a new session. `SnapFocusSession.key_event` treats logical
+`0x16/0x17/0x18` as interruptions. With independent evidence of a remount,
+pass `remount=True` to `observe_lens` even if the ID is unchanged.
+Ordinary polls of a stable label cannot detect a hidden remount.
+
+The [stock paths](coexistence_stock/README.md#mode-dial-bank-recall-and-myset)
+can start changing settings before the destination is published. The
+virtual inputs below withdraw Snap before button filtering or menu
+handling. Names in the last column are isolated controller operations.
+
+| Observed input | Adapter indication | Operation |
+| --- | --- | --- |
+| Mode dial `0x02021901` | Logical `0xac` | MODE_DIAL |
+| Bank or Myset recall begins | `Body.observe(Op.BANK)` or `Body.observe(Op.MYSET)`, session reason `bank` or `myset` | BANK, MYSET |
+| Movie press `0x0200120a` | Logical `0x50` | MOVIE |
+| Play press `0x02000087` | Logical `0x4c` | PLAYBACK |
+| Application sleep request `0x03000055` | Row `0x60dafc58`, session `sleep()` | SLEEP |
+
+Bank and Myset use explicit observations. No physical binding is assumed.
+Movie and play presses are conservative warnings even if reassigned.
+The [translator](../penf_snap_focus/check_focus_display.py) stops before
+application handling. To repeat the two additional translations with
+the pinned GNU engine and main image, run from the integration directory.
+
+```sh
+python3 -B - <<'PY'
+from evidence import verify_stock
+from check_focus_display import ui_translation
+verify_stock()
+print(ui_translation(0x0200120a, 0x50, "EV_PRESS_MOVIE_KEY"))
+print(ui_translation(0x02000087, 0x4c, "EV_PRESS_PLAY_KEY"))
+PY
+```
+
+In the virtual photo context, `change_mode` and `external_mode` publish
+the actual mode, including an unchanged MF destination. They also
+withdraw clearance when no earlier indication arrived. After leaving
+photo mode use `enter("photo")` or `set_photo(True)` only upon verified
+return. Sleep requires re-identification. Recheck assignment and lens
+continuity externally. Stock remains responsible for mode and bank
+selection. Restoring the previous value in virtual state has no effect
+on stock RAM. No physical event order or reliable observer is established.
+
+The low-level transport fixtures assume an independently qualified
+first mount. The session, body and raw ABI require an explicit clear
+even on that mount. After loss, remount or mode interruption the Python
+engine itself also refuses `begin` until the adapter calls
+`manual_clearance` for the current session. A raw MF hint or translated
+level alone cannot authorize this call.
+
 ## Differential evidence
 
 [reference.py](reference.py) uses the existing
@@ -146,13 +219,17 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 435 scenarios contain 5,256 events. They include 22 delayed
+The 477 scenarios contain 6,227 events. They include six remount
+histories, 36 mode interruptions, 22 delayed
 interruption histories, nine clearance histories and seven replacements
 of a confirmed request with an invalid tolerance. Other groups cover all seven
 presets at numeric extremes, missing evidence, failures, retries,
 query replacement, movement, late writes, stale envelopes, clock bounds
 and seeded mixed sequences. Reproduce this part on GNU libsim without
-any vendor image using `verify.py --controller-only`.
+any vendor image using `verify.py --controller-only`. The six additional
+`early_indications` routing cases compare both adapters, including a fresh
+selection after publication. GNU execution checks `mode_pending` alongside
+the existing fields at every step.
 
 ### Interruption ordering
 

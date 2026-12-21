@@ -37,6 +37,128 @@ It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
 
+## Round eight digest changes
+
+Baseline `9d15b24a613ffa26a5b31e9b90dd3f304a3ecc94`, PEN-F E122 3101.
+The [controller contract](CONTROLLER.md#remount-and-mode-indications)
+distinguishes a simulated interruption from the stock evidence that
+motivated it. These tests use Python and isolated GNU MN10300 execution.
+No physical tests or firmware changes were made.
+
+### MF source report
+
+[clutch_source/evidence.json](../penf_snap_focus/clutch_source/evidence.json)
+changed from `f081692320e458184fd09a2e73594ad866d0d9f40ff747f53dd9894d2941fef2`
+to `d9a44b9f8e993ade8ebd3d2be7df2ad41df3e50f7c2f6adcc25dec0f8fa0bb1d`.
+The input-free test pins the new file. The old comparison already failed
+on the baseline. In round seven, [d1_handoff](../penf_snap_focus/check_focus_callbacks.py)
+began precharging the AF halfword at `0xa1c3fe00` with
+`1 - (reply[3] & 1)` to witness a write even when the result is zero.
+All four affected D1 replies have bit zero clear, so the seed changes
+from zero to one. The other four D1 replies retain a zero seed.
+Only `updates[i].inputs` changes. Channel 0, identity 1, observed state
+`0x180`, MF level zero, publication and all other outcomes are unchanged.
+
+| Index | Offered flags, copied bytes, previous MF | Previous SHA-256 | Current SHA-256 |
+| --- | --- | --- | --- |
+| 8 | `0x80`, 4, 0 | `31de9624cb822ad994c17316d6dc654cd692760a29e59ba38534956eb3b36bfd` | `51a2bd345260ded8d414de790a1929ed23b9597c4a748631ebc01194313f7a02` |
+| 9 | `0x80`, 4, 1 | `f95a455325e00d5743767fc640d809a1aad8a0284eee37759fa89c15778f008e` | `77e5e608b2ffff65f28a3c8a6e1241b02c1893a2db5f12eb32b02b3dbe626bef` |
+| 14 | `0x81`, 0 (inhibited), 0 | `53a1e59fc6006da4a57d119b87f829df8d82c2eaa64eb0c3f8aaf881272162eb` | `909ef4994095a5c6e6895bb92c686541cd7cfb439a9ccc183ab22fb6dbf23afb` |
+| 15 | `0x81`, 0 (inhibited), 1 | `eea223bff6c586aa570c421a454521162c1ff84c85703d3ca2ae224f90b0c709` | `2b1f5d6515d990de3ea4732cbd7edc37b634d356a1f2d593ffd07455e82d6e9e` |
+
+With copying inhibited the parser receives the retained `0x80` flags.
+Restoring only the zero seed reproduces all eight old D1 rows. Run this
+control in a fresh process from the repository root.
+
+```sh
+(
+cd research/penf_snap_focus/clutch_source
+python3 -B - <<'PY'
+import functools, json, subprocess
+import probe
+probe.verify_stock()
+path = "research/penf_snap_focus/clutch_source/evidence.json"
+old = json.loads(subprocess.check_output(["git", "show", "9d15b24:" + path]))
+probe.d1_handoff = functools.partial(probe.d1_handoff, initial_af=0)
+for row in old["updates"]:
+    if row["source"] == "d1":
+        assert row == probe.update("d1", row["offered"], 0, 1, row["previous"],
+                                   inhibit=row["inhibited"])
+PY
+)
+```
+
+### Integration report
+
+The [integration report](integration-evidence.json) changed from
+`46391ad8d29277c52cbf506c03553b2f1da6e66e728f512c519b873e7d319b65`
+to `55718ed7f548c086508abded91ade7b1c46f584416241a086580f8675a43ff55`.
+It covers 477 controller scenarios and 6,227 events. The tables below
+use 12 hexadecimal digits of SHA-256 and list identical replacements
+across sections once.
+
+| Record | Previous → current | Reason |
+| --- | --- | --- |
+| Isolated controller | `51bfbd8d3a87` → `1e39de254bfb` | Guard late and unordered attachment, withdraw on mode notices and wait for settled photo mode. Code grows from 1,659 to 1,819 bytes. State grows from 84 to 88 bytes. Events remain 72 bytes. |
+| Boundary checks | `e2b307d1be4a` → `7b2dac58bf91` | ATTACH 7 delivered after confirmation 9 ends mount 1. Its status changes from Ready to Unavailable. |
+| Remount checks | new → `c56c4d15de70` | Six histories, 137 events. Exercise loss, replacement, late, tied and unsequenced notices, reject prior evidence and reacquire. |
+| Mode checks | new → `5de5f41ec019` | 36 histories, 834 events. Cross six indications with pending and confirmed requests and three delivery orders. |
+| Early indications | new → `bcd9d2967cb5` | Six adapter comparisons check immediate withdrawal, stock ownership and fresh selection after MF publication. |
+| Focus modes | `e030ed385113` → `c5170dd01c44` | The 20 bank changes now publish PHOTO in place of DISABLE. The five explicit toggles are unchanged. |
+| Preference lifecycle | `235df270f4be` → `4ad42e8bf334` | Bank publication uses PHOTO and restart uses SLEEP followed by PHOTO for all seven presets. The stored records are unchanged. |
+| Demo events | `00daa7c710dc` → `3c2053389d73` | The final bank and restart operations become PHOTO, SLEEP and PHOTO at 43–45. All 26 demo frames match. |
+| Strict memory | `f7943a093244` → `b1b83d622f0f` | The denied write at synthetic `0x20000004` moves from PC `0x190000a9` to `0x190000f2`. Substituting only the previous PC reproduces the old digest. |
+| Guarded preferences | `660a9385142d` → `e02e452004cb` | All 55 state hashes include the new word. The last three calls publish the bank, enter sleep and return to photo mode. The read-only bank snapshot stays identical throughout. |
+
+| Source | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_controller.py` | `37f450e2cfe5` → `9fd2e9895c36` | Require current-session clearance after an interruption and block selection during mode changes. |
+| `snap_focus_session.py` | `23b84837a868` → `88f079e893ea` | Handle logical warnings, same-ID remount and return to photo mode. Preserve the latest input boundary. |
+| `body.py` | `d793931fbad4` → `9dcfb0bfe87b` | Withdraw before input filtering, discard drafts and prevent early reactivation. |
+| `controls.py` | `2ebc1b12000a` → `9ac70d370049` | Identify ambiguous lens notifications, movie and play presses and the application sleep request. |
+| `native_controller.py` | `235d059b978b` → `7b8783b6bb91` | Implement the additional dispatch and selection guards in the isolated function. |
+| `protocol.py` | `c84025243beb` → `994cadcf65a3` | Add six interruption operations, PHOTO and the pending word. Reserve zero for withdrawals on malformed source sequences. |
+| `reference.py` | `bc40f697003f` → `c0293ce0ba2d` | Handle delayed attachment, body-wide indications, sleep and settled photo mode in the oracle. |
+| `routing.py` | `f0d8de89f778` → `cecc2a552b80` | Compare the six indications across both adapters and test reactivation. |
+| `traces.py` | `efe40b05fbaf` → `60666b77b974` | Compare pending state, guard generated sequence exhaustion and exercise remount and mode transitions. |
+
+The 739 interruption orderings (9,590 raw events), all 115 frames and
+230 views, SF-013 stock evidence, HSL sources and the 1,105-case focus
+report retain their previous hashes. The stock coexistence, storage,
+Fn release, deferred switch and rendering reports also reproduce byte for
+byte. Run from the repository root with the pinned inputs and GNU engine.
+
+```sh
+sh research/penf_snap_focus/run_focus_checks.sh --offline
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B research/penf_snap_integration/verify.py
+python3 -B research/penf_snap_integration/verify.py --native
+python3 -B tools/run_checks.py --native
+python3 -B -S research/penf_snap_integration/coexistence_stock/test_evidence.py
+python3 -B -S research/penf_snap_integration/coexistence_stock/probe.py --compare
+python3 -B -S research/penf_snap_focus/clutch_source/test_evidence.py
+python3 -B -S research/penf_snap_focus/clutch_source/probe.py --compare
+python3 -B -S research/penf_snap_focus/storage/probe.py --compare
+python3 -B research/penf_snap_focus/check_focus_rendering.py --compare
+```
+
+For the independent 739-case comparison and the 24 raw loss and setup
+cases, run the following from the integration directory. The latter
+crosses two notices, four input sequences and three initial states.
+
+```sh
+python3 -B - <<'PY'
+from evidence import verify_engine
+from interruption_order import interruption_order
+from test_body import LensSafety
+verify_engine()
+rows = interruption_order(True)
+assert rows == interruption_order() and len(rows) == 739
+assert sum(row[-1]["events"] for row in rows) == 9590
+LensSafety().test_ambiguous_raw_lens_notices_require_reidentification(native=True)
+PY
+```
+
 ## Round seven evidence
 
 The [audit notes](../penf_snap_focus/ROUND-7.md) compare PEN-F E122 3101

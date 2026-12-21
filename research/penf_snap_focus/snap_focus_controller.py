@@ -22,15 +22,40 @@ class SnapFocusController:
     def __init__(self):
         self._lens_id = None
         self._lens_session = None
+        # Standalone transport fixtures start with a qualified first mount.
+        # No later mount inherits that assumption.
+        self._needs_clearance = False
+        self.mode_pending = False
         self._request_id = 0
         self.disable()
 
     def observe_lens(self, lens_id, lens_session):
         """Apply the adapter's verified lens identity and session."""
-        if (lens_id, lens_session) != (self._lens_id, self._lens_session):
+        changed = (lens_id, lens_session) != (self._lens_id, self._lens_session)
+        if lens_session is None or (changed and self._lens_session is not None):
+            self._needs_clearance = True
+        if changed:
             self.disable(unavailable=lens_session is None and self._target is not None)
             self._lens_id = lens_id
             self._lens_session = lens_session
+
+    def manual_clearance(self, lens_session):
+        """Only the adapter may attest to a fresh, independently ordered clear level."""
+        if not self.mode_pending and lens_session is not None and lens_session == self._lens_session:
+            self._needs_clearance = False
+
+    def mode_indication(self, reason):
+        """Withdraw immediately, before stock publishes any destination mode."""
+        self.disable()
+        self.mode_pending = self._needs_clearance = True
+        if reason == "sleep":
+            self.observe_lens(None, None)
+
+    def photo_mode(self):
+        """A settled photo mode still needs a newly verified clear level."""
+        self.disable()
+        self.mode_pending = False
+        self._needs_clearance = True
 
     def disable(self, *, unavailable=False):
         self._inactive = "unavailable" if unavailable else "off"
@@ -68,7 +93,9 @@ class SnapFocusController:
 
     def begin(self, distance_mm, calibration, *, tolerance, now, deadline, sequence):
         """Invalidate the prior selection and prepare a new A3 command."""
-        self.disable(unavailable=not valid_pulse(tolerance))
+        self.disable(unavailable=self._needs_clearance or not valid_pulse(tolerance))
+        if self._needs_clearance:
+            raise ValueError("Fresh manual clearance required for this lens session")
         self._request_id += 1
         encoded, self._target = prepare_a3(
             self._lens_id, self._lens_session, self._request_id, distance_mm,

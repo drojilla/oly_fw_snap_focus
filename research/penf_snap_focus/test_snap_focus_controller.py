@@ -290,6 +290,22 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.controller.observe_lens("fixture", "session-2")
         self.assertEqual(self.controller.state(119), "off")
 
+    def test_remount_requires_independent_clearance_even_after_disable(self):
+        for lost in (False, True):
+            with self.subTest(lost=lost):
+                if lost:
+                    self.controller.observe_lens(None, None)
+                session = "remount-" + str(lost)
+                self.controller.observe_lens("fixture", session)
+                self.controller.disable()
+                with self.assertRaises(ValueError):
+                    self.begin()
+                self.controller.manual_clearance("session-1")
+                with self.assertRaises(ValueError):
+                    self.begin()
+                self.controller.manual_clearance(session)
+                self.begin()
+
     def test_slot_writes_cannot_supply_feedback_or_invent_callback_order(self):
         target = self.begin()
         self.controller.complete_a3(target, 0, 11, now=110)
@@ -402,6 +418,30 @@ class SnapFocusControllerTests(unittest.TestCase):
                 deadline=200, sequence=15,
             )
         self.assertEqual("off", self.controller.state(150))
+
+    def test_mode_indication_retires_confirmation_until_revalidated(self):
+        for reason in ("mode_dial", "bank", "myset", "movie", "playback", "sleep"):
+            with self.subTest(reason=reason):
+                self.controller = SnapFocusController()
+                self.controller.observe_lens("fixture", "session-1")
+                target = self.begin()
+                self.controller.complete_a3(target, 0, 11, now=110)
+                query = self.controller.activate_query(target, 13, now=120)
+                self.complete_valid_query(target, query, now=140)
+                self.assertEqual(self.controller.state(141), "ready")
+                self.controller.mode_indication(reason)
+                self.complete_valid_query(target, query, now=142)
+                self.assertEqual(self.controller.state(143), "off")
+                self.controller.manual_clearance("session-1")
+                with self.assertRaises(ValueError):
+                    self.begin(20)
+                self.controller.photo_mode()
+                with self.assertRaises(ValueError):
+                    self.begin(21)
+                if reason == "sleep":
+                    self.controller.observe_lens("fixture", "session-2")
+                self.controller.manual_clearance("session-2" if reason == "sleep" else "session-1")
+                self.begin(22)
 
     def test_external_focus_takeover_at_each_stage(self):
         # The adapter is assumed to call disable on confirmed AF or MF takeover.

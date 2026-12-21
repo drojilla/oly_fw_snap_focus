@@ -1,4 +1,4 @@
-"""Check the saved 3101 observations and reproduce the virtual routing gap offline."""
+"""Check the saved 3101 observations and early virtual revocation offline."""
 
 from hashlib import sha256
 from itertools import product
@@ -166,7 +166,7 @@ class CoexistenceTests(unittest.TestCase):
             self.assertEqual(r["boundary"], "0x60182592" if r["command"] == 3 else "0x6015c224")
 
     def test_virtual_dial_gap(self):
-        # Characterize the current model. A future adapter should invalidate earlier.
+        # A dial indication precedes publication of the destination mode and bank.
         body = fixture(False, mode="S-AF")
         tap(body, "CUSTOM_KEY")
         acknowledge(body, 0, False)
@@ -177,9 +177,15 @@ class CoexistenceTests(unittest.TestCase):
             for edge in (0, 0x10000):
                 self.assertFalse(body.route(KEYS[key][0] + edge))
                 self.assertEqual(body.status, "ready")
+        old = dict(attempt=body.trace.oracle.attempt, query=body.trace.oracle.activation)
         self.assertFalse(body.route(CHANGES["MODE_DIAL"][0]))
-        self.assertEqual((body.status, body.mode, body.bank), ("ready", "MF", None))
+        self.assertEqual((body.status, body.mode, body.bank), ("off", "S-AF", None))
+        self.assertFalse(body.active or body.trace.oracle.clear)
+        body.observe(Op.CALLBACK, **old)
+        self.assertEqual(body.status, "off")
         body.change_mode("C-AF", bank="C1")
+        self.assertEqual((body.status, body.mode, body.bank), ("off", "C-AF", "C1"))
+        body.observe(Op.CALLBACK, **old)
         self.assertEqual((body.status, body.mode, body.bank), ("off", "C-AF", "C1"))
 
 

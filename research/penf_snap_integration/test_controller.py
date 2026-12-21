@@ -16,11 +16,12 @@ class ABI(unittest.TestCase):
         self.assertEqual(len(record.pack()), EVENT_WORDS.size)
         self.assertEqual(record.pack()[4:8], bytes.fromhex("d4c3b2a1"))
         self.assertEqual(State().pack(), bytes(STATE_WORDS.size))
-        self.assertEqual((EVENT_WORDS.size, STATE_WORDS.size), (72, 84))
+        self.assertEqual((EVENT_WORDS.size, STATE_WORDS.size), (72, 88))
         self.assertEqual(OFFSETS["e.echo"], (1, 68))
         self.assertEqual(OFFSETS["s.callback"], (0, 72))
         self.assertEqual(OFFSETS["s.switch_seq"], (0, 76))
         self.assertEqual(OFFSETS["s.clear_at_selection"], (0, 80))
+        self.assertEqual(OFFSETS["s.mode_pending"], (0, 84))
 
     def test_reject_malformed_words(self):
         event = Event(Op.START, 1, 0)
@@ -70,6 +71,18 @@ class ABI(unittest.TestCase):
         with self.assertRaises(ValueError):
             tr.send(Op.LOST)
         self.assertEqual((tr.oracle.session, tr.now, len(tr.history)), (UINT_MAX, 1, 1))
+
+    def test_unordered_mount_input_can_only_withdraw(self):
+        for op, seq in product((Op.LOST, Op.ATTACH), (None, 0, False, -1, UINT_MAX + 1)):
+            with self.subTest(op=op, seq=seq):
+                tr = mounted()
+                tr.begin()
+                ready_path(tr, 100)
+                self.assertEqual(tr.send(op, seq=seq), "unavailable")
+                self.assertEqual((tr.oracle.session, tr.oracle.last_seq, tr.oracle.clear),
+                                 (0, 9, False))
+                tr.send(Op.SWITCH)
+                self.assertEqual(tr.begin(), "unavailable")
 
     def test_rejected_timestamp_not_latched(self):
         tr = mounted()
@@ -128,6 +141,8 @@ class Decisions(unittest.TestCase):
         self.assertEqual(sum(r["final"] == "ready" for r in rows["order_checks"]), 1)
         self.assertEqual(len(rows["preset_checks"]), 49)
         self.assertEqual(len(rows["invalid_checks"]), 71)
+        self.assertEqual(len(rows["remount_checks"]), 6)
+        self.assertEqual(len(rows["mode_checks"]), 36)
 
     def test_conflicting_switch_at_the_same_sequence_cannot_grant_clearance(self):
         for first, last in ((0, 1), (1, 0), (0, 2)):

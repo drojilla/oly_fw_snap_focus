@@ -11,7 +11,8 @@ notification in MF. Those observations concern different services.
 **S** denotes static code, table or schema evidence. **N** denotes bounded
 GNU MN10300 execution with modeled inputs. **P** marks a question requiring
 physical validation. All addresses are CPU addresses in the pinned stock
-image. These are proposals for an adapter. The virtual body is unchanged.
+image. The [virtual controller](../CONTROLLER.md#remount-and-mode-indications)
+now applies the early interruption rules for mode and lens changes.
 
 | Stock path | Result and first stop on the selected branch | Evidence | Snap rule |
 | --- | --- | --- | --- |
@@ -354,12 +355,12 @@ python3 -B -S research/penf_snap_integration/coexistence_stock/test_evidence.py 
 
 The test confirms a synthetic attempt in MF, passes both shutter edges
 and sends raw mode dial `0x02021901`. [Body.route](../body.py)
-returns false and retains ready, MF and no bank. Only an explicit
-`change_mode("C-AF", bank="C1")` changes the state to off, C-AF and C1.
-The stock callback and flag stores demonstrate an earlier observable
-change. The virtual contract has a gap if the adapter waits for bank
-publication. Withdraw readiness on the first change notification even
-if the final mode is also MF. The shutter expectation in
+returns false so stock retains the event. Previously the model kept
+Ready until bank publication. It now retires the attempt immediately,
+shows Off and leaves the bank unknown. An old callback cannot restore
+Ready. Only `change_mode("C-AF", bank="C1")` supplies the destination.
+Reactivation needs fresh clearance even if the final mode is MF.
+The shutter expectation in
 [routing.py](../routing.py) is likewise conditional on unproven stock
 behavior. Assignment conflicts are possible because the virtual
 `assigned` flag models no stock assignment lookup.

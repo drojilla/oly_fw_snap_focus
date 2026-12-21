@@ -3,8 +3,9 @@
 from dataclasses import dataclass
 import json
 
-from controls import CHANGES, EVENTS, KEYS, MF_SWITCH
-from protocol import Op
+from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS,
+                      PLAY_PRESS, SLEEP_REQUEST)
+from protocol import MODE_INDICATIONS, Op
 from traces import Trace
 from reference import LENS as SUPPORTED
 from snap_focus_calibration import Calibration, PRESETS_MM, valid_preset
@@ -18,6 +19,8 @@ FN1, FN2 = KEYS["CUSTOM_KEY"][1], KEYS["CUSTOM2_KEY"][1]
 MENU, OK = KEYS["MENU_KEY"][1], KEYS["OK_KEY"][1]
 UP, DOWN, LEFT, RIGHT = (KEYS[key + "_KEY"][1] for key in ("UP", "DOWN", "LEFT", "RIGHT"))
 DIALS = (CHANGES["MAIN_DIAL"][1], CHANGES["SUB_DIAL"][1])
+MODE_NOTICES = {CHANGES["MODE_DIAL"][0]: Op.MODE_DIAL, MOVIE_PRESS: Op.MOVIE,
+                PLAY_PRESS: Op.PLAYBACK, SLEEP_REQUEST: Op.SLEEP}
 
 
 def unique_pairs(items):
@@ -83,6 +86,10 @@ class Body:
     def status(self):
         return self.trace.state.name if self.trace.native else self.trace.oracle.status
 
+    @property
+    def photo_available(self):
+        return self.context == "photo" and not self.trace.oracle.engine.mode_pending
+
     def _sync_mode(self):
         if self.status in ("off", "unavailable") and self.active:
             self.mode, self.previous = self.previous, None
@@ -93,16 +100,26 @@ class Body:
             raise ValueError("Use selection or lens controls")
         self.trace.send(op, **args)
         # Only an explicit input timestamp shares the buttons' sequence.
-        if type(input_sequence) is int:
+        if valid_switch_sequence(input_sequence):
             self.key_clock = max(self.key_clock, input_sequence)
+        if op in MODE_INDICATIONS or op == Op.PHOTO:
+            self.draft = None
+            self.switch_clock = self.key_clock
+        if op == Op.SLEEP:
+            # Releases may be lost during sleep. Keep the clock to reject stale presses.
+            self.held.clear()
+            self.last_edge.clear()
+            self.lens = None
+            self.profiles = {}
+            self.switch_clock = 0
         self._sync_mode()
 
     def attach(self, lens, profiles=(), *, input_sequence=None):
         """A remount always opens a new session, even for the same lens label."""
-        stamp = input_sequence if type(input_sequence) is int and input_sequence > 0 else 0
+        stamp = input_sequence if valid_switch_sequence(input_sequence) else 0
         self.key_clock = max(self.key_clock, stamp)
         self.draft = None
-        self.switch_clock = stamp if lens is not None else 0
+        self.switch_clock = self.key_clock if lens is not None else 0
         self.lens = lens
         self.profiles = {}
         if lens is None:
@@ -156,7 +173,7 @@ class Body:
             self.observe(Op.DISABLE)
 
     def start(self):
-        if self.context != "photo":
+        if not self.photo_available:
             return
         profile = self.profiles.get(self.distance)
         # One pulse and 100 ticks are synthetic test choices. A real adapter
@@ -174,7 +191,7 @@ class Body:
         if mode not in MODES or (bank is not None and bank not in BANKS):
             raise ValueError("Unknown virtual bank or mode")
         self.draft = None
-        self.observe(Op.DISABLE)
+        self.observe(Op.PHOTO if self.context == "photo" else Op.DISABLE)
         self.mode = mode
         if bank is not None:
             self.bank = bank
@@ -184,25 +201,25 @@ class Body:
             raise ValueError("Unknown UI context")
         self.context = context
         self.draft = None
-        if context != "photo":
+        if context in ("video", "playback", "sleep"):
+            self.observe({"video": Op.MOVIE, "playback": Op.PLAYBACK, "sleep": Op.SLEEP}[context])
+        elif context == "hsl":
             self.observe(Op.DISABLE)
-        if context == "sleep":
-            # Releases may be lost during sleep. Keep the clock to reject stale presses.
-            self.held.clear()
-            self.last_edge.clear()
-            self.attach(None)
+        elif self.trace.oracle.engine.mode_pending:
+            self.observe(Op.PHOTO)
 
     def restart(self):
         # Keep the sequence counter monotonic so a delayed callback from the
         # previous boot cannot match an otherwise identical session.
         self.enter("sleep")
-        self.mode, self.context, self.bank = "S-AF", "photo", None
+        self.enter("photo")
+        self.mode, self.bank = "S-AF", None
         self.assigned = False
         self.distance = self.store.read()
 
     def open_setup(self):
         """Explicit proposed Snap submenu. Never intercept stock menu entry."""
-        if self.context == "photo" and self.draft is None:
+        if self.photo_available and self.draft is None:
             self.draft = Draft(self.active, self.distance, self.assigned)
 
     def _edit(self, key, delta):
@@ -238,6 +255,13 @@ class Body:
         """Return ownership, including for a matching release after a mode change."""
         if type(raw) is not int:
             return False
+        if raw in LENS_NOTICES:
+            self.attach(None, input_sequence=sequence)
+            return False
+        if raw in MODE_NOTICES:
+            # Stock retains the event. Never infer a bank, detent or new focus mode.
+            self.observe(MODE_NOTICES[raw], input_sequence=sequence)
+            return False
         if raw == MF_SWITCH:
             # A notification from either edge withdraws the previous clearance.
             # It remains available to stock handling in every context.
@@ -272,7 +296,7 @@ class Body:
         return self._press(logical, delta)
 
     def _press(self, key, delta):
-        if self.context != "photo":
+        if not self.photo_available:
             return False
         if self.draft is not None:
             return self._edit(key, delta)

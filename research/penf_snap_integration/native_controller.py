@@ -18,7 +18,7 @@ from penf_emulator import INITIAL_SP, WRAPPER, Region, execute
 # Synthetic addresses, not proposed camera RAM.
 CODE, CONTEXT, INPUT = 0x19000000, 0x20000000, 0x21000000
 SAVED_REGS = dict(d2=0x22334455, d3=0x66778899, a2=0xAABBCCDD, a3=0x11223344)
-SESSION_FIELDS = {"status", "last_seq", "session", "clear", "switch_seq"}
+SESSION_FIELDS = {"status", "last_seq", "session", "clear", "switch_seq", "mode_pending"}
 ATTEMPT_FIELDS = tuple("s." + item.name for item in fields(State) if item.name not in SESSION_FIELDS)
 QUERY_FIELDS = ("s.copy_ok", "s.pulse", "s.queued", "s.finished", "s.callback")
 
@@ -36,6 +36,18 @@ def dispatch(p):
     # Sequence values double as unique session, attempt and activation IDs.
     # Late evidence can revoke a confirmation without advancing last_seq.
     p.branch("e.seq", ">", "s.last_seq", "ordered")
+    # MODE_DIAL through SLEEP are body-wide withdrawals, even when late.
+    p.branch("e.op", "<", Op.MODE_DIAL, "late")
+    p.branch("e.op", "<=", Op.SLEEP, "mode_indication")
+    p.jump("clock_only")
+    p.label("late")
+    # A late attachment at or after this mount can only invalidate it.
+    p.branch("e.op", "!=", Op.ATTACH, "late_session")
+    p.branch("s.session", "==", 0, "clock_only")
+    p.branch("e.seq", "==", 0, "lost")
+    p.branch("e.seq", ">=", "s.session", "lost")
+    p.jump("clock_only")
+    p.label("late_session")
     p.branch("e.session", "!=", "s.session", "clock_only")
     p.branch("e.op", "==", Op.SLOT, "clock")
     # Loss invalidates the entire mount, even before START or after DISABLE.
@@ -58,6 +70,18 @@ def dispatch(p):
 
     p.label("ordered")
     p.set("s.last_seq", "e.seq")
+    p.branch("e.op", "<", Op.MODE_DIAL, "ordinary")
+    p.branch("e.op", "==", Op.PHOTO, "photo")
+    p.label("mode_indication")
+    p.set("s.mode_pending", 1)
+    p.set("s.clear", 0)
+    p.branch("e.op", "!=", Op.SLEEP, "off")
+    p.clear("s.session", "s.switch_seq")
+    p.jump("off")
+    p.label("photo")
+    p.clear("s.mode_pending", "s.clear")
+    p.jump("off")
+    p.label("ordinary")
     p.branch("e.op", "==", Op.DISABLE, "off")
     p.branch("e.op", "!=", Op.ATTACH, "check_session")
     p.set("s.session", "e.seq")
@@ -85,6 +109,7 @@ def dispatch(p):
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("done")
     p.label("clear")
+    p.branch("s.mode_pending", "!=", 0, "done")
     p.set("s.clear", 1)
     p.jump("clock")
 
@@ -113,6 +138,7 @@ def dispatch(p):
 def request(p):
     p.label("start")
     p.clear(*ATTEMPT_FIELDS)
+    p.branch("s.mode_pending", "!=", 0, "unavailable")
     p.branch("s.session", "==", 0, "unavailable")
     p.branch("s.clear", "!=", 1, "unavailable")
     p.branch("e.calibration_session", "!=", "s.session", "unavailable")
