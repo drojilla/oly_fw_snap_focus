@@ -87,6 +87,10 @@ def afl_assignments():
     python("-S", LAB / "afl_assignments/test_evidence.py", "-v")
 
 
+def variants():
+    python("-S", LAB / "variants/test_evidence.py", "-v")
+
+
 def rendering():
     python(FOCUS / "test_focus_rendering.py", "-v")
 
@@ -172,7 +176,7 @@ def links():
 
 WORKFLOW = (
     exclusions, upstream, contracts, loopback, tooling, deferred_switches, fn_release,
-    storage, clutch_source, coexistence_stock, afl_assignments, rendering, focus, timing,
+    storage, clutch_source, coexistence_stock, afl_assignments, variants, rendering, focus, timing,
     interruption_order, integration, links,
 )
 
