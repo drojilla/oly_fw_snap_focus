@@ -1,0 +1,260 @@
+# PEN-F focus tests for the owner
+
+**Start here.** Phase 0 uses only ordinary photography on the stock Olympus
+PEN-F E122 3.1 build 3101 and the first-generation M.Zuiko Digital 17 mm
+f/1.8 with the sliding ring. No cable, network, debug card, firmware change
+or Snap feature is needed. Stop after the photos and [review](READING-RESULTS.md).
+This is a plan. No camera was tested and no preset qualifies yet.
+
+## Phase 0 — Make a manual reference series
+
+### Before touching the camera
+
+1. Gather a tripod, tape measure, metric ruler, steady diffuse lighting,
+   rigid backing, supports, an ordinary photo card with free space and
+   the printed sheets. Use the self-timer to avoid camera shake. A remote
+   would need separate connection approval, so leave it out here.
+2. On the computer, work from the repository root with Python 3.12.
+   The [generator](focus_chart.py) reads [PRESETS_MM](../snap_focus_calibration.py)
+   and the [display labels](../snap_focus_ui.py) for the [specified distances](../../../SPEC.md).
+   It uses only the standard library. Run the following commands.
+
+```sh
+python3 -B -S research/penf_snap_focus/physical/test_focus_chart.py -v
+python3 -B -S research/penf_snap_focus/physical/focus_chart.py
+shasum -a 256 generated/penf-focus/*.svg
+mkdir -p photos
+cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
+```
+
+3. Keep the hashes in your notes. The eight files in `generated/penf-focus/`
+   are `focus-1000.svg`, `focus-1500.svg`, `focus-2000.svg`, `focus-2500.svg`,
+   `focus-3500.svg`, `focus-5000.svg`, `focus-inf.svg` and `focus-ruler.svg`.
+   Append `--page 1000` to the generator for just the first target.
+   These new SVGs are separate from the local planning PDF in [SF-012](../SF-012.md).
+4. Print A4 portrait, one page per sheet, **actual size / 100%**.
+   Disable fit, shrink, borderless enlargement and headers/footers.
+   Measure between the 0 and 100 ticks on every sheet. Also measure
+   −50 to +50 vertically on the ruler before cutting. Both must be
+   100 mm. If clipped, scaled or streaked, correct the print and recheck.
+5. Keep the empty templates unchanged. If `photos/series.csv` already
+   contains data, preserve it and use new filenames for a new experiment.
+   Keep the notes, images, CSVs and reports private in ignored `photos/`.
+
+### At the tripod
+
+1. Record the displayed body and lens versions, known build history, date,
+   a lens alias, session ID and current settings. Check the [input identities](#evidence-boundary).
+   A displayed 3.1 alone cannot identify 3101. If uncertain, keep
+   unverified notes separate and stop before attributing rows to 3101.
+2. Fix the 1 m sheet flat, facing the camera, with the centre cross at
+   lens height. Keep the sensor plane parallel to the sheet. Measure
+   **1000 mm along the lens axis from the sensor plane** to the cross.
+   Do not measure from the front glass. If the sensor plane cannot be
+   located reliably, mark the distance unknown and resolve it first.
+3. For an extra depth check, cut the strip on the dashed lines. Support
+   it straight beside the sheet. Place zero at the same height **and depth**
+   as the cross. Tilt only the strip 45° to the sheet, top (+) away,
+   bottom (−) towards you. The side view shows the angle. Keep the
+   ruler out of the star. Leave the setup fixed throughout each series.
+4. Use stock manual focus (MF), f/1.8 and consistent exposure, sensitivity,
+   lighting, file processing and framing. Record the sliding ring position
+   and any visible MF distance indication. Use that indication as a guide.
+   Its availability, accuracy and the exact menu steps are unverified here.
+   If MF or magnification is unclear, stop and check the owner instructions.
+   Avoid changing the clutch position between frames.
+5. Magnify the central detail in live view. Turn the ring gently through
+   best detail and back to find the sharpest setting. Take an independent
+   reference with the self-timer. Inspect it at full resolution. A blurred,
+   clipped or featureless reference requires a new setup before testing.
+6. Start with focus visibly **closer** than the target. Approach best
+   detail in one direction, stop and take one test photo. Start again
+   from **farther** than the target and approach from that side. To check
+   your starting side, focus on a temporary marker closer or farther away
+   beside the chart, then remove it without moving the setup. If you
+   overshoot, record it and start that approach again. Alternate until
+   you have three independent `near` and three `far` shots. Never force
+   the ring. Six consecutive shots without refocusing give only one approach.
+7. Use the [review guide](READING-RESULTS.md) before moving anything.
+   If the reference and six frames are comparable, repeat at **2 m**,
+   then 1.5, 2.5, 3.5 and 5 m. Remeasure and make a new reference at
+   each distance. If the target is too small to resolve, keep the result
+   pending. Record failures as well as successes.
+8. For **infinity**, use a stable, very distant detailed subject and
+   a separate magnified reference. Log the subject, estimated distance
+   and visibility. The infinity sheet identifies the series. A nearby
+   print cannot simulate infinity. Check whether focus can genuinely
+   start on either side of peak detail without forcing anything. If a
+   far-side start is impossible or uncertain, record the missing side.
+   Keep infinity unqualified. Never relabel a near approach or use 5 m.
+9. End with the normal controls, let card activity finish, power down
+   normally and restore any settings you changed when safe. Transfer
+   photographs via the removed card and a card reader. Keep originals.
+   On unexpected motion, errors or a frozen display, stop, note what
+   happened and seek support if normal controls do not recover.
+
+### Log and review
+
+Use a name such as `S01-1000-N01.jpg` (session, millimetres, starting
+side, number), `S01-1000-F01.jpg` and `S01-1000-ref.jpg`. Record the
+camera's filename, sheet, date, shot ID, approach and setup changes in
+notes. Keep writing outside the area compared. Assign a new session
+after restart, loss or reconnection. Make one [observation](../optical-observations.csv)
+per test exposure with the reference path and 13 empty trace fields.
+**No event log in phase 0.** The [event template](../focus-events.csv)
+requires an independent trace.
+
+Use [the existing analyzer](../OPTICAL-ANALYSIS.md) with Pillow. Replace
+the four example numbers with the same detailed rectangle in all files
+of this comparison. Use separate manifests for incompatible framing.
+
+```sh
+python3 -B research/penf_snap_focus/analyze_focus_measurements.py photos/series.csv \
+  --roi 400 300 240 180 --repeats 3 > photos/report.json
+```
+
+Expect `optical_only`, `no_deviation_limit` and `candidate: null`.
+Even six sharp photos establish only manual repeatability under these
+conditions. **Stop here.** No result authorizes a connection or lens command.
+
+## Approval for later phases
+
+Each phase below needs **new, explicit owner approval** for the exact
+procedure, equipment, risks, stop conditions and recovery plan. Missing
+methods keep the affected test blocked even with consent. A failure,
+unexpected access, loss of identity or ambiguous result ends the run.
+Preserve the observations, withdraw any confirmation and never retry
+blindly. The connection and diagnostic descriptions below are research
+evidence for review, not instructions to execute now.
+
+### Phase 1 — Stock controls without a connection
+
+1. With approval, start from the interpretable 1 m setup. Note active
+   assignments, focus and lock modes, lens reset choice and bank. Make
+   a matched control with no action, then vary one control per trial
+   using the table below. Observe both displays and take matched photos
+   before and after without refocusing. Record the triggering action too.
+2. Record changes to mode, framing, sharpness, exposure and indications.
+   Keep stock observations separate from later Snap trials. A photograph
+   cannot reveal whether an internal event was lost.
+3. Settings may change or focus may move. Stop on any surprise, restore
+   the recorded settings through normal controls and recheck ordinary
+   operation. Avoid overwriting saved banks. Leave unsupported cases open.
+
+### Phase 2 — Establish a stock connection only
+
+1. Review [ordinary Wi-Fi](../../../docs/protocols/pen-f/WIFI.md). The camera
+   hosts a network joined by SSID/password or QR code. Private supports
+   remote operation. One-Time is limited. The usual HTTP address
+   `192.168.0.10` identifies the recipe service context. It establishes
+   no diagnostic endpoint or focus API.
+2. The separate [debug route](../../../docs/protocols/pen-f/WIFI_DEBUG.md)
+   studied in [SF-012](../SF-012.md) uses the SD-root file
+   `PARAMDT/CP000001.CSV` with the single line `Wifi shell,0xF971,1,1`.
+   Offline analysis links startup import, a RAM override, Wi-Fi request
+   and a TCP port 23 listener to the Olympus command shell. Only another
+   model has the cited physical report. Actual PEN-F startup, network
+   security, address, client, prompt and clean exit remain unknown.
+3. Only a separately reviewed, isolated connection test could establish
+   that route. Require observed camera identity, session opening and
+   verified teardown, with no commands in this phase. A possibly open
+   network and powerful shell risk unauthorized access or data changes.
+   Stop and isolate on any anomaly. The proposed fallback is normal
+   shutdown when safe, removal of the test card while off and a check of
+   ordinary startup without it. Clearing F971 does not stop a running
+   listener. Neither cleanup nor recovery is proven. If unsure, stop
+   and seek service.
+
+[USB update](../../../docs/protocols/pen-f/USB_UPDATE.md), [settings backup](../../../docs/protocols/pen-f/SETTINGS_BACKUP.md)
+and [other debug files](../../../docs/protocols/pen-f/DEBUG_FILES.md)
+supply no qualified focus connection. No dumps, macro replay, storage
+writes, updater experiments or guessed clients belong in this plan.
+
+### Phase 3 — Characterize the stock queries separately
+
+1. Require a verified session and a reviewed way to observe motion.
+   [SF-006](../SF-006.md#lens-focus-diagnostic-arguments) identifies
+   `lens focus b 0` (B0/B1 AD) and `lens focus 1003 0` (D1/AD pulse
+   parser). Neither has been established as motion-free.
+2. In individually approved stationary trials, compare framing and
+   motion before, during and after each query, and against no query.
+   Keep each output separate. Stop on movement, uncertain delivery or
+   error. Use phase 2 teardown. Recheck the phase 0 baseline before
+   considering further work.
+3. A repeatable, motion-free observation only supports the tested case.
+   Shell output alone cannot establish fresh lens sampling, request
+   identity, actual reply writes or stop timing. No qualified live
+   observer for these events has been demonstrated.
+
+### Phase 4 — A3 motion, settling and optical qualification
+
+1. Obtain **separate motion approval** for each proposed range and lens.
+   Require a reviewed safe range, an independent observer, an abort plan
+   and an established recovery procedure first. These remain open.
+   In [the parser](../SF-006.md#lens-focus-diagnostic-arguments), selector
+   `0003` takes bare hexadecimal millimetres. `000007D0` means 2000 mm,
+   `2000` means 8192 mm and `0x` prefixes can yield zero. Finite A3 units
+   are 5 mm. `FFFFFFFF` maps to the infinity sentinel `ffff`. Encoding
+   proves no usable travel limit. Do not send examples as commands.
+2. Use the timing and preset tests below. Correlate each approach,
+   including retries, with actual motion, the image and the
+   [chronological or timed log](READING-RESULTS.md#independent-events).
+   A stale reply may look successful. Unexpected travel, repeated motion,
+   missing evidence or a timeout ends the trial. Follow the approved
+   abort and phase 2 exit plans. There is no verified emergency stop.
+3. Review each preset against an independent repeat session and the
+   fixed initial baseline. Keep blocked or ambiguous cases unavailable.
+   This work does not write calibration.
+
+### Phase 5 — Future integration only
+
+1. Any modified build, installation or test requires its own prior
+   approval and exact change review. No such procedure or image is
+   supplied. Review [code placement](../../../docs/safety/CODE_SPACE.md),
+   [validation](../../../docs/safety/VALIDATION.md) and
+   [recovery](../../../docs/boot/pen-f/RECOVERY.md). Runtime corruption can
+   damage settings or prevent startup. Specific HSL restores succeeded.
+   Physical SD recovery entry, independent USB rescue and automatic
+   rollback are unproven. Without a viable reviewed fallback, do not start.
+2. If a future build is authorized, compare the stock controls below
+   with Snap off, pending, confirmed and interrupted. Stop at any
+   regression. Follow only the pre-approved recovery plan for that
+   exact build and failure state. Otherwise seek service.
+3. Record model, base version/build, exact tested SHA-256, installation
+   and boot outcomes, behavior, failures and limits in a [firsthand
+   report](../../../CONTRIBUTING.md#hardware-testing-for-firmware-patches).
+   A boot alone cannot close a feature test.
+
+## What would close each open question
+
+Phase 1 gives visible controls. Phases 3–4 need independently correlated
+observations. Phase 5 checks any actual integration. For every row, repeat
+the control and the changed case. Missing evidence leaves the row open.
+A stale Ready, lost stock action or unexplained movement fails the trial.
+For each claim of focus retention, compare detail and fresh position
+samples before, during and after the action against the no-action control.
+Correlate stock focus requests with actual exposure time. If the lens
+moves and returns, matching endpoints alone would miss the interruption.
+
+| Open item | Test and required evidence |
+| --- | --- |
+| [F01 orphan release](../fn_release/README.md) · 1, 5 | For Fn1 and Fn2, compare no action and a working assigned press/release, then a held press across sleep/wake and separately restart. Release once without a new press. Compare assigned and unassigned cases. Verify the photo consumer saw release alone after a consumed press, with no spurious action, stuck key, timer or deferred work. Check the next normal press. If the transition or internal order cannot be observed, keep [F01](../ROUND-7.md#orphan-releases) open. |
+| [17 mm clutch](../clutch_source/README.md) · 1, 4, 5 | Compare both sliding positions, quick out-and-back and ring rotation alone. Correlate physical movement with fresh lens replies, MF level, UI and loss events. Establish polarity and continuity. Forced MF or a late snapshot can mislead. Takeover or uncertainty must clear Ready immediately, including between polls. |
+| [Half and full press](../../penf_snap_integration/coexistence_stock/README.md) · 1, 4, 5 | Compare untouched, half-press/hold/release and full exposure. Align focus traffic, fresh pulses, shutter time and image detail. Require stock capture and no intervening drive to claim retention. Withdraw Ready before any unverified takeover. |
+| [AEL/AFL and assignments](../../penf_snap_integration/coexistence_stock/README.md) · 1, 5 | Compare exposure lock and focus lock profiles including MF, assigned Fn, arrows and dials where available. Check action, release and movement. Preserve stock mappings. Block conflicts and revoke before AFL or unknown effects. |
+| Movie and playback · 1, 5 | Record entry, recording, stop, playback and return separately. Check for refocus or parking. Require stock operation, no active Snap in either mode and fresh acquisition on return. |
+| C1–C4, Myset and [storage](../STORAGE.md) · 1, 5 | Recall each available bank, including MF to MF. Invalidate at the first mode change. Verify destination focus and lock settings prevail. Compare AF, COLOR/HSL settings and captures before and after. Keep preferences volatile until ownership and persistence are proven. |
+| Sleep and wake · 1, 5 | Compare display blanking with actual sleep under both lens reset choices. Record any parking and position after wake. Require cleared keys and session, Snap off and fresh lens identification and clearance. |
+| [LCD and EVF](../RENDERING.md#open-physical-checks) · 1, 5 | Compare rear screen and finder through INFO layouts, MF assist, magnification and eye switching during a transient. Check overlays, ∞, clipping, refresh and hiding. Require correct pending, Ready, off and distinct errors on each, including timeout without a key. No stale message after a switch or interruption. |
+| [Stop and settle](../SF-008.md#query-timing) · 3, 4 | From both sides compare a candidate signal to independently observed motion and stable detail through exposure. Measure ACK, last motion, stable interval, query and exposure on one clock with uncertainty. Reject early idle, AF STOP alone, zero returns and stale samples. Require the strict [event order](READING-RESULTS.md#independent-events) before a justified deadline. New movement needs a later stop and fresh query. |
+| [Presets and infinity](../SF-012.md) · 0, 4 | Review each distance, including independent infinity, from both sides. Repeat after a power cycle and separately after a normal powered-off remount. Require optical passes, current traces, fixed tolerances and the [separation audit](READING-RESULTS.md#review-a-preset). |
+| Loss, unsupported lens and failure · 4, 5 | Check observed loss, replacement, query failure, timeout, cancellation and late replies only under a reviewed method. Never induce faults or hot-remove a lens. Require no inherited confirmation or automatic restart. Restore ordinary focus and require fresh clearance and a new request. |
+
+## Evidence boundary
+
+Static analysis identifies possible paths. Bounded GNU MN10300 execution
+uses modeled inputs. Neither proves lens motion, panel output or a
+complete network session. The [stock input](../../../REPRODUCING.md) has
+container SHA-256 `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c`
+and decoded main SHA-256 `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4`.
+These hashes identify offline files only.
