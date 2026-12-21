@@ -176,6 +176,9 @@ class Body:
         if context != "photo":
             self.observe(Op.DISABLE)
         if context == "sleep":
+            # Releases may be lost during sleep. Keep the clock to reject stale presses.
+            self.held.clear()
+            self.last_edge.clear()
             self.attach(None)
 
     def restart(self):
@@ -265,7 +268,7 @@ class Body:
         if not self.assigned:
             return False
         if key == FN1:
-            if self.active:
+            if self.active or self.status == "unavailable":
                 self.observe(Op.DISABLE)
             else:
                 self.start()

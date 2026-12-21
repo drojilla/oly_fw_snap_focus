@@ -34,6 +34,7 @@ class SnapFocusUITests(unittest.TestCase):
         for record in (
             None, {}, {"version": 2, "distance_mm": 1500},
             {"version": True, "distance_mm": 1500},
+            {"version": 1, "distance_mm": 0},
             {"version": 1, "distance_mm": 1500.0},
             {"version": 1, "distance_mm": 1500, "ready": True},
             {"version": 1},
@@ -43,6 +44,24 @@ class SnapFocusUITests(unittest.TestCase):
         with self.assertRaises(ValueError):
             encode_preference(1004)
 
+    def test_in_flight_sample_never_turns_the_indicator_green(self):
+        controller = SnapFocusController()
+        controller.observe_lens("fixture", "session-1")
+        _, target = controller.begin(
+            2000, Calibration("fixture", 2000, 125, 0),
+            tolerance=0, now=100, deadline=200, sequence=10,
+        )
+        controller.complete_a3(target, 0, 11, now=110)
+        first = controller.activate_query(target, 12, now=120)
+        stop = target.motion_stopped(13)
+        controller.complete_query(first, 0, first.response_copied(14, 4, 125), now=140, stop=stop)
+        pending = display_snap(2000, controller.state(150))
+        self.assertEqual("Focusing", pending.status)
+        self.assertFalse(pending.confirmed)
+        later = controller.activate_query(target, 16, now=160)
+        controller.complete_query(later, 0, later.response_copied(17, 4, 125), now=180, stop=stop)
+        self.assertTrue(display_snap(2000, controller.state(180)).confirmed)
+
     def test_lens_session_change_hides_confirmed_indicator(self):
         controller = SnapFocusController()
         controller.observe_lens("fixture", "session-1")
@@ -50,10 +69,10 @@ class SnapFocusUITests(unittest.TestCase):
             2000, Calibration("fixture", 2000, 125, 0),
             tolerance=0, now=100, deadline=200, sequence=10,
         )
-        controller.complete_a3(target, 0, 11)
-        query = controller.activate_query(target, 12, now=110)
+        controller.complete_a3(target, 0, 11, now=105)
+        query = controller.activate_query(target, 13, now=110)
         copied = query.response_copied(14, 4, 125)
-        controller.complete_query(query, 0, copied, stop=target.motion_stopped(13))
+        controller.complete_query(query, 0, copied, now=140, stop=target.motion_stopped(12))
         self.assertTrue(display_snap(2000, controller.state(150)).confirmed)
         self.assertEqual("Timed out", display_snap(2000, controller.state(200)).status)
 

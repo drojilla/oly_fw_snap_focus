@@ -3,10 +3,13 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+
+import verify
 
 from evidence import hsl_sources, summary
 from lab import DEMO, Lab, describe
-from preview import display_checks, original, replace_once
+from preview import REVISION, SOURCE, display_checks, original, replace_once
 from verify import compare, write_report
 
 
@@ -36,6 +39,7 @@ class Console(unittest.TestCase):
         lab.step("attach")
         self.assertEqual(lab.step("fn1")["status"], "Unavailable")
         lab.step("clear")
+        self.assertEqual(lab.step("fn1")["status"], "Off")
         self.assertEqual(lab.step("fn1")["status"], "Focusing")
         self.assertEqual(lab.step("manual")["status"], "Unavailable")
 
@@ -92,6 +96,21 @@ class Projection(unittest.TestCase):
             self.assertEqual(len({f["label"] for f in group[1:]}), 1)
             self.assertEqual(group[-1]["status"], "Unavailable")
 
+    def test_default_page_comes_from_the_checkout_without_git(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / SOURCE
+            path.parent.mkdir(parents=True)
+            data = b"<html>Local preview</html>"
+            path.write_bytes(data)
+            with patch("preview.ROOT", Path(temp)), patch("preview.UI_HASH", verify.digest(data)):
+                self.assertEqual(original(), data.decode())
+                path.write_bytes(data + b"\n")
+                with self.assertRaisesRegex(ValueError, "Expected"):
+                    original()
+                path.unlink()
+                with self.assertRaisesRegex(ValueError, "Missing local UI"):
+                    original()
+
     def test_ui_rejects_modified_source_before_rendering(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "local.html"
@@ -107,6 +126,56 @@ class Projection(unittest.TestCase):
 
 
 class Reports(unittest.TestCase):
+    def test_requested_browser_requires_the_page(self):
+        with patch("verify.render", side_effect=verify.MissingUI()), patch("verify.check_page") as browser:
+            with self.assertRaisesRegex(ValueError, "--browser"):
+                verify.run(browser=Path("unused"), log=lambda _: None)
+        browser.assert_not_called()
+
+    def test_missing_local_ui_skips_only_rendering(self):
+        messages = []
+        with tempfile.TemporaryDirectory() as temp, patch("preview.ROOT", Path(temp)), \
+                patch("verify.check_dom") as dom, patch("verify.check_page") as browser:
+            result = verify.run(log=messages.append)["offline"]
+        dom.assert_not_called()
+        browser.assert_not_called()
+        screen = result["display"]
+        self.assertEqual(screen["status"], "skipped")
+        self.assertIn(REVISION, screen["reason"])
+        self.assertTrue(any("skipped" in message and "--source" in message for message in messages))
+        self.assertNotIn("views", screen)
+        self.assertNotIn("sha256", screen)
+        self.assertGreater(screen["frames"], 0)
+        self.assertEqual(screen["scenarios"], summary(verify.all_scenarios()))
+        self.assertGreater(result["traces"]["events"], 0)
+        self.assertTrue(result["routing"])
+
+    def test_skip_preserves_frame_and_controller_checks(self):
+        with tempfile.TemporaryDirectory() as temp, patch("preview.ROOT", Path(temp)):
+            display, page = verify.check_screen({"session": [1]}, False, None)
+        self.assertIsNone(page)
+        expected = dict(display=dict(frames=1, scenarios=summary({"session": [1]}),
+                                     views=2, sha256="unavailable"), traces=12)
+        actual = dict(display=display, traces=12)
+        verify.compare_section(actual, expected, "model")
+        with self.assertRaisesRegex(AssertionError, "model.display.scenarios"):
+            verify.compare_section(dict(actual, display=dict(display, scenarios={})), expected, "model")
+        with self.assertRaisesRegex(AssertionError, "model.traces"):
+            verify.compare_section(dict(actual, traces=11), expected, "model")
+
+    def test_page_read_error_does_not_skip_rendering(self):
+        with patch("preview.Path.read_bytes", side_effect=PermissionError), self.assertRaises(PermissionError):
+            verify.check_screen({}, False, None)
+
+    def test_explicit_missing_or_modified_ui_is_still_an_error(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "missing.html"
+            with self.assertRaises(FileNotFoundError):
+                verify.check_screen({}, False, path)
+            path.write_text("<html>Different UI</html>")
+            with self.assertRaisesRegex(ValueError, "Expected"):
+                verify.check_screen({}, False, path)
+
     def test_preserve_existing_output(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "test.json"

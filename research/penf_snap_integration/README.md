@@ -11,12 +11,18 @@ artifact, firmware hook or path to persistent camera settings.
 
 ## Try it
 
+The console, model preview and controller tests work in a clean checkout.
+The [full checks](#checks) also require the [companion files](ENGINE-SOURCES.md),
+including `snap_focus_session.py` for routing and the local 978-case report
+for transport replay. The published focus report contains 266 cases.
+
 Run from the repository root. Python 3.10 or later is required. The console
 and unit tests work without Node, a browser, a stock image or a simulator.
 
 ```sh
 python3 -B research/penf_snap_integration/lab.py fn1 ack sample stop sample
 python3 -B research/penf_snap_integration/lab.py --demo
+python3 -B -m unittest discover -s research/penf_snap_integration -p test_controller.py
 python3 -B research/penf_snap_integration/lab.py
 ```
 
@@ -28,6 +34,9 @@ Type `help` for the other controls or `quit` to finish.
 
 The default body is off and unassigned. The console starts with explicit
 simulated Fn1/Fn2 assignment and a synthetic, cleared lens session.
+When Snap is inactive and shows `Unavailable`, one Fn1 press dismisses it.
+A second press tries to activate Snap. Try `fn1 manual clear fn1 fn1` to
+see the separate dismissal and activation.
 Use `restart` to restore the distance with Snap off. The commands
 `attach clear setup up right ok fn1` then supply a new lens and switch
 observation, assign the controls and start a fresh request. The console
@@ -35,7 +44,7 @@ also accepts commands on separate lines through standard input.
 
 ## LCD and EVF
 
-Open the local `research/penf_snap_integration/generated/snap-focus.html`
+Open the local `research/penf_snap_integration/generated/snap-focus-3101.html`
 if present. It is a standalone, generated file. To create another copy,
 choose an unused output path. The current directory must be writable.
 
@@ -46,7 +55,7 @@ python3 -B research/penf_snap_integration/preview.py --controller-only snap-gnu.
 python3 -B research/penf_snap_integration/preview.py --native snap-stock.html
 ```
 
-The eleven scenarios contain 114 frames. Four workflows cover all seven
+The eleven scenarios contain 115 frames. Four workflows cover all seven
 distances, missing stops and stale D1 copies, switch uncertainty, lens
 replacement, a bank override, editing, a simulated restart and a stale A3
 reply. Seven further scenarios show every indication at each preset.
@@ -58,12 +67,28 @@ for recorded decisions. JavaScript renders the saved frames. CPU execution
 takes place in the local Python tools. No server, network resource or
 browser storage is required.
 
-[preview.py](preview.py) reads the UI from the local Git object
-`40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e:docs/focus/pen-f/prototype/index.html`.
-It verifies SHA-256 `ea1ec34249a022b2f3d23bb55d672e5e638e0d5c1b83cae508461d6828c7964f`
-and substitutes the replay in memory. An exact local file can be supplied
-with `--source PATH` if that object is missing. No UI checkout or branch
-switch is needed.
+### UI source and provenance
+
+[preview.py](preview.py) reads the [vendored page](../../docs/focus/pen-f/prototype/index.html)
+from the checkout by default. This self-contained HTML file is an exact copy
+of `docs/focus/pen-f/prototype/index.html` on `research/snap-ui` at commit
+`40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e`. No other files from that
+branch are needed. Both the default page and an override supplied with
+`--source PATH` must have SHA-256
+`ea1ec34249a022b2f3d23bb55d672e5e638e0d5c1b83cae508461d6828c7964f`.
+No Git object lookup or network access is required.
+
+The original page preserves its historical replay and retry button.
+The generator replaces the replay, Fn1 action, label and help in memory.
+Use the generated preview to inspect the current controller and dismissal
+behavior. Firmware rendering and physical lens behavior remain unverified.
+
+If the default page is absent, `verify.py` checks the controller, routing,
+console, all 115 frame records and their hashes. The report marks rendering
+as skipped with the reason and omits the page hash and view count.
+An explicit `--browser` requires the page and fails if it is missing.
+A missing explicit source, a wrong hash or a rendering error also fails
+verification. Creating a preview always requires the page.
 
 ## Checks
 
@@ -77,8 +102,8 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 59 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, persistence, CLI, report safety |
-| `verify.py` | Node.js and the pinned UI | Unit tests, model outputs, controller encoding, console, UI logic, HSL source hashes and saved digests |
+| 69 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, persistence, CLI, report safety |
+| `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL and capture regressions |
 | `test_records.py --native` | Pinned engine and saved results | Replay 136 transport records on the isolated controller without a stock image |
@@ -90,23 +115,24 @@ manifest](stock-evidence.json) pins both hashes. See
 harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 All checks use local inputs. They require the companion
 [focus research sources](../penf_snap_focus/README.md) from this workspace,
-including `snap_focus_session.py` and the stock probe modules.
+including `snap_focus_session.py` and the stock probe modules. See the
+[engine source inventory](ENGINE-SOURCES.md) for availability and licensing.
 The [integration manifest](integration-evidence.json) records the exact
 source revisions by hash. Keep Python assertions enabled.
 
 Add `--report new-report.json` to save a verified subset or the full
 comparison. Reports and HTML files use exclusive creation. A mismatch
 fails the run and leaves the baseline intact. Add `--browser PATH` with
-a local Chromium executable to check layout at 320, 420 and 820 pixels
-using a temporary profile. The default Node test uses a small DOM and
-checks rendering logic only. The recorded browser run checked all 228
+a local Chromium executable that supports 320, 420 and 820 pixel viewports
+using a temporary profile. Desktop Chrome can impose a wider minimum.
+The default Node test uses a small DOM and checks rendering logic only.
+Chrome Headless Shell checked all 230
 LCD/EVF views at each width, including bounds, horizontal overflow, mode,
 bank, status, scale placement, navigation and sandbox separation.
 
 The [saved transport replay](test_records.py) checks 22 A3 replies and
 null buffers, 12 retry histories, 35 D1 copy/length controls and 67 local
-or remote timer cases from the pinned [focus
-report](../penf_snap_focus/focus-native-results.json). The synthetic
+or remote timer cases from the [full local focus report](../penf_snap_focus/SF-010.md#reproduction). The synthetic
 target deliberately matches even stale pulse values. Of the 67 timer
 cases, three qualify and 64 stay pending. Recovery requires a fresh
 query. The unit tests run the same inputs through the Python adapter.
@@ -125,12 +151,14 @@ python3 -B tools/run_checks.py --native
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
   397 differential scenarios. Request identity, a matching live transfer,
-  independent stop and a fresh post-stop inquiry are all required.
+  a subsequent independent stop and a fresh post-stop inquiry are all required.
 - [SF-015 and SF-016](workflow.py) join bounded stages in host code. The
   [virtual body](body.py) owns the proposed menu while open, can assign
   Fn1 and Fn2 in photo mode, and preserves release ownership across
-  context changes. Only the distance survives a simulated restart in a
-  separate in-memory versioned record. Infinity is JSON `null`.
+  mode changes. Sleep and restart clear held keys while retaining the
+  sequence counter. After restart both keys pass through to stock until
+  reassigned. Only the distance persists in the separate in-memory
+  versioned record. Infinity is JSON `null`.
 - [SF-017](COEXISTENCE.md) documents stock release and AFL boundaries,
   mode restoration, COLOR ownership, HSL fields, banks, strict memory
   controls and capture tests.

@@ -120,7 +120,7 @@ class Reference:
     def process(self, e):
         if e.op == Op.RETRY and not self.succeeded:
             if self.retries == 2:
-                self.engine.complete_a3(self.target, 1, e.seq)
+                self.engine.complete_a3(self.target, 1, e.seq, now=e.now)
                 return
             target = self.engine.observe_a3_retry(self.target, e.seq, now=e.now)
             if target:
@@ -130,9 +130,9 @@ class Reference:
         elif e.op == Op.ACK and not self.succeeded:
             # A matching stale buffer can yield a zero transport result.
             self.succeeded = e.value == 0 and e.copied == 2 and e.echo == self.field
-            self.engine.complete_a3(self.target, int(not self.succeeded), e.seq)
-        elif e.op == Op.STOP and e.value == 1 and self.stop is None:
-            self.stop = self.target.motion_stopped(e.seq)
+            self.engine.complete_a3(self.target, int(not self.succeeded), e.seq, now=e.now)
+        elif e.op == Op.STOP and e.value == 1 and self.succeeded and self.stop is None:
+            self.stop = self.engine.observe_stop(self.target, e.seq, now=e.now)
         elif e.op == Op.MOVEMENT:
             # Withdraw position evidence on an independently known interruption.
             # A replacement query must be activated after the next stop.
@@ -163,7 +163,8 @@ class Reference:
         elif e.op == Op.ENQUEUE:
             self.engine.observe_enqueue(self.query, e.seq, int(e.value != 0), now=e.now)
         elif e.op == Op.CALLBACK:
-            self.engine.complete_query(self.query, e.value, self.copy, stop=self.stop, sequence=e.seq)
+            self.engine.complete_query(self.query, e.value, self.copy,
+                                       now=e.now, stop=self.stop, sequence=e.seq)
             if self.callback is None and self.state(e.now) in ("ready", "out_of_tolerance"):
                 self.callback = e.seq
         elif e.op == Op.EXPIRE:

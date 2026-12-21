@@ -105,8 +105,7 @@ def preset_checks(native):
 
 
 def order_checks(native):
-    # With no enqueue observations, the model still needs both terminal
-    # statuses, the live copy and a strictly earlier qualified stop.
+    # The only eligible stop lies strictly between success and activation.
     for order in permutations((Op.ACK, Op.STOP, Op.QUERY, Op.COPY, Op.CALLBACK)):
         tr = mounted(native)
         tr.begin()
@@ -117,7 +116,7 @@ def order_checks(native):
                 tr.copied()
             else:
                 tr.send(op, value=int(op == Op.STOP))
-        valid = (max(order.index(Op.ACK), order.index(Op.STOP)) < order.index(Op.QUERY)
+        valid = (order.index(Op.ACK) < order.index(Op.STOP) < order.index(Op.QUERY)
                  < order.index(Op.COPY) < order.index(Op.CALLBACK))
         yield tr.finish("ready" if valid else "pending")
 
@@ -168,9 +167,9 @@ def retry_checks(native):
             previous = tr.oracle.attempt
             tr.send(Op.RETRY)
             tr.send(Op.ACK, attempt=previous, value=1)
+        tr.ack()
         if not old_stop:
             tr.send(Op.STOP, value=1)
-        tr.ack()
         tr.send(Op.QUERY)
         tr.copied()
         for status in queued:
@@ -179,7 +178,7 @@ def retry_checks(native):
             tr.send(Op.EXPIRE)
         tr.send(Op.CALLBACK)
         expected = "ready"
-        if expiry or queued == (1,) or (old_stop and retries):
+        if expiry or queued == (1,) or old_stop:
             expected = "pending"
         if retries == 3:
             expected = "transfer_error"

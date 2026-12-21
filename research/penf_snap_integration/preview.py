@@ -2,9 +2,7 @@
 
 import argparse
 import json
-import os
 from pathlib import Path
-import subprocess
 
 from evidence import digest, verify_stock
 from lab_paths import ROOT
@@ -18,16 +16,19 @@ SOURCE = "docs/focus/pen-f/prototype/index.html"
 UI_HASH = "ea1ec34249a022b2f3d23bb55d672e5e638e0d5c1b83cae508461d6828c7964f"
 
 
+class MissingUI(ValueError):
+    """The vendored page is absent from this checkout."""
+
+
 def original(source=None):
     if source is not None:
         data = Path(source).read_bytes()
     else:
-        env = dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0")
-        result = subprocess.run(["git", "cat-file", "blob", f"{REVISION}:{SOURCE}"],
-                                cwd=ROOT, env=env, capture_output=True, timeout=20)
-        if result.returncode:
-            raise ValueError(f"Missing local UI at {REVISION}. Supply {SOURCE} with --source.")
-        data = result.stdout
+        try:
+            data = (ROOT / SOURCE).read_bytes()
+        except FileNotFoundError as exc:
+            raise MissingUI(f"Missing local UI at {SOURCE}. Supply the page from {REVISION} "
+                            "with --source.") from exc
     if digest(data) != UI_HASH:
         raise ValueError(f"Expected {SOURCE} at {REVISION}")
     return data.decode("utf-8")
@@ -108,6 +109,12 @@ def render(scenarios, native, *, source=None):
         ("Python model · Synthetic inputs", mode + " · Synthetic inputs"),
         ("Recorded from the offline session model.", "Controller replay with simulated lens evidence."),
         ("'Exit replay':'Replay session'", "'Explore controls':'Controller replay'"),
+        ("By default Fn1 toggles Snap and Fn2 cycles distances.",
+         "Fn1 dismisses Unavailable without starting a request. Press it again to enable Snap. "
+         "Otherwise Fn1 toggles Snap and Fn2 cycles distances."),
+        ("if(!snapActive() && binding!=='None') startRequest();",
+         "if(state.value==='Off' && binding!=='None') startRequest();"),
+        ("warning?' · Retry Snap'", "warning?' · Dismiss notice'"),
         ("<div id=\"manual\">", '<div id="manual"><p><strong>Visual sandbox</strong> · '
          'States here are injected manually. Return to Controller replay for measured software results.</p>'),
         ("</script>", "find('run').click();\n</script>"),

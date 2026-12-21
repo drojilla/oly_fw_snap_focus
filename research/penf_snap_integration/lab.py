@@ -14,10 +14,11 @@ from workflow import PROFILES, acknowledge, edge, fixture, query, record
 KEYS = dict(fn1="CUSTOM_KEY", fn2="CUSTOM2_KEY", ok="OK_KEY", menu="MENU_KEY",
             up="UP_KEY", down="DOWN_KEY", left="LEFT_KEY", right="RIGHT_KEY")
 DEMO = ("fn1", "ack", "sample", "stop", "stale", "sample", "move", "stop", "miss",
-        "sample", "fn2", "retry", "ack", "stop", "sample", "hint", "clear", "fn1",
+        "sample", "fn2", "retry", "ack", "stop", "sample", "hint", "clear", "fn1", "fn1",
         "old-ack", "fn1", "fn1", "timeout", "c3", "restart")
 HELP = """Virtual controls
-  fn1, fn2                   Toggle Snap or choose the next preset when assigned
+  fn1                        Dismiss Unavailable or toggle Snap when assigned
+  fn2                        Choose the next preset when assigned
   setup, arrows, ok, menu    Edit the proposed menu using up, down, left and right
   c1 .. c4                   Apply a bank with a synthetic C-AF mode
   photo, video, playback, hsl, sleep, restart

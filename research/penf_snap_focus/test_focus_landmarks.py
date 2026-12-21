@@ -1,7 +1,57 @@
 from hashlib import sha256
+import os
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 
 from check_focus_landmarks import BASE, check, verify_preimages
+
+
+HERE = Path(__file__).resolve().parent
+
+
+class RunnerTests(unittest.TestCase):
+    def test_runner_includes_supplemental_checks_in_the_right_modes(self):
+        # Record the runner's invocations in isolation without recursively running this suite.
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            work = root / "research" / "focus"
+            work.mkdir(parents=True)
+            runner = work / "run_focus_checks.sh"
+            runner.write_bytes((HERE / runner.name).read_bytes())
+            (work / "focus-native-results.json").touch()
+            fake = root / "python3"
+            fake.write_text('#!/bin/sh\necho "$*" >> "$CALLS"\n')
+            fake.chmod(0o700)
+            supplement = work / "deferred_switches"
+            supplement.mkdir()
+            log = root / "core.log"
+            env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"], CALLS=str(log))
+            for mode in ("--offline", "--compare"):
+                with self.subTest(mode=mode, supplement="absent"):
+                    result = subprocess.run(["sh", str(runner), mode], env=env, text=True,
+                                            capture_output=True, check=True)
+                    self.assertIn("core checks only", result.stderr)
+                    self.assertNotIn("deferred_switches/", log.read_text())
+            for name in ("test_evidence.py", "probe.py"):
+                (supplement / name).touch()
+                with self.subTest(supplement="partial", added=name):
+                    result = subprocess.run(["sh", str(runner), "--offline"], env=env,
+                                            text=True, capture_output=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("Incomplete deferred switch supplement", result.stderr)
+            (supplement / "evidence.json").touch()
+            for mode in ("--offline", "--compare"):
+                with self.subTest(mode=mode):
+                    log = root / (mode + ".log")
+                    env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"], CALLS=str(log))
+                    subprocess.run(["sh", str(runner), mode], env=env, capture_output=True, check=True)
+                    calls = log.read_text().splitlines()
+                    self.assertEqual(sum("deferred_switches/test_evidence.py" in c for c in calls), 1)
+                    self.assertEqual(sum("deferred_switches/probe.py --compare" in c for c in calls),
+                                     int(mode == "--compare"))
+                    self.assertEqual(any("check_focus_native.py" in c for c in calls), mode == "--compare")
 
 
 class StockPreimageTests(unittest.TestCase):

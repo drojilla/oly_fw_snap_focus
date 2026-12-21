@@ -124,6 +124,8 @@ class LensSafety(unittest.TestCase):
         body.manual(session, False, sequence=12)
         body.route(MF_SWITCH, sequence=11)
         tap(body, "CUSTOM_KEY")
+        self.assertEqual((body.status, body.active), ("off", False))
+        tap(body, "CUSTOM_KEY")
         self.assertTrue(body.active)
 
     def test_unqualified_and_invalid_levels_disarm(self):
@@ -175,6 +177,51 @@ class Interactions(unittest.TestCase):
         self.assertFalse(body.route(FN2, sequence=7))
         self.assertEqual(body.distance, 2500)
         tap(body, "CUSTOM2_KEY")
+        self.assertEqual(body.distance, 3500)
+
+    def test_fn1_first_dismisses_inactive_notice_without_starting_an_attempt(self):
+        for clear_first in (True, False):
+            with self.subTest(clear_first=clear_first):
+                body = fixture(False)
+                tap(body, "CUSTOM_KEY")
+                body.manual(body.trace.oracle.session, True)
+                if clear_first:
+                    body.manual(body.trace.oracle.session, False)
+                self.assertEqual((body.status, body.active), ("unavailable", False))
+                self.assertTrue(body.route(FN1))
+                self.assertEqual((body.status, body.active, body.mode), ("off", False, "S-AF"))
+                self.assertEqual(body.trace.history[-1][0].op, Op.DISABLE)
+                self.assertTrue(body.route(FN1))
+                self.assertFalse(body.active)
+                self.assertTrue(body.route(FN1 + RELEASE))
+                if not clear_first:
+                    body.manual(body.trace.oracle.session, False)
+                tap(body, "CUSTOM_KEY")
+                self.assertEqual((body.status, body.active), ("pending", True))
+
+    def test_restart_releases_assigned_keys_for_stock_even_if_key_up_was_lost(self):
+        for raw in (FN1, FN2):
+            with self.subTest(raw=raw):
+                body = fixture(False)
+                self.assertTrue(body.route(raw, sequence=5))
+                body.restart()
+                self.assertFalse(body.assigned)
+                self.assertFalse(body.route(raw, sequence=7))
+                self.assertFalse(body.route(raw + RELEASE, sequence=8))
+
+    def test_sleep_clears_ownership_without_reviving_old_presses(self):
+        body = fixture(False)
+        self.assertTrue(body.route(FN1, sequence=4))
+        self.assertTrue(body.route(FN2, sequence=5))
+        body.enter("sleep")
+        body.enter("photo")
+        body.manual(body.attach(SUPPORTED, PROFILES), False)
+        self.assertFalse(body.route(FN1, sequence=4))
+        self.assertFalse(body.route(FN2 + RELEASE, sequence=6))
+        self.assertFalse(body.active)
+        self.assertTrue(body.route(FN1, sequence=7))
+        self.assertTrue(body.active)
+        self.assertTrue(body.route(FN2, sequence=8))
         self.assertEqual(body.distance, 3500)
 
     def test_key_ownership_survives_context_change(self):
@@ -256,6 +303,8 @@ class Interactions(unittest.TestCase):
     def test_end_to_end_replay(self):
         sweep, interruption, menu, stale = workflows().values()
         self.assertEqual({f["mm"] for f in sweep if f["status"] == "Ready"}, set(PULSES))
+        self.assertEqual([frame["status"] for frame in interruption[-4:]],
+                         ["Unavailable", "Off", "Focusing", "Off"])
         self.assertEqual(interruption[-1]["bank"], "C3")
         self.assertEqual((menu[-1]["status"], menu[-1]["mm"]), ("Off", 3500))
         self.assertEqual([f["status"] for f in stale], ["Focusing", "Focus error", "Focus error", "Off"])

@@ -131,7 +131,8 @@ def request(p):
     p.jump("done")
 
     p.label("stop")
-    # Only a qualified external observation can supply this event.
+    # Ignore idle reports before success, leaving room for the first post-ACK stop.
+    p.branch("s.success", "!=", 1, "done")
     p.branch("e.value", "!=", 1, "done")
     p.branch("s.stop", "!=", 0, "done")
     p.set("s.stop", "e.seq")

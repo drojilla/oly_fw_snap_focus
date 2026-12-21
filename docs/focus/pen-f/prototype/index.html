@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEN-F · Snap Focus preview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111517;color:#f5f4ed;font:16px system-ui}
+main{width:min(94%,720px);margin:5vh auto}small,p{color:#adb8bc}small{letter-spacing:.14em}
+h1{font-size:clamp(23px,5vw,36px);margin:.3em 0 .7em}
+.screen{position:relative;border:8px solid #060809;border-radius:10px;overflow:hidden;font:600 clamp(12px,3.8vw,25px) monospace}
+svg{display:block;width:100%}output{position:absolute;inset:23% auto auto 50%;transform:translateX(-50%);white-space:nowrap;text-align:center;background:#090d10ed;padding:.4em 1em;border-radius:5px;color:#ffd47c}
+output[data-ready=true]{color:#87f4aa}output span{display:block;font:500 .76em system-ui}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 22px}
+button,select{background:#242d32;color:inherit;padding:.7em;border:1px solid #485257;border-radius:6px;font:inherit;cursor:pointer}
+button{flex:auto}button[aria-pressed=true]{background:#e8eee8;color:#15201f}
+select{margin-left:8px}p{line-height:1.55;font-size:14px}
+
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.controls button{font-weight:600}
+.controls label{display:flex;align-items:center;justify-content:space-between;flex:auto}
+#scale{position:absolute;left:5.29%;width:89.42%;top:68.64%;height:17.27%;background:#090c0ee8;border-radius:4px}
+#track{position:absolute;left:3.62%;right:3.62%;top:39.47%;height:1px;background:#a0a9ac}
+#range,#pin,#ticks span{position:absolute;transform:translateY(-50%)}
+#range{height:.69em;background:#6cbacf}
+#scale[data-ready=true] #range{background:#48c774}
+#pin{height:1.55em;width:2px;background:white;transform:translate(-50%,-50%)}
+#ticks span{top:.9em;font-size:.81em;transform:translateX(-50%);line-height:1}
+#ticks span::before{content:"";position:absolute;left:50%;bottom:115%;height:.3em;border-left:1px solid #eee}
+#estimate{font:14px ui-monospace,monospace;color:#b1d6e0}
+aside{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}
+input{accent-color:#87f4aa}
+.screen{container-type:inline-size}
+.screen output{top:20.45%;font-size:3.85cqw;padding:.36em 1em;line-height:1.2}
+.screen output span{font-size:.84em}
+.screen #scale{font-size:3.8cqw}
+.screen:has(output[data-ready=true]:not([hidden])) #target{stroke:#71ee99}
+nav{display:grid;grid-template-columns:repeat(7,1fr)}
+@media(max-width:560px){nav{grid-template-columns:repeat(4,1fr)}}
+output[data-error=true]{color:#ffad98}
+button:focus-visible,select:focus-visible{outline:2px solid #8adcf3}
+@media(max-width:500px){nav{gap:5px}button{padding:.65em .5em}}
+dialog{background:#202326;color:#fff;padding:1em;border:1px solid #536067;border-radius:10px;width:min(92vw,460px)}
+dialog::backdrop{background:#05080bc9}
+dialog h2{margin:.25em 0 .65em;font-size:1.35em}
+#choices{display:grid;gap:5px}
+#choices label{display:flex;align-items:center;gap:.7em;min-height:44px;background:#303438;border-radius:4px;padding:.5em;cursor:pointer}
+#choices label:has(:checked){background:#925c0b}
+#choices label:focus-within{outline:2px solid #fed18b}
+#choices input{margin:0 .2em;accent-color:#ffc969}
+#choices span{margin-left:auto;color:#ebeff0;font-size:.81em}
+footer{display:flex;gap:.65em;margin-top:1em}
+#apply{background:#f7c169;color:#231704;font-weight:700}
+#open{border-color:#b19161;color:#ffdc99}
+#settings label{display:flex;align-items:center;justify-content:space-between;gap:.5em;background:#303438;border-radius:4px;padding:.65em;margin:.35em 0;min-height:44px}
+#settings label:focus-within{background:#83550d}
+#settings select{padding:.45em;margin:0}
+#settings input{width:20px;height:20px}
+#settings p{font-size:.87em;margin:.8em 0}
+#restart{font-size:.9em;color:#c1d0d5}
+fieldset{margin:18px 0 0;padding:14px;border:1px solid #485257;border-radius:8px;min-width:0}
+legend{color:#ffdc99;padding:0 6px}
+fieldset p{margin:4px 0 12px}
+fieldset label{font-size:.92em}
+fieldset select{max-width:66%}
+button:disabled,select:disabled{opacity:.5;cursor:default}
+#feedback{margin:10px 0 0;color:#b5dce9}
+#sleep{position:absolute;inset:0;background:#050709;color:#b3bfc7;text-align:center;padding-top:29%;font-size:4cqw}
+#replayBar{display:flex;align-items:center;gap:12px;margin:12px 0}
+#run{flex:none;color:#ffdc99;border-color:#b19161}
+#replay{border:1px solid #485257;padding:14px;border-radius:8px}
+#event{margin:.65em 0;min-height:3em;line-height:1.45}
+#progress{width:100%;accent-color:#f7c169}
+#replay small{letter-spacing:.06em}
+#scenario{width:100%;margin:6px 0 14px}
+#event{line-height:1.55}
+#banks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+#banks button{padding:.65em .15em}
+#banks span{display:block;font-size:.78em;margin-top:.25em}
+#shortcuts{color:#b4c5cc;font-size:.9em}
+button[data-held=true]{outline:2px solid #ffd47c;outline-offset:2px}
+#play{background:#ffcf80;color:#181a1b;font-weight:650;min-width:5.5em}
+#pace{display:flex;align-items:center;justify-content:space-between;gap:.45em;flex-wrap:wrap;margin-top:.85em}
+#pace small{letter-spacing:normal}
+#progress{cursor:pointer;min-height:26px}
+#replay footer{gap:.4em;margin-top:.4em}
+@media(max-width:390px){#replay footer button{font-size:.87em;padding:.75em .4em}}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:.45em 0 1em}
+header h1{margin:0}
+#view{flex:none;padding:.55em .85em;color:#ffdc99;border-color:#b19161}
+body:has(#preview[data-view="evf"]){background:#030405}
+#preview[data-view="evf"]{
+ display:flex;flex-direction:column;justify-content:center;min-height:100dvh;
+ margin:auto;width:min(98vw,max(280px,calc((100dvh - 132px)*1.545)));
+ padding:4px 0;
+}
+#preview[data-view="evf"]>:is(small,aside,#manual,#replayBar),
+#preview[data-view="evf"] #replay>:not(footer),
+#preview[data-view="evf"] header h1{display:none}
+#preview[data-view="evf"] header{margin:0 6px 6px;justify-content:space-between}
+#preview[data-view="evf"] header::before{content:"EVF";letter-spacing:.18em;color:#adb8bc}
+#preview[data-view="evf"] .screen{border-width:3px}
+#preview[data-view="evf"] output{top:16%;left:5%;transform:none;text-align:left;padding:.3em .55em}
+#preview[data-view="evf"] #replay{border:0;padding:0}
+#preview[data-view="evf"] footer{margin:6px auto 0;max-width:520px}
+#preview[data-view="evf"] #evfHint{display:block;color:#a8b4bc;font-size:.85em;text-align:center;margin:8px 0}
+#evfHint{display:none}
+#history{display:flex;flex-wrap:wrap;gap:.45em;list-style:none;padding:0;margin:.6em 0}
+#history:empty{display:none}
+#history li{font-size:.84em;background:#303b40;border-radius:4px;padding:.4em .65em}
+#history li:last-child{color:#ffdc99;box-shadow:inset 0 0 0 1px #b19161}
+</style>
+<main id="preview" data-view="lcd">
+<small>OLYMPUS PEN-F　 /　 E122　 /　 3.1 · 3101</small>
+<header>
+ <h1>Snap Focus <small style="font-size:.46em">LCD</small></h1>
+ <button id="view">Open EVF</button>
+</header>
+<div class="screen">
+<svg viewBox="0 0 340 220" aria-label="Illustrative viewfinder">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#526d80"/><stop offset="1" stop-color="#ffd59b"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0H340V220H0Z"/>
+<circle cx="262" cy="93" r="20" fill="#fff3cd"/>
+<path fill="#626f70" d="M0 95L70 61 199 134 268 102 340 119V220H0Z"/>
+<path fill="#374b51" d="M0 83L60 99 155 150 247 121 340 73V220H0Z"/>
+<path fill="#16292f" d="M0 135L136 163 340 121V220H0Z"/>
+<path fill="#ffffff15" d="M0 119L30 124 105 145 171 158 90 147Z"/>
+<path fill="#101d22" d="M0 170L22 149 29 153 38 138 43 146 47 142 58 154 66 151 85 168V190H0Z"/>
+<path fill="#080b0de0" d="M0 0H340V29H0ZM0 190H340V220H0Z"/>
+<path stroke="#fff5" stroke-width=".5" stroke-dasharray="3 4" d="M113 29V190M227 29V190M0 83H340M0 137H340"/>
+<path id="target" stroke="white" fill="none" d="M150 93V85H161M179 85H190V93M190 107V115H179M161 115H150V107"/>
+<g fill="white" font-family="system-ui,sans-serif" font-weight="550" font-size="12">
+ <text id="bank" x="9" y="21" font-weight="800">A</text>
+ <text x="35" y="21">S-IS AUTO</text>
+ <rect x="135" y="7" width="36" height="17" rx="2" fill="none" stroke="#fff" stroke-width=".7"/>
+ <text x="140" y="20" font-size="11">RAW</text>
+ <text x="235" y="21">ISO 200</text>
+ <rect x="297" y="11" width="26" height="10" rx="2" stroke="white" fill="none"/>
+ <path stroke="white" stroke-width="2" d="M325 14v4"/>
+ <rect x="300" y="13.5" width="17" height="5" fill="#67df88"/>
+ <g font-size="14">
+  <text x="14" y="210">1/500</text><text x="88" y="210" id="fstop">F8.0</text>
+  <text x="153" y="210">−0.3</text><text x="324" y="210" text-anchor="end" id="mode"></text>
+ </g>
+</g>
+</svg>
+<output aria-live="polite"></output>
+<div id="scale" hidden>
+<div id="track"><div id="range"></div><div id="pin"></div><div id="ticks"></div></div>
+</div>
+<div id="sleep" hidden>Sleep</div>
+</div>
+<aside>
+<label><input type="checkbox" id="show" checked> Distance scale (m)</label>
+<span id="estimate" aria-live="polite"></span>
+</aside>
+<div id="evfHint"></div>
+<div id="replayBar">
+ <button id="run" aria-controls="replay" aria-expanded="false">Replay session</button>
+ <small>Python model · Synthetic inputs</small>
+</div>
+<section id="replay" hidden aria-label="Recorded model results">
+ <label>Scenario<select id="scenario"></select></label>
+ <small id="step"></small>
+ <div id="event" aria-live="polite"></div>
+ <ol id="history" aria-label="D1 observations in sequence order"></ol>
+ <input id="progress" type="range" min="0" max="8" value="0" aria-label="Replay step">
+ <footer>
+  <button id="back">Previous</button>
+  <button id="play">Play</button>
+  <button id="forward">Next</button>
+ </footer>
+ <div id="pace">
+  <label>Speed<select id="speed">
+   <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+   <option value="2">2×</option><option value="4">4×</option>
+  </select></label>
+  <small id="interval"></small>
+ </div>
+ <p>Playback uses equal intervals, independent of model ticks. Recorded from the offline session model. No live camera or firmware is involved.</p>
+</section>
+<div id="manual">
+<nav aria-label="Requested distance"></nav>
+<div class="controls">
+<button id="menu" aria-haspopup="dialog" aria-controls="settings">Menu · AF/MF</button>
+<button id="open" aria-haspopup="dialog" aria-controls="panel">AF mode</button>
+<button id="toggle">Fn1 · Enable Snap</button>
+<button id="next">Fn2 · Next distance</button>
+<label>Aperture <select id="aperture"><option>1.8</option><option>2.8</option><option>4</option><option>5.6</option><option selected>8</option><option>11</option><option>16</option></select></label>
+<label>Simulated state <select id="state"></select></label>
+</div>
+<aside id="shortcuts">
+ <label><input id="keys" type="checkbox" checked> Keyboard shortcuts</label>
+ <span id="hint"></span>
+</aside>
+<fieldset>
+ <legend>Camera simulation</legend>
+ <div class="controls">
+  <label>Body <select id="body"><option>Photo</option><option>Video</option><option>Sleep</option></select></label>
+  <label>Lens <select id="lens"><option>Attached</option><option>Removed</option><option>Uncalibrated</option></select></label>
+  <label>MF clutch <select id="clutch"><option>Released</option><option>Engaged</option><option>Unknown</option></select></label>
+  <button id="restart">Simulate power cycle</button>
+ </div>
+ <p id="condition" role="status"></p>
+ <p>Load an example bank to replace the focus mode and cancel Snap.</p>
+ <div id="banks" role="group" aria-label="Example banks"></div>
+ <p>While focusing, hold a result. Deliver it now, or expire the request first to test a late response.</p>
+ <div class="controls">
+  <label>Result <select id="outcome"><option>Ready</option><option>Focus error</option><option>Out of tolerance</option></select></label>
+  <button id="hold">Hold result</button>
+  <button id="deliver" disabled>Deliver result</button>
+  <button id="expire">Expire request</button>
+ </div>
+ <p id="feedback" role="status"></p>
+</fieldset>
+<dialog id="settings" aria-labelledby="settings-title">
+ <small>A · AF/MF</small>
+ <h2 id="settings-title">Snap Focus settings</h2>
+ <form id="preferences" method="dialog">
+  <label>Snap Focus <input id="enabled" type="checkbox"></label>
+  <label>Distance <select id="preset"></select></label>
+  <label>Snap button <select id="binding"><option>Fn1</option><option>Fn2</option><option>REC</option><option>None</option></select></label>
+  <label>Distance scale <input id="indicator" type="checkbox"></label>
+  <label>Snap on power-up <strong>Off</strong></label>
+  <p id="mapping"></p>
+  <p>Only the distance survives a simulated power cycle. Reloading this page resets the preview.</p>
+  <footer>
+   <button id="discard" type="button">Cancel</button>
+   <button id="save" type="submit">Apply</button>
+  </footer>
+ </form>
+</dialog>
+<dialog id="panel" aria-labelledby="heading">
+ <small>SUPER CONTROL PANEL</small>
+ <h2 id="heading">AF mode</h2>
+ <form id="selection" method="dialog">
+  <div id="choices"></div>
+  <footer>
+   <button id="cancel" type="button">Cancel</button>
+   <button id="apply" type="submit">OK</button>
+  </footer>
+ </form>
+</dialog>
+<p>Choose a preset, then select SNAP in AF mode. By default Fn1 toggles Snap and Fn2 cycles distances. Change these shortcuts in Menu · AF/MF. Select Ready to simulate confirmation. The white mark shows the requested distance. The band estimates depth of field at the requested distance. Green indicates simulated confirmation.</p>
+<p>Offline design study · Proposed button assignments · 17 mm thin lens, 0.015 mm circle of confusion. No lens measurements or camera connection.</p>
+</div>
+</main>
+<script>
+const replayData={"sources":{"snap_focus_session.py":"e202f77c5e5e0ebe2d3b758469a3a1124268669b4c42d3dcb3d550a343a3c8f8","snap_focus_calibration.py":"f316c58500e98e9c04b0165b084293b82d38731ecd6cf75be57e01c2307cad2d","snap_focus_model.py":"5979473595f488954a9e84d8dc1402c09843632a1b69befe4c4d9e00199e4941","snap_focus_controller.py":"3e4f93e1c8c39359daac336fb77e52cd7f1a1fafffb5609a49668d5b77e895d4","snap_focus_ui.py":"397a3b2c3b09d269c5a14cac7a0cc63a1729614412475ed2761696e9242d3fe3"},"scenarios":{"Distance change":[{"tick":1,"event":"Lens attached. Snap is off.","mode":"S-AF","mm":2000,"status":"Off","label":"","bank":null},{"tick":3,"event":"Fn1 requests 2 m. The model switches to MF.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":4,"event":"A3 returned success. Position is still unconfirmed.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":8,"event":"Synthetic stop and copied position match the first request.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null},{"tick":10,"event":"Fn2 selects 2.5 m and clears confirmation.","mode":"MF","mm":2500,"status":"Focusing","label":"SNAP 2.5 m","bank":null},{"tick":11,"event":"The old 2 m result arrives again. It cannot confirm 2.5 m.","mode":"MF","mm":2500,"status":"Focusing","label":"SNAP 2.5 m","bank":null},{"tick":16,"event":"The new request has its own stop and position evidence.","mode":"MF","mm":2500,"status":"Ready","label":"SNAP 2.5 m","bank":null},{"tick":17,"event":"Lens removed. S-AF restored and confirmation cleared.","mode":"S-AF","mm":2500,"status":"Unavailable","label":"SNAP 2.5 m","bank":null},{"tick":18,"event":"Lens reattached. A new request is required.","mode":"S-AF","mm":2500,"status":"Off","label":"","bank":null}],"Transfer error":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":4,"event":"A3 returns a synthetic nonzero status.","mode":"MF","mm":2000,"status":"Focus error","label":"SNAP 2.0 m","bank":null},{"tick":5,"event":"A late success cannot replace the first terminal error.","mode":"MF","mm":2000,"status":"Focus error","label":"SNAP 2.0 m","bank":null}],"Timeout":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":999,"event":"A3 succeeded. Position evidence is still missing.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":1000,"event":"The original deadline expires without confirmation.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null},{"tick":1001,"event":"The expired request rejects a late position query.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null}],"Position mismatch":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":6,"event":"A3 succeeds. Stop and position checks are still required.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":10,"event":"101 pulses measured in the model. Expected 100 with zero tolerance.","mode":"MF","mm":2000,"status":"Out of tolerance","label":"SNAP 2.0 m","bank":null}],"Retry":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":4,"event":"Retry observed. The deadline stays at tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":5,"event":"An error from the superseded attempt is ignored.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":6,"event":"A3 succeeds. Stop and position checks are still required.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":10,"event":"The retry has its own stop and matching 100-pulse sample.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null}],"Bank change":[{"tick":7,"event":"The 2 m query has a matching sample. Its callback is pending.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":8,"event":"Example bank C2 selects C-AF and cancels Snap.","mode":"C-AF","mm":2000,"status":"Off","label":"","bank":"C2"},{"tick":9,"event":"The old callback arrives. C-AF remains in control.","mode":"C-AF","mm":2000,"status":"Off","label":"","bank":"C2"},{"tick":11,"event":"Fn1 starts a fresh request under C2.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":"C2"},{"tick":12,"event":"Disabling Snap restores C-AF from C2.","mode":"C-AF","mm":2000,"status":"Off","label":"","bank":"C2"}],"Shared position update":[{"tick":4,"event":"A3 succeeded. Position is pending.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":8,"event":"The confirmed sample contains 100 pulses.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null},{"tick":9,"event":"Writing the same value preserves confirmation.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null},{"tick":10,"event":"A write of 101 replaces the shared position. Confirmation is withdrawn.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":11,"event":"Restoring 100 alone cannot confirm the position again.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null}],"D1 \u00b7 Retry accepted":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":[]},{"tick":7,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy"]},{"tick":8,"event":"The queue is full. This attempt did not insert the result.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full"]},{"tick":9,"event":"The queue accepted an insertion. This alone cannot confirm delivery.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full","9 \u00b7 Accepted"]},{"tick":10,"event":"An accepted insertion links the copy and callback. Position confirmed.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full","9 \u00b7 Accepted","10 \u00b7 Callback"]}],"D1 \u00b7 Queue full":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":[]},{"tick":7,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy"]},{"tick":8,"event":"The queue is full. This attempt did not insert the result.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full"]},{"tick":10,"event":"No accepted insertion between copy and callback. Still waiting.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full","10 \u00b7 Callback"]},{"tick":1000,"event":"The deadline expires without a verified position.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full","10 \u00b7 Callback"]}],"D1 \u00b7 Early insertion":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":[]},{"tick":7,"event":"The queue accepted an insertion. This alone cannot confirm delivery.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Accepted"]},{"tick":8,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Accepted","8 \u00b7 Copy"]},{"tick":10,"event":"No accepted insertion between copy and callback. Still waiting.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Accepted","8 \u00b7 Copy","10 \u00b7 Callback"]},{"tick":1000,"event":"The deadline expires without a verified position.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Accepted","8 \u00b7 Copy","10 \u00b7 Callback"]}],"D1 \u00b7 No callback":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":[]},{"tick":7,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy"]},{"tick":8,"event":"The queue accepted an insertion. This alone cannot confirm delivery.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Accepted"]},{"tick":999,"event":"The insertion succeeded but no callback arrived.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Accepted"]},{"tick":1000,"event":"The deadline expires without a verified position.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Accepted"]}]}};
+const presets=['1.0 m','1.5 m','2.0 m','2.5 m','3.5 m','5.0 m','∞'];
+const states=['Off','Focusing','Ready','Unavailable','Focus error','Timed out','Out of tolerance'];
+const state=document.querySelector('#state'),out=document.querySelector('output');
+let distance=2;
+states.forEach(label=>state.add(new Option(label,label)));
+const buttons=presets.map((label,i)=>{
+ const b=document.createElement('button');
+ b.textContent=label;
+ b.onclick=()=>choose(i);
+ document.querySelector('nav').append(b);
+ return b;
+});
+const find=id=>document.querySelector('#'+id);
+const aperture=find('aperture');
+// The panel models a proposed sixth mode. Only explicit confirmation
+// changes the active mode. A canceled selection never touches the request.
+// Example focus settings only. No camera bank values are read or written.
+let bank='A';
+const bankButtons=['S-AF','C-AF','MF','C-AF + TR'].map((mode,index)=>{
+ const name='C'+(index+1);
+ const button=document.createElement('button');
+ const detail=document.createElement('span');
+ detail.textContent=mode;
+ button.append(name,detail);
+ button.onclick=()=>{
+  request++;
+  state.value='Off';
+  previousMode=mode;
+  bank=name;
+  if(held===null) find('feedback').textContent='';
+  render();
+ };
+ find('banks').append(button);
+ return button;
+});
+let previousMode='S-AF';
+const snapActive=()=>!['Off','Unavailable'].includes(state.value);
+const currentMode=()=>snapActive()?'SNAP':previousMode;
+// Tokens belong only to the preview. No hardware callback is invoked.
+let request=0;
+let held=null;
+const body=find('body'), lens=find('lens'), clutch=find('clutch');
+function resetConditions(){
+ body.value='Photo';
+ lens.value='Attached';
+ clutch.value='Released';
+}
+resetConditions();
+const blocked=()=>lens.value!=='Attached' || clutch.value!=='Released';
+function startRequest(){
+ request++;
+ if(held===null) find('feedback').textContent='';
+ state.value=body.value!=='Photo'?'Off':blocked()?'Unavailable':'Focusing';
+}
+function conditionChanged(control){
+ request++;
+ if(body.value!=='Photo') state.value='Off';
+ else if(blocked() && snapActive()) state.value='Unavailable';
+ else if(control===lens && state.value==='Unavailable') state.value='Off';
+ render();
+}
+for(const control of [body,lens,clutch]) control.onchange=()=>conditionChanged(control);
+const outcome=find('outcome');
+outcome.value='Ready';
+find('expire').onclick=()=>{
+ if(!snapActive() || state.value==='Timed out') return;
+ // The model keeps a terminal A3 error even after the deadline.
+ if(state.value!=='Focus error') state.value='Timed out';
+ find('feedback').textContent=state.value==='Focus error'
+  ?'Deadline reached. The transfer error remains.':'Deadline reached. A new request is required.';
+ render();
+};
+find('hold').onclick=()=>{
+ if(state.value!=='Focusing' || held!==null) return;
+ held={id:request,status:outcome.value};
+ find('feedback').textContent=held.status+' result held for '+presets[distance]+'.';
+ render();
+};
+find('deliver').onclick=()=>{
+ if(held===null) return;
+ const valid=held.id===request && state.value==='Focusing' && !blocked() && body.value==='Photo';
+ if(valid) state.value=held.status;
+ held=null;
+ find('feedback').textContent=valid?state.value+' · '+presets[distance]+'.':'Stale result ignored.';
+ render();
+};
+const panel=find('panel');
+const modes=['S-AF','C-AF','MF','S-AF + MF','C-AF + TR','SNAP'];
+const radios=modes.map(mode=>{
+ const label=document.createElement('label');
+ const radio=document.createElement('input');
+ radio.type='radio';
+ radio.name='focus';
+ radio.value=mode;
+ const note=document.createElement('span');
+ note.textContent=mode==='SNAP'?'Preset distance':'';
+ label.append(radio,mode,note);
+ find('choices').append(label);
+ return radio;
+});
+find('open').onclick=()=>{
+ const selected=radios.find(radio=>radio.value===currentMode());
+ selected.checked=true;
+ panel.showModal();
+ selected.focus();
+};
+find('cancel').onclick=()=>panel.close();
+find('selection').onsubmit=event=>{
+ event.preventDefault();
+ const selected=radios.find(radio=>radio.checked).value;
+ if(selected==='SNAP'){
+  if(state.value==='Off') startRequest();
+ }else{
+  previousMode=selected;
+  state.value='Off';
+ }
+ panel.close();
+ render();
+};
+// Keep the SF-011 preference record in memory. A power cycle here is
+// a simulation and never writes to the browser or a camera.
+const millimeters=[1000,1500,2000,2500,3500,5000,null];
+let binding='Fn1';
+const distanceKey=key=>key==='Fn2'?'Fn1':'Fn2';
+const settings=find('settings');
+presets.forEach((text,i)=>find('preset').add(new Option(text,String(i))));
+function updateMapping(){
+ const key=find('binding').value;
+ const toggle=key==='None'?'Use AF mode to toggle Snap.':key+' toggles Snap.';
+ find('mapping').textContent=toggle+' '+distanceKey(key)+' cycles distances.';
+}
+find('binding').onchange=updateMapping;
+find('menu').onclick=()=>{
+ find('enabled').checked=snapActive();
+ find('enabled').disabled=state.value==='Unavailable';
+ find('preset').value=String(distance);
+ find('binding').value=binding;
+ find('indicator').checked=find('show').checked;
+ updateMapping();
+ settings.showModal();
+};
+find('discard').onclick=()=>settings.close();
+find('preferences').onsubmit=event=>{
+ event.preventDefault();
+ const index=Number(find('preset').value);
+ if(state.value!=='Unavailable'){
+  if(!find('enabled').checked) state.value='Off';
+  else if(!snapActive() || index!==distance) startRequest();
+ }
+ distance=index;
+ binding=find('binding').value;
+ find('show').checked=find('indicator').checked;
+ settings.close();
+ render();
+};
+function restore(record){
+ bank='A';
+ request++;
+ resetConditions();
+ held=null;
+ outcome.value='Ready';
+ find('feedback').textContent='';
+ const valid=record && Object.keys(record).length===2 && record.version===1;
+ const index=valid?millimeters.indexOf(record.distance_mm):-1;
+ distance=index<0?2:index;
+ state.value='Off';
+ previousMode='S-AF';
+ binding='Fn1';
+ aperture.value='8';
+ find('show').checked=true;
+ render();
+}
+find('restart').onclick=()=>restore({version:1,distance_mm:millimeters[distance]});
+function choose(index){
+ distance=index;
+ if(snapActive()) startRequest();
+ else state.value='Off';
+ render();
+}
+function depth(meters,number){
+ const focal=17, h=focal*focal/(number*0.015);
+ if(meters===Infinity) return [h/1000,Infinity];
+ const ratio=(meters*1000-focal)/h;
+ return [meters/(1+ratio),ratio>=1?Infinity:meters/(1-ratio)];
+}
+// Horizontal landmarks from snap-ui-concept.svg. Interpolate in inverse
+// distance between marks so the final interval ends exactly at infinity.
+const marks=[[0.3,29],[0.5,70],[1,110],[2,177],[3.5,230],[5,265],[Infinity,311]];
+function x(m){
+ if(m<=marks[0][0]) return 0;
+ const i=marks.findIndex(([value])=>value>=m);
+ const [a,left]=marks[i-1], [b,right]=marks[i];
+ const fraction=(1/a-1/m)/(1/a-1/b);
+ return 100*(left+fraction*(right-left)-29)/282;
+}
+for(const [m] of marks){
+ const tick=document.createElement('span');
+ tick.textContent=m===Infinity?'∞':String(m);
+ tick.style.left=x(m)+'%';
+ find('ticks').append(tick);
+}
+find('show').onchange=render;
+function drawScale(){
+ const f=Number(aperture.value);
+ find('fstop').textContent='F'+f.toFixed(1);
+ const scale=find('scale');
+ scale.hidden=!find('show').checked || ['Off','Unavailable'].includes(state.value);
+ scale.dataset.ready=String(state.value==='Ready');
+ find('mode').textContent=snapActive()?'SN':previousMode;
+ find('estimate').textContent='';
+ if(scale.hidden) return;
+ const meters=distance===presets.length-1?Infinity:parseFloat(presets[distance]);
+ const [near,far]=depth(meters,f);
+
+ find('pin').style.left=x(meters)+'%';
+ find('range').style.left=x(near)+'%';
+ find('range').style.width=(x(far)-x(near))+'%';
+ find('estimate').textContent='Est. DOF '+near.toFixed(2)+' m – '+(far===Infinity?'∞':far.toFixed(2)+' m');
+}
+find('toggle').onclick=()=>{
+ if(!snapActive() && binding!=='None') startRequest();
+ else state.value='Off';
+ render();
+};
+find('next').onclick=()=>choose((distance+1)%presets.length);
+aperture.onchange=render;
+function render(){
+ find('bank').textContent=bank;
+ bankButtons.forEach((button,index)=>{
+  button.disabled=body.value!=='Photo';
+  button.setAttribute('aria-pressed',String(bank==='C'+(index+1)));
+ });
+ const photo=body.value==='Photo';
+ if(!photo) state.value='Off';
+ else if(blocked() && snapActive()) state.value='Unavailable';
+ find('sleep').hidden=body.value!=='Sleep';
+ for(const item of [find('menu'),find('open'),find('toggle'),find('next'),aperture,...buttons]){
+  item.disabled=!photo;
+ }
+ state.disabled=!photo || blocked();
+ find('hold').disabled=state.value!=='Focusing' || held!==null;
+ find('deliver').disabled=held===null;
+ outcome.disabled=held!==null;
+ find('expire').disabled=!snapActive() || state.value==='Timed out';
+ const reasons=[];
+ if(!photo) reasons.push('Return to Photo');
+ if(lens.value==='Removed') reasons.push('Attach the lens');
+ if(lens.value==='Uncalibrated') reasons.push('Select a calibrated lens');
+ if(clutch.value!=='Released') reasons.push('Release the MF clutch');
+ find('condition').textContent=reasons.length?reasons.join(' · '):'Photo mode · Lens available';
+ drawScale();
+ const active=snapActive();
+ find('open').textContent='AF mode · '+currentMode();
+ const warning=state.value==='Unavailable';
+ find('toggle').hidden=binding==='None' && !warning;
+ find('toggle').textContent=warning && binding==='None'?'Clear warning':
+  binding+(active?' · Disable Snap':warning?' · Retry Snap':' · Enable Snap');
+ find('next').textContent=distanceKey(binding)+' · Next distance';
+ find('toggle').setAttribute('aria-pressed',String(active));
+ const toggleKey=shortcut[binding];
+ const nextKey=shortcut[distanceKey(binding)];
+ find('hint').textContent=(toggleKey?toggleKey+' · '+binding+'　':'')+nextKey+' · '+distanceKey(binding);
+ updateHint();
+ find('toggle').setAttribute('aria-keyshortcuts',find('keys').checked && photo ? toggleKey || '' : '');
+ find('next').setAttribute('aria-keyshortcuts',find('keys').checked && photo ? nextKey : '');
+ out.dataset.error=String(!['Ready','Off','Focusing'].includes(state.value));
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===distance)));
+ out.hidden=state.value==='Off';
+ out.dataset.ready=String(state.value==='Ready');
+ out.replaceChildren();
+ if(!out.hidden){
+  const status=document.createElement('span');
+  status.textContent=state.value;
+  out.append('SNAP '+presets[distance],status);
+ }
+}
+// Render the recorded display through the same view as manual controls.
+// Never dispatch simulated key or controller events while scrubbing.
+let saved=null;
+const scenario=find('scenario');
+const names=Object.keys(replayData.scenarios);
+names.forEach(name=>scenario.add(new Option(name,name)));
+let frames=replayData.scenarios[names[0]];
+const progress=find('progress');
+const play=find('play'),speed=find('speed');
+let timer=null;
+const atEnd=()=>Number(progress.value)===frames.length-1;
+const delay=()=>3000/Number(speed.value);
+function pause(){
+ clearTimeout(timer);
+ timer=null;
+ play.textContent=atEnd()?'Restart':'Play';
+}
+function schedule(){
+ clearTimeout(timer);
+ play.textContent='Pause';
+ timer=setTimeout(()=>showFrame(Number(progress.value)+1,true),delay());
+}
+function changeSpeed(){
+ find('interval').textContent=(delay()/1000)+' s per step';
+ if(timer!==null) schedule();
+}
+speed.onchange=changeSpeed;
+changeSpeed();
+play.onclick=()=>{
+ if(timer!==null) return pause();
+ if(atEnd()) showFrame(0);
+ schedule();
+};
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden) pause();
+});
+scenario.onchange=()=>{
+ frames=replayData.scenarios[scenario.value];
+ showFrame(0);
+};
+function showFrame(index,automatic=false){
+ const frame=frames[index];
+ distance=millimeters.indexOf(frame.mm);
+ state.value=frame.status;
+ previousMode=frame.mode;
+ bank=frame.bank || 'A';
+ lens.value=frame.status==='Unavailable'?'Removed':'Attached';
+ progress.max=String(frames.length-1);
+ progress.value=String(index);
+ find('step').textContent='Step '+(index+1)+' / '+frames.length+' · Tick '+frame.tick+' · '+frame.mode;
+ find('event').textContent=frame.event;
+ const history=find('history');
+ history.replaceChildren();
+ for(const entry of frame.history || []){
+  const item=document.createElement('li');
+  item.textContent=entry;
+  history.append(item);
+ }
+ find('back').disabled=index===0;
+ find('forward').disabled=atEnd();
+ progress.setAttribute('aria-valuetext',find('step').textContent);
+ if(automatic && !atEnd()) schedule();
+ else pause();
+ render();
+}
+// One shared display avoids duplicating confirmation or request state.
+const preview=find('preview');
+function setView(evf){
+ preview.dataset.view=evf?'evf':'lcd';
+ find('view').textContent=evf?'Back to LCD':'Open EVF';
+ updateHint();
+ find('view').focus();
+}
+function updateHint(){
+ const keys=find('keys').checked && body.value==='Photo'?find('hint').textContent:'';
+ find('evfHint').textContent=saved?find('step').textContent:keys;
+}
+find('view').onclick=()=>setView(preview.dataset.view!=='evf');
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape' && preview.dataset.view==='evf') setView(false);
+});
+find('run').onclick=()=>{
+ if(!saved){
+  saved={bank,distance,previousMode,status:state.value,body:body.value,lens:lens.value,
+         clutch:clutch.value,aperture:aperture.value,scale:find('show').checked};
+  resetConditions();
+  aperture.value='8';
+  find('show').checked=true;
+  showFrame(0);
+ }else{
+  pause();
+  distance=saved.distance;
+  previousMode=saved.previousMode;
+  bank=saved.bank;
+  state.value=saved.status;
+  body.value=saved.body;
+  lens.value=saved.lens;
+  clutch.value=saved.clutch;
+  aperture.value=saved.aperture;
+  find('show').checked=saved.scale;
+  saved=null;
+  render();
+ }
+ find('manual').hidden=!!saved;
+ find('replay').hidden=!saved;
+ find('run').textContent=saved?'Exit replay':'Replay session';
+ find('run').setAttribute('aria-expanded',String(!!saved));
+ updateHint();
+};
+progress.oninput=()=>showFrame(Number(progress.value));
+find('back').onclick=()=>showFrame(Number(progress.value)-1);
+find('forward').onclick=()=>showFrame(Number(progress.value)+1);
+// These shortcuts belong to the desktop preview, not to the camera.
+const shortcut={Fn1:'1',Fn2:'2',REC:'R'};
+const pressed=new Map();
+function press(event){
+ if(event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey ||
+    event.metaKey || event.shiftKey || !find('keys').checked || saved ||
+    panel.open || settings.open || body.value!=='Photo' ||
+    event.target.closest('input,select,textarea,[contenteditable]')) return;
+ const key=event.key.toUpperCase();
+ const action=key===shortcut[binding]?'toggle':key===shortcut[distanceKey(binding)]?'next':null;
+ if(!action) return;
+ event.preventDefault();
+ if(event.repeat || pressed.has(key)) return;
+ const button=find(action);
+ pressed.set(key,button);
+ button.dataset.held='true';
+ button.click();
+}
+function release(event){
+ const key=event.key.toUpperCase();
+ const button=pressed.get(key);
+ if(button) button.dataset.held='false';
+ pressed.delete(key);
+}
+function releaseAll(){
+ for(const key of pressed.keys()) release({key});
+}
+document.addEventListener('keydown',press);
+document.addEventListener('keyup',release);
+window.addEventListener('blur',releaseAll);
+find('keys').onchange=()=>{releaseAll();render()};
+state.onchange=()=>{
+ request++;
+ render();
+};
+state.value='Off';
+render();
+</script>
+</html>

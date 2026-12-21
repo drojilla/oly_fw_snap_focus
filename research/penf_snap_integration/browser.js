@@ -55,6 +55,16 @@
     check(state.value === 'Focusing', 'Fn1');
     find('next').click();
     check(out.textContent === 'SNAP 2.5 mFocusing', 'Fn2');
+    clutch.value = 'Engaged';
+    clutch.onchange();
+    clutch.value = 'Released';
+    clutch.onchange();
+    check(find('toggle').textContent === 'Fn1 · Dismiss notice', 'Notice action');
+    const beforeDismiss = request;
+    find('toggle').click();
+    check(state.value === 'Off' && request === beforeDismiss, 'Dismiss without retry');
+    find('toggle').click();
+    check(state.value === 'Focusing' && request === beforeDismiss + 1, 'Separate activation');
     find('run').click();
     check(saved && find('manual').hidden, 'Return to controller');
     report.textContent = JSON.stringify({count, width: innerWidth});

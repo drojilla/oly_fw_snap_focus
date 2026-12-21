@@ -20,6 +20,16 @@ class CalibrationTests(unittest.TestCase):
         result = self.qualify(self.samples)
         self.assertEqual((100, 2), (result.nominal_pulse, result.observed_deviation))
 
+    def test_missing_lens_and_numeric_aliases_cannot_qualify(self):
+        for identity in ("", "  ", None, True, 17):
+            samples = [replace(s, lens_id=identity) for s in self.samples]
+            with self.subTest(identity=identity), self.assertRaisesRegex(ValueError, "identity"):
+                qualify(samples, identity, 1500, repeats_per_direction=2, max_pulse_deviation=2)
+        with self.assertRaisesRegex(ValueError, "preset"):
+            self.qualify(self.samples, preset=1500.0)
+        with self.assertRaisesRegex(ValueError, "preset"):
+            self.qualify(self.samples[:3] + [replace(self.samples[3], preset_mm=1500.0)])
+
     def test_does_not_borrow_samples_from_another_lens(self):
         with self.assertRaisesRegex(ValueError, "Insufficient"):
             self.qualify(self.samples[:3] + [replace(self.samples[3], lens_id="other")])
@@ -27,6 +37,14 @@ class CalibrationTests(unittest.TestCase):
     def test_rejects_excess_deviation(self):
         with self.assertRaisesRegex(ValueError, "deviation"):
             self.qualify(self.samples, limit=1)
+
+    def test_invalid_criteria_cannot_bypass_repeats_or_deviation(self):
+        for invalid in (float("nan"), float("inf"), True, 2.0, "2", None, -1):
+            with self.subTest(repeats=invalid), self.assertRaisesRegex(ValueError, "criteria"):
+                qualify(self.samples[:2], "fixture", 1500, repeats_per_direction=invalid,
+                        max_pulse_deviation=2)
+            with self.subTest(limit=invalid), self.assertRaisesRegex(ValueError, "criteria"):
+                self.qualify(self.samples, limit=invalid)
 
     def test_rejects_optical_failure(self):
         with self.assertRaisesRegex(ValueError, "optical"):

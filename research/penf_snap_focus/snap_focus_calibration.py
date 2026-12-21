@@ -5,6 +5,14 @@ from statistics import median
 PRESETS_MM = (1000, 1500, 2000, 2500, 3500, 5000, None)
 
 
+def valid_preset(value):
+    return value is None or (type(value) is int and value in PRESETS_MM)
+
+
+def valid_identity(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
 @dataclass(frozen=True)
 class Observation:
     lens_id: str
@@ -25,14 +33,19 @@ class Calibration:
 def qualify(observations, lens_id, preset_mm, *, repeats_per_direction,
             max_pulse_deviation):
     """Return a measured preset only when both directions meet the supplied criteria."""
-    if preset_mm not in PRESETS_MM:
+    if not valid_identity(lens_id):
+        raise ValueError("Missing lens identity")
+    if not valid_preset(preset_mm):
         raise ValueError("Unknown Snap Focus preset")
-    if repeats_per_direction < 2 or max_pulse_deviation < 0:
+    if (type(repeats_per_direction) is not int or repeats_per_direction < 2
+            or type(max_pulse_deviation) is not int or max_pulse_deviation < 0):
         raise ValueError("Invalid calibration criteria")
     groups = {"near": [], "far": []}
     for observation in observations:
         if observation.lens_id != lens_id or observation.preset_mm != preset_mm:
             continue
+        if not valid_preset(observation.preset_mm):
+            raise ValueError("Unknown observation preset")
         if type(observation.pulse) is not int or not 0 <= observation.pulse <= 0xFFFF:
             raise ValueError("Sample pulse must be an unsigned 16-bit integer")
         if observation.optically_verified is not True:

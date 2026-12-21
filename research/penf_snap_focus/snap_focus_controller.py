@@ -1,6 +1,8 @@
 """Offline orchestration for a calibrated PEN-F Snap Focus session."""
 
-from snap_focus_model import prepare_a3, readiness
+from dataclasses import replace
+
+from snap_focus_model import check_d1_queue, prepare_a3, readiness, valid_time
 
 
 class SnapFocusController:
@@ -22,7 +24,12 @@ class SnapFocusController:
         self._transfer = None
         self._query = None
         self._query_finished = False
+        self._callback_sequence = None
+        self._last_query_event = None
+        self._enqueues = []
         self._feedback = None
+        self._last_time = None
+        self._clock_failure = None
 
     def begin(self, distance_mm, calibration, *, tolerance, now, deadline, sequence):
         """Invalidate the prior selection and prepare a new A3 command."""
@@ -33,33 +40,129 @@ class SnapFocusController:
             calibration, tolerance=tolerance, now=now, deadline=deadline,
             submitted_sequence=sequence,
         )
+        self._last_time = now
         return encoded, self._target
 
-    def complete_a3(self, target, status, sequence):
-        """Latch the first completion for the exact active request."""
-        if (target is not None and target is self._target and self._transfer is None
-                and sequence > target.submitted_sequence):
+    def _check_time(self, now):
+        """A deadline or a backwards adapter clock ends the active request."""
+        if self._clock_failure is not None:
+            return self._clock_failure
+        if not valid_time(now):
+            return "unavailable"
+        if now < self._last_time:
+            self._clock_failure = "unavailable"
+        elif now >= self._target.deadline:
+            self._clock_failure = "timeout"
+        self._last_time = now
+        return self._clock_failure
+
+    def observe_a3_retry(self, target, sequence, *, now):
+        """Bind an observed stock resubmission without issuing a command or extending time."""
+        if (target is None or target is not self._target or self._transfer is not None
+                or type(sequence) is not int or sequence <= target.submitted_sequence
+                or self._check_time(now)):
+            return None
+        # A stock retry may reuse all descriptor addresses. Give the adapter
+        # a new immutable target so an old stop or callback cannot qualify it.
+        self._request_id += 1
+        self._target = replace(target, request_id=self._request_id,
+                               submitted_sequence=sequence)
+        return self._target
+
+    def complete_a3(self, target, status, sequence, *, now):
+        """Latch the first timely terminal completion for the exact active attempt."""
+        # Even a stale payload carries the adapter's current clock.
+        if self._target is None or self._check_time(now):
+            return
+        if (target is self._target and self._transfer is None
+                and type(sequence) is int and sequence > target.submitted_sequence):
             self._transfer = target.transfer_completed(status, sequence)
+
+    def observe_stop(self, target, sequence, *, now):
+        """Keep the first eligible stop slot free while the A3 result is pending."""
+        if (target is None or target is not self._target or self._check_time(now)
+                or self._transfer is None or not self._transfer.succeeded
+                or type(sequence) is not int or sequence <= self._transfer.completed_sequence):
+            return None
+        return target.motion_stopped(sequence)
 
     def activate_query(self, target, sequence, *, now):
         """Bind the D1/AD descriptor activation to the current A3."""
-        if (target is None or target is not self._target or now >= target.deadline
-                or self._transfer is None or self._transfer.status != 0
+        if (target is None or target is not self._target or type(sequence) is not int
+                or self._transfer is None or not self._transfer.succeeded
                 or sequence <= self._transfer.completed_sequence):
             return None
-        if self._query is not None and sequence <= self._query.activation_sequence:
+        if self._last_query_event is not None and sequence <= self._last_query_event:
+            return None
+        if self._check_time(now):
             return None
         self._query = target.bind_query(self._transfer, sequence)
         self._query_finished = False
+        self._callback_sequence = None
+        self._last_query_event = sequence
+        self._enqueues = []
         self._feedback = None
         return self._query
 
-    def complete_query(self, query, status, observation, *, stop=None):
-        """Capture one terminal D1/AD callback for the current query."""
+    def observe_enqueue(self, query, sequence, status, *, now):
+        """Record a verified D1 producer return. Neither result completes the query."""
+        if (query is None or query is not self._query or self._query_finished
+                or type(sequence) is not int or sequence <= self._last_query_event
+                or type(status) is not int or status not in (0, 1) or self._check_time(now)):
+            return False
+        self._enqueues.append(dict(sequence=sequence, status=status))
+        self._last_query_event = sequence
+        return True
+
+    def observe_timer_expiry(self, query, sequence, *, now):
+        """Close a query on verified timer expiry while keeping the A3 deadline."""
+        if (query is None or query is not self._query or self._query_finished
+                or type(sequence) is not int or sequence <= self._last_query_event
+                or self._check_time(now)):
+            return False
+        self._query_finished = True
+        self._last_query_event = sequence
+        return True
+
+    def complete_query(self, query, status, observation, *, now, stop=None, sequence=None):
+        """Capture one timely terminal D1/AD callback for the current query."""
+        if self._target is None or self._check_time(now):
+            return
         if query is None or query is not self._query or self._query_finished:
             return
         self._query_finished = True
-        self._feedback = query.complete(status, observation, stop=stop)
+        feedback = query.complete(status, observation, stop=stop)
+        if sequence is not None:
+            if (type(sequence) is not int or sequence <= self._last_query_event
+                    or (feedback is not None and sequence <= feedback.acquired_sequence)):
+                return
+            self._callback_sequence = self._last_query_event = sequence
+        if feedback is not None and self._enqueues:
+            if sequence is None or check_d1_queue(self._enqueues, feedback.acquired_sequence, sequence):
+                return
+        self._feedback = feedback
+
+    def observe_slot_write(self, query, sequence, pulse, *, now):
+        """Check a verified write to the current session's shared first slot.
+
+        The query identifies the evidence under review. The observed writer
+        may belong to a superseded query. A callback alone is insufficient.
+        """
+        if (query is None or query is not self._query or self._feedback is None
+                or self._callback_sequence is None or type(sequence) is not int
+                or sequence <= self._callback_sequence
+                or type(pulse) is not int or not 0 <= pulse <= 0xFFFF
+                or self._check_time(now)):
+            return None
+        self._last_query_event = max(self._last_query_event, sequence)
+        if pulse != self._feedback.position:
+            self._feedback = None
+            return False
+        return True
 
     def state(self, now):
+        if self._target is not None:
+            failure = self._check_time(now)
+            if failure and (self._transfer is None or self._transfer.succeeded):
+                return failure
         return readiness(self._target, self._lens_session, now, self._transfer, self._feedback)

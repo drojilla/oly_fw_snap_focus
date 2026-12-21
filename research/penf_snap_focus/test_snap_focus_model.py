@@ -8,10 +8,16 @@ from snap_focus_model import (
 
 
 class ReadinessTests(unittest.TestCase):
+    def test_boolean_stop_without_ordered_evidence_cannot_confirm(self):
+        target = Target("lens", 1, 100, 1, 100, 2)
+        sample = Feedback("lens", 1, 100, 6, True, response_copy_confirmed=True)
+        self.assertEqual(readiness(target, "lens", 8, target.transfer_completed(0, 4), sample), "pending")
+
     def test_readiness_matrix(self):
         target = Target("lens-session-2", 4, 100, 2, 1000, 10)
-        sample = Feedback("lens-session-2", 4, 100, 11, True, response_copy_confirmed=True)
-        ack = target.transfer_completed(0)
+        sample = Feedback("lens-session-2", 4, 100, 14, True, response_copy_confirmed=True,
+                          stop_sequence=12, activation_sequence=13)
+        ack = target.transfer_completed(0, 11)
         failure = replace(ack, status=0x6cf0)
         cases = [
             ("disabled", None, "lens-session-2", 900, ack, sample, "off"),
@@ -41,8 +47,9 @@ class ReadinessTests(unittest.TestCase):
 
     def test_success_without_confirmed_response_copy_remains_pending(self):
         target = Target("lens-session-2", 4, 100, 2, 1000, 10)
-        transfer = target.transfer_completed(0)
-        sample = Feedback(target.lens_session, target.request_id, 100, 11, True)
+        transfer = target.transfer_completed(0, 11)
+        sample = Feedback(target.lens_session, target.request_id, 100, 14, True,
+                          stop_sequence=12, activation_sequence=13)
 
         self.assertEqual("pending", readiness(target, target.lens_session, 900, transfer, sample))
         self.assertEqual("timeout", readiness(target, target.lens_session, 1000, transfer, sample))
@@ -52,6 +59,21 @@ class ReadinessTests(unittest.TestCase):
     def test_rejects_negative_tolerance(self):
         with self.assertRaises(ValueError):
             Target("lens-session-2", 4, 100, -1, 1000, 10)
+
+    def test_invalid_pulses_cannot_match_even_with_wide_tolerance(self):
+        target = Target("fixture", 4, 100, 65535, 1000, 10)
+        ack = target.transfer_completed(0, 11)
+        query = target.bind_query(ack, 13)
+        for pulse in (None, float("nan"), float("inf"), -1, 65536, True, 100.0, "100"):
+            with self.subTest(pulse=pulse):
+                self.assertIsNone(query.response_copied(14, 4, pulse))
+                sample = Feedback("fixture", 4, pulse, 14, True, response_copy_confirmed=True,
+                                  stop_sequence=12, activation_sequence=13)
+                self.assertEqual("pending", readiness(target, "fixture", 900, ack, sample))
+                with self.assertRaises(ValueError):
+                    replace(target, position=pulse)
+        for pulse in (0, 65535):
+            self.assertIsNotNone(query.response_copied(14, 4, pulse))
 
 
 class LensSessionTests(unittest.TestCase):
@@ -73,14 +95,41 @@ class CallbackContextTests(unittest.TestCase):
         original = Target("lens-session-2", 4, 100, 2, 1000, 10)
         late_callback = original.transfer_completed
         active = replace(original, request_id=5)
-        sample = Feedback(active.lens_session, active.request_id, 100, 11, True, response_copy_confirmed=True)
+        sample = Feedback(active.lens_session, active.request_id, 100, 14, True,
+                          response_copy_confirmed=True, stop_sequence=12, activation_sequence=13)
         self.assertEqual("pending", readiness(active, active.lens_session, 900,
-                                              late_callback(0), sample))
+                                              late_callback(0, 11), sample))
         self.assertEqual("ready", readiness(active, active.lens_session, 900,
-                                            active.transfer_completed(0), sample))
+                                            active.transfer_completed(0, 11), sample))
 
 
 class PositionQueryTests(unittest.TestCase):
+    def test_only_a_stop_strictly_between_ack_and_query_confirms(self):
+        target = Target("lens", 1, 100, 1, 100, 2)
+        ack = target.transfer_completed(0, 4)
+        query = target.bind_query(ack, 6)
+        copy = query.response_copied(7, 4, 100)
+        for seq in (2, 3, 4, 5, 6, 7):
+            with self.subTest(seq=seq):
+                feedback = query.complete(0, copy, stop=target.motion_stopped(seq))
+                self.assertEqual(feedback.stopped, seq == 5)
+                self.assertEqual(readiness(target, "lens", 8, ack, feedback),
+                                 "ready" if seq == 5 else "pending")
+
+    def test_unordered_copy_and_non_integer_status_are_not_evidence(self):
+        target = Target("fixture", 4, 100, 2, 1000, 10)
+        query = target.bind_query(target.transfer_completed(0, 11), 13)
+        for sequence in (13, float("nan"), float("inf"), 14.0, None):
+            self.assertIsNone(query.response_copied(sequence, 4, 100))
+        self.assertIsNone(query.response_copied(14, 4.0, 100))
+        sample = query.response_copied(14, 4, 100)
+        stop = target.motion_stopped(12)
+        for status in (False, 0.0, None, "0"):
+            with self.subTest(status=status):
+                with self.assertRaises(ValueError):
+                    target.bind_query(target.transfer_completed(status, 11), 13)
+                self.assertIsNone(query.complete(status, sample, stop=stop))
+
     def test_retry_rejects_previous_query_copy_even_with_same_position(self):
         target = Target("lens-session-2", 4, 100, 2, 1000, 10)
         transfer = target.transfer_completed(0, 11)
@@ -163,8 +212,17 @@ class A3PreparationTests(unittest.TestCase):
         calibration = Calibration("fixture", 1500, 120, 1)
         cases = (
             (None, {}), (calibration, {"lens_id": "other"}),
+            (replace(calibration, lens_id=" "), {"lens_id": " "}),
+            (calibration, {"lens_session": "\t"}),
+            (replace(calibration, preset_mm=1500.0), {}),
+            (replace(calibration, observed_deviation=float("nan")), {}),
+            (replace(calibration, observed_deviation=-1), {}),
+            (replace(calibration, observed_deviation=True), {}),
             (calibration, {"lens_session": None}), (calibration, {"distance_mm": None}),
             (calibration, {"deadline": 100}), (calibration, {"tolerance": -1}),
+            (calibration, {"deadline": float("inf")}), (calibration, {"now": float("nan")}),
+            (calibration, {"submitted_sequence": float("nan")}),
+            (replace(calibration, nominal_pulse=float("nan")), {}),
         )
         for record, overrides in cases:
             with self.subTest(record=record, overrides=overrides), self.assertRaises(ValueError):

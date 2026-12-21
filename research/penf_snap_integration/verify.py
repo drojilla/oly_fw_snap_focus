@@ -10,7 +10,7 @@ from evidence import ENGINE_SHA256, digest, hsl_sources, stock_checks, summary, 
 from lab import DEMO, Lab
 from lab_paths import FOCUS, HERE, ROOT, TOOLS
 from native_controller import controller
-from preview import REVISION, UI_HASH, all_scenarios, render
+from preview import REVISION, UI_HASH, MissingUI, all_scenarios, render
 from protocol import EVENT_WORDS, STATE_WORDS
 from routing import routing
 from traces import scenarios
@@ -38,6 +38,17 @@ def compare(actual, expected, label):
     raise AssertionError(f"Mismatch in {label}")
 
 
+def compare_section(actual, expected, label):
+    """When the page is absent, still check every model frame and other digest."""
+    if actual["display"].get("status") == "skipped":
+        display = dict(actual["display"])
+        del display["status"], display["reason"]
+        baseline = {k: v for k, v in expected["display"].items() if k not in ("sha256", "views")}
+        actual = dict(actual, display=display)
+        expected = dict(expected, display=baseline)
+    compare(actual, expected, label)
+
+
 def check_controller(native):
     traces = scenarios(native)
     return dict(groups={key: summary(rows) for key, rows in traces.items()},
@@ -49,10 +60,15 @@ def check_routing(native):
     return {key: summary(rows) for key, rows in routing(native).items()}
 
 
-def check_screen(frames, native, source):
-    page = render(frames, native, source=source)
-    result = dict(sha256=digest(page.encode("utf-8")), frames=sum(map(len, frames.values())),
-                  scenarios=summary(frames), views=check_dom(page, frames)["count"])
+def check_screen(frames, native, source, *, require_page=False):
+    result = dict(frames=sum(map(len, frames.values())), scenarios=summary(frames))
+    try:
+        page = render(frames, native, source=source)
+    except MissingUI as exc:
+        if require_page:
+            raise MissingUI(f"--browser requires the pinned UI. {exc}") from exc
+        return dict(result, status="skipped", reason=str(exc)), None
+    result.update(sha256=digest(page.encode("utf-8")), views=check_dom(page, frames)["count"])
     return result, page
 
 
@@ -79,9 +95,14 @@ def run(native=False, source=None, browser=None, log=print, *, controller_only=F
         traces=check_controller(False), routing=check_routing(False), demo=demonstration(False),
     )
     frames = all_scenarios()
-    local["display"], page = check_screen(frames, False, source)
+    require_page = browser is not None
+    local["display"], page = check_screen(frames, False, source, require_page=require_page)
     log(f"Model passed {local['traces']['scenarios']} scenarios, {local['traces']['events']} events, "
-        f"{local['display']['views']} LCD/EVF views.")
+        f"{local['display']['frames']} display frames.")
+    if page is None:
+        log(f"LCD/EVF rendering skipped. {local['display']['reason']}")
+    else:
+        log(f"Checked {local['display']['views']} LCD/EVF views.")
     report = {"offline": local}
     if native:
         verify_stock()
@@ -94,7 +115,7 @@ def run(native=False, source=None, browser=None, log=print, *, controller_only=F
         compare(isolated["routing"], local["routing"], "routing")
         virtual_frames = all_scenarios(True, stock=False)
         compare(virtual_frames, frames, "controller display")
-        isolated["display"], page = check_screen(virtual_frames, True, source)
+        isolated["display"], page = check_screen(virtual_frames, True, source, require_page=require_page)
         report["controller"] = isolated
     if native:
         from coexist import regressions
@@ -110,7 +131,7 @@ def run(native=False, source=None, browser=None, log=print, *, controller_only=F
         log("Comparing the end-to-end replay, frame by frame.")
         actual_frames = all_scenarios(True)
         compare(actual_frames, frames, "display frames")
-        observed["display"], page = check_screen(actual_frames, True, source)
+        observed["display"], page = check_screen(actual_frames, True, source, require_page=require_page)
         compare(observed["display"], isolated["display"], "stock and simulated display")
         observed["regressions"] = {}
         for name, result in regressions():
@@ -118,7 +139,7 @@ def run(native=False, source=None, browser=None, log=print, *, controller_only=F
             observed["regressions"][name] = result
         compare(fingerprints(probes), observed["sources"], "probe sources after run")
         report["native"] = observed
-    if browser:
+    if require_page:
         results = check_page(page, frames, browser)
         for row in results:
             log(f"Chromium passed {row['count']} views at {row['width']} px.")
@@ -151,13 +172,20 @@ def main():
     if not unittest.TextTestRunner().run(tests).wasSuccessful():
         raise SystemExit(1)
     expected = json.loads(BASELINE.read_text())
-    actual = run(args.native, args.source, args.browser, log=lambda s: print(s, flush=True),
-                 controller_only=args.controller_only)
+    try:
+        actual = run(args.native, args.source, args.browser, log=lambda s: print(s, flush=True),
+                     controller_only=args.controller_only)
+    except MissingUI as exc:
+        parser.error(str(exc))
     for section, result in actual.items():
-        compare(result, expected[section], section)
+        compare_section(result, expected[section], section)
     if args.report:
         write_report(args.report, actual)
-    print("All requested digests matched. No device I/O or firmware output.")
+    if any(item["display"].get("status") == "skipped" for item in actual.values()):
+        print("All non-rendering digests matched. LCD/EVF rendering skipped. "
+              "No device I/O or firmware output.")
+    else:
+        print("All requested digests matched. No device I/O or firmware output.")
 
 
 if __name__ == "__main__":

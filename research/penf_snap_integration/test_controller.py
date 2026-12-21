@@ -75,7 +75,7 @@ class Decisions(unittest.TestCase):
     def test_full_matrix(self):
         rows = scenarios()
         self.assertEqual(len(rows["order_checks"]), 120)
-        self.assertEqual(sum(r["final"] == "ready" for r in rows["order_checks"]), 2)
+        self.assertEqual(sum(r["final"] == "ready" for r in rows["order_checks"]), 1)
         self.assertEqual(len(rows["preset_checks"]), 49)
         self.assertEqual(len(rows["invalid_checks"]), 71)
 
@@ -88,6 +88,21 @@ class Decisions(unittest.TestCase):
         tr.begin()
         ready_path(tr, 100)
         tr.finish("ready")
+
+    def test_pre_ack_idle_does_not_consume_the_post_ack_stop(self):
+        for later in (False, True):
+            with self.subTest(later=later):
+                tr = mounted()
+                tr.begin()
+                tr.send(Op.STOP, value=1)
+                self.assertIsNone(tr.oracle.stop)
+                tr.ack()
+                if later:
+                    tr.send(Op.STOP, value=1)
+                tr.send(Op.QUERY)
+                tr.copied()
+                tr.send(Op.CALLBACK)
+                tr.finish("ready" if later else "pending")
 
     def test_unqualified_stop(self):
         for value in (0, 2, UINT_MAX):

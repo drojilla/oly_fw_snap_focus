@@ -1,178 +1,178 @@
-# Snap Focus para PEN-F 3101
+# Snap Focus for PEN-F 3101
 
-## Estado de las fases
+## Phase status
 
-| Fase | Resultado |
+See the [offline checklist](OFFLINE-PLAN.md) for reproduction commands and
+the boundary between model coverage and physical acceptance.
+
+| Phase | Outcome |
 | --- | --- |
-| SF-004 | Completada. Pasaron 63 pruebas sin entradas propietarias. El contenedor oficial y su carga principal coinciden con los hashes fijados. HSL y restauración se reprodujeron byte por byte. |
-| SF-005 | [Despacho offline ampliado](SF-005.md). Identificados el emisor y el receptor de la cola MF. El evento del anillo puede proceder de `pulse[0]` incluso con una lectura anterior. Falta distinguir el giro físico y seguir la ejecución del movimiento. |
-| SF-006 | Ruta A3 trazada hasta el registro del controlador y retorno de transporte rastreado al callback. Capacidad del 17 mm y comportamiento físico pendientes. |
-| SF-007 | Identificación offline completada. D1/AD con `0x1003` aporta pulsos y permite observar la copia efectiva. [El estado de Live View](SF-007.md#estado-y-pulsos-en-live-view) aporta distancia y pulsos con validez por posición. La asociación con una A3 en el adaptador y la semántica de parada quedan en SF-008. Compatibilidad y validación física en SF-012. |
-| SF-008 | [Contrato offline](SF-008.md) implementado y probado. Las dos rutinas de parada usan el puntero guardado en el contexto y pueden devolver cero con una respuesta reutilizada. Falta vincular la parada a A3 y validar los límites físicos del 17 mm. |
-| SF-009 | [Completada offline](SF-009.md). Controlador y calibración integrados con datos sintéticos. Faltan mediciones del objetivo en SF-012. |
-| SF-010 | [Validación offline completada](SF-010.md). Pasaron la suite nativa, 266 casos de Snap Focus y 31 pruebas de modelos y verificación. Se verificaron 26 preimágenes de ventanas candidatas. Un futuro parche deberá fijar las instrucciones que modifique. |
-| SF-011 | [Diseño offline completado](SF-011.md). Presentación y formato de preferencias verificados en el modelo. Integración LCD/EVF, Fn y almacenamiento del firmware pendientes. |
-| SF-012 | [Plan de validación](SF-012.md) preparado. Pendientes la serie con cámara de serie, una fuente de observación del transporte y la evidencia física. |
+| SF-004 | Complete. The default `python3 -B tools/run_checks.py` passed 63 tests without proprietary inputs, including 50 camera client tests. The [native run](SF-010.md#upstream-checks) passed 87 with `--native`. The official container and main payload match the pinned hashes. HSL and stock restoration were reproduced byte for byte. |
+| SF-005 | [Manual switch delivery](SF-005.md#manual-focus-switch-and-deferred-delivery) can read a changed level after a delay. A stale pulse can trigger the ring event. Physical rotation, clutch operation and movement remain unverified. |
+| SF-006 | [Synchronous A3 path](SF-006.md#a3-response-on-the-synchronous-path) traced through response conversion. One fresh byte can mimic a distance match. The 17 mm lens capabilities and physical behavior remain unverified. |
+| SF-007 | Offline identification complete. D1/AD with `0x1003` supplies pulse counts and exposes the actual copy. [Live View status](SF-007.md#live-view-status-and-pulse-counts) supplies distance and pulse counts with per-position validity. SF-008 covers A3 correlation in the adapter and stop semantics. SF-012 covers compatibility and physical validation. |
+| SF-008 | [Offline contract](SF-008.md) implemented and tested. The model tracks A3 retries separately without extending the deadline. [Both stop loops](SF-008.md#returns-without-a-state-transition) can return zero with state bit 1 still set and no valid pulse. The [shared notification](SF-008.md#what-wakes-the-stop-loops) can reach two registered callers without a new position sample. The [AF stop switch](SF-007.md#af-stop-switch-and-motion-completion) cannot confirm A3 completion. A qualified motion signal and 17 mm lens limits remain open. |
+| SF-009 | [Offline work complete](SF-009.md). The model covers calibration, manual takeover and [5,016 request interleavings](SF-009.md#manual-takeover-and-overlapping-requests). Lens measurements are pending in SF-012. |
+| SF-010 | [Offline validation complete](SF-010.md). The native suite, 978 Snap Focus cases, 211 model and verification tests, 9 supplemental tests and 291 deferred switch cases passed. Checks verified 130 candidate window preimages. A future patch must pin the instructions it changes. |
+| SF-011 | [Offline design complete](SF-011.md). [Logical keys](SF-011.md#logical-key-and-switch-events) and Live View fields were checked in emulation. Assignment, rendering and firmware storage remain open. |
+| SF-012 | [Validation plan](SF-012.md) and [optical analysis tool](OPTICAL-ANALYSIS.md) ready. An optional [event log](OPTICAL-ANALYSIS.md#chronological-event-log) records attempts without photographs and checks evidence at exposure. The stock camera test series, a way to observe transport and physical evidence are still needed. |
 
-## Contrato provisional
+## Provisional contract
 
-El controlador necesita una identidad de sesión que cambie al retirar o volver a conectar el objetivo, un identificador por solicitud y una muestra que el adaptador pueda vincular a una adquisición posterior a la orden. Para indicar disponibilidad necesita éxito de transporte, fin de movimiento, posición válida y dentro de tolerancia, y plazo vigente. El modelo recibe esas condiciones como entradas sintéticas. Aún no existe un adaptador que las obtenga del firmware.
+A request may reach `ready` only in this strict sequence before its deadline. Submit A3, receive a successful ACK, independently observe motion stop, activate a fresh D1/AD query, copy its full reply and receive a successful callback. The pulse must be within tolerance. An idle observation at or before the ACK cannot qualify. The adapter must identify the lens session, A3 attempt and D1/AD activation separately. The [queue and interrupt probes](SF-007.md#interrupts-and-software-queue) show why a zero return and a matching distance cannot establish readiness. Integration with a running camera remains open.
 
-La calibración debe asociar cada distancia ofrecida a una referencia medida y registrar repetibilidad en ambos sentidos de aproximación. El alcance y la tolerancia se determinan por objetivo y preajuste. Infinito se valida como caso propio. No se asignaron pulsos, distancias o tolerancias físicas sin observaciones.
+Calibrate each offered preset from both directions against an optical reference. Determine range and tolerance per lens and preset, including a separate infinity reference. All calibration examples to date use synthetic data.
 
-## Interfaz y persistencia propuestas
+## Proposed interface and persistence
 
-- Ajuste de disparo con estado inicial desactivado. Selección de distancia explícita y un indicador de estado visible solo al activar el modo.
-- Guardar la preferencia de distancia fuera de las estructuras HSL. La ubicación concreta se decide tras verificar el ciclo de vida y el espacio de almacenamiento de 3101.
-- Tras apagar, retirar el objetivo o perder la identidad de sesión, invalidar la disponibilidad. Seleccionar de nuevo, o reactivar el modo, requiere una solicitud y confirmación nuevas. Desactivar el modo devuelve el control de enfoque al flujo normal.
-- Validar la convivencia con AF, HSL, cambio de banco, reinicio, retirada del objetivo y timeout antes de elegir el punto de integración.
+- Snap Focus starts off. Show distance and status while active. A failed activation or an interrupted session can also show [`Unavailable`](SF-011.md#interaction-and-states).
+- Keep the selected distance outside HSL storage. Verify a dedicated storage location and its lifecycle on 3101 before persistence.
+- Power-off, lens removal, a new selection or loss of session identity invalidates confirmation. Reactivation requires a fresh request. Disabling Snap returns control to normal focusing.
+- Verify AF, HSL, bank changes, restart, lens removal and timeout behaviour before integration.
 
-## Evidencia y reproducción
+## Evidence and reproduction
 
-Los informes SF-005, SF-006 y SF-007 documentan las ventanas estáticas. Ejecutar desde este directorio:
+[SF-005](SF-005.md), [SF-006](SF-006.md) and [SF-007](SF-007.md) identify the static windows. From this directory run the following checks.
 
 ```sh
-python3 -B -m unittest -v test_snap_focus_model
+sh run_focus_checks.sh --offline
 python3 -B check_focus_landmarks.py ../../analysis/penf_3.1/00_0100_403a0020.decoded.bin
+sh run_focus_checks.sh
 ```
 
-Antes de ensayar un parche, se necesitan un motor nativo verificable, un probe acotado del constructor y parser, y una fuente de feedback con semántica establecida. No se preparó un parche Snap Focus ni se contactó con una cámara.
+[SF-010](SF-010.md) describes the engine, inputs and byte comparison. All work here is offline. No Snap Focus patch has been prepared or installed.
 
+## Verified native execution
 
-## Ejecución nativa verificada
+The GNU tar.gz archive did not match the SHA-256 pinned by the original builder. We retrieved the exact commit from the official Git repository, verified the tree with `git fsck` and checked the hashes of both MN103 files used by the setup tool. We built a temporary copy on macOS, regenerating the empty module registration table from symbols defined in the compiled files. The [engine provenance record](penf-build-verified.json) identifies the tree, sources and final hash.
 
-El tar.gz servido por GNU no coincidió con el SHA-256 fijado por el constructor original. Se recuperó el commit exacto desde Git oficial y se verificaron el árbol con git fsck y los hashes de los dos archivos MN103 que comprueba el preparador. Se compiló en una copia temporal. En macOS se regeneró la tabla de registro de módulos, que había quedado vacía, usando los símbolos definidos de los propios archivos compilados. Se registraron el árbol, las fuentes y el hash final en native/toolchains/mn103-gnu-build/penf-build-verified.json.
+The [results](focus-native-results.json) record the outcomes and input hashes for bounded execution. From the repository root run `sh research/penf_snap_focus/run_focus_checks.sh --compare` to reproduce and verify the report. The probes supply synthetic register values.
 
-Resultados de los 67 casos en focus-native-results.json. Desde la raíz del repositorio, con el motor construido, repetir con PYTHONPATH=tools python3 -B research/penf_snap_focus/check_focus_native.py. Son tres ventanas aisladas, con registros y memoria iniciales explícitos. El registro MMIO es un búfer aislado y no se modela un objetivo.
+The conversion truncates in steps of five and keeps 16 bits. Inputs 327675 and 327680 produce `0xffff` and zero respectively. Negative values other than −1 can collide with infinity. The model rejects unrepresentable distances. Mechanical limits require separate measurements.
 
-La conversión nativa trunca a pasos de cinco, y su salida se reduce a 16 bits. 327675 produce 0xffff y 327680 produce cero. Un valor negativo distinto de -1 también puede colisionar con 0xffff. El controlador debe validar finitud y rangos explícitos antes de convertir. Estos son límites de representación, no límites mecánicos ni calibración del 17 mm.
+## Feedback contract and criteria for proceeding
 
+With synthetic A1 responses the parser writes `pulse[0]`, `valid_pls_num` and distance. It also writes `state_time` at descriptor offset `+0x228`. Bit 5 of the received status byte can set mask `0x100`. A previous `0x100` can also survive a zero input because only mask `0x8` is cleared before combining. Ten status cases exercise the callback. Neither the bit nor a zero return determines position.
 
-## Contrato de feedback y condición para avanzar
+The suite covers all three AD prefixes. With a reply buffer and selector `0x1003`, the [D1 callback](SF-007.md#status-callbacks-and-d1ad-query) copies all four bytes to the parent, updates the pulse count and passes the low bit of byte 3 to the flag setter. The optical meaning remains unknown. See the [physical validation plan](SF-012.md) for the M.Zuiko 17 mm f/1.8 on stock PEN-F 3101. Motion commands and firmware installation require separate authorization.
 
-La prueba nativa simula respuestas A1 en un descriptor inicializado explícitamente. Escribe pulse[0], valid_pls_num, distancia y el valor de reloj en `state_time` (descriptor `+0x228`). El bit 0x100 puede entrar por el bit 5 del byte de estado recibido. También puede heredarse de la palabra previa si el byte recibido es cero, porque en esta ruta solo se borra la máscara 0x8 antes de combinar. Por ello queda descartado como prueba aislada de movimiento terminado o de una muestra nueva. El retorno de transporte cero tampoco identifica una posición. El callback distingue diez casos de estado verificados mediante ejecución de instrucciones originales.
+## Prefix selection and transport gate
 
-Los modelos de disponibilidad y calibración pueden probarse sin firmware con python3 -B -m unittest -v test_snap_focus_model test_snap_focus_calibration. El segundo exige mediciones ópticas por objetivo y preajuste desde ambos sentidos. Su criterio de dispersión en pulsos requiere una tolerancia aportada por quien calibra. La prueba sintética no fija ese valor.
+Five cases show B1 selection if the state predicate is true or the channel byte is nonzero. Special value `0x0b0a` makes the predicate false. Five more cases enter the gate at `0x60175f6b`. With a present lens, request type zero and lens flags zero, both prefixes leave `d2` at zero and the callback receives `0x650a`. Lens flag `0x8000` or request type 1 selects another branch. Real channel state and lens acceptance are unknown.
 
-Para la primera validación física, partir de una PEN-F con firmware original 3.1 build 3101 y el M.Zuiko 17 mm f/1.8. Confirmar primero qué captura de estados o diagnóstico ya está disponible. Medir una referencia de enfoque con operación normal y registrar sesión del objetivo, evento, orden de observación, valor devuelto y evidencia óptica. Si se pueden observar los campos sin una modificación, repetir desde cerca y lejos, y repetir tras apagar o retirar el objetivo. No usar un retorno de transporte ni un solo bit como criterio de llegada. Cualquier envío de una orden de movimiento mediante diagnóstico o instalación de firmware requiere un alcance de prueba separado.
+## Origin of the 0x8000 flag and presence detection
 
+The references at `0x60171d08`, `0x601744ad` and `0x60174e1f` lead to the status parser. After the initial checks, the parser at `0x60161172` combines the first response word with `0x8000` using OR. Channel argument zero writes to the main descriptor at `+4`. Argument one writes to `0x6184dd94` and leaves the main descriptor untouched. Both destinations were checked with three inputs. The firmware itself can set this flag, so the bit alone cannot demonstrate A3 support.
 
-El ejecutor run_focus_checks.sh prueba en una sola ejecución los modelos, las tablas y las ventanas nativas. Siete casos adicionales verifican los tres prefijos AD en el constructor y que el parser D1 copia los bytes 2 y 3 y entrega solo el bit bajo del byte 3 al manejador de estado. Las formas B0/B1 siguen sin una lectura de posición fresca cualificada. El significado físico del bit D1 queda abierto.
+The getter uses presence table `0xa1c3fdec`. Five cases cover presence and absence on both channels and an invalid index. Reproduction windows include `0x60161172..0x601611c4`, `0x60171cd8..0x60171d20`, `0x60174483..0x601744c8`, `0x60174e15..0x60174e28`, `0x60160fb1..0x60160fdf` and `0x60158fe1..0x60158fee`.
 
+## Presence and session generation
 
-## Selección de prefijo y puerta de transporte
+The code at `0x60160ed0` uses fixed storage for both descriptors. A pointer may recur after remounting. The writer at `0x60156c94` sets main presence after two state checks. The routine at `0x60159005` clears one channel, including on errors from `0x6015ce44` and `0x6015ce9c`. Two native cases confirm that the other channel survives.
 
-Cinco casos nativos verifican que la selección B0/B1 depende de dos campos del canal. B1 se selecciona si el predicado de estado es verdadero o si el byte del canal es distinto de cero. El valor especial 0x0b0a da falso en el predicado. Esto no identifica el estado real del 17 mm.
+The model starts a new session after invalidation even when the lens and pointer match. A firmware adapter must capture loss between polls. The software clear paths are candidates. Physical coverage remains unknown.
 
-Otros cinco casos ejecutan la decisión de transporte desde 0x60175f6b. Con objetivo presente simulado, tipo de descriptor cero y flags de objetivo cero, las variantes A3 con B0 y B1 dejan d2 en cero. El código siguiente devuelve 0x650a mediante el callback en esa rama. El flag 0x8000 en el descriptor de objetivo o el tipo de solicitud 1 seleccionan otra rama. Hace falta caracterizar en qué condiciones el firmware llega a esa decisión con el 17 mm. La prueba MMIO anterior construía un descriptor de bajo nivel; no demuestra que A3 supere esta puerta en cámara.
+## Cleanup after loss of presence
 
-El siguiente paso es resolver el productor del estado del canal y la pertenencia de A3 a un flujo operativo de PEN-F 3101. Dos límites independientes siguen abiertos: admisión de la orden y verificación de llegada.
+The error path calls `0x60159005` and `0x60157062`, prepares a message and enters `0x601566d8`. At `0x60156716` it calls `0x601612a4` before the message callback. Reset copies template `0xa1c3fe04` into the main descriptor starting at `+4`. A 568-byte synthetic template verifies the full copy and preservation of the first word and trailing sentinel. The pointer remains unchanged.
 
+Candidate application events are `EV_LENS_DOWN` (0x16), `EV_SETUP_LENS` (0x17) and `EV_TROUBLE_LENS` (0x18). Their relation to cleanup and fast remounts remains unverified.
 
-## Origen del indicador 0x8000 y presencia
+## Return after transfer cancellation
 
-El parser de estado en 0x60161172, referenciado desde 0x60171d08, 0x601744ad y 0x60174e1f, comprueba estado previo antes de entrar al prefijo validado. En ese prefijo lee la primera palabra de la respuesta y añade 0x8000 con OR. Con argumento de canal cero escribe descriptor principal +4, el campo de la puerta A3. Con argumento uno escribe en 0x6184dd94 y no toca el descriptor principal. Se comprobaron ambos destinos con tres valores iniciales en ejecución nativa. Por tanto, encontrar 0x8000 no demuestra que el objetivo haya anunciado soporte de A3. Sigue abierta la relación con cada estado real de conexión.
+At `0x6017d43c` completion saves the last command and clears busy marker `0x6184e360` before invoking the callback with the descriptor and status. Three tests cover success, failure and `0x6cf0`. The branch at `0x60181174..0x601811a5` uses `0x6cf0` on transport shutdown. Clearing the marker leaves a callback pending.
 
-El getter usado por la puerta de transporte lee una tabla de presencia en 0xa1c3fdec y devuelve el puntero principal o secundario solo para el canal habilitado. Cinco casos nativos verifican presencia y ausencia en cada canal, más rechazo de un índice fuera del rango. Esta comprobación aporta un requisito previo a la selección del descriptor. No distingue la reconexión de un mismo objetivo ni confirma que acepte el movimiento.
+The model rejects stale success, stale failure and success from another session even if the position matches. The firmware adapter still needs loss detection and a reliable request identity.
 
-Ventanas: 0x60161172..0x601611c4, 0x60171cd8..0x60171d20, 0x60174483..0x601744c8, 0x60174e15..0x60174e28, 0x60160fb1..0x60160fdf y 0x60158fe1..0x60158fee.
+## Descriptor lifetime and callback correlation
 
+At `0x60170c9b` the dispatcher invokes the descriptor callback. The handler at `0x6015c583` recovers the upper request. At `0x6015c5e4..0x6015c5f0` it passes the upper descriptor in `a0`, its callback from `+4` in `a1` and a 16-bit status in `d0`. Three cases cover success, cancellation and failure. The dispatcher releases its descriptor after the callback. The response handler at `0x60172799` also releases its own descriptor.
 
-## Presencia y generación de sesión
+Copy required evidence before release and retain the original immutable request identity through completion. In the model a delayed callback cannot confirm a replacement request even with identical lens parameters.
 
-El código en 0x60160ed0 asigna direcciones de almacenamiento fijas a los descriptores principal y secundario. El puntero puede repetirse entre montajes. El escritor 0x60156c94 pone presencia principal a uno después de dos comprobaciones de estado. La rutina 0x60159005 borra la entrada del canal, incluidos caminos de error que la invocan desde 0x6015ce44 y 0x6015ce9c. Dos pruebas nativas verifican que borrar un canal preserva la otra entrada.
+## Reused fields versus received samples
 
-El modelo offline crea una generación de sesión nueva al volver a observar un objetivo después de una invalidación, aunque la identidad y el puntero coincidan. La prueba de retirada y reconexión verifica que una confirmación de la sesión anterior se rechaza. Para integrarlo falta cualificar un evento de pérdida que el adaptador reciba aun si dos sondeos consecutivos ven el mismo objetivo. Los caminos verificados de borrado por software son candidatos y no establecen un evento físico exhaustivo.
+The table at `0x601ae380` maps value 2 to `0x601607a4`. This branch reads two halfwords at `+0x24` and `+0x26` from the descriptor referenced by `0x6184d9b8` and copies them into another request’s parameter buffer at `+0x0c` and `+0x0e` relative to `a2`. The producer at `0x6016065c` stores a pointer to a `0x60` request there. Two native cases confirm that this window copies existing values without acquiring a new sample. The offsets match `valid_pls_num` and `pulse[0]` in the lens status descriptor but belong to a different object.
 
+The path at `0x6016556d..0x60165584` copies `pulse[0]` from the main descriptor into a secondary structure without acquiring a sample in that window. The only identified direct call to A1 parser `0x60162875` occurs at `0x60172939` in a transport callback. This is a candidate observation point for newly processed data. Whether a passive query after A3 populates the same field remains unknown.
 
-## Limpieza tras perder presencia
+## Two D1 paths update pulse counts without replacing distance
 
-El camino de error que llama a 0x60159005 (borrar presencia) y después a 0x60157062 prepara un mensaje con callback y entra en 0x601566d8. Este último llega a 0x60156716, que llama a 0x601612a4 antes de ejecutar el callback del mensaje. El reset copia la plantilla de 0xa1c3fe04 sobre el descriptor principal desde +4. La nueva prueba nativa usa una plantilla sintética de 568 bytes, comprueba la copia completa y verifica que el primer word y el último word centinela se conservan. El puntero de descriptor no se modifica en ese reset.
+The common D1 callback calls `0x60162810` from `0x601728ec` for selector `0x1003` (`ASK_LD_PLS_RE`, D1/AD). The type 6 entry in table `0x601bd2a4` leads to a separate builder at `0x601751ef`. It prepares D1/00 with zero arguments and callback `0x60175274`, which calls `0x60162968` at `0x60175400`.
 
-La tabla de eventos de aplicación identifica EV_LENS_DOWN (0x16), EV_SETUP_LENS (0x17) y EV_TROUBLE_LENS (0x18). Son candidatos, y la tabla sola no vincula ninguno con el camino de limpieza ni demuestra cobertura de una retirada rápida. Para la sesión de Snap Focus, el candidato más directo de invalidación sigue siendo el aviso de pérdida antes de reutilizar los campos, con cobertura de retirada y error por verificar.
+Four native cases show both parsers reading bytes 0–1 as pulses, setting `valid_pls_num=1`, storing byte 2 at `+8`, replacing the low status byte with byte 3 and recording the clock at `+0x228`. Both preserve distance and upper status bits including `0x100`. See `0x601728d7..0x60172925`, `0x60162810..0x60162875`, `0x60162968..0x601629cd`, `0x601751ef..0x60175274` and `0x601753f7..0x6017540b`.
 
+## AD response dispatch and acquisition order
 
-## Retorno tras cancelar una transferencia
+Four cases at `0x601728d7` distinguish D1 selector `0x1003` (pulse parser) from `0x1002` (bit handler `0x6015e5e2`). B0 and B1 bypass this branch. The model requires a verified acquisition sequence later than submission. A missing, earlier or equal sequence leaves the request pending. Callback order, memory read time and `status_private` alone cannot establish acquisition order.
 
-La salida de bajo nivel en 0x6017d43c conserva los bytes del último comando y pone a cero el marcador activo 0x6184e360 antes de invocar el callback con el descriptor y el estado. Tres pruebas nativas verifican esa frontera para éxito, error y 0x6cf0. El camino en 0x60181174..0x601811a5 usa 0x6cf0 al cerrar el transporte. La limpieza del marcador no elimina el callback pendiente.
+## Normal B0/B1 + AD response
 
-El modelo ahora compara sesión y solicitud también en el retorno de transporte. Las pruebas descartan un éxito viejo, un fallo viejo y un éxito de otra sesión, incluso si la muestra de posición coincide con la solicitud nueva. Para el adaptador de firmware siguen pendientes el origen del evento de pérdida y el vínculo entre el descriptor emitido y el identificador de la solicitud.
+Two tests run `0x601727ce..0x60172b0d` for type 3, selector 11 and nonzero reply bytes. Both prefixes copy the first two bytes and clear distance and pulse fields before buffer release. The lens descriptor stays unchanged. The selector comes from the first result halfword at `0x6017285d`. D1/AD with selector `0x1003` remains the pulse feedback candidate.
 
+## D1/AD transport parameter
 
-## Vida de los descriptores y correlación de callbacks
+Five cases show D1/AD copying a timing parameter. D1/AC, B0/AD and B1/AD write zero. Three cases trace its use as a minimum delay against a synthetic clock. Four cases check edges and repeated values of the bit shared with `CAMON_AF_STOP` and `CAMOFF_AF_STOP`. [SF-007](SF-007.md#d1ad-transport-parameter) records the windows.
 
-La ruta de finalización llama primero al callback del descriptor de despacho en 0x60170c9b. El callback 0x6015c583 recupera la solicitud superior y en 0x6015c5e4..0x6015c5f0 prepara sus argumentos: descriptor superior como a0, callback alojado en +4 como a1 y estado reducido a 16 bits como d0. Tres pruebas nativas confirman esta frontera para éxito, cancelación y fallo. El descriptor de despacho se libera tras invocar el callback; la capa de respuesta de 0x60172799 también libera su propio descriptor al terminar. Los punteros pueden reutilizarse y solo se deben consultar durante su vida válida.
+## Copy confirmation in the offline model
 
-El modelo asocia el callback a la solicitud inmutable capturada al enviarla. Una prueba guarda el callback, instala otra solicitud con los mismos valores del objetivo e invoca después el retorno anterior. La solicitud nueva permanece pendiente hasta que llega su propio retorno. El futuro adaptador debe preservar ese contexto hasta el callback terminal y copiar antes de liberar cualquier dato que necesite conservar. Aún queda por enlazar la muestra física y establecer cómo se señaliza la pérdida real del objetivo.
+The receive gate uses accumulated status and the modeled controller register at `0x9bb00014`. The D1/AD parser requires status zero and a reply pointer. Four reported bytes can accompany zero writes, and the parser can mark the previous position valid. Identical bytes can also come from a fresh copy. The adapter must record actual writes while the active descriptor is live. At the extractor exit, register `a3` holds the number of bytes copied. The upper descriptor and destination are still accessible there.
 
+The model defaults `response_copy_confirmed` to false. It requires a D1/AD activation [after A3 success followed by an independent stop](SF-008.md#query-timing), then a confirmed copy for that exact query. A delayed result cannot confirm a repeated query. The [interrupt and queue probes](SF-007.md#interrupts-and-software-queue) carry stale and fresh replies through the stock notification path. Successful delivery alone leaves the model pending.
 
-## Campos reutilizados frente a muestras recibidas
+## Additional offline work after SF-012
 
-La tabla en 0x601ae380 dirige el valor 2 a 0x601607a4. Esa rama lee dos halfwords (+0x24/+0x26) del descriptor apuntado por 0x6184d9b8 y los copia al búfer de parámetros de otra solicitud (+0x0c/+0x0e respecto de a2). El productor analizado en 0x6016065c guarda ahí el puntero a una solicitud 0x60. Dos casos nativos comprueban que se copian los valores que ya estaban en memoria, sin adquirir una muestra nueva en esta ventana. Los offsets coinciden numéricamente con valid_pls_num y pulse[0] del descriptor de estado del objetivo, pero pertenecen a un objeto distinto.
+The [cross-CPU timer probe](SF-007.md#cross-cpu-timer-delivery) covers all six
+remote routes through modeled interrupt delivery, including the two
+[CPU2 paths](SF-007.md#irq120-registration-and-cpu2-delivery). Two pending
+sources can yield two acknowledgements before the first callback. The
+[event log](OPTICAL-ANALYSIS.md#timer-evidence) records these stages
+separately. Physical delivery and timing remain open.
 
-La ruta 0x6016556d..0x60165584 sí lee pulse[0] del descriptor principal y lo copia a una estructura secundaria sin adquirir una muestra en esa ventana. El único llamador directo localizado del parser A1 0x60162875 es 0x60172939, situado dentro de un callback de transporte. Es una frontera más sólida para una observación recién procesada, pero todavía falta comprobar si existe una consulta pasiva posterior a A3 que llene ese mismo campo.
+The [preset workflow](SF-010.md#preset-workflow) checks all seven selections
+through synthetic calibration, A3 packet comparison, D1 replay and the modeled
+display. The [two-session comparison](OPTICAL-ANALYSIS.md#compare-two-sessions)
+checks repeat exposures against a fixed baseline for each preset. An
+isolated run without firmware or a native engine also passed.
 
+The [pulse separation audit](SF-010.md#pulse-separation) detects shared
+pulse windows, optical disagreements and gaps in exposure records.
+All 21 pairs overlap in the deliberately ambiguous synthetic fixture.
+The actual separation of the seven positions on the 17 mm remains unknown.
 
-## Dos rutas D1 actualizan pulsos sin sustituir la distancia
+The [timed observer log](OPTICAL-ANALYSIS.md#timed-event-log) tracks the
+original deadline across retries and preserves attempts without photographs.
+The [controller and exposure tests](SF-010.md#timed-exposure-replay)
+agree on all 4,320 timed orderings and 432 combinations of failures and
+exposure times. Actual lens timing and a justified application deadline
+still require independent evidence.
 
-En el callback común, el prefijo D1 con selector 0x1003 (ASK_LD_PLS_RE, emisión D1/AD) llama desde 0x601728ec al parser 0x60162810. Un constructor separado 0x601751ef prepara D1/00 con argumentos a cero y callback 0x60175274, que llama a 0x60162968 en la rama de respuesta presente en 0x60175400. Esta segunda ruta pertenece al tipo de solicitud 6 por la tabla de 0x601bd2a4.
+The [periodic service](SF-007.md#periodic-timer-dispatch) expires the tested D1 timer on invocation 751. The scan releases the slot before dispatch. In [injected orderings](SF-007.md#expiry-and-reply-order) a late reply can still reach the D1 callback, and the original timer callback can clear a replacement's pending handle. The [controller](SF-008.md#observed-d1-timer-expiry) now closes an unfinished query on verified expiry. Physical timing and preemption remain unknown.
 
-Cuatro casos nativos comprobaron los dos parsers con respuestas sintéticas. Ambos leen los pulsos de bytes 0–1, escriben valid_pls_num=1, guardan el byte 2 en +8, sustituyen el byte bajo del estado con el byte 3 y registran el reloj en +0x228. En ambos casos se conserva la distancia anterior del descriptor. También se conservan los bits altos de estado, incluido 0x100 si ya estaba activo. Una muestra de pulsos actualizada por D1 no vuelve reciente la distancia de A1.
+The [timer service](SF-007.md#timer-registration-and-exhaustion) searches 32 slots. With all occupied, the D1 caller still processes a supplied reply. [Matching cancellation](SF-007.md#timer-cancellation-and-reuse) releases a slot. Reusing the same slot repeats a handle after 128 releases. Keep a separate query ID and deadline. Physical timeout behavior remains open.
 
-El firmware ofrece una ruta de adquisición de pulsos asociada a D1/AD en análisis estático. Quedan por cualificar la compatibilidad D1 del 17 mm, la semántica física del campo y la variante B0/B1. Ventanas de reproducción: 0x601728d7..0x60172925, 0x60162810..0x60162875, 0x60162968..0x601629cd, 0x601751ef..0x60175274 y 0x601753f7..0x6017540b.
+With an occupied [pending pointer](SF-007.md#submission-while-a-transfer-is-pending), a second submission reaches a diagnostic before allocation. After the pointer clears, the model can activate a replacement while the earlier callback is still queued. The [exposure report](OPTICAL-ANALYSIS.md#repeated-queries) now captures the earlier query's evidence at replacement as well as at exposure. The [sequential replay](SF-010.md#sequential-submission-replay) qualifies 12 of 36 synthetic histories with identical final reply bytes.
 
+The [interrupt exit](SF-007.md#interrupt-exit-and-repeated-insertion) stores the same timestamp for a successful or rejected insertion at a fixed counter. Injecting an extra insertion after an earlier success can deliver the same address twice if the descriptor remains mapped. The analyzer now records repeated admissions and callbacks separately. The [timer controls](SF-007.md#transport-timer-boundary) stop before controller writes. Actual retry, cancellation and descriptor lifetime remain unknown.
 
-## Despacho de las respuestas AD y orden de adquisición
+In the [reply lifetime controls](SF-007.md#reply-lifetime-across-repeated-delivery) the second parser invocation reads the buffer again. Retained bytes refresh the timestamp. Substituted bytes also change the pulse. A conflicting slot write observed before exposure revokes confirmation in the model.
 
-Cuatro ventanas de ejecución nativa verifican la selección en 0x601728d7: con D1 y selector 0x1003 se invoca el parser de pulsos 0x60162810; con D1 y selector 0x1002 se alcanza el manejador de bit 0x6015e5e2 sin pasar antes por ese parser. B0 y B1 evitan esta rama D1. El caso no cubre parsers posteriores en B0/B1.
+In the [capacity probe](SF-007.md#queue-capacity-during-callback-delivery), 30 pending entries leave space for the earlier D1 completion only. Both producers request an interrupt. The [controller](SF-008.md#observed-queue-insertion) and [exposure report](OPTICAL-ANALYSIS.md#queue-evidence) now cross-check optional insertion evidence before accepting a callback.
 
-El controlador offline ahora requiere un número de adquisición estrictamente posterior al número de emisión, además de la coincidencia de sesión y solicitud. Los casos con número ausente, anterior o igual quedan pendientes. El número representa orden causal verificado por el adaptador. La marca status_private, el orden de llegada de callbacks y la fecha en que se leyó un campo en memoria son insuficientes por sí solos.
+The [software queue](SF-007.md#two-queued-d1-completions) preserves insertion order within one ring. A second entry added during a callback remains pending at the first exit. With two independently serviced rings, an earlier parser can run last in the model. A [verified conflicting slot write](SF-008.md#observed-writes-after-completion) clears confirmation. Physical queue assignment and scheduling remain unknown.
 
+[Repeating D1 after Live View](SF-007.md#repeating-d1-after-live-view) can advance the timestamp and report the same position after zero or four writes. The [exposure report](OPTICAL-ANALYSIS.md#repeated-queries) keeps all queries for the attempt and checks the actual copy on the selected activation.
 
-## Respuesta normal B0/B1 + AD
+In [18 nonconstant pulse histories](SF-005.md#consecutive-changes-of-one-pulse), the first slot returns to its starting value without a ring dispatch. The final descriptor and ring cache match the constant control. The [sampling replay](SF-010.md#sampling-between-callback-and-exposure) checks what the exposure log can detect when intermediate readings are missing.
 
-Dos casos nativos ejecutan la rama de respuesta desde 0x601727ce a 0x60172b0d con descriptores sintéticos preparados como el tipo 3, selector 11 y una respuesta con bytes no cero. Para ambos prefijos, se copian los dos primeros bytes al resultado y se ponen a cero los campos de distancia y pulsos antes de liberar el búfer de respuesta. En esa ventana no se actualiza el descriptor del objetivo. Un cero en los campos del resultado de B0/B1 + AD carece de evidencia de ser una medición. El selector que utiliza el callback se lee del primer halfword del resultado en 0x6017285d, coherente con el subcomando que copia el constructor de tipo 3.
+In eight of 24 [callback order comparisons](SF-007.md#d1-and-live-view-callback-order), Live View leaves identical lens descriptors after a full or omitted D1 copy. The [exposure log](OPTICAL-ANALYSIS.md#chronological-event-log) records later slot readings separately. A conflicting reading between callback and exposure excludes that pulse from calibration.
 
-Queda como candidato principal de lectura de pulsos el selector 0x1003 con D1. La evidencia del cuerpo sigue separada de si el 17 mm acepta esa combinación.
+The [D1 byte probes](SF-007.md#d1-byte-reads-and-callback-length) observe a count of four before the first read completes. Independent callback controls show how mixing one byte with a previous buffer can produce a third pulse value. A completed partial D1 transfer remains unverified. The [controller and exposure log](SF-010.md#replaying-d1-copy-evidence) can cross-check a destination snapshot and the upper count when supplied.
 
-## Parámetro de transporte de D1/AD
+The [wait probes](SF-008.md#kernel-returns-and-callback-status) distinguish the kernel return from the callback status. In the modeled runs, a zero status can survive without any delivery. [Registration failures](SF-008.md#registration-failures) can also reach the second loop with a zero service result. The controller requires a copy tied to the active query.
 
-Cinco casos nuevos verifican que D1/AD copia al descriptor un parámetro de temporización mantenido por el cuerpo. D1/AC y B0/B1 + AD escriben cero en ese campo. SF-007 registra la evidencia del productor y consumidor. La batería queda en 91 casos nativos acotados y 9 pruebas de modelos. La compatibilidad del 17 mm, la frescura tras A3 y la confirmación de parada siguen pendientes.
+[One lens update](SF-008.md#repeated-registration-by-one-caller) can reach eight registrations for the same caller in the model. A [registration during delivery](SF-008.md#registration-during-delivery) can remain linked when the counter reads zero. In the [display replay](SF-010.md#replaying-wait-evidence), only a full copy paired with a separate synthetic stop produces `Ready`.
 
-El análisis posterior verificó el consumo del parámetro como límite inferior del retardo programado por el controlador. Tres casos adicionales enlazan la lectura del descriptor con la escritura a un registro simulado usando un tiempo transcurrido sintético. El total actual es de 94 casos de emulación y 9 pruebas de modelos. La reproducción sigue en `sh run_focus_checks.sh`.
+[Live View and D1/AD callbacks](SF-007.md#status-callbacks-and-d1ad-query) compare the first pulse with a saved reference. An old pulse can trigger a [ring event](SF-005.md#what-can-trigger-a-ring-event) even with no reply buffer. Manual takeover needs independent evidence. [Both stop checks](SF-008.md#pointer-stored-in-the-context) follow the saved descriptor, so session loss must invalidate it.
 
-El campo que actualiza D1/AD con selector `0x1002` comparte estado con los eventos `CAMON_AF_STOP` y `CAMOFF_AF_STOP`. Cuatro casos nativos verifican los flancos y la ausencia de una nueva publicación mientras el valor se mantiene. La batería suma 98 casos nativos acotados y 9 pruebas de modelos.
-
-El callback D1/AD con selector `0x1003` requiere estado de transporte cero y puntero de respuesta presente para alcanzar el parser de pulsos. Cuatro casos nativos verifican esa frontera sin recorrer el tratamiento posterior de fallos. Total de la batería: 102 casos nativos y 9 pruebas de modelos.
-
-La extracción de D1/AD usa cuatro bytes por el prefijo D1, independientemente del tamaño de la reserva compartida. Dos casos verifican que el recuento fijo también se registra cuando se omite la copia. Pasaron 104 casos nativos y 9 pruebas de modelos.
-
-Se verificó en seis casos el despacho de extracción D1/AD según los bits de estado y el registro simulado `0x9bb00014`. La batería suma 110 casos nativos y 9 pruebas de modelos.
-
-Una combinación sintética de bits puede omitir la copia de D1/AD y alcanzar la finalización del controlador con código cero. Cinco casos prueban el despacho posterior a la extracción. Total: 115 casos nativos y 9 pruebas de modelos.
-
-La última capa D1/AD entrega código cero al callback común con recuento de cero o cuatro. Cuatro casos sintéticos cubren la transferencia del código y la conversión de errores. Total: 119 casos nativos y 9 pruebas de modelos.
-
-## Confirmación de copia en el modelo offline
-
-La muestra incorpora `response_copy_confirmed`, con valor inicial falso. El futuro adaptador debe confirmarlo para la misma respuesta de la que obtuvo los pulsos, con la identidad de sesión y solicitud ya exigida por el modelo. Código cero, puntero presente y recuento de cuatro son insuficientes para activar ese campo. Aun con posición coincidente y parada indicada, la muestra queda pendiente hasta obtener evidencia de copia o vencer el plazo. La batería reproducible suma 119 casos de emulación y 10 pruebas de modelos.
-
-Se verificó que el destino del copiador del controlador y el origen del parser D1/AD se enlazan mediante el puntero del descriptor superior. Tres casos de emulación cubren la asignación. Total: 122 casos de emulación y 10 pruebas de modelos.
-
-La emulación enlazó extractor y parser mediante los bytes del búfer reutilizado. El parser puede volver a marcar como válida una posición anterior cuando se omite la copia, y una copia nueva puede producir los mismos pulsos que la anterior. Total: 125 casos de emulación y 10 pruebas de modelos.
-
-Dos casos enlazan las ventanas desde la decisión de extracción hasta el parser. En ambos llega código cero con recuento cuatro. El parser registra los pulsos previos en la rama que omite la copia y los nuevos en la rama que la ejecuta. Total reproducido: 127 casos de emulación y 10 pruebas de modelos.
-
-La salida del extractor D1/AD conserva en `a3` el número de bytes efectivamente copiados. Los casos comprueban cuatro tras la copia y cero al omitirla, con el descriptor superior y el destino todavía accesibles. Sigue pendiente enlazar esta observación con una consulta emitida después de la orden A3.
-
-Se verificó el alta del descriptor activo para A3 y D1/AD. El controlador libre instala el descriptor entrante y reinicia el estado acumulado. Si está ocupado, conserva el descriptor anterior al entrar en esa rama. Total: 130 casos de emulación y 10 pruebas de modelos.
-
-La finalización libera la ocupación del controlador antes de entrar al callback. El callback recibe como argumento el descriptor de esa transferencia aunque el puntero global siga conservando la misma dirección en esa frontera. Tres casos verifican la entrega. Total: 133 casos de emulación y 10 pruebas de modelos.
-
-El modelo offline distingue consultas D1/AD repetidas para una misma A3. Una copia tardía de la primera no confirma la segunda aunque la posición coincida. Las pruebas también cubren una A3 incorrecta o fallida y una observación anterior al alta. Total reproducido: 133 casos de emulación y 12 pruebas de modelos.
-
-## Ampliación offline posterior a SF-012
-
-Los [callbacks de Live View y D1/AD](SF-007.md#callbacks-de-estado-y-consulta-d1ad) comparten una ruta que compara el primer pulso con una referencia guardada. Un [evento del anillo](SF-005.md#qué-puede-producir-el-evento-del-anillo) puede aparecer con un pulso anterior, incluso si falta el búfer de respuesta. El adaptador necesita otra evidencia de intervención manual. Para la parada, [las dos rutinas ensayadas](SF-008.md#puntero-guardado-en-el-contexto) conservan la referencia guardada al asignar el contexto. La sesión debe invalidarse si se pierde el objetivo.
-
-El total actual es de 266 casos acotados de emulación, 31 pruebas de modelos y verificación y 26 hashes de ventanas originales. La entrada física, los límites del 17 mm y la validación de SF-012 siguen pendientes.
+[A3 retries](SF-006.md#a3-retries) can resubmit the same descriptor twice. [The controller](SF-008.md#a3-retry-identity) assigns a new attempt identity and preserves the deadline. The stock synchronous copy executes under emulation and can deliver a matching distance from stale data. Physical stop, lens limits, event ordering and optical validation remain open.

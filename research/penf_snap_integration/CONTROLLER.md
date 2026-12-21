@@ -11,7 +11,7 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,478 bytes regardless of the event. The
+The output is 1,489 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
@@ -53,11 +53,11 @@ exhaustion before submitting any further request.
 | START | Require the selected preset and session to match the supplied profile. Check the deadline, 16-bit target and 16-bit tolerance. |
 | RETRY | Accept at most two observed A3 resubmissions before completion. Drop old stop evidence and preserve the original deadline. A third retry fails the attempt. |
 | ACK | Accept the first terminal A3 result only. Require status zero, two newly copied bytes and the selected encoded field. A failed transfer cannot be rescued by later evidence. |
-| STOP | Accept value 1 for the attempt only when independently qualified. This event is injected in successful simulations. |
+| STOP | Accept an independently qualified value 1 only after the current attempt's successful ACK. Ignore pre-ACK idle reports so a later valid stop can be recorded. |
 | QUERY | Require a successful A3. Each activation revokes earlier feedback and starts a fresh observation. |
 | COPY | Require a single four-byte delivery, upper count four and the same 16-bit pulse from the live observation and reply. |
 | ENQUEUE | Optional producer evidence. If present, require a successful insertion after the copy and before the callback. |
-| CALLBACK | Use the first terminal result. Require success, valid copy and a stop strictly preceding activation. Compare the pulse against the inclusive tolerance interval. |
+| CALLBACK | Use the first terminal result. Require success, a valid copy and a stop strictly between the successful ACK and query activation. Compare the pulse against the inclusive tolerance interval. |
 | EXPIRE | Close the unfinished query. A later fresh query can qualify before the same request deadline. |
 | SLOT | A conflicting write after confirmation withdraws position evidence, even when received out of order or still inside the tolerance. A malformed post-callback pulse also revokes it. |
 | MOVEMENT | Withdraw both the stop and position. A later stop and fresh query must qualify again. |
@@ -93,8 +93,10 @@ session, attempt, activation, A3 field, retries, transfer success, stop,
 target, tolerance and deadline after each event. The trace digest covers
 the ordered input records and expected statuses. The comparison includes
 all 120 permutations of A3 completion, stop, activation, copy and callback
-without producer evidence. Only the two orders where both completion and
-stop precede activation and the copy precedes the callback qualify.
+without producer evidence. Only one order qualifies. The successful ACK
+must precede the stop, the stop must precede activation and the live copy
+must precede the successful callback. A matching position from a query
+that started without a post-ACK stop remains pending.
 
 The 397 scenarios contain 4,751 events. Other groups cover all seven
 presets at numeric extremes, missing evidence, failures, retries,
