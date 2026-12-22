@@ -14,10 +14,10 @@ need no external network, firmware, camera or GNU MN10300 engine.
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
 discovers 274 tests across 18 modules with Pillow, including nine rendering
-tests. It also runs the first six evidence suites below (53 tests).
+tests. It also runs the first six evidence suites below (54 tests).
 Discovery skips their subdirectories and each suite uses the filename
-`test_evidence.py`. CI runs all eight suites in separate named steps
-(66 tests counting each suite once). The `physical` step runs five
+`test_evidence.py`. CI runs all nine suites in separate named steps
+(75 tests counting each suite once). The `physical` step runs five
 [printable chart tests](../../research/penf_snap_focus/physical/test_focus_chart.py)
 without a printer or camera.
 
@@ -28,9 +28,10 @@ without a printer or camera.
 | `storage` | 6 | [Preference storage](../../research/penf_snap_focus/STORAGE.md) |
 | `clutch_source` | 10 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) |
 | `coexistence_stock` | 11 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
-| `afl_assignments` | 11 | [AEL/AFL assignments and sleep](../../research/penf_snap_integration/afl_assignments/README.md) and [34 menu languages](../../research/penf_snap_integration/afl_assignments/NOTICE.md) |
+| `afl_assignments` | 12 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [34 menu languages](../../research/penf_snap_integration/afl_assignments/NOTICE.md) |
 | `calibration_loading` | 9 | [Per-lens calibration loading](../../research/penf_snap_focus/calibration_loading/README.md) |
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
+| `code_space` | 8 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction) |
 
 Each top-level focus test module also runs directly with `python3 -B`.
 Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with
@@ -43,11 +44,12 @@ all seven entry points without private inputs.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).
-They check 40 inputs from each of 370 states reachable within five steps.
-The sixth step checks the resulting decisions, stock calls and key ownership.
-The tests also run during integration discovery.
+Two searches check 41,340 transitions through six inputs and 626
+recovery paths. A separate [generation matrix](../../research/penf_snap_integration/PLAN.md#round-fourteen-digest-changes)
+checks 21,600 cases. The tests compare both adapters with the independent
+oracle and also run during integration discovery.
 
-The integration step requires the pinned UI page and runs 150 tests, 535
+The integration step requires the pinned UI page and runs 161 tests, 535
 scenarios and 7,113 events. Node.js checks 246 LCD/EVF views for 123 frames.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
 in the simulation. Physical validation remains open.

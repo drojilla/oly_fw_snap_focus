@@ -42,7 +42,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 154 local tests. The additional saved-input
+The [runner](verify.py) passes 161 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -53,6 +53,103 @@ missing, the runner still verifies the 123 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round fourteen digest changes
+
+Starting at `49b8bdfb8df4f2540b3c06b5154caed8d27f8c6c`, PEN-F E122 stock 3.1
+build 3101, the [integration report](integration-evidence.json) changed from
+`27db176929b8127df32634db4ce3c0299e80c7774ba8222936097ca78a2822d9`
+to `0d6909f7ec4930cae25a094d60b044a57ccea0f2d89809e08ce9ac959315adb8`.
+The table uses SHA-256 prefixes. Both routing sections yield the same
+five changed groups.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `ecd3b10d1e3b` → `90f5a4b8dd01` | Track one owner per key, possible focus work separately and a single AEL slot. |
+| `lock_checks.py` | `1c6eb470d6a4` → `9a237f497a70` | Check stock pass-through, lost releases and uncertain exposure against the four rules. |
+| `lock_oracle.py` | new → `3be90c5ea087` | Predict decisions and effects from a symbolic action table without importing the adapters or their lock code. |
+| `inactive_locks` | `68f0ccfec052` → `f4627f32ae87` | Withhold predictions on late and unordered stock presses. |
+| `lock_matrix` | `efdf316c3748` → `e3939060dc5a` | Pass changed-profile releases even after a blocked press. |
+| `lock_recovery` | `245290cb1092` → `ea8e7fa37ec5` | Unobserved exposure holds invalidate AEL while preserving focus. |
+| `routed_locks` | `e731798f88bd` → `79496357cae5` | Compare late, missing and replacement presses on the arrow and movie shortcut. |
+| `synthetic_locks` | `3493c072ec61` → `49a499afd652` | Forward unknown actions and orphan releases without guessing a service call. |
+| `test_lock_routing.py` | `640439790c8f` → `b0ecbd1fdc7e` | Cover the four failures on the starting revision and update ownership expectations. |
+| `test_lock_sequences.py` | `8451acde20f5` → `c1d67df3eee0` | Exercise both adapters, the independent oracle and the fixed-key hold followed by the movie toggle. |
+| `tools/ci_offline.py` | `bd070c48df1f` → `f4ed18bb8fcd` | Report the native two-key comparison among CI exclusions. |
+| `code_space/probe.py` | `1f0697e59ba5` → `f58d9bee8cd3` | Pin this report in place of the integration record from `9196738`. |
+| `code_space/test_evidence.py` | `e14e4de46535` → `4526a63d275c` | Require the pin and always compare controller measurements. |
+| `code_space/evidence.json` | `0afdea757841` → `2abb552f52a1` | Update the integration and probe hashes and the dependent replay only. |
+| Compact replay model and both copies | `5abe3fb823f5` → `a7d0d0176e98` | Each copy now sees 30,990 events and 4,908 distinct inputs, previously 30,920 and 4,911. |
+
+The [space study](code_space/README.md#reproduction) reproduced at
+`9196738`. Its old pin rejected even `49b8bdf`. The refreshed report
+retains the original study base, controller bytes, budgets and supply
+measurements. Its SHA-256 is
+`2abb552f52a15140e038f33c00926c6e38aca7e9aa5b314bbb62e4623a2d3579`.
+
+### Ownership and recovery checks
+
+The [per-key rules](CONTROLLER.md#per-key-state-machine) distinguish a
+confirmed owner from possible stock work. The four named tests in
+`ReviewRegressions` failed with the original lock code. A contradictory
+stock up retained a true latch, unresolved inactive presses retained a
+false latch, a newer or invalid up let focus clear, and a lost up let Snap
+consume the next AFL after disable. The [fixed-key case](test_lock_sequences.py)
+also checks generation 4 after down 5 and a change to action 8. Both
+invalidate the level before the toggle at 7. A stock up can already
+have executed, so the model discards its prediction and never tries a
+second unlock. These are host observations. See the [changed-profile
+controls](afl_assignments/README.md#press-and-release) for the separate
+bounded stock evidence.
+
+The searches start Off, Focusing and Ready. Each expands the shortest
+prefix to every distinct state through five inputs and checks every
+next input, including step six. They retain status, pending focus, key
+warnings, owners, assignments, the shared slot and the exposure level.
+For these alphabets a down ID is absent, 1 or above 1. Old input 1
+can only tie or precede an ordered down. The generation matrix separately
+tests replay at the actual down ID. No random sampling is used.
+
+| Search | States expanded | Inputs per state | Transitions | Recoveries without sleep |
+| --- | ---: | ---: | ---: | ---: |
+| Arrow with ordinary, unknown and override routes | 314 | 90 | 28,260 | 244 |
+| Arrow hold or split and movie toggle or override | 436 | 30 | 13,080 | 382 |
+
+Each recovery drains the affected keys, reconciles focus, checks the
+switch, restores a missing exposure level with a hold if needed and
+confirms a new attempt. The additional matrix crosses 12 assignments
+and keys with four edge types, the same or a changed assignment and
+five generation inputs (absent, current, older, newer and invalid).
+Three idle prefixes each have five sequence choices. Three held and
+two disabled or dismissed prefixes also use the original down ID.
+This gives 12 × 4 × 2 × 5 × (3 × 5 + 5 × 6) = 21,600 comparisons.
+It includes competing Fn2 ownership. Both adapters must match the
+oracle on consumption, call list, notice, withdrawal, focus conflicts,
+AEL level and slot. The oracle assumes successful setters. The
+1,612-case stock matrix also tests failures. All lock routing runs
+on the host. The isolated controller, 535 scenarios, 7,113 events,
+739 interruption orders, display, stock and HSL digests are unchanged.
+Physical focus and exposure retention remain open.
+
+Run these commands from the root with the [pinned inputs](../../REPRODUCING.md).
+
+```sh
+python3 -B tools/ci_offline.py lock_sequences
+(cd research/penf_snap_integration && python3 -B -m unittest -v test_lock_routing.ReviewRegressions)
+python3 -B tools/ci_offline.py
+sh research/penf_snap_focus/run_focus_checks.sh --offline
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B research/penf_snap_integration/verify.py --native
+python3 -B tools/run_checks.py --native
+python3 -B tools/ci_offline.py interruption_order
+for probe in research/penf_snap_focus/*/probe.py research/penf_snap_focus/check_focus_rendering.py \
+             research/penf_snap_integration/*/probe.py research/penf_snap_integration/variants/audit.py \
+             research/penf_snap_integration/afl_assignments/sleep.py \
+             research/penf_snap_integration/afl_assignments/two_keys.py
+do
+    python3 -B "$probe" --compare || exit 1
+done
+```
 
 ## Round thirteen digest changes
 
@@ -107,17 +204,17 @@ and the [assignment probes](afl_assignments/README.md#reproduction).
 The isolated controller, all 535 scenarios and 7,113 events, the 739
 interruption orders, display, stock and HSL digests are unchanged.
 
-The [space study](code_space/README.md#reproduction) pins the old
-integration report. Its input-free test runs in current CI. To reproduce
-its historical native comparison use the source tree at `9196738` with
-the same read-only inputs. Running its full probe against this revision
-stops at the expected integration hash check.
+At `49b8bdf` the [space study](code_space/README.md#reproduction)
+still pinned the earlier integration report. To reproduce its original
+native comparison use the source tree at `9196738` with the same
+read-only inputs. [Round fourteen](#round-fourteen-digest-changes)
+updates the pin and makes a stale pin fail the input-free test.
 
-A separate differential run with the current report changed the model
+A separate differential run at `49b8bdf` changed the model
 digest from `5abe3fb823f5` to `1c093f026aa8`. Both compact variants
 matched it over 30,928 events each, including 4,913 distinct native
-inputs. Reproduce this comparison from the repository root without
-changing the historical study or its pinned inputs.
+inputs. Reproduce this comparison from the repository root at
+`49b8bdf` without changing the historical study or its pinned inputs.
 
 ```sh
 cd research/penf_snap_integration/code_space

@@ -15,8 +15,10 @@ smaller three-language case before a verifier and unpriced dependencies.
 Neither version is ready to build or test on a camera.
 
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
-E122 stock 3.1 build 3101 without the HSL extension. It uses revision
-`96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The [evidence](evidence.json)
+E122 stock 3.1 build 3101 without the HSL extension. The original study
+used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
+replay pins the [round fourteen integration report](../PLAN.md#round-fourteen-digest-changes).
+The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
 No BIN, device access, physical test or change to stock, HSL, existing
@@ -60,8 +62,8 @@ section 1 alone by 22 bytes, leaving too little for the local observers.
 535 controller scenarios and 7,113 events, 2,620 routing cases and 123
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 30,920 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 4,911 distinct inputs
+There were 30,990 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 4,908 distinct inputs
 run in fresh GNU processes. The longest observed calls used 131 and 155
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The existing display scenarios
@@ -431,7 +433,7 @@ size can exceed a buffer. Never use it as proof of the transferred count.
 
 ## Reproduction
 
-Run from the root at the stated base plus this study. Python 3.12 with
+Run from the root of this revision. Python 3.12 with
 assertions enabled suffices for the first two commands. The complete CI
 and focus suites also use Pillow and Node. The study's full comparison
 requires the four [decoded stock inputs](../../../REPRODUCING.md) and
@@ -449,15 +451,15 @@ python3 -B research/penf_snap_integration/verify.py
 sh research/penf_snap_focus/run_focus_checks.sh --compare
 ```
 
-Omit `--compare` to print the study JSON. The new CI step runs the
-input-free test only. Its workflow line is
-`run: python3 -B tools/ci_offline.py code_space`. The test keeps the
-historical measurements scoped to this baseline. Rebuild and remeasure
-after any controller or evidence revision. A different integration
-record fails the full probe.
+Omit `--compare` to print the study JSON. CI runs the input-free
+test and checks the integration hash before comparing controller
+measurements. Both the test and the full probe fail on a stale pin.
+After an integration change, rerun the comparison on both compact
+copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
+| Integration report | `0d6909f7ec4930cae25a094d60b044a57ccea0f2d89809e08ce9ac959315adb8` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

@@ -1,4 +1,4 @@
-"""Input-free checks on the historical stock 3101 space study."""
+"""Input-free checks on the pinned stock 3101 space study."""
 
 from hashlib import sha256
 import json
@@ -13,7 +13,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "0afdea757841abb1667044b14070d61c4c6598283a74732ecd425628b086ae24":
+        if sha256(raw).hexdigest() != "2abb552f52a15140e038f33c00926c6e38aca7e9aa5b314bbb62e4623a2d3579":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]
@@ -103,9 +103,8 @@ class SpaceStudy(unittest.TestCase):
             self.assertEqual(row["sha256"], replay["model_sha256"])
             self.assertLess(row["max_steps"], 500)
             self.assertGreater(row["events"], replay["events"])
-        # Keep this observation scoped to the study revision across later reviews.
-        if probe.digest(probe.verify.BASELINE.read_bytes()) == probe.BASELINE:
-            self.assertEqual(probe.measurements(), self.sizes)
+        self.assertEqual(probe.digest(probe.verify.BASELINE.read_bytes()), probe.BASELINE)
+        self.assertEqual(probe.measurements(), self.sizes)
 
     def test_owner_policy_and_literal_costs(self):
         selected = [catalogue.choose(i) for i in range(34)]

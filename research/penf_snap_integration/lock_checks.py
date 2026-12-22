@@ -100,10 +100,10 @@ def lock_matrix(native=False):
             notice = "focus" if focus and initial in ("pending", "ready") else None
             stock = () if blocked or not row["request"] else (row["request"],)
             cleanup = row.get("release", {}).get("request")
-            mismatch = bool(cleanup and down != up and not blocked)
+            mismatch = down != up
             unlock = (cleanup,) if cleanup and not mismatch and not blocked else ()
             expected = (Decision(blocked, stock, notice, focus and not active),
-                        Decision(blocked), Decision(blocked, unlock, None, mismatch))
+                        Decision(blocked), Decision(blocked and not mismatch, unlock, None, mismatch))
             steps = []
             for index, edge in enumerate(("down", "repeat", "up")):
                 args = dict(sequence=10 + index, edge=edge, now=10 + index, ui_ms=100 * index)
@@ -113,7 +113,8 @@ def lock_matrix(native=False):
                 conflict = index == 2 and mismatch
                 status = "unavailable" if conflict and active else initial
                 view = check_step(body, session, status, args["now"], args["ui_ms"],
-                                  "AFL blocked" if notice else None, conflict or (focus and not active))
+                                  "AFL blocked" if notice and not conflict else None,
+                                  conflict or (focus and not active))
                 steps.append((observed[0], view))
             rows.append((key, initial, row["handler"], down.profile, up.profile, down.value,
                          steps, body.trace.record()))
@@ -130,20 +131,24 @@ def synthetic_locks(native=False):
             (Binding("split"), Decision(True, ("AEL1",), "focus"), Decision(True, ("AEL0",))),
             (Binding("mixed"), Decision(True, (), "button"), Decision(True)),
             (Binding("other"), Decision(), Decision()),
-            (Binding(7, profile=255), Decision(True, withdraw=True), Decision(True)),
-            (Binding(8, current=False), Decision(True, withdraw=True), Decision(True)),
-            (Binding(9, exclusive=False), Decision(True, withdraw=True), Decision(True)),
+            (Binding(7, profile=255), Decision(withdraw=True), Decision()),
+            (Binding(8, current=False), Decision(withdraw=True), Decision()),
+            (Binding(9, exclusive=False), Decision(withdraw=True), Decision()),
         ):
             body, session = deepcopy(pair)
             steps = []
             text = {"focus": "AFL blocked", "button": "Button blocked"}.get(down.notice)
-            for i, (edge, expected) in enumerate((("down", down), ("long", Decision(down.consumed)),
-                                                 ("up", up), ("up", Decision()))):
+            repeated = Decision(down.consumed, withdraw=down.withdraw)
+            orphan = Decision(withdraw=binding.action != "other")
+            for i, (edge, expected) in enumerate((("down", down), ("long", repeated),
+                                                 ("up", up), ("up", orphan))):
                 args = dict(sequence=10+i, edge=edge, now=10+i, ui_ms=100*i)
                 actual = [a.lock_edge(0x94, binding, **args) for a in (body, session)]
                 require(actual == [expected, expected], actual)
-                status = "unavailable" if down.withdraw else initial
-                steps.append((actual[0], check_step(body, session, status, 10+i, 100*i, text, down.withdraw)))
+                pending = down.withdraw or expected.withdraw
+                status = "unavailable" if pending else initial
+                view = check_step(body, session, status, 10+i, 100*i, None if pending else text, pending)
+                steps.append((actual[0], view))
             # Deferred work can still escape after a successful filter.
             body.observe(Op.AFL_ON, seq=None, now=14)
             session.focus_takeover()
@@ -153,7 +158,7 @@ def synthetic_locks(native=False):
 
 
 def lock_recovery(native=False):
-    """Check suppressed holds and the first stock toggle after sleep."""
+    """Check ambiguous stock holds and the first stock toggle after sleep."""
     rows = []
     for initial, pair in fixtures(native):
         if initial not in ("pending", "ready"):
@@ -162,16 +167,12 @@ def lock_recovery(native=False):
         for sequence in (1, 2, None, 0):
             body, session = deepcopy(pair)
             steps = []
-            for edge, seq, expected in (("down", sequence, Decision(True, withdraw=True)),
-                                        ("repeat", 10, Decision(True)),
-                                        ("up", 11, Decision(True)), ("up", 12, Decision())):
+            for edge, seq in (("down", sequence), ("repeat", 10), ("up", 11), ("up", 12)):
                 decisions = [a.lock_edge(0x94, hold, edge=edge, sequence=seq)
                              for a in (body, session)]
-                require(decisions == [expected, expected], (sequence, edge, decisions))
-                if edge == "down":
-                    body.reconcile_focus()
-                    session.reconcile_focus()
-                steps.append((decisions[0], check_step(body, session, "unavailable", 10, 0, None, False)))
+                require(decisions == [Decision(), Decision()], (sequence, edge, decisions))
+                require(body.locks.latched is session.locks.latched is None, (sequence, edge))
+                steps.append((decisions[0], check_step(body, session, initial, 10, 0, None, False)))
             rows.append((initial, sequence, steps, body.trace.record()))
 
         body, session = pair
@@ -196,17 +197,17 @@ def lock_recovery(native=False):
 
 def routed_cases():
     """Raw and logical edge pairs with independent ownership and call expectations."""
-    rejected = Decision(True, withdraw=True)
     held = Decision(False, ("AEL1",))
     released = Decision(False, ("AEL0",))
     fresh = (("down", 20, held), ("up", 21, released))
     for source in (KEYS["UP_KEY"], (MOVIE_PRESS, 0x50)):
-        yield source, (("up", 6, Decision()), ("down", 5, rejected), *fresh)
+        replacement = (("down", 20, Decision()), ("up", 21, Decision()))
+        yield source, (("up", 6, Decision()), ("down", 5, Decision()), *replacement)
         yield source, (("down", 5, held), ("up", 6, released))
         for sequence in (None, 0):
-            down = ("down", sequence, rejected)
-            yield source, (down, ("up", sequence, Decision(True)), *fresh)
-            yield source, (down, *fresh)
+            down = ("down", sequence, Decision())
+            yield source, (down, ("up", sequence, Decision()), *fresh)
+            yield source, (down, *replacement)
 
 
 def check_routed_case(initial, pair, source, edges):
@@ -214,7 +215,6 @@ def check_routed_case(initial, pair, source, edges):
     raw, key = source
     hold = Binding(7, profile=1)
     steps = []
-    withdrawn = False
     clocks = (body.key_clock, session._key_clock)
     for index, (edge, sequence, expected) in enumerate(edges):
         up = edge == "up"
@@ -229,16 +229,11 @@ def check_routed_case(initial, pair, source, edges):
             actual = adapter.locks.history[index:]
             require(actual == [expected],
                     (type(adapter).__name__, source, edge, sequence, actual, expected))
-            # Rejected exposure-only presses own their up without blocking focus.
             require(not adapter.locks.conflicting, (source, edge, sequence))
-        withdrawn |= expected.withdraw
-        status = "unavailable" if withdrawn else initial
-        view = check_step(body, session, status, now, 0, None, withdrawn)
+        view = check_step(body, session, initial, now, 0, None, False)
         steps.append((edge, sequence, body.locks.history[index], clocks, view))
     for adapter in (body, session):
         require(not adapter.locks.held, (source, edges, adapter.locks.held))
-        if withdrawn:
-            adapter.reconcile_focus()
     require(not (body.trace.oracle.focus_pending or session.controller.focus_pending), edges)
     return initial, source, steps, body.trace.record()
 
@@ -268,8 +263,8 @@ def inactive_locks(native=False):
                     args = dict(sequence=stamp, binding=supplied, now=10 + up)
                     require(not body.route(raw + (up << 16), **args), (key, stamp))
                     session.key_event(key + up, deadline=103, **args)
-                    expected = Decision(False, (service + ("0" if up else "1"),),
-                                        withdraw=focus and not up)
+                    calls = (service + ("0" if up else "1"),) if sequence == 5 else ()
+                    expected = Decision(False, calls, withdraw=focus and not up)
                     for adapter in (body, session):
                         require(adapter.locks.history[-1] == expected, (key, stamp, expected))
                         require((key in adapter.locks.held) == (not up), (key, stamp))

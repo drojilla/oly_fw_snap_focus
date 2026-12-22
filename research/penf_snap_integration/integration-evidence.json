@@ -25,7 +25,7 @@
       },
       "inactive_locks": {
         "cases": 30,
-        "sha256": "68f0ccfec05243caf4a305346cd3aedeae9732b38b85fb498fa311d017f07d98"
+        "sha256": "f4627f32ae87ab1392fe9a213c6ae25aff675410416125248366fe6d18cdea7b"
       },
       "interruption_order": {
         "cases": 739,
@@ -33,11 +33,11 @@
       },
       "lock_matrix": {
         "cases": 1612,
-        "sha256": "efdf316c3748f923112d11a404857d177d28cdc2c047d5dcf79fadc6e5a26a59"
+        "sha256": "e3939060dc5a87fd78ccc126bd26bde30486595f0c255368e647d930d17497f5"
       },
       "lock_recovery": {
         "cases": 10,
-        "sha256": "245290cb109251781a52f7da680ce755246a20d02fa933bc53e5a7492470dcb8"
+        "sha256": "ea8e7fa37ec5de0ff7570c751258b9b7b7f9e32d1ebddcc6bb02aa8997374f8b"
       },
       "model_sessions": {
         "cases": 10,
@@ -53,11 +53,11 @@
       },
       "routed_locks": {
         "cases": 24,
-        "sha256": "e731798f88bda45e9197a395fb78b446a532b6029d943f26246f490712761be8"
+        "sha256": "79496357cae5af6d857f03761819e32a53af940b82d0351748c6d89891f0af11"
       },
       "synthetic_locks": {
         "cases": 12,
-        "sha256": "3493c072ec6132f3e6072f4bdfe658f0d7a7a1b87edf1d9111c4dea6f10ece48"
+        "sha256": "49a499afd6524effa189cd53c2c8ef04e328511b4159e021ca0e5d0a3db38a28"
       }
     },
     "traces": {
@@ -279,7 +279,8 @@
       "research/penf_snap_integration/isolation.py": "601e60c3e4e34fc5d95bd075dd13cd27dae676c85ed7a7c5c89368dbdfb68562",
       "research/penf_snap_integration/lab.py": "10dbf950e785ded129d9c178de54ed0e49b949a122e1f6a0dd3800f04c60a1ef",
       "research/penf_snap_integration/lab_paths.py": "e6597dd6c431e0faaa0cc1a099b9a515592324b7e69f3668f7cb70da088bdbb2",
-      "research/penf_snap_integration/lock_checks.py": "1c6eb470d6a42cda74e8511ef79c7c2d7a762c0cb781c51bc5d08ad9ac659025",
+      "research/penf_snap_integration/lock_checks.py": "9a237f497a700b3c6c5a24a5221b302eb60158c5683870683a31266eb422d2db",
+      "research/penf_snap_integration/lock_oracle.py": "3be90c5ea087e1fcfe3905eb675a4055dff41c7ea10383851770233b056961b8",
       "research/penf_snap_integration/mn103.py": "da37773ea38d488c3b68d715f20d14cc7c8b8176b31b9bce926a1698cdbbd0d7",
       "research/penf_snap_integration/native_controller.py": "d0cbcb083cae86e3b424dacaffb2cfba4217cd034cbdf66f2b34e26e08374798",
       "research/penf_snap_integration/notice.js": "89152f5ea64a8873d053eedab9e7160de3e955b34492ea30b01e3e6af921f222",
@@ -300,7 +301,7 @@
       "research/penf_snap_focus/focus_trace.py": "c7966be16ec10f87ea5f80a47831e6bd15abf1f532882d7be80472105b460735",
       "research/penf_snap_focus/snap_focus_calibration.py": "55fcdd94de838b911f4691f5b846894198b1faadca8253eb920962873b591550",
       "research/penf_snap_focus/snap_focus_controller.py": "a905c68ccc121c6f635e25a7b4624adc4a739b4eb377b79df08b88d1e043e68b",
-      "research/penf_snap_focus/snap_focus_locks.py": "ecd3b10d1e3b4faba2e49b383483ecd0d276fc7872fab245ae1b317232073ced",
+      "research/penf_snap_focus/snap_focus_locks.py": "90f5a4b8dd018ed5ceefe922441953694f574ae26942b68c822af4ed9059e21f",
       "research/penf_snap_focus/snap_focus_model.py": "1c2292fcea874db39eebe43e550ae92197a94a6182c32eba0a5ec2b5d3b080bf",
       "research/penf_snap_focus/snap_focus_session.py": "7d62a30e71e7b6a0eee50ac02224458770229037f8e6a500994bc38cc7d558c9",
       "research/penf_snap_focus/snap_focus_ui.py": "067e9ab6b1efcc9a4f6ebb29357b6dedc6b69d2fa842e8a7f47257e436a59fe6"
@@ -320,7 +321,7 @@
       },
       "inactive_locks": {
         "cases": 30,
-        "sha256": "68f0ccfec05243caf4a305346cd3aedeae9732b38b85fb498fa311d017f07d98"
+        "sha256": "f4627f32ae87ab1392fe9a213c6ae25aff675410416125248366fe6d18cdea7b"
       },
       "interruption_order": {
         "cases": 739,
@@ -328,11 +329,11 @@
       },
       "lock_matrix": {
         "cases": 1612,
-        "sha256": "efdf316c3748f923112d11a404857d177d28cdc2c047d5dcf79fadc6e5a26a59"
+        "sha256": "e3939060dc5a87fd78ccc126bd26bde30486595f0c255368e647d930d17497f5"
       },
       "lock_recovery": {
         "cases": 10,
-        "sha256": "245290cb109251781a52f7da680ce755246a20d02fa933bc53e5a7492470dcb8"
+        "sha256": "ea8e7fa37ec5de0ff7570c751258b9b7b7f9e32d1ebddcc6bb02aa8997374f8b"
       },
       "model_sessions": {
         "cases": 10,
@@ -348,11 +349,11 @@
       },
       "routed_locks": {
         "cases": 24,
-        "sha256": "e731798f88bda45e9197a395fb78b446a532b6029d943f26246f490712761be8"
+        "sha256": "79496357cae5af6d857f03761819e32a53af940b82d0351748c6d89891f0af11"
       },
       "synthetic_locks": {
         "cases": 12,
-        "sha256": "3493c072ec6132f3e6072f4bdfe658f0d7a7a1b87edf1d9111c4dea6f10ece48"
+        "sha256": "49a499afd6524effa189cd53c2c8ef04e328511b4159e021ca0e5d0a3db38a28"
       }
     },
     "traces": {

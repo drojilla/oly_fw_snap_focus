@@ -227,60 +227,63 @@ For keys with no verified physical edge use
 
 ### Per-key state machine
 
-Each logical press ID has one owner. A fresh sequence exceeds the input
-clock. Late and tied sequences are ordered but stale. Missing, zero and
-invalid sequences are unordered and never advance the clock. An explicit
-generation identifies the down event. On down it must equal the sequence.
-Each key remembers its latest ordered up, even without an assignment.
+The input clock advances only on positive unsigned 32-bit sequences.
+Fresh means strictly above that clock. A down's sequence is its generation.
+An explicit generation must be valid and identify that down. Compare the
+whole assignment except the service result. A missing follow-up lookup
+uses the stored binding. An unassigned key outside lock routing remains
+a normal control.
 
-| State | Input | Output and next state |
-| --- | --- | --- |
-| Idle | Up | Pass to stock without predicting a call. Stay idle. |
-| Idle | Down with Snap off | Pass to stock. Save the original assignment and any successful hold cleanup in Stock. Flag possible focus work. |
-| Idle | Fresh, verified down with Snap active | Pass an exposure or unrelated action to Stock. Consume focus, denied and combined actions in Snap. Only a safe split runs its AEL part. Show the applicable notice once. |
-| Idle | Stale, unordered or unresolved candidate, orphan repeat or long, or toggle without a known level | With Snap active, reject and withdraw. Enter Rejected unless an ordered up already covers this down. With Snap off, use Stock and predict only established calls. |
-| Stock, Snap or Rejected | Duplicate down, repeat or long | Keep the owner. Never repeat a setter or notice. Only a fresh down with a consistent generation can replace Rejected and start again from Idle. |
-| Stock | Any up, including stale, tied, unordered or after a replacement | Always pass to stock and return to Idle. Report saved cleanup once if consistent. A contradictory generation or assignment cancels the prediction and requires review. |
-| Snap or Rejected | Up | Consume. For an ordered press, a mismatched generation or a sequence at or before the press cannot close it. Otherwise return to Idle and report only matched split cleanup. |
-| Any | Sleep | Drop ownership, retain sequence history and assume the modeled sleep unlock completes. Starting or disabling Snap preserves ownership. |
-
-The adapters record ownership before reporting a modeled service call.
-`Decision.calls` lists wrapper operations and their arguments. A failed
-press or denied guard creates no cleanup. Both combined examples are
-hypothetical. Passing an up to stock does not certify which service ran
-after a profile change. See the [changed releases](afl_assignments/README.md#press-and-release).
+1. **R1, ownership.** From idle, a fresh, current, conflict-free down
+   with a known route establishes one owner. With Snap active, consume
+   AFL, denied and inseparable actions. For a safe split, run only AEL.
+   Pass exposure and unrelated actions through. With Snap off, stock
+   owns the press. A matching up follows its owner across disable or
+   selection changes. Matching repeats and long events run nothing.
+   Only the original down can display a notice.
+2. **R2, uncertainty.** Pass ambiguous edges to stock without predicting
+   calls. This includes late, tied or unsequenced input, contradictory
+   generation or binding, shortcut conflicts, unknown routes, orphan
+   events and a new down before release. Only an exact replay of a
+   Snap down or a consistent continuation with an explicit matching
+   generation can retain Snap ownership without fresh order. Never
+   consume an unmatched or contradictory up. Consider both the old
+   and incoming routes when assessing possible effects.
+3. **R3, exposure.** An incompletely observed stock operation that
+   could affect AEL invalidates the level and the predicted AEL cleanup.
+   Only successful, ordered, classified operations supply a new level.
+   An otherwise classified toggle with unknown direction passes through
+   while off. While active, Snap owns that toggle, runs nothing and
+   withdraws. Exposure uncertainty alone never prevents focus clearance.
+4. **R4, lifetime.** Every up ends the key record. An ambiguous press
+   leaves only stock ownership with no predicted cleanup. A new down
+   replaces the old record even after a lost up. Sleep clears keys
+   and models the stock sleep unlock. Neither disable nor start invents
+   a release. The clock survives sleep.
 
 ### Focus conflicts and exposure uncertainty
 
-Only a possible focus effect can prevent reconciliation. Stock AFL,
-mixed and split actions count even with an unordered press. Missing or
-invalid profiles, inconsistent assignment values, unknown actions,
-unverified overrides outside the arrow case and failures of currency,
-MF or exclusive ownership can hide AFL. Treat them as possible focus
-work until release. A rejected focus candidate can also drain on a
-fresh replacement. Require an independent focus witness and a new
-clear switch level after withdrawal.
+Possible stock AFL withdraws the selection and marks the key as
+conflicting. This includes unknown assignments and unverified overrides.
+The observed arrow navigation override is unrelated. A contradictory
+or unordered up can leave a conflict after ownership ends. A fresh,
+consistent release or a fresh classified observation on that key
+resolves the key evidence. Another key cannot clear it. An independent
+focus witness and then a new clear switch level are still required.
+A confirmed AEL-only route cannot acquire a focus conflict through a
+timing or generation error alone.
 
-A verified hold, toggle, denied guard or unrelated action cannot acquire
-a focus conflict just because the edge, shortcut or generation is
-ambiguous. A newer explicit down that may involve focus while the key
-is held withdraws the selection and preserves its original up owner.
-Repeats and long edges without an owner supply no setter evidence.
-The qualified arrow override is navigation. An uncertain AEL level
-affects toggle prediction only. With Snap off, pass an uncertain toggle
-without guessing its direction. With Snap active, reject the toggle and
-withdraw the selection. Reconciliation remains available even before its up.
-A successful AEL hold and its matched release supply on and off levels.
-A fresh stock level also resolves uncertainty. Neither a release nor
-focus reconciliation alone supplies a missing toggle level.
-
-[Two-key execution](afl_assignments/README.md#a-hold-and-a-toggle-on-different-keys)
-shows a single AEL slot. A second successful hold replaces the first
-key's AEL cleanup. A stock toggle clears that cleanup without affecting
-any AFL obligation. A hold on another key leaves the toggle input
-unverified, even if the virtual hold reported AEL1. A rejected toggle
-never changes the slot. The next complete hold and release can restore
-a known level without sleep.
+[Changed releases](afl_assignments/README.md#press-and-release) can
+address the opposite service. Stock may already have acted on an
+ambiguous up, so predicting the old cleanup on a later up would be
+unsafe. [Two-key execution](afl_assignments/README.md#a-hold-and-a-toggle-on-different-keys)
+shows one AEL slot. A successful hold replaces that slot and a stock
+toggle clears it. Neither changes the other key's owner or AFL work.
+While a hold occupies the slot the toggle getter remains unverified.
+A rejected toggle leaves the slot alone. A fresh level observation or
+a complete new hold and release can resolve exposure without sleep.
+The initial off level and [sleep unlock](afl_assignments/README.md#sleep-and-the-ael-toggle)
+are modeled inputs. Combined actions remain hypothetical.
 
 For either shutter stage the caller must explicitly
 supply `focus_neutral=True` to attest to continued exclusive focus.
@@ -313,7 +316,10 @@ key, including a lost release and a release delivered before its press.
 inactive cases and a [bounded test](test_lock_sequences.py) of both
 adapters against a separate stock model. [Round thirteen](PLAN.md#round-thirteen-digest-changes)
 extends the comparison to unknown assignments, two keys and recovery
-without sleep.
+without sleep. [Round fourteen](PLAN.md#round-fourteen-digest-changes)
+compares both adapters against a [symbolic oracle](lock_oracle.py).
+It uses an independent table of possible effects and assumes successful
+setters. The stock matrix separately covers guard and result failures.
 The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.

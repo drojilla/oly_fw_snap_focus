@@ -24,6 +24,11 @@ A button set to focus lock will not lock exposure for you.
 | Fn1, Fn2, another custom button, the movie button used as a shortcut, or a lens button | The same rule follows the function of the button when pressed. A button already assigned to Snap cannot also be assigned to a stock lock. |
 | Arrows, dials, menus and colour controls | Keep their usual jobs. A simulated arrow assigned to focus lock follows the lock rule. Normal navigation stays available. |
 
+These actions assume Snap can identify the press. The camera handles
+a press that arrives out of order or follows a missed release. It also
+receives a release that contradicts the original assignment. Snap cannot
+predict the result. Possible focus lock ends the attempt.
+
 An unknown exposure lock level still lets you start Snap. If you try
 to toggle exposure lock while that level is unknown, the preview blocks
 the press and shows **Unavailable**. This can happen when another button
@@ -56,8 +61,8 @@ physical displays still need checking.
 
 - Both shutter stages stay available. If either could start autofocus or
   focus might change during exposure, Snap withdraws Ready before the shot.
-- If a focus lock gets through, Snap cannot identify a lock, or changing the
-  button settings while holding it could release the wrong lock, Snap shows
+- If a focus lock gets through or an uncertain press or release could
+  affect focus, Snap shows
   **Unavailable**. Let go of the button and check the lock settings. A release
   or a late focus result cannot bring Ready back.
 - Changing shooting mode, selecting C1–C4 or recalling Myset clears Ready
@@ -71,8 +76,8 @@ physical displays still need checking.
 
 ## Back to normal
 
-Turn Snap off and release held buttons. A blocked press stays blocked until
-you let go. The next press uses the normal assignment. To restore a shortcut
+Turn Snap off and release held buttons. Snap still handles the matching
+release of a blocked press. The next press uses the normal assignment. To restore a shortcut
 you assigned to Snap, change its assignment back. Snap starts off after a restart.
 
 With the preview's default shortcuts, press **Fn1** once to dismiss

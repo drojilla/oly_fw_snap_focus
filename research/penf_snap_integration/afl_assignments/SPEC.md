@@ -36,7 +36,7 @@ allocation. Firmware interception and physical readiness remain unqualified.
 | Verified focus-only route, including action 7 with MF composite 2, action 9 or a direct AFL path | Consume the press and all corresponding edges. No stock lock, AEL substitute, clear, preview or bookkeeping side effects. Show the proposed focus notice once. | May keep state only if blocked before **any** request or conflicting effect. |
 | Both parts independently identifiable and safely routable | Pass only the original AEL component with its matched lifecycle. Consume AFL. A single boolean pass-through of the original combined event is insufficient. | Same pre-dispatch rule. This is a future control case. No such stock route qualified here. |
 | Known mixed action without a safe split | Consume the entire assignment including matching release. No synthetic AEL. Show the proposed button notice once. | Keep state only with proof of complete interception and exclusive focus ownership. |
-| Candidate lock with missing, stale, contradictory or unsupported resolution | Block the entire candidate, retire this attempt and show Unavailable. Do not let a guessed AEL branch through. | Withdraw immediately. |
+| Uncertain edge or contradictory release | Pass to stock without predicting a call. Keep only a proven Snap press. Discard any affected AEL prediction. | Withdraw if focus could be affected. |
 | AFL-on request observed anywhere, including re-entry or deferred work after a blocked press | Withdraw before any further dispatch. Suppress the request if still possible and safe. Never report success on behalf of stock. | Retire the entire selection even if rejected, apparently stationary or followed by AFL-off. |
 | Genuine stock cleanup or unlock for an earlier stock press | Let the owner finish. Never generate an unlock for a suppressed down edge. | Unlock cannot confer Ready. Revoke if origin or focus continuity is uncertain. |
 
@@ -49,24 +49,21 @@ playback or sleep events. A separate stock takeover always wins.
 
 ### Edge ownership
 
-Record the decision for each physical/logical source, press generation,
-active binding and lens/selection generation. Latch it before dispatch.
-Repeat, long-press and duplicate edges cannot reclassify the press. Match
-the release to its original owner even across disable or mode changes.
-Every up for a stock-owned press goes to stock and retires the entry,
-even with a missing, stale or contradictory sequence. A missing lookup
-uses the original binding. For a contradictory generation or assignment,
-withhold the prediction of a setter, retire an active selection and
-require independent focus reconciliation. The [changed-profile cases](README.md#press-and-release)
-show why a release cannot certify cleanup. Preserve the sequence checks
-for Snap-owned releases and the [orphan-release rules](../../penf_snap_focus/fn_release/README.md)
+Match each release to the key, original binding and down generation.
+A missing lookup uses the original binding. Starting or disabling Snap
+preserves the owner. Every up retires that record, including a
+contradictory release passed to stock. The [changed-profile cases](README.md#press-and-release)
+show why that release cannot certify cleanup. A second down after a lost
+up belongs to stock. Uncertain exposure invalidates the AEL prediction,
+and possible stock AFL requires separate focus reconciliation. See
+the [orphan-release evidence](../../penf_snap_focus/fn_release/README.md)
 after wake or restart.
 
 An unknown exposure level alone never blocks focus. With Snap off,
 pass an uncertain toggle to stock without predicting a level. With Snap
 active, reject the toggle and withdraw. A verified AEL-only rejection
 owns its release but permits immediate focus reconciliation. A possible
-AFL component remains a conflict. See the [per-key state machine](../CONTROLLER.md#per-key-state-machine)
+stock AFL effect remains a conflict. See the [per-key state machine](../CONTROLLER.md#per-key-state-machine)
 and [two-key results](README.md#a-hold-and-a-toggle-on-different-keys).
 
 ## Withdrawal and recovery

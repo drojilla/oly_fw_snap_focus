@@ -64,7 +64,7 @@ class LockRouting(unittest.TestCase):
     def test_matrix(self):
         self.assertEqual(len(lock_matrix(False)), (209 + 158 + 36) * 4)
 
-    def test_suppressed_holds_and_toggle_sleep_toggle(self):
+    def test_unordered_holds_and_toggle_sleep_toggle(self):
         self.assertEqual(len(lock_recovery()), 10)
 
     def test_raw_and_logical_lock_edges_agree(self):
@@ -80,11 +80,13 @@ class LockRouting(unittest.TestCase):
                 self.assertFalse(body.route(raw + 0x10000, sequence=6))
                 session.key_event(key + 1, sequence=6, now=10, deadline=103)
                 self.assertEqual((body.key_clock, session._key_clock), (6, 6))
-                self.assertTrue(body.route(raw, binding=self.exposure, sequence=5))
+                self.assertFalse(body.route(raw, binding=self.exposure, sequence=5))
                 session.key_event(key, binding=self.exposure, sequence=5, now=11, deadline=103)
                 for adapter in (body, session):
-                    self.assertEqual(adapter.locks.history, [Decision(True, withdraw=True)])
-                    self.assertFalse(adapter.active or adapter.locks.held)
+                    self.assertEqual(adapter.locks.history, [Decision()])
+                    self.assertTrue(adapter.active)
+                    self.assertIsNone(adapter.locks.latched)
+                    self.assertFalse(adapter.locks.held[key].consumed)
 
     def test_setup_conflicts_and_existing_owner(self):
         for adapter in (self.body, SnapFocusSession("MF", assigned=True)):
@@ -109,14 +111,14 @@ class LockRouting(unittest.TestCase):
             toggle = Binding("split", toggle=True)
             down = self.edge(toggle, seq)
             self.assertEqual((down.consumed, down.calls, down.notice), (True, (expected,), "focus"))
-            self.assertFalse(self.edge(self.focus, seq + 1, edge="long").calls)
+            self.assertFalse(self.edge(toggle, seq + 1, edge="long").calls)
             self.assertFalse(self.edge(toggle, seq + 2, edge="repeat").notice)
             self.assertFalse(self.edge(toggle, seq + 3, edge="up").calls)
-        self.assertFalse(self.edge(toggle, 10, edge="up").consumed)
+        self.assertEqual(self.edge(self.exposure, 10, edge="up"), Decision())
         blocked = self.edge(Binding("mixed"), 11)
         self.assertEqual((blocked.consumed, blocked.calls, blocked.notice), (True, (), "button"))
         self.body.observe(Op.DISABLE)
-        self.assertTrue(self.edge(self.exposure, 12, edge="up").consumed)
+        self.assertEqual(self.edge(self.exposure, 12, edge="up"), Decision(withdraw=True))
 
     def test_press_generation_and_sleep(self):
         self.edge(self.focus, 2)
@@ -125,8 +127,8 @@ class LockRouting(unittest.TestCase):
         self.body.manual(self.body.attach(SUPPORTED, PROFILES), False, sequence=4)
         self.body.start()
         self.edge(self.focus, 5)
-        self.assertTrue(self.edge(self.exposure, 6, edge="up", generation=2).consumed)
-        self.assertTrue(self.edge(self.focus, 7, edge="up", generation=5).consumed)
+        self.assertEqual(self.edge(self.exposure, 6, edge="up", generation=2), Decision(withdraw=True))
+        self.assertEqual(self.edge(self.focus, 7, edge="up", generation=5), Decision(withdraw=True))
         self.assertFalse(self.edge(self.focus, 8, edge="up").consumed)
 
     def test_unknown_and_changed_owner(self):
@@ -136,14 +138,17 @@ class LockRouting(unittest.TestCase):
             body.start()
             ready_path(body.trace, 100)
             edge = body.lock_edge(self.key, candidate, sequence=2)
-            self.assertEqual((edge.calls, edge.consumed, body.status), ((), True, "unavailable"))
+            self.assertEqual((edge.calls, edge.consumed, body.status), ((), False, "unavailable"))
         self.edge(self.exposure, 2)
         self.assertFalse(self.edge(self.focus, 3, edge="up").calls)
         self.assertEqual(self.body.status, "unavailable")
         self.body.start()
         self.assertFalse(self.body.active)
         self.body.reconcile_focus()
-        self.body.manual(self.body.trace.oracle.session, False, sequence=4)
+        self.assertTrue(self.body.trace.oracle.focus_pending)
+        self.edge(None, 4, edge="up")
+        self.body.reconcile_focus()
+        self.body.manual(self.body.trace.oracle.session, False, sequence=5)
         self.body.start()
         self.assertEqual(self.body.status, "pending")
 
@@ -196,48 +201,43 @@ class LockRouting(unittest.TestCase):
 
 
 class EdgeCases(unittest.TestCase):
-    def test_release_before_rejected_press_does_not_block_reconciliation(self):
-        hold = Binding(7, profile=0)
+    def test_delayed_exposure_press_does_not_block_reconciliation(self):
         for adapter in dict(fixtures(False))["pending"]:
-            with self.subTest(adapter=type(adapter).__name__):
-                self.assertEqual(adapter.lock_edge(0x94, hold, edge="up", sequence=6), Decision())
-                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=5), Decision(True, withdraw=True))
-                self.assertFalse(adapter.active or adapter.locks.held)
-                adapter.reconcile_focus()
-                engine = adapter.trace.oracle if isinstance(adapter, Body) else adapter.controller
-                self.assertFalse(engine.focus_pending)
-                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=20).calls, ("AEL1",))
-                self.assertEqual(adapter.lock_edge(0x94, hold, edge="up", sequence=21).calls, ("AEL0",))
+            hold = Binding(7, profile=0)
+            self.assertEqual(adapter.lock_edge(0x94, hold, edge="up", sequence=6), Decision())
+            self.assertEqual(adapter.lock_edge(0x94, hold, sequence=5), Decision())
+            self.assertIsNone(adapter.locks.latched)
+            self.assertFalse(adapter.locks.conflicting)
+            adapter.reconcile_focus()
+            self.assertTrue(adapter.active)
+            self.assertEqual(adapter.lock_edge(0x94, hold, edge="up", sequence=7), Decision())
+            self.assertEqual(adapter.lock_edge(0x94, hold, sequence=20).calls, ("AEL1",))
+            self.assertEqual(adapter.lock_edge(0x94, hold, edge="up", sequence=21).calls, ("AEL0",))
 
-    def test_rejected_press_can_drain_or_be_superseded_without_stock_cleanup(self):
+    def test_unordered_press_and_lost_up_never_predict_stock_cleanup(self):
         hold = Binding(7, profile=1)
         for sequence in (None, 0, 2):
             for release in (None, 0, "lost"):
                 for adapter in dict(fixtures(False))["pending"]:
                     with self.subTest(adapter=type(adapter).__name__, press=sequence, release=release):
-                        # A newer release on another key cannot drain this one.
                         adapter.lock_edge(0x90, hold, edge="up", sequence=6)
-                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=sequence),
-                                         Decision(True, withdraw=True))
-                        adapter.reconcile_focus()
-                        engine = adapter.trace.oracle if isinstance(adapter, Body) else adapter.controller
-                        self.assertFalse(engine.focus_pending or adapter.locks.conflicting)
-                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7, edge="long"),
-                                         Decision(True))
-                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7), Decision(True))
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=sequence), Decision())
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7, edge="long"), Decision())
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7), Decision())
                         if release != "lost":
                             self.assertEqual(adapter.lock_edge(0x94, hold, sequence=release, edge="up"),
-                                             Decision(True))
+                                             Decision())
                             self.assertFalse(adapter.locks.held)
-                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=50).calls, ("AEL1",))
-                        self.assertFalse(adapter.locks.conflicting)
+                        predicted = release != "lost"
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=50).calls,
+                                         ("AEL1",) if predicted else ())
                         self.assertEqual(adapter.lock_edge(0x94, hold, sequence=51, edge="up").calls,
-                                         ("AEL0",))
-                        self.assertFalse(engine.focus_pending)
-                        adapter.reconcile_focus()
-                        self.assertFalse(engine.focus_pending or adapter.active)
+                                         ("AEL0",) if predicted else ())
+                        self.assertIs(adapter.locks.latched, False if predicted else None)
+                        self.assertFalse(adapter.locks.conflicting or adapter.locks.held)
+                        self.assertTrue(adapter.active)
 
-    def test_rejected_press_expires_at_sleep_but_selection_is_not_a_release(self):
+    def test_stock_conflict_expires_at_sleep_but_selection_is_not_a_release(self):
         for adapter in dict(fixtures(False))["pending"]:
             with self.subTest(adapter=type(adapter).__name__):
                 adapter.lock_edge(0x94, Binding(9), sequence=None)
@@ -258,12 +258,12 @@ class EdgeCases(unittest.TestCase):
                     adapter.lock_edge(0x94, hold, sequence=None)
                     for invalid in (False, 5):
                         self.assertEqual(adapter.lock_edge(0x94, hold, sequence=10, generation=invalid),
-                                         Decision(True))
-                    self.assertEqual(adapter.lock_edge(0x94, hold, sequence=11, generation=11).calls,
-                                     ("AEL1",))
+                                         Decision())
+                    self.assertEqual(adapter.lock_edge(0x94, hold, sequence=11, generation=11), Decision())
                     up = adapter.lock_edge(0x94, hold, sequence=seq, edge="up", generation=generation)
-                    self.assertFalse(up.consumed or adapter.locks.held)
-                    self.assertEqual(up.calls, ("AEL0",) if generation in (None, 11) else ())
+                    self.assertEqual(up, Decision())
+                    self.assertFalse(adapter.locks.held)
+                    self.assertIsNone(adapter.locks.latched)
                     self.assertEqual(adapter.lock_edge(0x94, hold, sequence=14).calls, ("AEL1",))
 
     def test_movie_release_uses_current_assignment_after_mode_change(self):
@@ -352,50 +352,54 @@ class EdgeCases(unittest.TestCase):
         body.start()
         self.assertFalse(body.active)
 
-    def test_delayed_new_down_cannot_leak_an_unfiltered_afl(self):
+    def test_delayed_stock_afl_withdraws_ready(self):
         body = fixture(False)
         body.start()
         ready_path(body.trace, 100)
         body.manual(body.trace.oracle.session, False, sequence=9)
         result = body.lock_edge(0x94, Binding(9), sequence=8)
-        self.assertTrue(result.consumed)
+        self.assertEqual(result, Decision(withdraw=True))
+        self.assertTrue(body.locks.conflicting)
         self.assertEqual(body.status, "unavailable")
 
-    def test_rejected_hold_owns_release_even_without_a_new_lookup(self):
+    def test_unclassified_hold_passes_release_without_a_new_lookup(self):
         hold = Binding(7, profile=1)
         for sequence in (1, 2, 0, False, -1, 1 << 32):
             with self.subTest(sequence=sequence):
                 body, session = dict(fixtures(False))["ready"]
-                self.assertTrue(body.route(0x02000005, binding=hold, sequence=sequence))
+                self.assertFalse(body.route(0x02000005, binding=hold, sequence=sequence))
                 session.key_event(0x34, binding=hold, sequence=sequence, now=10, deadline=103)
-                self.assertTrue(body.route(0x02010005, sequence=5))
+                self.assertFalse(body.route(0x02010005, sequence=5))
                 session.key_event(0x35, sequence=5, now=11, deadline=103)
                 for adapter in (body, session):
                     self.assertEqual(adapter.locks.history,
-                                     [Decision(True, withdraw=True), Decision(True)])
-                    self.assertFalse(adapter.active or adapter.locks.held)
+                                     [Decision(), Decision()])
+                    self.assertTrue(adapter.active)
+                    self.assertFalse(adapter.locks.held)
+                    self.assertIsNone(adapter.locks.latched)
                     self.assertEqual(adapter.lock_edge(0x34, hold, edge="up", sequence=6), Decision())
                     self.assertEqual(adapter.lock_edge(0x34, hold, sequence=7).calls, ("AEL1",))
                     self.assertEqual(adapter.lock_edge(0x34, hold, edge="up", sequence=8).calls, ("AEL0",))
 
-    def test_unsequenced_press_cannot_be_reclassified_or_clear_a_stock_hold(self):
+    def test_unsequenced_press_invalidates_cleanup_for_the_same_key(self):
         hold = Binding(7, profile=0)
         for adapter in dict(fixtures(False))["pending"]:
             with self.subTest(adapter=type(adapter).__name__):
-                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=None), Decision(True, withdraw=True))
-                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=5, edge="repeat"), Decision(True))
-                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=6, edge="up"), Decision(True))
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=None), Decision())
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=5, edge="repeat"), Decision())
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=6, edge="up"), Decision())
                 self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7).calls, ("AEL1",))
                 adapter.lock_edge(0x94, hold, sequence=None)
-                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=8, edge="up").calls, ("AEL0",))
+                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=8, edge="up"), Decision())
+                self.assertIsNone(adapter.locks.latched)
 
-    def test_missing_and_reversed_controller_clock_cannot_dispatch_afl(self):
+    def test_missing_and_reversed_controller_clock_cannot_predict_afl(self):
         for now in (1, -1, True, 2**32):
             body = fixture(False)
             body.start()
             ready_path(body.trace, 100)
             result = body.lock_edge(0x94, Binding(9), now=now, sequence=2)
-            self.assertEqual((result.calls, result.consumed, body.status), ((), True, "unavailable"))
+            self.assertEqual((result.calls, result.consumed, body.status), ((), False, "unavailable"))
 
     def test_mixed_stock_components_and_toggle_have_matched_cleanup(self):
         for toggle in (False, True):
@@ -416,14 +420,15 @@ class EdgeCases(unittest.TestCase):
         self.assertTrue(session.controller.mode_pending)
         self.assertFalse(session.active)
 
-    def test_conflicting_generation_or_changed_binding_revokes_without_unlock(self):
+    def test_conflicting_generation_invalidates_only_exposure_for_a_hold(self):
         for key in (0x94, 0x68):
             body = fixture(False)
             body.start()
             binding = Binding(7, profile=0)
             body.lock_edge(key, binding, sequence=2)
             result = body.lock_edge(key, binding, sequence=4, generation=3, edge="up")
-            self.assertEqual((result.calls, body.status), ((), "unavailable"))
+            self.assertEqual((result, body.status), (Decision(), "pending"))
+            self.assertIsNone(body.locks.latched)
 
     def test_escaped_afl_beats_current_hold_even_when_failed_or_deferred(self):
         for failed in (0, 1):
@@ -478,7 +483,7 @@ class EdgeCases(unittest.TestCase):
         body.start()
         body.lock_edge(0x94, Binding(7, profile=2), sequence=2)
         result = body.lock_edge(0x94, Binding(8), sequence=3, edge="up")
-        self.assertEqual((result.consumed, result.calls, body.status), (True, (), "unavailable"))
+        self.assertEqual((result.consumed, result.calls, body.status), (False, (), "unavailable"))
 
     def test_action_and_display_lifetime_are_independent(self):
         body = fixture(False)
@@ -541,7 +546,7 @@ class EdgeCases(unittest.TestCase):
             body = fixture(False)
             body.start()
             edge = body.lock_edge(0x94, binding, sequence=2)
-            self.assertEqual((edge.calls, edge.consumed, body.status), ((), True, "unavailable"))
+            self.assertEqual((edge.calls, edge.consumed, body.status), ((), False, "unavailable"))
 
     def test_release_failure_does_not_skip_genuine_stock_cleanup(self):
         body = fixture(False)
@@ -549,7 +554,9 @@ class EdgeCases(unittest.TestCase):
         binding = Binding(7, profile=1)
         body.lock_edge(0x94, binding, sequence=2)
         failed = body.lock_edge(0x94, replace(binding, result=1), sequence=3, edge="up")
-        self.assertEqual((failed.calls, failed.consumed, body.status), (("AEL0",), False, "unavailable"))
+        self.assertEqual((failed, body.status), (Decision(False, ("AEL0",)), "pending"))
+        self.assertIsNone(body.locks.latched)
+        self.assertFalse(body.locks.conflicting)
 
     def test_explicit_assignment_cannot_be_duplicated_in_reverse_order(self):
         for adapter in (Body(), SnapFocusSession("S-AF")):
@@ -587,7 +594,9 @@ class EdgeCases(unittest.TestCase):
             body = fixture(False)
             body.start()
             result = body.lock_edge(source, Binding(8), sequence=2, generation=generation)
-            self.assertEqual((result.calls, result.consumed, body.status), ((), True, "unavailable"))
+            self.assertEqual(result, Decision(withdraw=source == []))
+            self.assertIsNone(body.locks.latched)
+            self.assertEqual(body.status, "unavailable" if source == [] else "pending")
 
     def test_contradictory_stock_generation_drops_prediction_and_owner(self):
         body = fixture(False)
@@ -598,7 +607,75 @@ class EdgeCases(unittest.TestCase):
             if seq == 2:
                 body.lock_edge(0x94, exposure, sequence=3, edge="up")
         old = body.lock_edge(0x94, exposure, sequence=5, edge="up", generation=2)
-        self.assertEqual(old, Decision(False, withdraw=True))
+        self.assertEqual(old, Decision())
+        self.assertIsNone(body.locks.latched)
         self.assertFalse(body.locks.held)
         current = body.lock_edge(0x94, exposure, sequence=6, edge="up", generation=4)
         self.assertEqual(current, Decision())
+
+
+class ReviewRegressions(unittest.TestCase):
+    def test_contradictory_stock_up_invalidates_level_before_toggle(self):
+        for adapter in dict(fixtures(False))["ready"]:
+            hold = Binding(7, profile=1)
+            self.assertEqual(adapter.lock_edge(0x94, hold, sequence=10).calls, ("AEL1",))
+            up = adapter.lock_edge(0x94, hold, sequence=11, generation=8, edge="up")
+            self.assertFalse(up.consumed or up.calls)
+            self.assertIsNone(adapter.locks.latched)
+            self.assertFalse(adapter.locks.conflicting)
+            self.assertEqual(adapter.lock_edge(0x94, None, sequence=12, generation=10, edge="up"),
+                             Decision())
+            self.assertEqual(adapter.lock_edge(0x94, Binding(8), sequence=13),
+                             Decision(True, withdraw=True))
+
+    def test_unresolved_inactive_press_cannot_seed_active_toggle(self):
+        for edge, generation, key in (("down", 8, 0x94), ("down", 12, 0x94),
+                                      ("down", None, 0x60), ("repeat", None, 0x94),
+                                      ("long", None, 0x94)):
+            with self.subTest(edge=edge, generation=generation, key=key):
+                body, session = next(fixtures(False))[1]
+                for adapter in (body, session):
+                    adapter.assigned = True
+                    down = adapter.lock_edge(key, Binding(8), edge=edge,
+                                             sequence=10, generation=generation)
+                    self.assertEqual(down, Decision())
+                    self.assertIsNone(adapter.locks.latched)
+                    self.assertEqual(adapter.lock_edge(key, None, sequence=11, edge="up"), Decision())
+                body.start()
+                profile = next(p for p in PROFILES if p.preset_mm == 2000)
+                session.key_event(0x5C, now=12, sequence=12, deadline=103,
+                                  calibration=profile, tolerance=1)
+                for adapter in (body, session):
+                    self.assertTrue(adapter.active)
+                    self.assertEqual(adapter.lock_edge(0x94, Binding(8), sequence=13),
+                                     Decision(True, withdraw=True))
+                    self.assertFalse(adapter.locks.conflicting)
+
+    def test_newer_or_invalid_up_cannot_reconcile_possible_afl(self):
+        for generation in (11, 0, False, 10.0, 1 << 32):
+            for adapter in dict(fixtures(False))["ready"]:
+                with self.subTest(generation=generation, adapter=type(adapter).__name__):
+                    self.assertTrue(adapter.lock_edge(0x94, Binding(9), sequence=10).consumed)
+                    up = adapter.lock_edge(0x94, None, sequence=12, generation=generation, edge="up")
+                    self.assertTrue(adapter.locks.conflicting)
+                    self.assertEqual(up, Decision(withdraw=True))
+                    adapter.reconcile_focus()
+                    engine = adapter.trace.oracle if isinstance(adapter, Body) else adapter.controller
+                    self.assertTrue(engine.focus_pending)
+                    self.assertFalse(adapter.active)
+                    adapter.lock_edge(0x94, None, sequence=13, edge="up")
+                    adapter.reconcile_focus()
+                    self.assertFalse(engine.focus_pending)
+
+    def test_fresh_down_after_lost_up_and_disable_goes_to_stock(self):
+        body, session = dict(fixtures(False))["ready"]
+        for adapter in (body, session):
+            self.assertTrue(adapter.lock_edge(0x94, Binding(9), sequence=10).consumed)
+        body.observe(Op.DISABLE)
+        session.disable()
+        for adapter in (body, session):
+            self.assertEqual(adapter.lock_edge(0x94, Binding(9), sequence=11),
+                             Decision(withdraw=True))
+            self.assertTrue(adapter.locks.conflicting)
+            self.assertEqual(adapter.lock_edge(0x94, None, sequence=12, edge="up"), Decision())
+            self.assertFalse(adapter.locks.conflicting or adapter.locks.held)
