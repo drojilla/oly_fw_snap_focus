@@ -207,6 +207,46 @@ class Readiness(unittest.TestCase):
     def test_manual_takeover_requires_fresh_clearance(self):
         self.assertEqual(replay(SETUP + ("manual", "disable", "start") + PATH), "unavailable")
 
+    def test_fn2_preserves_unavailable_until_fn1(self):
+        # Fn2 changes only the host preference. The next ABI event must be
+        # the explicit Fn1 dismissal, with no intervening disable or start.
+        if NATIVE:
+            from evidence import verify_engine
+            verify_engine()
+        oracle, controller = Oracle(), Direct()
+        body = Body(mode="C-AF", assigned=True, native=NATIVE)
+        session = SnapFocusSession("C-AF", assigned=True)
+        logical = Direct(session)
+        attach, manual, start, disable = events(("attach", "manual", "start", "disable"))
+        for e in (attach, manual, start):
+            oracle.update(e)
+            want = oracle.status, False
+            self.assertEqual(controller.send(e), want)
+            self.assertEqual(body_step(body, e, input_id=e.seq), want)
+            self.assertEqual(logical.send(e, input_id=e.seq), want)
+        self.assertEqual(oracle.status, "unavailable")
+        before = body.trace.record()
+        raw, key = KEYS["CUSTOM2_KEY"]
+        for n, code, event, gen in ((4, RAW + 0x10000, KEY + 1, 3),
+                                    (5, raw, key, 5), (6, raw + 0x10000, key + 1, 5),
+                                    (7, RAW, KEY, 7), (8, RAW + 0x10000, KEY + 1, 7)):
+            self.assertTrue(body.route(code, sequence=n, generation=gen))
+            self.assertIsNone(session.key_event(event, sequence=n, generation=gen, now=n, deadline=100))
+            self.assertTrue(session.last_consumed)
+            if n == 7:
+                oracle.update(disable)
+                self.assertEqual(controller.send(disable), ("off", False))
+                self.assertEqual(body.trace.history[-1][0].op, Op.DISABLE)
+            if n < 7:
+                self.assertEqual(body.trace.record(), before)
+            check_adapters(body, session)
+            self.assertEqual((body.distance, body.status), (2000 if n == 4 else 3000, oracle.status))
+            self.assertEqual(body.trace.oracle.status, oracle.status)
+            self.assertEqual(controller.c.state(n), oracle.status)
+            self.assertFalse(body.active or body.trace.oracle.clear)
+        self.assertEqual([e.op for e, _ in body.trace.history],
+                         [Op.ATTACH, Op.SWITCH, Op.START, Op.DISABLE])
+
     def test_remount_interrupts_selection(self):
         self.assertEqual(replay(SETUP + ("attach",) + PATH), "unavailable")
 

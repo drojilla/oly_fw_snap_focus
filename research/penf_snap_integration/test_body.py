@@ -444,6 +444,25 @@ class Interactions(unittest.TestCase):
         tap(body, "CUSTOM2_KEY")
         self.assertIsNone(body.distance)
 
+    def test_fn2_keeps_failed_selection_visible_without_controller_events(self):
+        body = Body(assigned=True)
+        lens = body.attach(SUPPORTED, PROFILES)
+        body.manual(lens, True, sequence=1)
+        tap(body, "CUSTOM_KEY")
+        shown = body.display()
+        self.assertEqual((shown.label, shown.status), ("SNAP 2.0 m", "Unavailable"))
+        before = body.trace.record()
+        tap(body, "CUSTOM2_KEY")
+        self.assertEqual((body.distance, body.store.read()), (3000, 3000))
+        self.assertEqual(body.trace.record(), before)
+        self.assertFalse(body.active or body.trace.oracle.clear)
+        shown = body.display()
+        self.assertEqual((shown.label, shown.status, shown.confirmed),
+                         ("SNAP 3.0 m", "Unavailable", False))
+        tap(body, "CUSTOM_KEY")
+        self.assertIsNone(body.display())
+        self.assertFalse(body.active or body.trace.oracle.clear)
+
     def test_fn1_first_dismisses_inactive_notice_without_starting_an_attempt(self):
         for clear_first in (True, False):
             with self.subTest(clear_first=clear_first):

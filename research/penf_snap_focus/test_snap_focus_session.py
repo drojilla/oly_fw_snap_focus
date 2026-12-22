@@ -156,6 +156,27 @@ class SessionTests(unittest.TestCase):
             seen.append(session.distance)
         self.assertEqual(seen, [3000, 5000, None, 300, 500, 1000, 2000])
 
+    def test_fn2_keeps_failed_selection_visible_until_fn1(self):
+        session = SnapFocusSession("S-AF", assigned=True)
+        lens = session.observe_lens("fixture")
+        session.manual_switch(lens, 1, True)
+        self.assertIsNone(key(session, FN1_PRESS, 2))
+        key(session, FN1_RELEASE, 3, generation=2)
+        shown = session.display(3)
+        self.assertEqual((shown.label, shown.status), ("SNAP 2.0 m", "Unavailable"))
+        for n, edge in enumerate(("down", "repeat", "long", "up"), 4):
+            event = FN2_RELEASE if edge == "up" else FN2_PRESS
+            self.assertIsNone(key(session, event, n, 3000, generation=4, edge=edge))
+            self.assertTrue(session.last_consumed)
+            self.assertEqual((session.manual, session.active, session.distance), (True, False, 3000))
+            self.assertEqual(session.notice, "unavailable")
+            shown = session.display(n)
+            self.assertEqual((shown.label, shown.status, shown.confirmed),
+                             ("SNAP 3.0 m", "Unavailable", False))
+        self.assertIsNone(key(session, FN1_PRESS, 8, 3000))
+        self.assertIsNone(session.display(8))
+        self.assertTrue(session.manual)
+
     def test_stale_down_and_orphan_up_withdraw_without_an_owner(self):
         for event, sequence in ((FN1_PRESS, 1), (FN2_RELEASE, 10)):
             session = mounted()

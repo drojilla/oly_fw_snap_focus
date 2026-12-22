@@ -191,7 +191,10 @@ def open_pair(result, regions, saved, k):
 # Private test property. Ordinals have no meaning in any stock setting.
 STRIP, TABLE, VALUE = 0x7003, 0x19013000, 0x19013100
 WRITE, GET, COUNT, AT, ALLOWED = (TABLE+offset for offset in (512, 544, 576, 608, 640))
-DISTANCES = ("0.3", "0.5", "1", "1.5", "2", "2.5", "3.5", "5", "∞")
+DISTANCES = ("0.3", "0.5", "1", "2", "3", "5", "∞")
+INITIAL = DISTANCES.index("2")
+STRIP_ALLOCATIONS = ((p.CONTROLLER, 180), (p.PARENT, 188), (p.CHILD, 140),
+                     (p.FLAGS, 2*len(DISTANCES)), (p.VALUES, 4*len(DISTANCES)))
 
 
 def substitute(regions, replacements):
@@ -234,7 +237,7 @@ def strip_fixture():
         p.Region("read ordinal", GET, get+bytes.fromhex("61")+success, "rx"),
         p.model(COUNT, 0, 0, len(DISTANCES)),
         p.Region("ordinal from d1", AT, bytes.fromhex("84 df0000"), "rx"),
-        p.model(ALLOWED, 0, 0, 1), ram(VALUE, word(4)),
+        p.model(ALLOWED, 0, 0, 1), ram(VALUE, word(INITIAL)),
         p.Region("direct item", p.KEYS, pack("<6I", STRIP, 27, STRIP, 62, 0, 0)),
         p.Region("defaults", 0x6161AD08, p.image_region("source", 0x60208FC8, 0x60208FF4).data),
         ram(ui.REQUEST, bytes(request)), ram(ui.SELECTED, bytes(8)), ram(0x6161B810, bytes(4)),
@@ -247,17 +250,17 @@ def strip_open():
     check(field(state, ui.SELECTED, 0, "H") == STRIP and request["registers"]["d0"] == 0xA308,
           "Single control request")
     regions = p.updated(regions, state)
-    allocations = ((p.CONTROLLER, 180), (p.PARENT, 188), (p.CHILD, 140), (p.FLAGS, 18), (p.VALUES, 36))
-    opened, state = run(regions, 0x60CEFA1D, stops=(0x60CCFF92,), allocations=allocations)
+    opened, state = run(regions, 0x60CEFA1D, stops=(0x60CCFF92,), allocations=STRIP_ALLOCATIONS)
     ordered(opened, 0x60CEFC0F, 0x60CD0242, 0x60CCFEF5, p.OPEN, 0x60CAFECC, 0x60CAFFC9,
             0x60CB00CD, 0x60C72FA3, p.FACTORY, 0x60C7F19B, COUNT, AT, ALLOWED)
-    return request, opened, state, p.updated(regions, state)+[ram(a, state[a]) for a, _ in allocations]
+    return request, opened, state, p.updated(regions, state)+[ram(a, state[a]) for a, _ in STRIP_ALLOCATIONS]
 
 
 def display(regions):
     # Viewer 62 mapper, real child index and value methods, synthetic output codes.
     desc, out = TABLE+1024, TABLE+1280
-    data = pack("<II", 9, desc+8) + b"".join(pack("<4I", i, 20+i, 0, 0) for i in range(9))
+    count = len(DISTANCES)
+    data = pack("<II", count, desc+8) + b"".join(pack("<4I", i, 20+i, 0, 0) for i in range(count))
     args = regions + [
         *ui.windows([(0x60C8E578, 0x60C8E61A)]),
         p.Region("actuator", ui.INFO+128+4, word(p.PARENT)),
@@ -274,16 +277,17 @@ def strip():
     order = list(range(len(DISTANCES)))
     check(hits(r, GET) == [1044, 906, STRIP] and hits(r, COUNT) == [STRIP] and
           hits(r, AT, "d1") == hits(r, ALLOWED, "d1") == order and
-          list(unpack_from("<9I", state[p.VALUES])) == order and state[p.FLAGS] == bytes(18) and
-          field(state, p.CHILD, 90, "H") == 4 and not hits(r, WRITE), "Strip initialization")
+          list(unpack_from(f"<{len(order)}I", state[p.VALUES])) == order and
+          state[p.FLAGS] == bytes(2*len(order)) and field(state, p.CHILD, 90, "H") == INITIAL and
+          not hits(r, WRITE), "Strip initialization")
     check(field(state, p.CHILD, 76) == 0x60C80911, "Default commit method")
-    report = dict(choices=DISTANCES, initial=4, event=hex(request["registers"]["d0"]),
+    report = dict(choices=DISTANCES, initial=INITIAL, event=hex(request["registers"]["d0"]),
                   request=p.record(request), opening=p.record(r), turns={}, exits={})
     for dial, direction in ((ui.SUB, 1), (ui.MAIN, -1)):
         regions, path, outputs, records = initial, [], [], []
-        for n in range(1, 10):
+        for n in range(1, len(order)+1):
             step, state = run(regions, p.DISPATCH, a0=p.PARENT, d0=dial, d1=1)
-            index = (4+n*direction) % len(order)
+            index = (INITIAL+n*direction) % len(order)
             ordered(step, p.DISPATCH, 0x60C80911, GET, 0x60C80B07, WRITE)
             check(hits(step, p.DISPATCH)[-1] == p.OK and hits(step, WRITE) == [STRIP] and
                   hits(step, WRITE, "d1") == [0] and hits(step, WRITE, "a1") == [index] and
@@ -307,21 +311,22 @@ def strip():
     # Isolate the per-instance confirm method. This stand-in only acknowledges
     # OK with the status returned by the stock method in the successful turn.
     callback = TABLE+768
+    next_index = (INITIAL+1) % len(order)
     private = substitute(initial, {p.CHILD+76: word(callback)}) + [p.model(callback, 0, 0, 3)]
     step, state = run(private, p.DISPATCH, a0=p.PARENT, d0=ui.SUB, d1=1)
     ordered(step, 0x60CB0EB4, 0x60CB0F22, 0x60C80740, callback, 0x60C80742)
     check(hits(step, callback) == [p.OK] and hits(step, callback, "a0") == [p.CHILD] and
-          field(state, p.CHILD, 90, "H") == 5 and not hits(step, 0x60C80911)
-          and not hits(step, GET) and not hits(step, WRITE) and field(state, VALUE, 0) == 4,
+          field(state, p.CHILD, 90, "H") == next_index and not hits(step, 0x60C80911)
+          and not hits(step, GET) and not hits(step, WRITE) and field(state, VALUE, 0) == INITIAL,
           "Instance callback")
-    report["instance"] = dict(event=p.OK, index=5, writes=0, run=p.record(step))
+    report["instance"] = dict(event=p.OK, index=next_index, writes=0, run=p.record(step))
 
     # A rejected callback writes nothing. The cursor can still advance.
     denied = [p.model(WRITE, 0, 0, 1) if r.address == WRITE else r for r in initial]
     step, state = run(denied, p.DISPATCH, a0=p.PARENT, d0=ui.SUB, d1=1)
-    check(hits(step, WRITE, "a1") == [5] and field(state, VALUE, 0) == 4 and
-          field(state, p.CHILD, 90, "H") == 5 and step["registers"]["d0"] == 1, "Rejected turn")
-    report["rejected"] = dict(cursor=5, actual=4, status=1, run=p.record(step))
+    check(hits(step, WRITE, "a1") == [next_index] and field(state, VALUE, 0) == INITIAL and
+          field(state, p.CHILD, 90, "H") == next_index and step["registers"]["d0"] == 1, "Rejected turn")
+    report["rejected"] = dict(cursor=next_index, actual=INITIAL, status=1, run=p.record(step))
     return report
 
 
@@ -594,14 +599,15 @@ def inventory():
 
 def estimate():
     # Alternative cost scenarios in bytes. No placement or overwrite implied.
-    shared = dict(conversion=26*2, viewer62=8+9*16,
+    shared = dict(conversion=26*2, viewer62=8+len(DISTANCES)*16,
                   english=len(strings(LABELS+HELP)), distances=len(strings(DISTANCES[:-1]+("INF", "m"))))
     marginal = dict(shared, presentation=6*12, maps=(34+33)*2*4,
                     dispatch=2*(12+12+24+12)+8, selector=12, group=24)
     copies = dict(shared, presentation=(36+35+35)*12, maps=(34*27+33*28)*4,
                   rules=(100+99)*16, dispatch=53*12+89*12+80*24+73*12+27*8,
                   selector=41*12, group=167*24)
-    return dict(marginal=marginal, copies=copies, controller_allocations=180+188+140+18+36)
+    return dict(marginal=marginal, copies=copies,
+                controller_allocations=sum(size for _, size in STRIP_ALLOCATIONS))
 
 
 def report():

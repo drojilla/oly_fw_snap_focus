@@ -58,11 +58,14 @@ class Contract:
         self.state, self.cleared, self.photo = "off", False, False
         self.notice = self.fault
 
-    def manual_clear(self, sequence):
+    def manual_switch(self, sequence, engaged):
         if not valid(sequence) or sequence <= self.clock:
             self.withdraw(anomaly=True)
             return
         self.clock = sequence
+        if engaged:
+            self.withdraw(anomaly=False)
+            return
         self.cleared = self.photo and not self.needs_witness
         if self.fault and self.cleared:
             self.fault = self.notice = False
@@ -217,7 +220,6 @@ class Contract:
             self.select(not active and not self.notice)
         elif owner and key == "FN2":
             self.preset = (self.preset + 1) % len(DISTANCES)
-            self.notice = False
             if active:
                 self.select(True)
         return owner

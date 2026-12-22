@@ -43,7 +43,7 @@ class ContractRules(unittest.TestCase):
         self.assertFalse(c.edge("UP", "down", 5, 5))
         self.assertFalse(c.edge("UP", "down", 6, 6))
         self.assertEqual((c.clock, c.fault, c.live, c.state), (5, True, {}, "off"))
-        c.manual_clear(6)
+        c.manual_switch(6, False)
         self.assertEqual((c.clock, c.fault, c.cleared, c.state), (6, False, True, "off"))
 
     def test_c2_c3_one_owner_and_one_action(self):
@@ -63,6 +63,19 @@ class ContractRules(unittest.TestCase):
         self.assertEqual((c.state, c.preset), ("pending", 4))
         self.assertTrue(c.edge("FN1", "down", 9, 9))
         self.assertEqual(c.state, "off")
+
+    def test_fn2_does_not_dismiss_unavailable(self):
+        c = Contract()
+        c.manual_switch(1, True)
+        self.assertTrue(c.edge("FN1", "down", 2, 2))
+        self.assertTrue(c.edge("FN1", "up", 3, 2))
+        self.assertEqual((c.state, c.notice, DISTANCES[c.preset]), ("off", True, 2000))
+        for n, kind in enumerate(EDGES, 4):
+            self.assertTrue(c.edge("FN2", kind, n, 4))
+            self.assertEqual((c.state, c.notice, c.cleared, DISTANCES[c.preset]),
+                             ("off", True, False, 3000))
+        self.assertTrue(c.edge("FN1", "down", 8, 8))
+        self.assertEqual((c.state, c.notice, c.cleared), ("off", False, False))
 
     def test_c3_menu(self):
         for key in SETUP:
@@ -107,7 +120,7 @@ class ContractRules(unittest.TestCase):
         self.assertEqual(c.state, "ready")
         self.assertFalse(c.edge("AFL", "down", 3, 3))
         self.assertEqual((c.clock, c.state, c.live, c.fault), (2, "off", {}, True))
-        c.manual_clear(3)
+        c.manual_switch(3, False)
         self.assertFalse(c.cleared)  # A rejected AFL down can reach stock.
         c = Contract("ready")
         c.setup()
@@ -122,7 +135,7 @@ class ContractRules(unittest.TestCase):
         self.assertTrue(c.edge("FN1", "down", 2, 2))
         self.assertEqual((c.state, c.notice), ("off", True))
         self.assertFalse(c.edge("AFL", "up", 3, 1))
-        c.manual_clear(4)
+        c.manual_switch(4, False)
         self.assertFalse(c.cleared)
 
     def test_movie_interrupts_once_and_preserves_owners(self):
@@ -161,7 +174,7 @@ class ContractRules(unittest.TestCase):
             self.assertEqual((c.clock, c.live, c.fault), (5, {}, True))
             self.assertEqual(c.warnings, {"UP"} if risk else set())
             c.reconcile()
-            c.manual_clear(6)
+            c.manual_switch(6, False)
             self.assertEqual(c.cleared, not risk)
 
     def test_rec_continuations_survive_registration_until_the_next_down(self):
@@ -184,7 +197,7 @@ class ContractRules(unittest.TestCase):
         c.bind("afl")
         self.assertEqual((c.state, c.cleared, c.notice, c.fault, c.clock),
                          ("off", False, True, False, 4))
-        c.manual_clear(5)
+        c.manual_switch(5, False)
         self.assertFalse(c.cleared)
 
     def test_registered_movie_focus_requires_a_stock_pair_and_two_witnesses(self):
@@ -193,15 +206,15 @@ class ContractRules(unittest.TestCase):
         self.assertEqual((c.state, c.warnings, c.photo), ("off", {"MOVIE"}, True))
         self.assertFalse(c.edge("MOVIE", "down", 1, 1))
         c.reconcile()
-        c.manual_clear(2)
+        c.manual_switch(2, False)
         self.assertFalse(c.cleared)
         self.assertFalse(c.edge("MOVIE", "up", 3, 1, caller="ael"))
         self.assertFalse(c.warnings)
-        c.manual_clear(4)
+        c.manual_switch(4, False)
         self.assertFalse(c.cleared)
         c.reconcile()
         self.assertFalse(c.cleared)
-        c.manual_clear(5)
+        c.manual_switch(5, False)
         self.assertTrue(c.cleared)
         self.assertEqual(c.state, "off")
 
@@ -228,7 +241,7 @@ class ContractRules(unittest.TestCase):
             self.assertEqual((c.level, c.hold, c.ael_calls), (level, None, ()))
         self.assertFalse(c.edge("MOVIE", "down", 6, 6))
         self.assertIsNone(c.level)
-        c.manual_clear(7)
+        c.manual_switch(7, False)
         self.assertTrue(c.edge("FN1", "down", 8, 8))
         self.assertTrue(c.edge("FN3", "down", 9, 9))
         self.assertEqual((c.state, c.ael_calls, c.needs_witness), ("off", (), True))
@@ -280,12 +293,12 @@ class ContractRules(unittest.TestCase):
         self.assertEqual(c.clock, 2)
         c.setup()
         self.assertIsNone(c.draft)
-        c.manual_clear(2)
+        c.manual_switch(2, False)
         self.assertFalse(c.cleared)
         self.assertFalse(c.edge("FN1", "down", 3, 3))
         self.assertFalse(c.edge("FN2", "down", 4, 4))
         self.assertEqual((c.state, c.notice, c.preset, c.clock), ("off", True, 4, 4))
-        c.manual_clear(5)
+        c.manual_switch(5, False)
         self.assertEqual((c.fault, c.notice, c.cleared, c.state), (False, False, True, "off"))
         self.assertFalse(c.edge("FN1", "up", 6, 3))
         self.assertFalse(c.edge("FN2", "up", 7, 4))
@@ -422,6 +435,14 @@ def histories():
     starts = list(product(STATES, (False, True), (False, True)))
     for state, assigned, editing in starts:
         base = state, assigned, editing
+        if assigned and not editing:
+            # A blocked first press and an interrupted selection leave the same notice.
+            blocked = [("FN1", "down", 6, 6), ("FN1", "up", 7, 6)] if state == "off" else []
+            for recovery in ([], ["clear"]):
+                yield base, "fn2-notice", [
+                    "clutch", *blocked, *press("FN2", 8), *recovery,
+                    ("FN1", "down", 14, 14), ("FN1", "up", 15, 14),
+                    ("FN1", "down", 16, 16), ("FN1", "up", 17, 16)]
         yield from assignment_histories(base)
         yield from movie_recording_histories(base)
         yield from movie_exposure_histories(base)
@@ -581,7 +602,7 @@ class Driver:
         self.previous = {b: None, s: None}
         self.mount = b.attach(self.lens, tuple(self.profiles.values()))
         s.observe_lens(self.lens)
-        self.clear(4 if state == "off" else 2)
+        self.manual(4 if state == "off" else 2, False)
         if state != "off":
             raw, logical = self.codes["FN1"]
             b.route(raw, sequence=3, generation=3)
@@ -608,9 +629,9 @@ class Driver:
             b.open_setup()
             s.open_setup()
 
-    def clear(self, n):
-        self.body.manual(self.mount, False, sequence=n)
-        self.session.manual_switch(self.session.session, n, False)
+    def manual(self, n, engaged):
+        self.body.manual(self.mount, engaged, sequence=n)
+        self.session.manual_switch(self.session.session, n, engaged)
 
     def send(self, event, now):
         b, s = self.body, self.session
@@ -627,8 +648,10 @@ class Driver:
         elif event == "tick":
             b.observe(self.op.TICK, seq=1000, now=now)
             s.controller.observe_sequence(1000)
+        elif event == "clutch":
+            self.manual(5, True)
         elif event == "clear":
-            self.clear(13)
+            self.manual(13, False)
         elif event == "reconcile":
             b.reconcile_focus()
             s.reconcile_focus()
@@ -686,8 +709,10 @@ def expected(c, event):
         c.return_to_photo()
     elif event == "sleep":
         c.sleep()
+    elif event == "clutch":
+        c.manual_switch(5, True)
     elif event == "clear":
-        c.manual_clear(13)
+        c.manual_switch(13, False)
     elif event == "reconcile":
         c.reconcile()
     elif isinstance(event, str) and event.startswith("bind-movie-"):
@@ -843,7 +868,8 @@ class Differential(unittest.TestCase):
         self.assertEqual(coverage["caller-rejection"], 12 * 2 * 3)
         self.assertEqual(coverage["rec-registration"], 12 * 4 * 2)
         self.assertEqual(coverage["rec-boundary"], 12 * 7)
-        self.assertEqual((sum(coverage.values()), steps), (75960, 312824))
+        self.assertEqual(coverage["fn2-notice"], 6)
+        self.assertEqual((sum(coverage.values()), steps), (75966, 312885))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

@@ -23,7 +23,7 @@ class Oracle:
 
     def open(self):
         if not self.fault:
-            self.draft = (self.status != "off", self.distance, self.assigned, 0)
+            self.draft = (self.status not in ("off", "unavailable"), self.distance, self.assigned, 0)
 
     def valid(self, key, seq, gen, phase):
         if type(seq) is not int or not self.clock < seq < 2**32:
@@ -62,7 +62,7 @@ class Oracle:
                 self.status = "pending" if self.status == "off" else "off"
             elif snap:
                 self.distance = step_mm(self.distance, 1)
-                if self.status != "off":
+                if self.status not in ("off", "unavailable"):
                     self.status = "pending"
         self.live[key] = (gen, snap)
         return snap

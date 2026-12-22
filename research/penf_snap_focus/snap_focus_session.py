@@ -233,7 +233,6 @@ class SnapFocusSession(LockInputs):
             return None
         elif event == FN2_PRESS:
             self.distance = cycle(self.distance, 1)
-            self.notice = None
             if not self.active:
                 return None
 

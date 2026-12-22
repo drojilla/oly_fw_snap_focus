@@ -1,11 +1,28 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **75,960 histories and 312,824 steps per adapter**. The oracle derives
+in **75,966 histories and 312,885 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round thirty-one
+
+The [Fn2 rule](CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts) separates a
+change of distance from dismissal. The oracle now models both levels
+of the MF clutch. Its `fn2-notice` group adds six histories and 61 steps.
+With both shortcuts assigned, engage the clutch while Off, Pending
+or Ready. From Off, press and release Fn1 to produce the initial
+rejection. In the other two states the clutch interrupts the selection.
+
+Fn2 down advances 2 m to 3 m. Repeat, long and up keep 3 m. All four
+edges preserve Unavailable. Half the histories then supply a fresh clear
+level. In both branches the first Fn1 press dismisses the notice and
+leaves Snap off. The second press starts a request only in the cleared
+branch. At `fcda4c0` both hosts agreed with each other but missed 51 of
+these 61 expectations each. The [corrected adapters](PLAN.md#round-thirty-one-digest-changes)
+match every step.
 
 ## Round twenty-nine
 
@@ -393,7 +410,7 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 224 tests, including all nineteen oracle tests, and skips the GNU
+discovers 228 tests, including all twenty oracle tests, and skips the GNU
 readiness comparison offline. The model checks 561 scenarios, 7,415 events,
 132 frames and 264 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.

@@ -218,6 +218,26 @@ class ButtonHistories(unittest.TestCase):
         self.assertEqual((model.fault, actual), (anomaly, expected))
         compare(pair, model, KEYS)
 
+    def test_fn2_during_an_ordinary_interruption(self):
+        body, session = pair = dict(fixtures(False))["ready"]
+        body.assigned = session.assigned = True
+        body.manual(body.trace.oracle.session, True, sequence=5)
+        session.manual_switch(session.session, 5, True)
+        model = Oracle("unavailable", True, 5)
+        compare(pair, model, KEYS)
+        for n, phase in enumerate(("down", "repeat", "long", "up"), 6):
+            self.deliver(pair, model, "CUSTOM2_KEY", n, 6, phase)
+            self.assertEqual((model.distance, model.status), (3000, "unavailable"))
+        for adapter in pair:
+            adapter.open_setup()
+        model.open()
+        compare(pair, model, KEYS)
+        self.deliver(pair, model, "MENU_KEY", 10, 10, "down")
+        self.deliver(pair, model, "MENU_KEY", 11, 10, "up")
+        self.deliver(pair, model, FN, 12, 12, "down")
+        self.deliver(pair, model, FN, 13, 12, "up")
+        self.assertEqual(model.status, "off")
+
     def test_inject_at_every_button_and_turn(self):
         points = faults = releases = 0
         for initial, assigned, setup, base in seeds():

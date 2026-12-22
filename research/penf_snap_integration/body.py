@@ -195,6 +195,7 @@ class Body(LockInputs):
         self._sync_mode()
 
     def select(self, distance):
+        """While inactive, update the preference without dismissing Unavailable."""
         if not valid_preset(distance):
             raise ValueError("Unknown virtual preset")
         changed = distance != self.distance
@@ -202,7 +203,7 @@ class Body(LockInputs):
         self.distance = distance
         if changed and self.active:
             self.start()
-        elif changed:
+        elif changed and self.status != "unavailable":
             self.observe(Op.DISABLE)
 
     def start(self):

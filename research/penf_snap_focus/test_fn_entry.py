@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 HERE = Path(__file__).resolve().parent
-DIGEST = "fb753ba9e8ba3d41868d907c5f79050a1ab950056fe5af078a710340a30b5c3e"
+DIGEST = "0c1030e1ba1fdf77128a24be09ef029e59e0154fbac0fe1a90a8a4aa3e8b4472"
 
 
 class FnEntry(unittest.TestCase):
@@ -90,24 +90,25 @@ class FnEntry(unittest.TestCase):
 
     def test_immediate_turn_and_rejection(self):
         strip = self.report["strip"]
-        self.assertEqual(strip["choices"], ["0.3", "0.5", "1", "1.5", "2", "2.5", "3.5", "5", "∞"])
-        self.assertEqual((strip["initial"], strip["event"]), (4, "0xa308"))
+        self.assertEqual(strip["choices"], ["0.3", "0.5", "1", "2", "3", "5", "∞"])
+        self.assertEqual((strip["initial"], strip["event"]), (3, "0xa308"))
         for dial, direction in (("0x9031", 1), ("0x9032", -1)):
-            path = [(4+i*direction) % 9 for i in range(1, 10)]
+            path = [(3+i*direction) % 7 for i in range(1, 8)]
             turn = strip["turns"][dial]
             self.assertEqual(turn["indices"], path)
             self.assertEqual(turn["display"], [20+i for i in path])
+            self.assertEqual(turn["runs"]["cases"], 14)
         self.assertEqual({e: v["status"] for e, v in strip["exits"].items()},
                          {"0x9000": 0, "0x900c": 2, "0x900e": 3, "0x972b": 2})
         callback, failure = strip["instance"], strip["rejected"]
-        self.assertEqual((callback["event"], callback["index"], callback["writes"]), (0x900C, 5, 0))
-        self.assertEqual((failure["cursor"], failure["actual"], failure["status"]), (5, 4, 1))
+        self.assertEqual((callback["event"], callback["index"], callback["writes"]), (0x900C, 4, 0))
+        self.assertEqual((failure["cursor"], failure["actual"], failure["status"]), (4, 3, 1))
 
     def test_cost_scenarios(self):
         cost = self.report["estimate"]
-        self.assertEqual(cost["controller_allocations"], 562)
-        self.assertEqual(sum(cost["marginal"].values()), 1080)
-        self.assertEqual(sum(cost["copies"].values()), 21348)
+        self.assertEqual(cost["controller_allocations"], 550)
+        self.assertEqual(sum(cost["marginal"].values()), 1038)
+        self.assertEqual(sum(cost["copies"].values()), 21306)
         self.assertGreater(cost["copies"]["maps"], 7232)
         self.assertGreater(cost["marginal"]["maps"], 504)
 

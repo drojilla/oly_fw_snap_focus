@@ -84,10 +84,12 @@ browser storage is required.
 from the checkout by default. The self-contained HTML and [session replay generator](../../docs/focus/pen-f/prototype/replay.py)
 derive from `research/snap-ui` commit `40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e`.
 Round thirty updates the distance list, scale and embedded session.
-The current Git blob is `1c89430cc685b5a3b1cabb5219f78138b5a7a22e`.
+Round thirty-one keeps Unavailable visible on a distance change and
+refreshes the session source hash. The 54 embedded frames are unchanged.
+The current Git blob is `4ff7a271a5fe32c5a073a5c6dd339ad0f3f21cab`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`58e094bd014032d4708384178995c79acbe600a30435afffae71f16dc8dd5792`.
+`d8759ab3e1c70fb36d29cef7ad12393cb59061a0009fc7e97bf3c194eabed037`.
 No Git object lookup or network access is required.
 
 Check the 54 embedded frames with
@@ -118,7 +120,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 224 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 228 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |

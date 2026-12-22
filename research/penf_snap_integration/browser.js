@@ -77,6 +77,10 @@
     check(out.textContent === 'SNAP 3.0 mFocusing', 'Fn2');
     clutch.value = 'Engaged';
     clutch.onchange();
+    const beforeNext = request;
+    find('next').click();
+    check(out.textContent === 'SNAP 5.0 mUnavailable' && request === beforeNext,
+          'Fn2 keeps Unavailable without a request');
     clutch.value = 'Released';
     clutch.onchange();
     check(find('toggle').textContent === 'Fn1 · Dismiss notice', 'Notice action');

@@ -486,6 +486,17 @@ Removing the assignment, disabling Snap or receiving a focus warning
 during the hold leaves this ownership intact. Conversely, assigning
 the shortcut during a pass-through press does not take its release.
 
+**Only Fn1 dismisses an ordinary Unavailable notice.**
+While Snap is inactive, Fn2 advances the distance once
+and keeps the notice visible. For example, with the MF clutch engaged,
+a failed Fn1 selection shows `SNAP 2.0 m` and **Unavailable**. Fn2 changes
+the label to `SNAP 3.0 m`. It sends neither START nor DISABLE while the
+notice is present. Repeat, long and up preserve the new distance and
+the notice. A fresh Fn1 down dismisses it without granting clearance.
+Release Fn1 and press again to request the selected distance. The
+request still needs a clear switch and valid calibration. With an active
+selection, a change of preset still requires a new request and can fail.
+
 **R4 keeps warnings separate from ownership.** The assignment setter
 refuses a registered stock binding or a live lock record on either
 shortcut. Setup OK drops the draft under the same conditions. A residual

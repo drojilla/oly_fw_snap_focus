@@ -978,9 +978,13 @@ persistent write is exercised.
 
 ## Adding Snap entries
 
+The [round thirty decision](../penf_snap_integration/PLAN.md#round-thirty-digest-changes)
+supersedes the original nine-value proposal. The [updated trial](menu_trace/FN-ENTRY.md#one-strip-with-seven-values)
+starts at 2 m and uses the seven nominal distances in the current model.
+
 **I.** For the two-button design, assign **Snap** to Fn1 for on/off.
 Assign **Snap distance** to Fn2 for an immediate dial selection while
-Snap is on. The strip has 0.3, 0.5, 1, 1.5, 2, 2.5, 3.5, 5 m and ∞.
+Snap is on. The strip has 0.3, 0.5, 1, 2, 3, 5 m and ∞.
 Off belongs to the toggle. This variant replaces the combined choice
 in section 6 for this experiment. Keep both assignments volatile.
 
@@ -990,7 +994,7 @@ are reachable in photo and ART and skipped in the two movie fixtures.
 Their unmodified application lookup returns action 0. With stock ISO/WB
 assignments the [press and release traces](menu_trace/FN-ENTRY.md#which-handler-owns-the-edge)
 reach different handlers as the active state changes. A
-[single direct control](menu_trace/FN-ENTRY.md#one-strip-with-nine-values)
+[single direct control](menu_trace/FN-ENTRY.md#one-strip-with-seven-values)
 can use the same child as the pair, apply a private value on each turn
 and dispatch OK to a per-instance callback. A failed write can leave
 the cursor ahead of the actual value.

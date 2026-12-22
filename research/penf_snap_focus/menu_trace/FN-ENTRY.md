@@ -300,7 +300,13 @@ as follows.
   and selection, route to stock and retain required lock uncertainty.
   A stock repeat of the same action is insufficient proof of a new press.
 
-## One strip with nine values
+## One strip with seven values
+
+The [round thirty decision](../../penf_snap_integration/PLAN.md#round-thirty-digest-changes)
+supersedes the nine-value trial at `1311ee5`. The current trace and
+space estimate use the seven nominal presets. This proposed dial
+control is separate from the [host shortcut](../../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+that cycles the distance on Fn2 down.
 
 **V, GNU.** A separate fixture supplies a synthetic selector in request
 +112, substitutes one lookup triple and supplies one group 18 item.
@@ -313,12 +319,12 @@ as type 7 above. `0x60caffc9 → 0x60cb00cd → 0x60c72fa3 →
 come from `0x60208fc8`. Test IDs `0x7003/7004` exist only in the
 fixture. The context method +44 retains supplied data here.
 
-**V, GNU.** An isolated property double supplies +24 count 9, +28
-ordinals 0–8, +36 eligible, +8 current 4 and +0 private write.
-The intended order in metres is **0.3, 0.5, 1, 1.5, 2, 2.5, 3.5,
-5, ∞**. Index 4 means 2 m. No Off entry. No opening write.
-Nine sub-dial +1 events (`0x9031`) visit 5,6,7,8,0,1,2,3,4.
-Nine main +1 events (`0x9032`) visit 3,2,1,0,8,7,6,5,4.
+**V, GNU.** An isolated property double supplies +24 count 7, +28
+ordinals 0–6, +36 eligible, +8 current 3 and +0 private write.
+The order in metres is **0.3, 0.5, 1, 2, 3, 5, ∞**. Index 3 means
+2 m. No Off entry. No opening write.
+Seven sub-dial +1 events (`0x9031`) visit 4,5,6,0,1,2,3.
+Seven main +1 events (`0x9032`) visit 2,1,0,6,5,4,3.
 Each event includes an internal OK and one `0x60c80911 →
 0x60c80b07` call to +0 with operation 0 and the new index in a1.
 After a turn, Menu, physical OK, end and half return 3, 2, 2 and
@@ -327,25 +333,24 @@ After a turn, Menu, physical OK, end and half return 3, 2, 2 and
 **V, GNU.** In an independent branch after construction, replacing
 only child +76 with a modeled acknowledgement reaches it at
 `0x60c80740` through the sub-dial calls at `0x60cb0eb4/0f22`.
-It receives the child in a0 and `0x900c` in d0 with cursor 5 at
+It receives the child in a0 and `0x900c` in d0 with cursor 4 at
 child +90. It returns 3 and bypasses both property read and write.
-In the default path a rejecting setter instead leaves actual 4,
-cursor 5, outer result 1. **I.** A per-instance commit adapter is
+In the default path a rejecting setter leaves actual 3 (2 m),
+cursor 4 (3 m), outer result 1. **I.** A per-instance commit adapter is
 feasible. It must read and validate the selection, recheck Snap is on
 and the owner is live, and restore the cursor or close on rejection.
 The group item alone provides neither values nor this callback.
 Never replace the shared property service on a camera.
 
-**V, GNU.** With a supplied viewer object and nine 16-byte map rows,
+**V, GNU.** With a supplied viewer object and seven 16-byte map rows,
 `0x60c8e578 → 0x60c8e5f5` reads the constructed control and emits
-test presentation codes 20–28 after every turn. **I.** A single viewer
+test presentation codes 20–26 after every turn. **I.** A single viewer
 needs its own selection and presentation route. See the [viewer
 tables](../MENU-STUDY.md#values-current-selection-and-drawing) at
 `0x60f54678`, `0x60f544e8` and `0x60f62784`. **U.** No new selector
 registration, graphics, timeout, shutter handoff or end-to-end Snap
-handler was tested. The nine ordinals are a UI trial. In particular
-0.3 and 0.5 m extend the seven-value model without optical or
-calibration evidence. Keep lens motion blocked.
+handler was tested. All seven distances await physical calibration
+and optical acceptance. Keep lens motion blocked.
 
 ## Space on 3101
 
@@ -363,27 +368,27 @@ branches for the new behaviors. Counts come from `estimate()`.
 | Rule headers | 0 | 199 × 16 = 3,184 |
 | Assignment, class, guards, cleanup, one state | 128 | 53 × 12 + 89 × 12 + 80 × 24 + 73 × 12 + 27 × 8 = 4,716 |
 | Selector triples and group 18 | 36 | 41 × 12 + 167 × 24 = 4,500 |
-| Viewer map descriptor and rows | 152 | 152 |
+| Viewer map descriptor and seven rows | 120 | 120 |
 | Two names and two help strings, terminated ASCII | 72 | 72 |
-| Eight numbers, INF and m, terminated ASCII | 32 | 32 |
-| **Total** | **1,080** | **21,348** |
+| Six numbers, INF and m, terminated ASCII | 22 | 22 |
+| **Total** | **1,038** | **21,306** |
 
 Separate lists add 52. Two icons add 24 incremental or 240 copied
 before artwork. INF is a size proxy. U+221E was absent from the
 surveyed indexes. No credit for reusing existing distance strings.
 No allowance for additional languages, new predicates, viewer
 registration, callbacks, code, alignment, reach or relocation work.
-The single constructor requested 180 + 188 + 140 + 18 + 36 = 562
+The single constructor requested 180 + 188 + 140 + 14 + 28 = 550
 RAM bytes before viewer, stack or private state.
 
 **I.** The [space study](../../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step)
 has 7,232 candidate bytes. Map copies alone exceed that by 136.
-The smaller three-language first case uses 5,644, leaving 1,588
+The smaller three-language first case uses 5,640, leaving 1,592
 across seven fragments (largest 504). Even the optimistic increment
-leaves 508 aggregate. The later hybrid has 520 left (largest 128)
-and falls short by 560. A private implementation handling eligibility
+leaves 554 aggregate. The later hybrid has 524 left (largest 132)
+and falls short by 514. A private implementation handling eligibility
 and dispatch in code would remove 536 + 128 from that increment,
-leaving 416 data bytes before pricing the code. **U.** No in-place
+leaving 374 data bytes before pricing the code. **U.** No in-place
 growth, placement, memory ownership or executable fit is qualified.
 
 ## Reproduction
@@ -413,7 +418,7 @@ For `research/penf_snap_focus/README.md`, `SNAP-FOCUS-STATUS.md`
 and `OFFLINE-PLAN.md` respectively in that directory.
 
 ```md
-- [Two Fn entries and a nine-value strip](MENU-STUDY.md#adding-snap-entries)
+- [Two Fn entries and a seven-value strip](MENU-STUDY.md#adding-snap-entries)
 - [Fn delivery and dial trials](menu_trace/FN-ENTRY.md) leave physical ownership and placement open.
 - [ ] Verify [Fn release ownership and strip rejection](menu_trace/FN-ENTRY.md) across state changes.
 ```
@@ -423,5 +428,5 @@ For `RESEARCH.md`, `ROADMAP.md` and `research/penf_snap_integration/PLAN.md` res
 ```md
 - [Fn entry trials](research/penf_snap_focus/menu_trace/FN-ENTRY.md) trace both pickers and direct selection with modeled inputs.
 - [ ] Qualify [Snap Button Function entries](research/penf_snap_focus/MENU-STUDY.md#adding-snap-entries) and display resources.
-- [ ] Check the [immediate strip](../penf_snap_focus/menu_trace/FN-ENTRY.md#one-strip-with-nine-values) against B1–B4 and C4.
+- [ ] Check the [immediate strip](../penf_snap_focus/menu_trace/FN-ENTRY.md#one-strip-with-seven-values) against B1–B4 and C4.
 ```
