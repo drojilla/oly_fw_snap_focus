@@ -38,20 +38,23 @@ Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with
 the pinned native inputs to exercise the `check_focus_*` helpers.
 Use `python3 -B tools/ci_offline.py interruption_order` for the
 [739 ordering cases](../../research/penf_snap_integration/CONTROLLER.md#interruption-ordering).
-Direct execution of `interruption_order.py` or the [six native helpers](../../research/penf_snap_integration/PLAN.md#closing-digest-changes)
-exits with a usage message and a nonzero status. The tooling tests exercise
-all seven entry points without private inputs.
+Direct execution of `interruption_order.py` or any of the 14 native
+helpers exits with a usage message and a nonzero status. The
+[tooling tests](../../tests/test_ci_offline.py) check those entry points
+and all 18 direct focus test modules without private inputs.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).
-Three searches check 80,636 transitions through six inputs and 1,179
-recovery paths. The [additional cases](../../research/penf_snap_integration/PLAN.md#round-seventeen-digest-changes)
-cover 28,800 generation comparisons, 6,196 Fn shortcut histories and
-the [deadline boundary](../../research/penf_snap_integration/CONTROLLER.md#lock-handling-at-the-deadline).
+The [lock searches](../../research/penf_snap_integration/PLAN.md#backlog-digest-changes)
+cover 243,202 transitions through six inputs and 4,140 recovery paths.
+Separate checks cover 28,800 generation comparisons, 6,200 Fn shortcut
+histories, 18 duplicate or late releases, four menu arrow histories,
+ten unbinding histories and the
+[deadline boundary](../../research/penf_snap_integration/CONTROLLER.md#lock-handling-at-the-deadline).
 Both adapters run against an independent oracle. The default workflow
 runs these tests once through integration discovery.
 
-The integration step requires the pinned UI page and runs 176 tests, 548
+The integration step requires the pinned UI page and runs 184 tests, 548
 scenarios and 7,242 events. Node.js checks 264 LCD/EVF views for 132 frames
 and both notices for every menu ID. Japanese and Spanish use their own
 text. All other menus use English.

@@ -134,6 +134,7 @@ class Press:
     consumed: bool = False
     release_afl: bool = False
     observed: bool = True
+    photo: bool = True
 
 
 class Locks:
@@ -167,7 +168,7 @@ class Locks:
     def mark_conflict(self, key):
         self.focus_keys.add(key)
 
-    def _uncertain(self, key, prior, binding, route, edge, stamp, released):
+    def _uncertain(self, key, prior, binding, route, edge, stamp, released, photo):
         # Stock may have run either assignment. Never replay a guessed unlock.
         routes = {route}
         if prior:
@@ -176,19 +177,20 @@ class Locks:
             self.latched = self.slot = None
         focus = bool(routes.intersection(POSSIBLE_FOCUS))
         if edge != "up":
-            self.held[key] = Press(stamp, binding, observed=False)
+            self.held[key] = Press(stamp, binding, observed=False, photo=photo)
         if focus and not released:
             self.mark_conflict(key)
         return Decision(withdraw=focus and not released)
 
-    def _down(self, key, binding, route, sequence, active, show):
+    def _down(self, key, binding, route, sequence, active, show, photo):
         focus = route in FOCUS_ROUTES
         toggle = route == "toggle" or (route == "split" and binding.toggle)
         uncertain = toggle and (self.latched is None or self.slot is not None)
         consumed = active and (focus or route == "denied" or uncertain)
         stock_afl = focus and not active
         self.held[key] = Press(sequence, binding, consumed,
-                               stock_afl and not binding.result and binding.context == "ordinary")
+                               stock_afl and not binding.result and binding.context == "ordinary",
+                               photo=photo)
         if active and uncertain:
             return Decision(True, withdraw=True)
 
@@ -218,9 +220,21 @@ class Locks:
         return Decision(prior.consumed, calls, withdraw=bool(prior.release_afl and failed))
 
     def edge(self, key, binding, *, edge, sequence, generation, clock, active, status,
-             session, ui_ms, conflict):
+             session, ui_ms, conflict, eligible=True):
         timed = self.notice.advance(ui_ms)
-        prior = self.held.pop(key, None) if edge == "up" else self.held.get(key)
+        prior = self.held.get(key)
+        stamp = sequence if valid_switch_sequence(sequence) else None
+        if edge == "up" and prior:
+            # A numbered release before this press belongs to an older
+            # generation. Keep the current owner and any pending cleanup.
+            if stamp is not None and prior.generation is not None and stamp < prior.generation:
+                return Decision(prior.consumed)
+            del self.held[key]
+        # A photo owner survives a context change. Conversely a press in
+        # another application cannot certify cleanup when photo resumes.
+        photo = prior.photo if prior and edge != "down" else eligible
+        if not eligible and not photo:
+            binding = Binding("other")
         if binding is None and edge != "down":
             if prior:
                 binding = prior.binding
@@ -229,14 +243,13 @@ class Locks:
         if not isinstance(binding, Binding):
             binding = Binding(None)
         route = binding.resolve(key)
-        stamp = sequence if valid_switch_sequence(sequence) else None
         fresh = stamp is not None and stamp > clock
         expected = stamp if edge == "down" else prior.generation if prior else None
         current = generation is None or (valid_switch_sequence(generation) and generation == expected)
         consistent = current and not conflict and route != "unknown"
         if edge == "down" and prior is None and fresh and consistent:
             show = timed and active and status in ("pending", "ready")
-            result = self._down(key, binding, route, sequence, active, show)
+            result = self._down(key, binding, route, sequence, active, show, photo)
             if result.notice:
                 self.notice.show(ui_ms, (key, sequence, session, self.selection), result.notice)
             return result
@@ -244,11 +257,10 @@ class Locks:
         # A service result may change between calls. It is not an assignment.
         same = (prior is not None and prior.binding.resolve(key) == route
                 and prior.binding == replace(binding, result=prior.binding.result))
-        # Only a stock up can retire this key's warning. Even then the
-        # controller still needs a separate witness that focus work ended.
-        navigation = prior is None and binding.context == "ordinary" and route == "other"
-        released = edge == "up" and fresh and current and not conflict and (
-            (same and not prior.consumed) or navigation)
+        # A missing lookup after unbinding supplies no evidence of a
+        # release. Require a matching stock press from the photo context.
+        released = (edge == "up" and photo and fresh and current and not conflict
+                    and same and not prior.consumed)
         if released:
             self.focus_keys.discard(key)
         continuation = edge in ("up", "repeat", "long")
@@ -266,7 +278,7 @@ class Locks:
                     self.latched = self.slot = None
                 return Decision(True)
 
-        return self._uncertain(key, prior, binding, route, edge, stamp, released)
+        return self._uncertain(key, prior, binding, route, edge, stamp, released, photo)
 
 
 class LockInputs:
@@ -306,12 +318,16 @@ class LockInputs:
                 self.focus_takeover()
         self.locks.bindings[key] = binding
 
-    def _route_lock(self, key, binding, *, up, buttons, setup=False, sequence, generation, now, ui_ms):
+    @property
+    def lock_eligible(self):
+        return self.photo_available and not self.setup_open
+
+    def _route_lock(self, key, binding, *, up, buttons, sequence, generation, now, ui_ms):
         """Return None only when the adapter must handle a virtual control."""
-        owned = buttons.get(key, False)
-        if owned and key in SHORTCUTS:
+        if buttons.get(key, False):
+            # A menu arrow owns its up just like a claimed Fn shortcut.
             return None
-        reserved = setup or owned
+        reserved = self.setup_open and key in ARROWS
         if binding is None:
             binding = self.locks.bindings.get(key)
         tracked = key in self.locks.held or (up and key in self.locks.focus_keys)
@@ -357,18 +373,13 @@ class LockInputs:
             decision = Decision(withdraw=True)
             self.locks.history.append(decision)
             return decision
-        status, session, clock, conflict, eligible = self._lock_context(key, now)
-        prior = self.locks.held.get(key)
-        if not eligible and (prior is None or edge == "down" or prior.binding == Binding("other")):
-            # A non-photo key belongs to its application. Its release cannot
-            # witness cleanup of an earlier photo lock on the same source.
-            binding = Binding("other")
-            conflict = edge == "up"
+        status, session, clock, conflict = self._lock_context(key, now)
+        eligible = self.lock_eligible
         # A concurrent clock failure disqualifies classification.
         conflict = conflict or (active and not self.active)
         decision = self.locks.edge(key, binding, edge=edge, sequence=sequence,
                                    generation=generation, clock=clock, active=active,
-                                   status=status, session=session, ui_ms=ui_ms,
+                                   status=status, session=session, ui_ms=ui_ms, eligible=eligible,
                                    conflict=conflict or (eligible and self.assigned and key in SHORTCUTS))
         if valid_switch_sequence(sequence):
             self._lock_clock(sequence)

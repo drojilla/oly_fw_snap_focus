@@ -240,24 +240,30 @@ a normal control.
    Pass exposure and unrelated actions through. With Snap off, stock
    owns a lock press. A matching up follows its owner across disable or
    selection changes. Matching repeats and long events run nothing.
-   Only the original down can display a notice.
+   Only the original down can display a notice. A valid up whose source
+   sequence precedes the held generation cannot release that press.
+   Ignore it, retaining the current routing decision, AEL slot and level.
+   For a Snap owner this keeps both a duplicate up and the real release
+   from reaching stock.
 2. **R2, uncertainty.** Pass ambiguous edges to stock without predicting
-   calls. This includes late, tied or unsequenced input, contradictory
-   generation or binding, shortcut conflicts, unknown routes, orphan
-   events and a new down before release. Only an exact replay of a
-   Snap down or a consistent continuation with an explicit matching
-   generation can retain Snap ownership without fresh order. Never
-   consume an unmatched or contradictory up. Consider both the old
-   and incoming routes when assessing possible effects.
+   calls. This includes an up after the down but behind another key,
+   tied or unsequenced input, contradictory generation or binding,
+   shortcut conflicts, unknown routes, orphan events and a new down
+   before release. After excluding older releases under R1, only an
+   exact replay of a Snap down or a consistent continuation with an
+   explicit matching generation can retain Snap ownership without
+   fresh order. Consider both routes when assessing possible effects.
 3. **R3, exposure.** An incompletely observed stock operation that
    could affect AEL invalidates the level and the predicted AEL cleanup.
    Only successful, ordered, classified operations supply a new level.
    An otherwise classified toggle with unknown direction passes through
    while off. While active, Snap owns that toggle, runs nothing and
    withdraws. Exposure uncertainty alone never prevents focus clearance.
-4. **R4, lifetime.** Every lock up ends the lock record. An ambiguous press
-   leaves only stock ownership with no predicted cleanup. A new down
-   replaces the old record even after a lost up. Sleep clears keys
+4. **R4, lifetime.** Except for an up proven to predate the press, an
+   up retires the lock record. A missing stamp cannot prove age or
+   certify cleanup. An ambiguous press leaves only stock ownership
+   with no predicted cleanup. A new down replaces the old record
+   even after a lost up. Sleep clears keys
    and models the stock sleep unlock. Neither disable nor start invents
    a release. The clock survives sleep unless the adapter has independent
    evidence that the old input stream has drained.
@@ -310,6 +316,39 @@ stock cleanup. A missing down ID cannot start Snap. In the virtual body,
 omitting the argument on a shortcut press requests a synthetic ID.
 An explicit `None` supplies missing data. The [tap fixture](workflow.py)
 supplies consecutive IDs for both edges.
+
+### Lock inputs in the proposed setup menu
+
+**Stock evidence on 3101.** The [input checks](BOUNDARIES.md#inputs)
+verify Menu, OK and the arrows through translation. They stop short of
+application dispatch. In the [stock language menu](afl_assignments/NOTICE.md#how-the-camera-chooses-a-language),
+the constructor stores the current index in the menu object. In bounded
+GNU runs, a separate confirmation event uses the selected index in
+both menu orders and stops before the setting write. These observations
+distinguish editing from applying a choice. They establish no AFL cleanup.
+The [assignment study](afl_assignments/README.md#press-and-release)
+found a separate held-action array and a new profile lookup on release.
+In the changed-profile controls an up can address the other service
+and leave the original slot occupied. The [Fn setting lookup](afl_assignments/README.md#changing-an-fn-assignment)
+provides no evidence that changing a setting resolves held work.
+The [Snap submenu](variants/README.md) has no verified stock binding.
+
+**Model decision.** In [the setup workflow](workflow.py), explicit
+`open_setup()` starts a draft, Menu cancels it and OK applies it.
+Opening the draft preserves a live photo request and its deadline.
+The logical session tracks the same menu lifetime and input owners.
+Only the body edits the draft. The session receives applied changes
+separately. A stock Menu press alone never establishes this context.
+
+Both adapters reserve navigation for the open draft. An arrow press
+that moved a row owns its up even after cancellation. A residual AFL
+warning cannot divert that release or prevent the next press from
+moving the row. New Fn shortcuts and photo lock services are ineligible
+while editing. A matching continuation of an existing lock follows its
+original owner. New locks in video, during a mode transition or in setup
+cannot witness photo cleanup, even when released back in photo.
+Mode indications, lens loss, manual takeover and escaped focus work
+discard the draft. Physical menu dispatch and cleanup remain unknown.
 
 ### Input counter and sleep
 
@@ -382,8 +421,9 @@ Possible stock AFL withdraws the selection and marks the key as
 conflicting. This includes unknown assignments and unverified overrides.
 The observed arrow navigation override is unrelated. A contradictory
 or unordered up can leave a conflict after ownership ends. Only an
-ordered, unconflicted stock release of that key or sleep clears the
-warning. Even a fresh stock down leaves it in place. An independent
+ordered, unconflicted release matching a stock photo record on that
+key or sleep clears the warning. A fresh down, removing an assignment
+and releasing a key with no record all leave it in place. An independent
 focus witness and then a new clear switch level are still required.
 A confirmed AEL-only route cannot acquire a focus conflict through a
 timing or generation error alone.
@@ -429,8 +469,8 @@ that AFL stopped.
 | Site | Rule and effect |
 | --- | --- |
 | `Locks.__init__` and `Oracle` defaults | A new fixture assumes no held keys, no warnings and AEL off. The assignment matrix in `lock_checks.lock_matrix` can seed a stock level before the press. |
-| `Locks.edge` at `released` | R1, R2 and R4. The only per-key discard requires a fresh up, matching generation if supplied, no conflict and a matching stock record, including an uncertain one. With no record, only ordinary photo navigation (`other`, including a missing lookup) qualifies. An alternate handler that skipped AFL also resolves to `other` but supplies no such witness. Snap releases and substitute non-photo releases cannot qualify. |
-| `Oracle.edge` in the ordered continuation and fallback branches | R1 and R2. The first discards only for the stock owner on a matching up. The second requires an ordered, consistent stock up of an uncertain record or an unowned ordinary navigation release. `Oracle.shortcut` disqualifies an orphan release outside settled photo mode or with a Snap assignment. Neither branch predicts cleanup for an uncertain record. |
+| `Locks.edge` at `released` | R1, R2 and R4. Require a fresh up, matching generation if supplied, no conflict and a matching stock record from photo, including an uncertain one. The press stores its origin. An orphan up, even with an ordinary navigation lookup after unbinding, cannot discard a warning. |
+| `Oracle.edge` in the ordered continuation and fallback branches | R1 and R2. Both require a matching record outside the oracle's set of non-photo presses. Only an observed stock owner predicts cleanup. An ordered matching up of an uncertain stock record can end the conflict without predicting a call. |
 | `Locks.sleep` via `Body.observe(SLEEP)` or `SnapFocusSession.mode_indication("sleep")`, and the sleep branch in `LockSequences.step` | R4. Clear all warnings and holds, reset AEL to off and empty the slot. The generator constructs a new oracle carrying the pending focus block. Restart uses sleep. |
 | `Locks._down` and `Oracle.edge` on a classified press | R1 and R3. A successful toggle can turn AEL off. A successful hold or toggle supplies its level, including the exposure part of a safe split. An unsuccessful service, a stock toggle with unknown direction or an inseparable stock action invalidates the level. An active blind toggle runs no service. |
 | `Locks._release` and `Oracle.edge` on a matching release | R1 and R3. Only the key holding the exposure slot predicts AEL off. Failure leaves the level unknown. This includes a split where Snap consumed AFL but stock ran AEL. |
@@ -499,7 +539,9 @@ exposure level unknown. Changing only the result preserves ownership.
 warnings across assignment changes, blocked releases and deadline
 expiry. [Round seventeen](PLAN.md#round-seventeen-digest-changes) adds
 alternate orphan releases, registered shortcut recovery, video and
-unsettled mode taps. The input adapter runs on the host.
+unsettled mode taps. The [backlog comparison](PLAN.md#backlog-digest-changes)
+adds cross-context lock presses, duplicate releases after a new press,
+menu navigation and recovery after unbinding. The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.
 

@@ -1,6 +1,10 @@
 """Run bounded PEN-F 3101 stock focus probes with synthetic hardware state."""
+from importlib.util import find_spec
 import json
 import struct
+
+if __name__ == "__main__" and find_spec("penf_emulator") is None:
+    raise SystemExit("Usage: sh research/penf_snap_focus/run_focus_checks.sh --compare")
 
 from check_focus_a3 import run_a3_checks
 from check_focus_display import run_display_checks

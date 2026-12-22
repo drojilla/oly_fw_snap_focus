@@ -92,6 +92,10 @@ class Body(LockInputs):
     def photo_available(self):
         return self.context == "photo" and not self.trace.oracle.engine.mode_pending
 
+    @property
+    def setup_open(self):
+        return self.draft is not None
+
     def _sync_mode(self):
         if self.status not in ("pending", "ready"):
             self.locks.notice.cancel()
@@ -113,8 +117,7 @@ class Body(LockInputs):
                 self.observe(Op.TICK, now=now, seq=self.trace.oracle.last_seq)
         if self.active and (self.mode != "MF" or not self.photo_available):
             self.focus_takeover()
-        return (self.status, self.trace.oracle.session, self.key_clock, key in self.held,
-                self.photo_available and self.draft is None)
+        return self.status, self.trace.oracle.session, self.key_clock, key in self.held
 
     def _lock_clock(self, sequence):
         self.key_clock = max(self.key_clock, sequence)
@@ -333,7 +336,7 @@ class Body(LockInputs):
         key = logical & ~1
         if key in SOURCES:
             decision = self._route_lock(key, binding, up=logical != key,
-                                        buttons=self.held, setup=self.draft is not None,
+                                        buttons=self.held,
                                         sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
             if decision is not None:
                 return decision.consumed

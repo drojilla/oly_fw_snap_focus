@@ -37,8 +37,8 @@ Without Pillow, 37 image tests are skipped. Six separate suites add 56
 checks of saved evidence for [deferred switches](deferred_switches/README.md) (11),
 Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
 and lock assignments, sleep, two keys and language resources (14).
-The [integration lab](../penf_snap_integration/README.md#checks) uses
-Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
+The [integration lab](../penf_snap_integration/README.md#checks) runs 184 unit tests
+and uses Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.
 Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md),
 including four [variant tests](../penf_snap_integration/variants/test_evidence.py),

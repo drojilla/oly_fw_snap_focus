@@ -13,6 +13,7 @@ ACTIONS = {
     ("split", "ordinary"): ("EF", "hold", "focus"),
     ("split-toggle", "ordinary"): ("EF", "toggle", "focus"),
     ("navigation", "ordinary"): ("", None, None),
+    ("outside", "ordinary"): ("", None, None),
     ("denied", "ordinary"): ("", None, None),
     ("hold", "alternate"): ("", None, None),
     ("focus", "alternate"): ("F", None, "focus"),
@@ -47,10 +48,13 @@ class Oracle:
     slot: int | None = None
     blocked: set = field(default_factory=set)
     keys: dict = field(default_factory=dict)  # key -> (down ID, assignment, owner)
-    buttons: dict = field(default_factory=dict)  # Fn -> (latest down ID, consumed)
+    buttons: dict = field(default_factory=dict)  # virtual key -> (latest down ID, consumed)
     bindings: dict = field(default_factory=dict)  # persistent stock lookups by logical key
     assigned: bool = True
-    photo: bool = True
+    context: str = "photo"
+    row: int | None = None
+    clear: bool = True
+    outside: set = field(default_factory=set)  # keys whose press cannot witness photo cleanup
     distance: int | None = 2000
     status: str = "off"
     now: int = 0
@@ -63,6 +67,35 @@ class Oracle:
         # A failed selection still owns MF until disabled or interrupted.
         return self.status in ("pending", "ready", "transfer_error", "timeout", "out_of_tolerance")
 
+    @property
+    def setup(self):
+        return self.row is not None
+
+    @property
+    def eligible(self):
+        return self.context == "photo" and not self.setup
+
+    def enter(self, context):
+        if context == "setup":
+            if self.eligible:
+                self.row = 0
+            return
+        self.row = None
+        if context != "photo" or self.context != "photo":
+            self.clear = False
+            self.status, self.deadline = "off", None
+        if context != "mode_pending" or self.context != "video":
+            self.context = context
+
+    def menu_arrow(self, key, up):
+        """A fresh Up arrow edits one row. Its release may follow cancellation."""
+        self.clock += 1
+        if up:
+            del self.buttons[key]
+        else:
+            self.buttons[key] = (self.clock, True)
+            self.row = (2, 0, 1)[self.row]
+
     def advance(self, now):
         if now < self.now:
             raise ValueError("Generated time moved backwards")
@@ -72,6 +105,8 @@ class Oracle:
 
     def withdraw(self):
         self.pending = True
+        self.clear = False
+        self.row = None
         self.deadline = None
         if self.active:
             self.status = "unavailable"
@@ -80,14 +115,13 @@ class Oracle:
         """Only a settled photo context can claim a new shortcut or resolve an orphan up."""
         last, owned = self.buttons.get(key, (0, False))
         stamp = stamp_of(seq)
+        if up and not owned and key in self.blocked:
+            # An orphan up has no press to match, even in photo mode.
+            self.buttons.pop(key, None)
+            decision = self.edge(key, None, "up", seq, None, conflict=self.assigned and self.eligible)
+            self.clock = max(self.clock, stamp or 0)
+            return False, [decision]
         if up:
-            if key in self.blocked and not owned:
-                # The residual warning has no known owner. Only a fresh
-                # stock release without assignment conflict can resolve it.
-                self.buttons.pop(key, None)
-                decision = self.edge(key, None, "up", seq, None, conflict=self.assigned or not self.photo)
-                self.clock = max(self.clock, stamp or 0)
-                return False, [decision]
             if seq is None or (stamp and stamp > last):
                 self.buttons.pop(key, None)
             self.clock = max(self.clock, stamp or 0)
@@ -98,12 +132,12 @@ class Oracle:
         if last:
             self.buttons[key] = (stamp, owned)
             return owned, []
-        claimed = self.assigned and self.photo
+        claimed = self.assigned and self.eligible
         self.buttons[key] = (stamp, claimed)
         if claimed:
             if key == FN1:
                 if self.status == "off":
-                    self.status = "unavailable" if self.pending else "pending"
+                    self.status = "pending" if self.clear else "unavailable"
                 else:
                     self.status = "off"
             else:
@@ -115,15 +149,28 @@ class Oracle:
     def edge(self, key, supplied, op, seq, gen, conflict=False):
         old = self.keys.get(key)
         start, original, owner = old or (None, Assignment("navigation"), None)
+        stamp = stamp_of(seq)
+        if op == "up" and stamp and start and stamp < start:
+            return owner == "snap", (), None, False
+        # A continuation follows the origin of the press. Without an
+        # owner only the current application can vouch for a release.
+        if op == "down" or not old:
+            if self.eligible:
+                self.outside.discard(key)
+            else:
+                self.outside.add(key)
+        photo_edge = key not in self.outside
         if op == "up":
             self.keys.pop(key, None)
+            self.outside.discard(key)
+        if not self.eligible and not photo_edge:
+            supplied = Assignment("outside")
         if supplied is None:
             supplied = self.bindings.get(key)
         if supplied is None and op != "down":
             supplied = original
         current = supplied or Assignment("unknown")
         effects, action, notice = ACTIONS.get(current[:2], UNKNOWN)
-        stamp = stamp_of(seq)
         ordered = stamp is not None and stamp > self.clock
         expected = stamp if op == "down" else start
         matches = gen is None or (stamp_of(gen) is not None and gen == expected)
@@ -159,7 +206,7 @@ class Oracle:
             if op != "down" and ordered:
                 calls = ()
                 if op == "up":
-                    if owner == "stock":
+                    if owner == "stock" and photo_edge:
                         self.blocked.discard(key)
                     if key == self.slot:
                         self.slot, self.exposure = None, None if current.result else False
@@ -178,7 +225,8 @@ class Oracle:
             self.exposure = self.slot = None
         if op != "up":
             self.keys[key] = (stamp, current, "uncertain")
-        if op == "up" and owner != "snap" and ordered and matches and not conflict and same:
+        if (op == "up" and photo_edge and owner in ("uncertain", "stock")
+                and ordered and matches and not conflict and same):
             self.blocked.discard(key)
             return False, (), None, False
         if "F" in possible:

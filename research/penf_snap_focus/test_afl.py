@@ -71,3 +71,7 @@ class Withdrawal(unittest.TestCase):
         self.assertEqual(replay(session)["s"], "unavailable")
         row, = timed_attempts(session)
         self.assertEqual((row["shots"], row["cutoff"]), ([], "afl_on"))
+
+
+if __name__ == "__main__":
+    unittest.main()

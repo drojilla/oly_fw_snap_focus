@@ -43,7 +43,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 176 local tests. The additional saved-input
+The [runner](verify.py) passes 184 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -54,6 +54,104 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Backlog digest changes
+
+For PEN-F E122 stock 3.1 build 3101, compared with
+`78a37de1743a19ec6ef5799be54c930bfbe3f653`, the [integration report](integration-evidence.json)
+changes from `0b1f5e26d1e25b52f7a2e97583c131906146e5a2418a2af60ac2599128b9eddf`
+to `76f796e92ef821d844566e51a2b2514c0d1c72fcbaa8ab7eb1d2d51196bec4e9`.
+The [space study](code_space/evidence.json) changes from
+`c5b803ba5f47362d93df3e076e299acd7288013531303c3fb6e8349d760d5a49`
+to `57a74b7e9a5269524c08d9d928dd81acf77f1aaa8619931468be8a3243376394`.
+Only source and input hashes change in these reports. The table gives
+SHA-256 prefixes, including the separately run tests.
+
+| Source | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `42b0655a25ab` → `6b7b81d7700a` | Preserve newer owners, pair menu releases and require a matching photo record for warning removal. |
+| `snap_focus_session.py` | `4d36a5aa08f6` → `f0aed67b4a6a` | Track setup lifetime, navigation ownership and eligibility. |
+| `body.py` | `5536db901a02` → `3db139f72900` | Expose the draft state to the shared input check. |
+| `routing.py` | `f2c9e4a27dd4` → `74b1d85b7ffa` | Check setup cancellation on all six early indications in both adapters. |
+| `lock_oracle.py` | `0765191cb84c` → `a1fcdc0ea06c` | Track origin, switch clearance, menu row and the oldest possible release independently. |
+| `test_lock_sequences.py` | `c6725667b00d` → `7e4c3577e231` | Generate mode changes, duplicate ups, menu navigation, assignment removal and recovery. |
+| `test_lock_routing.py` | `f17379246e74` → `40842fbbd81e` | Require a real release after a stale up and a stock pair after an orphan. |
+| `check_focus_native.py` | `4eb38de169a8` → `88f3ce8ad39f` | Give the runner command when the emulator module is absent from the import path. |
+| `test_afl.py` | `04c57ccf622c` → `8a73260498a5` | Run five tests on direct invocation. |
+| `tests/test_ci_offline.py` | `1c5adfc0c0b3` → `56737067dcb4` | Check all 18 test entry points and 14 native entry points without the runner environment. |
+| `code_space/probe.py` | `32482dfc9965` → `65a5a6388701` | Pin the integration report. |
+| `code_space/test_evidence.py` | `2ed476e9f657` → `4b62ea3e59e1` | Pin the dependent study. |
+
+### Lock regression evidence
+
+The [clearing-site audit](CONTROLLER.md#clearing-site-audit) and
+[setup decision](CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu)
+explain the modeled boundary. The following [named tests](test_lock_sequences.py)
+failed against the starting adapters.
+
+| Test | Reproduction and required result |
+| --- | --- |
+| `test_duplicate_up_after_repress_preserves_snap_and_exposure_owners` | On `0x94`, down 10, up 11, down 12 and a second up 11 used to lose generation 12. Snap keeps the AFL release. A stock hold retains its slot and sends AEL0 once at 13. |
+| `test_setup_arrow_rearms_with_a_residual_stock_warning` | After a stock Up arrow press at 10 and release at 11 delivered behind 12, two menu taps must move the row through 2 and 1. After Menu cancels, the next pair predicts AFL1 and AFL0. |
+| `test_orphan_up_after_unbinding_cannot_clear_stock_warning` | Stock AFL, an unnumbered up, explicit assignment removal and an ordered orphan up on `0x94` must leave the warning intact. |
+| `test_nonphoto_press_released_in_photo_cannot_clear_stock_warning` | The up of a press begun outside photo used to erase an earlier warning on the arrow, movie key and both Fn keys. Sixteen cases vary mode and lookup availability. |
+
+The generated tests cover 18 re-press histories, four arrow histories
+with cancellation before or after release and ten unbinding histories.
+Four new setup cases bring the [Fn shortcut histories](#round-seventeen-digest-changes)
+from 6,196 to 6,200. The 28,800 generation comparisons remain separate.
+Reverting each decision independently in memory caused its corresponding
+generated cases to fail. The [oracle](lock_oracle.py) tracks the mode,
+menu row, outstanding work, press origins and manual clearance separately.
+Returning to photo cannot supply a clear switch sample. All three searches
+include photo, video and an unsettled mode. The service search also
+opens and cancels setup. Recovery can require a new stock pair before
+reconciliation and a later switch check. It never uses sleep.
+
+| Search through six inputs | States expanded | Inputs per state | Transitions | Recoveries |
+| --- | ---: | ---: | ---: | ---: |
+| Arrow | 1,074 | 101 | 108,474 | 840 |
+| Arrow and movie shortcut | 1,828 | 36 | 65,808 | 2,052 |
+| Movie shortcut with service outcomes | 1,723 | 40 | 68,920 | 1,248 |
+| Total | 4,625 | | 243,202 | 4,140 |
+
+Run `python3 -B tools/ci_offline.py lock_sequences` at the repository
+root. To repeat the eight added tests with the isolated GNU controller,
+run the following from the integration directory.
+
+```sh
+python3 -B - <<'PY'
+import unittest
+from unittest.mock import patch
+from evidence import verify_engine
+from lock_checks import fixtures
+import test_lock_sequences as buttons
+verify_engine()
+suite = unittest.TestSuite(buttons.LockSequences(name) for name in (
+    "test_duplicate_up_after_repress_preserves_snap_and_exposure_owners",
+    "test_setup_arrow_rearms_with_a_residual_stock_warning",
+    "test_orphan_up_after_unbinding_cannot_clear_stock_warning",
+    "test_generated_repress_and_late_release",
+    "test_generated_unbound_orphan_requires_a_new_stock_pair",
+    "test_generated_setup_arrow_release_before_and_after_cancel",
+    "test_nonphoto_press_released_in_photo_cannot_clear_stock_warning",
+    "test_setup_orphan_release_keeps_stock_warning_until_photo_recovery",
+))
+with patch.object(buttons, "fixtures", lambda _: fixtures(True)):
+    assert unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
+PY
+```
+
+The adapters still run on the host. The [native comparison](#reproduce-the-current-report)
+and [compact replay](code_space/README.md#reproduction) use the same
+controller programs, stock inputs, 548 scenarios, 7,242 events, 2,692
+routing cases, 132 display frames and 264 desktop views as the
+[notice catalogue comparison](#notice-catalogue-digest-changes).
+All 72 localized notice histories retain digest `bb598ed7b5bd`.
+The 1,105 bounded focus cases retain SHA-256
+`b68c78cf4021825215ef47a157290c65c8de58a44da69e02abc47f480b04c5ed`.
+The source of event order, physical menu dispatch and actual focus
+reconciliation remain unverified. No camera or firmware output was used.
 
 ## Notice catalogue digest changes
 

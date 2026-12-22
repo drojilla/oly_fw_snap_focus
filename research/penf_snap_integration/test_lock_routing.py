@@ -149,7 +149,11 @@ class LockRouting(unittest.TestCase):
         self.assertTrue(self.body.trace.oracle.focus_pending)
         self.edge(None, 4, edge="up")
         self.body.reconcile_focus()
-        self.body.manual(self.body.trace.oracle.session, False, sequence=5)
+        self.assertTrue(self.body.trace.oracle.focus_pending)
+        self.edge(self.focus, 5)
+        self.edge(None, 6, edge="up")
+        self.body.reconcile_focus()
+        self.body.manual(self.body.trace.oracle.session, False, sequence=7)
         self.body.start()
         self.assertEqual(self.body.status, "pending")
 
@@ -275,6 +279,9 @@ class EdgeCases(unittest.TestCase):
                     self.assertEqual(adapter.lock_edge(0x94, hold, sequence=11, generation=11), Decision())
                     up = adapter.lock_edge(0x94, hold, sequence=seq, edge="up", generation=generation)
                     self.assertEqual(up, Decision())
+                    if seq == 6:
+                        self.assertEqual(adapter.locks.held[0x94].generation, 11)
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=13, edge="up"), Decision())
                     self.assertFalse(adapter.locks.held)
                     self.assertIsNone(adapter.locks.latched)
                     self.assertEqual(adapter.lock_edge(0x94, hold, sequence=14).calls, ("AEL1",))
@@ -697,6 +704,10 @@ class ReviewRegressions(unittest.TestCase):
                     self.assertTrue(engine.focus_pending)
                     self.assertFalse(adapter.active)
                     adapter.lock_edge(0x94, None, sequence=13, edge="up")
+                    adapter.reconcile_focus()
+                    self.assertTrue(engine.focus_pending)
+                    adapter.lock_edge(0x94, Binding(9), sequence=14)
+                    adapter.lock_edge(0x94, None, sequence=15, edge="up")
                     adapter.reconcile_focus()
                     self.assertFalse(engine.focus_pending)
 

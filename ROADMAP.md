@@ -18,6 +18,7 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [x] Verify [round seven offline controls](research/penf_snap_focus/ROUND-7.md) and preserve the separate SF-012 physical acceptance gate.
 - [x] Check [round eight remount and mode indications](research/penf_snap_integration/CONTROLLER.md#remount-and-mode-indications) and [round nine MF lock handling](research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) offline.
 - [x] Compare both virtual adapters with an [independent lock oracle](research/penf_snap_integration/PLAN.md#round-fourteen-digest-changes) across conflicting assignments, ambiguous releases and overlapping keys.
+- [x] Compare [lock recovery](research/penf_snap_integration/PLAN.md#backlog-digest-changes) in photo, video, setup and pending mode changes offline.
 - [x] Run [offline CI checks](docs/tooling/OFFLINE_CHECKS.md) for models, saved evidence and local documentation links.
 - [x] SF-011: Design UI and persistence without interfering with HSL. See [offline UI and persistence](research/penf_snap_focus/SF-011.md).
 - [ ] Qualify [Snap preference storage](research/penf_snap_focus/STORAGE.md) across power cycles, C1–C4, resets and updates.

@@ -19,7 +19,9 @@ MN10300 execution and virtual controls leave physical focus unverified.
 - [Round fourteen](research/penf_snap_integration/PLAN.md#round-fourteen-digest-changes) introduces an independent oracle to check both virtual adapters against [lock rules R1–R4](research/penf_snap_integration/CONTROLLER.md#per-key-state-machine).
 - [Round fifteen](research/penf_snap_integration/PLAN.md#round-fifteen-digest-changes) checks Fn release ownership, failed lock services and recovery after an input counter reset in the model.
 - [Round sixteen](research/penf_snap_integration/PLAN.md#round-sixteen-digest-changes) checks focus warnings after reassignment and AFL suppression at the deadline in the model.
-- [Round seventeen](research/penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks D1 callback ordering and Fn recovery offline. The oracle comparisons now cover 80,636 lock transitions, 28,800 generation cases, 6,196 Fn histories and 1,179 recovery paths without sleep.
+- [Round seventeen](research/penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks D1 callback ordering and Fn recovery offline.
+- [PEN-F lock ownership](research/penf_snap_integration/CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu) distinguishes menu navigation from stock lock cleanup. Physical routing remains open.
+  The [oracle comparisons](research/penf_snap_integration/PLAN.md#backlog-digest-changes) cover 243,202 lock transitions, 28,800 generation cases, 6,200 Fn histories and 4,140 recovery paths without sleep.
 - [Live View overlays and refresh](research/penf_snap_focus/RENDERING.md) cover panel selection, the focus icon and magnification text in bounded emulation.
 - The [storage survey](research/penf_snap_focus/STORAGE.md) could not establish exclusive use of Mode key `0x83b4`.
 - [Calibration loading](research/penf_snap_focus/calibration_loading/README.md) shows stock access to Mode key `0x83b4` and a runtime SD read request whose reported size can exceed its buffer.

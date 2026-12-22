@@ -166,6 +166,8 @@ def early_indications(native=False):
         engine.complete_query(activation, 0, copy, now=8, stop=stop)
         require(body.status == engine.state(8) == "ready", op)
         body.open_setup()
+        session.open_setup()
+        require(body.setup_open and session.setup_open, op)
         if op in keys:
             event, key = keys[op]
             require(not body.route(event, sequence=9), op)
@@ -178,7 +180,7 @@ def early_indications(native=False):
             session.mode_indication(op.name.lower(), input_sequence=9)
         require(body.trace.history[-1][0].op == op, op)
         require(body.status == engine.state(9) == "off" and body.mode == session.mode == "C-AF", op)
-        require(not (body.active or session.active or body.draft or body.bank), op)
+        require(not (body.active or session.active or body.setup_open or session.setup_open or body.bank), op)
         require(not body.route(raw, sequence=10) and not body.route(raw + 0x10000, sequence=11), op)
         body.change_mode("MF", bank="C1" if op in (Op.BANK, Op.MYSET) else None)
         session.external_mode("MF")

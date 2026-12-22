@@ -67,9 +67,11 @@ Japanese and route ID 0 to English. Keep Spanish and add no font data.
 
 Match each release to the key, original binding and down generation.
 A missing lookup uses the original binding. Starting or disabling Snap
-preserves the owner. Every up retires that record, including a
-contradictory release passed to stock. The [changed-profile cases](README.md#press-and-release)
-show why that release cannot certify cleanup. A second down after a lost
+preserves the owner. Ignore a numbered up that predates the held
+generation. Other ups retire the record, including a contradictory
+release passed to stock. An orphan up cannot clear a stock warning.
+The [changed-profile cases](README.md#press-and-release) show why
+a contradictory release cannot certify cleanup. A second down after a lost
 up belongs to stock. Uncertain exposure invalidates the AEL prediction,
 and possible stock AFL requires separate focus reconciliation. See
 the [orphan-release evidence](../../penf_snap_focus/fn_release/README.md)

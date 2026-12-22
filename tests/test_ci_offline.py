@@ -46,14 +46,22 @@ class OfflineChecks(unittest.TestCase):
                 steps[path.parent.name]()
                 run.assert_any_call("-S", path, "-v")
 
+    def test_direct_focus_tests_invoke_unittest(self):
+        for path in sorted((ci.ROOT / ci.FOCUS).glob("test_*.py")):
+            with self.subTest(path=path.name):
+                result = subprocess.run([sys.executable, "-B", "-S", path, "--help"], cwd=ci.ROOT,
+                                        capture_output=True, text=True, check=True)
+                self.assertIn("--failfast", result.stdout)
+
     def test_pinned_helpers_direct_users_to_their_runners(self):
-        helpers = ("a3", "callbacks", "display", "signals", "status", "transport")
+        helpers = ("a3", "callbacks", "cross_cpu", "display", "expiry", "native", "pending",
+                   "queue", "signals", "status", "stop", "timers", "transport", "wait")
         runner = "sh research/penf_snap_focus/run_focus_checks.sh --compare"
         commands = {ci.FOCUS / f"check_focus_{name}.py": runner for name in helpers}
         commands[ci.LAB / "interruption_order.py"] = "python3 -B tools/ci_offline.py interruption_order"
         for path, command in commands.items():
             with self.subTest(path=path):
-                result = subprocess.run([sys.executable, "-B", "-S", path], cwd=ci.ROOT,
+                result = subprocess.run([sys.executable, "-B", "-E", "-S", path], cwd=ci.ROOT,
                                         capture_output=True, text=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(result.stderr.strip(), f"Usage: {command}")
