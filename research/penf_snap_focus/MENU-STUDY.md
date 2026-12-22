@@ -459,6 +459,7 @@ compatibility or behaviour after restoration to stock.
 
 ### Distance lifetime for option B
 
+See [Focus Ring storage, shutdown and the two proposed close presets](PERSISTENCE-AND-PRESETS.md).
 **I. Prefer RAM for the first 17 mm design.** Use a validated default
 index in the proposed built-in, lens-specific calibration table. Keep
 2 m as the fresh display default, Snap off and shortcuts unassigned.
