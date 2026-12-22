@@ -124,11 +124,11 @@ class Oracle:
             self.clock = max(self.clock, stamp or 0)
             return False, [decision]
         if up:
-            if seq is None or (stamp and stamp > last):
-                self.buttons.pop(key, None)
+            self.buttons.pop(key, None)
             self.clock = max(self.clock, stamp or 0)
             return owned, []
         if not stamp or stamp <= self.clock:
+            self.buttons.setdefault(key, (None, False))
             return owned, []
         self.clock = stamp
         if last:

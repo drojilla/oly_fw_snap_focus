@@ -29,6 +29,7 @@ No preset has physical acceptance.
 - [Code space](code_space/README.md) favors a single inline controller and built-in 17 mm table. Recheck sizing after controller changes and defer SD staging.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
+- [Button rules B1–B4](CONTROLLER.md#button-ownership) separate each press from its delivery order. The [button oracle](button_oracle.py) checks 4,710 host histories on the raw body and logical session.
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -43,7 +44,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 220 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 226 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -55,6 +56,109 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty-two digest changes
+
+The [button rules](CONTROLLER.md#button-ownership) cover the proposed
+PEN-F E122 3.1 build 3101 controls. The following four
+[regressions](test_button_ownership.py) failed in 13 cases on
+`d5dbe567e4641f25b86f2772bef336ad99ee9eba`. Both adapters now use
+[one press record per key](../penf_snap_focus/snap_focus_locks.py).
+
+| Regression | Cases that failed | Current result |
+| --- | ---: | --- |
+| `test_controller_movement_41_leaves_input_13_for_fn1` | 1 | With input 12 and trace 40, movement 41 leaves Fn1 at 13 available to start Snap. The [interruption fixture](interruption_order.py) explicitly supplies both IDs when testing a shared stream. |
+| `test_tied_or_older_up_rearms_down_and_fn1` | 6 | Up at 10, 9 or a boolean ends the press at 10. After OK, stock gets Down at 20. A fresh Fn1 can cancel the earlier start. A missing stamp also rearms both keys. |
+| `test_stale_or_tied_ok_and_menu_after_dial_stay_local` | 4 | After dial 8, OK and Menu at 7 or 8 stay with Snap and leave the draft open and unchanged. |
+| `test_pre_setup_stock_hold_cannot_swallow_unnumbered_menu` | 2 | After stock OK or Menu at 7, a new unnumbered press in setup cancels locally. Its up leaves input 8 available. |
+
+The [oracle](button_oracle.py) imports no adapter, fixture or ordering
+code. It records producer identities and a set of presses claimed by
+Snap. The [generator](test_button_ownership.py) compares both adapters
+after each step for live owners, delivered edge consumption, input
+clock, draft fields, assignment, preset, active flag and controller
+status. It checks tagged live generations directly. Every group starts
+from Off, Pending and Ready with input clock 12. The two shutter stages
+use a synthetic focus continuity witness here. Separate [shutter tests](test_lock_routing.py)
+exercise withdrawal without that witness.
+
+| Histories | Inputs and interleavings |
+| ---: | --- |
+| 3,600 | Twelve controls × two setup contexts × five down stamps × five later stamps × two release orders × three initial states. Replay a down, cross setup, deliver repeat and long edges around trace tick 40 and movement 41, then overtake a delayed or duplicate up with a new generation. Sleep clears the last hold before its up. |
+| 360 | Lose an untagged up across a setup change. A repeat keeps its owner and the next press has no stamp. |
+| 360 | Replace a lost up in the same context. Replay a tagged release across a setup change and deliver an earlier up during another press. |
+| 300 | Replay an identical untagged up across a context change for each of the ten translated buttons. |
+| 90 | Turn each dial on each of three rows with five stamps. Apply with OK and interleave an Fn1 press before releasing OK. |
+
+The total is **4,710 histories and 67,830 steps per adapter**. Each
+initial state has 1,570 distinct paths. The combined run includes
+17,430 downs, 17,730 ups, 7,560 repeats and 7,200 long presses.
+Initial down stamps are 14, missing, 11, 12 and zero. The first
+group varies the later stamp across 16, missing,
+11, 12 and 14. The twelve controls are four arrows, OK, Menu, two
+shutter stages, Fn1, Fn2 and two dials. Explicit dial edges test the
+host model only. The stock translation supplies atomic turns.
+An additional regression overlaps a stock AEL arrow with a new setup
+arrow. The older release leaves the menu press intact and the AEL
+level unknown. R1–R4 still govern lock services. Physical generation
+tags, the source of order, actual menu dispatch and focus through
+exposure remain unverified.
+
+Only the source fingerprints change in the [integration report](integration-evidence.json).
+Its SHA-256 changes from
+`15fb892dd9d5d2af0f43f379789b2b6ac60e7ec2b8f5908cdadbe30185039db7` to
+`512b1d6c082406f1d5fb6dc18e5fd609ac7e2e5f7194f3f1840b3fea36ad875f`.
+The [space report](code_space/evidence.json) records the new integration
+hash and probe fingerprint. Its SHA-256 changes from
+`4ea2e8f3cc2dcbd5d8b491add4682d70a3c920df36c8c2c77f06e324ec7349d6` to
+`4b9b358ee5f40964ecb983319a9b6b02a29927fc5c3779687932da981233ed07`.
+The controller bytes, ABI, notices, stock evidence, display frames and
+compact replay digest `7ad41e8bf603` remain unchanged.
+
+After the final fingerprint update, offline CI passed 281 focus tests,
+nine saved evidence suites and 739 interruption cases. With GNU
+MN10300, all 226 integration tests passed, including 7,387 distinct
+readiness calls. The complete integration report matched byte for byte
+across 554 scenarios, 7,303 controller events, 2,692 routing cases and
+264 LCD/EVF views. The native focus comparison reproduced all 1,105
+cases. The 87 upstream tests with native inputs and the 151 bounded
+rendering cases also passed. The button oracle itself runs on the host.
+
+| Source | SHA-256 prefix before → after |
+| --- | --- |
+| `snap_focus_locks.py`, `snap_focus_session.py` | `711615648471` → `4f965ca97fed`, `39e242c3c6d1` → `144fdf53b4a6` |
+| `body.py`, `interruption_order.py` | `8eb7dbe9f488` → `e923bcf7d167`, `8ba89156f746` → `beea7158e97b` |
+| `button_oracle.py`, `test_button_ownership.py` | new → `8bf85fe626a5`, new → `88a290a9f3a3` |
+| `lock_oracle.py`, `test_lock_sequences.py` | `fce1939a44ab` → `8a8a06c817e9`, `56e06cb3ed89` → `fb151916428a` |
+| `test_body.py`, `test_snap_focus_session.py` | `c7d33cb91cc9` → `2db7ed6fcf7e`, `252731668068` → `3cdb74f3bd65` |
+| `code_space/probe.py`, `code_space/test_evidence.py` | `ecc5f542094d` → `7570551f4330`, `91d627a36564` → `72845102c10f` |
+
+Run the host comparison from the repository root. The full comparison
+requires [pinned local inputs](README.md#checks) and a fresh report path.
+Offline CI includes the focus runner in offline mode, the interruption
+test and all nine saved evidence suites. The focus comparison below
+also runs the deferred switch and Fn release probes.
+
+```sh
+lab=research/penf_snap_integration
+focus=research/penf_snap_focus
+(cd "$lab" && python3 -B -m unittest -v test_button_ownership)
+python3 -B tools/ci_offline.py
+mkdir -p generated/r22
+python3 -B "$lab/verify.py" --native --report generated/r22/verified.json
+cmp "$lab/integration-evidence.json" generated/r22/verified.json
+sh "$focus/run_focus_checks.sh" --compare
+python3 -B tools/run_checks.py --native
+python3 -B "$focus/check_focus_rendering.py" --compare
+python3 -B "$lab/afl_assignments/sleep.py" --compare
+python3 -B "$lab/afl_assignments/two_keys.py" --compare
+python3 -B "$lab/variants/audit.py" --compare
+for probe in "$focus"/calibration_loading/probe.py "$focus"/clutch_source/probe.py \
+             "$focus"/storage/probe.py "$lab"/*/probe.py
+do
+    python3 -B "$probe" --compare || exit 1
+done
+```
 
 ## Round twenty-one digest changes
 

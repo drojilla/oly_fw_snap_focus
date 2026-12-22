@@ -1,7 +1,7 @@
 """Opt-in interaction model for PEN-F 3101. No input, display or lens I/O."""
 
 from snap_focus_controller import SnapFocusController, accepts_switch, valid_switch_sequence
-from snap_focus_locks import OK, LockInputs, Locks, cycle
+from snap_focus_locks import OK, LockInputs, cycle
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
 
@@ -18,11 +18,8 @@ class SnapFocusSession(LockInputs):
 
     def __init__(self, mode, *, preference=None, assigned=False):
         self.controller = SnapFocusController()
-        self.locks = Locks()
+        super().__init__()
         self._sessions = LensSessions()
-        self._held = {}
-        self._key_sequences = {}
-        self._key_clock = 0
         self.last_consumed = False
         self._previous = None
         self._manual_sequence = None
@@ -32,9 +29,20 @@ class SnapFocusSession(LockInputs):
         self.mode = mode
         self.assigned = assigned is True
         self.photo = True
-        self.draft = None
         self.distance = restore_distance(preference)
         self.notice = None
+
+    @property
+    def _held(self):
+        return self.held
+
+    @property
+    def _key_clock(self):
+        return self.key_clock
+
+    @property
+    def _key_sequences(self):
+        return self.last_edge
 
     @property
     def active(self):
@@ -66,15 +74,11 @@ class SnapFocusSession(LockInputs):
             self.locks.notice.cancel()
         if self.active and (self.mode != "MF" or not self.photo_available):
             self.focus_takeover()
-        return status, self.session, self._key_clock, key in self._held
-
-    def _lock_clock(self, sequence):
-        self._key_clock = max(self._key_clock, sequence)
+        return status, self.session, self.key_clock, key in self.buttons
 
     def focus_takeover(self, *, input_sequence=None):
         self.draft = None
-        if valid_switch_sequence(input_sequence):
-            self._key_clock = max(self._key_clock, input_sequence)
+        self._lock_clock(input_sequence)
         interrupted = self.active or self.notice == "unavailable"
         self.disable()
         self.controller.focus_takeover()
@@ -89,8 +93,7 @@ class SnapFocusSession(LockInputs):
 
     def observe_lens(self, lens_id, *, input_sequence=None, remount=False):
         """Distinguish polling a stable ID from a known remount of the same lens."""
-        if valid_switch_sequence(input_sequence):
-            self._key_clock = max(self._key_clock, input_sequence)
+        self._lock_clock(input_sequence)
         if remount:
             self._sessions.invalidate()
         session = self._sessions.observe(lens_id)
@@ -106,12 +109,9 @@ class SnapFocusSession(LockInputs):
             self.controller.observe_lens(lens_id, session)
         return session
 
-    def observe_movement(self, target, sequence, *, now, input_sequence=...):
-        """Record a current lens observation in the same source order as selection."""
-        if input_sequence is ...:
-            input_sequence = sequence
-        if valid_switch_sequence(input_sequence):
-            self._lock_clock(input_sequence)
+    def observe_movement(self, target, sequence, *, now, input_sequence=None):
+        """Only an independent input stamp can order a movement against keys."""
+        self._lock_clock(input_sequence)
         moved = self.controller.observe_movement(target, sequence, now=now)
         if moved:
             self.locks.notice.cancel()
@@ -121,22 +121,19 @@ class SnapFocusSession(LockInputs):
         """Only an independently drained input queue permits reusing IDs."""
         self.mode_indication("sleep")
         if inputs_drained is True:
-            self._key_clock = 0
+            self.key_clock = 0
 
     def mode_indication(self, reason, *, input_sequence=None):
         """Accept dial, bank, Myset, movie, playback or sleep before publication."""
         self.draft = None
-        if valid_switch_sequence(input_sequence):
-            self._key_clock = max(self._key_clock, input_sequence)
+        self._lock_clock(input_sequence)
         self.disable()
         self.controller.mode_indication(reason)
         self.manual = None
         self._manual_sequence = self._key_clock
         if reason == "sleep":
             # A release may never arrive. No owner survives the transition.
-            self._held.clear()
-            self._key_sequences.clear()
-            self.locks.sleep()
+            self._sleep_inputs()
             self.observe_lens(None)
 
     def manual_switch(self, session, sequence, engaged, *, controller_sequence=None):
@@ -148,7 +145,7 @@ class SnapFocusSession(LockInputs):
                                   clear_at_selection=self._clear_at_selection):
                 return
             self._manual_sequence = max(self._manual_sequence or 0, sequence)
-            self._key_clock = max(self._key_clock, sequence)
+            self._lock_clock(sequence)
         else:
             # Uncertainty revokes clearance without claiming the next source ID.
             engaged = None
@@ -184,7 +181,7 @@ class SnapFocusSession(LockInputs):
             self._manual_sequence = self._key_clock
 
     def key_event(self, event, *, now, deadline, sequence, calibration=None, tolerance=None,
-                  binding=None, generation=None, ui_ms=..., focus_neutral=None, delta=None):
+                  binding=None, generation=None, edge=None, ui_ms=..., focus_neutral=None, delta=None):
         """Record ownership in last_consumed and return a modeled request, if any."""
         self.last_consumed = False
         if type(event) is not int:
@@ -195,8 +192,7 @@ class SnapFocusSession(LockInputs):
             return None
         if event in (0xE7, 0xE8):
             # Neither translated edge certifies the current switch level.
-            if valid_switch_sequence(sequence):
-                self._lock_clock(sequence)
+            self._lock_clock(sequence)
             self.manual_switch(self.session, sequence, None)
             return None
         # A movie transition has priority. Only an explicit shortcut context
@@ -205,7 +201,7 @@ class SnapFocusSession(LockInputs):
             self.mode_indication(MODE_NOTICES[event], input_sequence=sequence)
             return None
         owned = self._route_control(
-            event, buttons=self._held, last=self._key_sequences, clock=self._key_clock,
+            event, edge=edge,
             sequence=sequence, delta=delta, binding=binding, generation=generation,
             now=now, ui_ms=ui_ms, focus_neutral=focus_neutral)
         self.last_consumed = owned is not False

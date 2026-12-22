@@ -9,7 +9,7 @@ from traces import Trace
 from reference import LENS as SUPPORTED
 from snap_focus_calibration import Calibration, valid_preset
 from snap_focus_controller import accepts_switch, valid_switch_sequence
-from snap_focus_locks import LockInputs, Locks, cycle
+from snap_focus_locks import LockInputs, cycle
 from snap_focus_ui import display_snap, encode_preference, restore_distance
 
 MODES = ("S-AF", "C-AF", "MF", "S-AF + MF", "C-AF + TR")
@@ -55,19 +55,17 @@ class Body(LockInputs):
         if mode not in MODES:
             raise ValueError("Unknown virtual focus mode")
         self.trace = Trace(native=native)
-        self.locks = Locks()
+        super().__init__()
         self.store = store if store is not None else DistanceStore()
         self.mode = mode
         self.distance = self.store.read()
         self.assigned = assigned is True
         self.context = "photo"
-        self.bank = self.previous = self.draft = None
+        self.bank = self.previous = None
         self.lens = None
         self.profiles = {}
-        self.held = {}
-        self.key_clock = self.switch_clock = 0
+        self.switch_clock = 0
         self.clear_at_selection = None
-        self.last_edge = {}
 
     @property
     def active(self):
@@ -102,10 +100,7 @@ class Body(LockInputs):
                 self.observe(Op.TICK, now=now, seq=self.trace.oracle.last_seq)
         if self.active and (self.mode != "MF" or not self.photo_available):
             self.focus_takeover()
-        return self.status, self.trace.oracle.session, self.key_clock, key in self.held
-
-    def _lock_clock(self, sequence):
-        self.key_clock = max(self.key_clock, sequence)
+        return self.status, self.trace.oracle.session, self.key_clock, key in self.buttons
 
     def focus_takeover(self):
         self.observe(Op.AFL_ON, seq=None)
@@ -114,7 +109,7 @@ class Body(LockInputs):
         """A separate positive witness, never inferred from an unlock."""
         self.observe(Op.FOCUS_CLEAR)
 
-    def observe(self, op, *, input_sequence=..., **args):
+    def observe(self, op, *, input_sequence=None, **args):
         if op in (Op.START, Op.ATTACH, Op.SWITCH, Op.LOST):
             raise ValueError("Use selection or lens controls")
         if op == Op.AFL_ON:
@@ -126,12 +121,7 @@ class Body(LockInputs):
         self.trace.send(op, **args)
         if op == Op.MOVEMENT or (was_ready and self.status != "ready"):
             self.locks.notice.cancel()
-        # Movement shares the input stream unless explicitly separated.
-        # A generated trace ID never supplies a missing input stamp.
-        if input_sequence is ...:
-            input_sequence = args.get("seq") if op == Op.MOVEMENT else None
-        if valid_switch_sequence(input_sequence):
-            self.key_clock = max(self.key_clock, input_sequence)
+        self._lock_clock(input_sequence)
         if op == Op.FOCUS_CLEAR and not self.trace.oracle.focus_pending:
             self.switch_clock = self.key_clock
         if op in MODE_INDICATIONS or op == Op.PHOTO:
@@ -139,9 +129,7 @@ class Body(LockInputs):
             self.switch_clock = self.key_clock
         if op == Op.SLEEP:
             # A bare sleep notice cannot prove that queued inputs are gone.
-            self.held.clear()
-            self.locks.sleep()
-            self.last_edge.clear()
+            self._sleep_inputs()
             self.lens = None
             self.profiles = {}
             self.switch_clock = 0
@@ -149,8 +137,7 @@ class Body(LockInputs):
 
     def attach(self, lens, profiles=(), *, input_sequence=None, controller_sequence=...):
         """A remount always opens a new session, even for the same lens label."""
-        if valid_switch_sequence(input_sequence):
-            self._lock_clock(input_sequence)
+        self._lock_clock(input_sequence)
         if lens is None:
             self.trace.send(Op.LOST, seq=controller_sequence)
         else:
@@ -191,7 +178,7 @@ class Body(LockInputs):
                                   clear_at_selection=self.clear_at_selection):
                 return
             self.switch_clock = max(self.switch_clock, sequence)
-            self.key_clock = max(self.key_clock, sequence)
+            self._lock_clock(sequence)
             value = int(engaged) if type(engaged) is bool else 2
             self.trace.send(Op.SWITCH, session=session, value=value, seq=controller_sequence)
         else:
@@ -260,7 +247,7 @@ class Body(LockInputs):
         self.distance = self.store.read()
 
     def route(self, raw, *, delta=None, sequence=..., focus_neutral=None, binding=None,
-              generation=None, now=None, ui_ms=...):
+              generation=None, edge=None, now=None, ui_ms=...):
         """Return ownership, including for a matching release after a mode change."""
         synthetic = sequence is ...
         if synthetic:
@@ -273,24 +260,23 @@ class Body(LockInputs):
         # A movie press needs explicit shortcut context. Its release can
         # still belong to an earlier shortcut after a mode change.
         if raw == MOVIE_RELEASE or (raw == MOVIE_PRESS and binding is not None):
-            return self._route_lock(0x50, binding, up=raw == MOVIE_RELEASE, buttons=self.held,
-                                    sequence=sequence, generation=generation, now=now, ui_ms=ui_ms).consumed
-        if raw in MODE_NOTICES:
+            logical = 0x51 if raw == MOVIE_RELEASE else 0x50
+        elif raw in MODE_NOTICES:
             # Stock retains the event. Never infer a bank, detent or new focus mode.
             self.observe(MODE_NOTICES[raw], input_sequence=sequence, seq=None)
             return False
-        if raw == MF_SWITCH:
+        elif raw == MF_SWITCH:
             # A notification from either edge withdraws the previous clearance.
             # It remains available to stock handling in every context.
-            if valid_switch_sequence(sequence):
-                self._lock_clock(sequence)
+            self._lock_clock(sequence)
             self.manual(self.trace.oracle.session, None, sequence=sequence, controller_sequence=None)
             return False
-        if raw not in EVENTS:
+        elif raw in EVENTS:
+            logical = EVENTS[raw][0]
+        else:
             return False
-        logical = EVENTS[raw][0]
         owned = self._route_control(
-            logical, buttons=self.held, last=self.last_edge, clock=self.key_clock,
+            logical, edge=edge,
             sequence=sequence, delta=delta, binding=binding, generation=generation,
             now=now, ui_ms=ui_ms, focus_neutral=focus_neutral, synthetic=synthetic)
         if owned is not None:

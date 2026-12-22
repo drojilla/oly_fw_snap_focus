@@ -127,7 +127,7 @@ def confirm(body, session, now):
 
 class LockSequences(unittest.TestCase):
     def test_movement_orders_keys_only_on_the_shared_input_stream(self):
-        for kwargs, expected in (({}, 8), ({"input_sequence": None}, 6), ({"input_sequence": 10}, 10)):
+        for kwargs, expected in (({}, 6), ({"input_sequence": None}, 6), ({"input_sequence": 10}, 10)):
             body, session, _ = dict(seeded())["pending"]
             body.observe(Op.MOVEMENT, seq=8, now=10, **kwargs)
             session.observe_movement(session.controller._target, 8, now=10, **kwargs)
@@ -183,8 +183,8 @@ class LockSequences(unittest.TestCase):
                     self.assertFalse(route(body, session, FN1, START, 7, 11))
                     self.assertEqual((body.key_clock, session._key_clock), (8, 8))
                     self.assertEqual((body.status, session.controller.state(11)), (status, status))
-                    self.assertNotIn(START, body.held)
-                    self.assertNotIn(START, session._held)
+                    self.assertIs(body.held[START], False)
+                    self.assertIs(session._held[START], False)
                     check_adapters(body, session)
 
     def test_active_outside_photo_cannot_miss_a_possible_focus_press(self):
@@ -309,6 +309,8 @@ class LockSequences(unittest.TestCase):
         for stamp in (6, 0, 5):
             self.assertTrue(route(body, session, RAW, KEY, stamp, 10))
             self.assertEqual(body.draft.row, 0)
+            self.assertEqual((body.held, session._held), ({KEY: True},) * 2)
+            self.assertTrue(route(body, session, RAW + 0x10000, KEY + 1, stamp, 10))
             self.assertFalse(body.held or session._held)
 
     def test_duplicate_up_after_repress_preserves_snap_and_exposure_owners(self):
@@ -943,6 +945,9 @@ class LockSequences(unittest.TestCase):
             if routed:
                 expected = stock.edge(key, symbol, op, sequence, gen,
                                       conflict=stock.eligible and stock.assigned and key in SHORTCUTS)
+            elif not up:
+                # With no assignment the arrow down is a stock button.
+                stock.buttons[key] = (sequence if timing == "fresh" else None, False)
             if direct:
                 for adapter in (body, session):
                     self.assertEqual(adapter.lock_edge(key, binding, edge=op, sequence=sequence,

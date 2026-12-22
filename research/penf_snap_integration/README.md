@@ -11,6 +11,7 @@ artifact, firmware hook or path to persistent camera settings.
 
 - [Guide to MF locks](USER-GUIDE.md) and [LCD/EVF preview](afl_assignments/NOTICE.md#try-the-virtual-label)
 - [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md) · [Lock rules R1–R4](CONTROLLER.md#per-key-state-machine)
+- [Button rules B1–B4](CONTROLLER.md#button-ownership) · [Independent comparison of 4,710 histories](PLAN.md#round-twenty-two-digest-changes)
 - [Snap on stock 3101 without HSL](variants/README.md) · [Physical test plan](../penf_snap_focus/physical/TEST-PLAN.md) · [Printable charts](../penf_snap_focus/physical/focus_chart.py)
 
 ## Try it
@@ -113,7 +114,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 220 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), adapter, [lock sequences](test_lock_sequences.py), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 226 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |

@@ -28,6 +28,8 @@ In the simulated Snap setup menu, either dial edits the selected row
 one click at a time. If the preview receives several clicks as a single
 turn or cannot tell their direction or order, it leaves the row alone.
 Turning a dial in this menu cannot change the simulated exposure.
+If OK or Menu arrives late or tied with another input, the draft stays
+open and unchanged. Release the key and press it again to apply or cancel.
 
 These actions assume Snap can identify the press. The camera handles
 a lock press that arrives out of order or follows a missed release. It also
@@ -35,8 +37,8 @@ receives a release that contradicts the original assignment. Snap cannot
 predict the result. Possible focus lock ends the attempt.
 
 If Snap handled an Fn1 or Fn2 shortcut, it keeps the release even if
-you remove the shortcut while holding the key. An unnumbered release
-also lets you press the key again.
+you remove the shortcut while holding the key. Releasing it rearms the
+shortcut even if the release arrives with an old or missing timestamp.
 
 If the camera may still have focus locked on that key, assigning it to
 Snap and pressing it again cannot clear the lock. A start attempt shows

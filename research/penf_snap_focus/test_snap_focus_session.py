@@ -178,7 +178,8 @@ class SessionTests(unittest.TestCase):
         session = mounted()
         key(session, FN1_PRESS, 10)
         for stale in (9, 10, True, 10.5):
-            key(session, FN1_RELEASE, stale)
+            session.key_event(FN1_RELEASE, now=10, deadline=1000, sequence=stale, generation=8)
+            self.assertEqual(session._held, {FN1_PRESS: True})
         key(session, FN1_PRESS, 11)
         self.assertTrue(session.active)
         key(session, FN2_PRESS, 13, preset=2500)
@@ -186,7 +187,7 @@ class SessionTests(unittest.TestCase):
         key(session, FN1_RELEASE, 12)
         key(session, FN1_PRESS, 14)
         self.assertFalse(session.active)
-        key(session, FN2_RELEASE, 12)
+        session.key_event(FN2_RELEASE, now=14, deadline=1000, sequence=12, generation=11)
         key(session, FN2_PRESS, 15)
         self.assertEqual(session.distance, 2500)
         key(session, FN2_RELEASE, 16)
@@ -209,7 +210,8 @@ class SessionTests(unittest.TestCase):
             key(session, event, 30)
             self.assertFalse(session.last_consumed)
             key(session, FN2_PRESS, 29)
-            self.assertEqual((session._key_clock, session.distance, session._held), (30, 2000, {}))
+            self.assertEqual((session._key_clock, session.distance, session._held),
+                             (30, 2000, {FN2_PRESS: False}))
             key(session, FN2_PRESS, 31)
             self.assertEqual(session.distance, 2500)
 

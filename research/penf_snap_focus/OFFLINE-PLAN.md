@@ -53,6 +53,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-009 and SF-017 | [Missing IDs](../penf_snap_integration/CONTROLLER.md#sequence-synthesis-audit) leave the next source number available. The lock oracle checks stock AFL during setup and menu releases after cancellation. |
 | SF-008, SF-009 and SF-017 | [Round twenty](../penf_snap_integration/PLAN.md#round-twenty-digest-changes) adds 78 raw zero-ID histories, 72 rejected dial turns, 24 setup focus presses with Snap off and 24 retry histories after withdrawal. |
 | SF-009, SF-011 and SF-017 | [Round twenty-one](../penf_snap_integration/PLAN.md#round-twenty-one-digest-changes) checks 1,386 translated inputs, 36 focus presses during injected context loss and 220 paired inputs after each readiness history. |
+| SF-011 and SF-016 | [Round twenty-two](../penf_snap_integration/PLAN.md#round-twenty-two-digest-changes) compares both adapters with an independent button oracle across 67,830 steps, including setup changes during a press and late or missing releases. |
 | SF-011 | [Clock regression](SF-011.md#logical-key-and-switch-events) restores the saved mode and displays Unavailable. The session and virtual body agree at every step in five starting modes. |
 | SF-011 | [Storage probes](STORAGE.md) checked two RAM reloads, nine bank copies and two reset paths. Ownership and physical persistence remain open. |
 | SF-009 and SF-011 | [Calibration loading](calibration_loading/README.md) checked Mode collisions and FAT request sizes. Verify actual copies and media changes before use. |

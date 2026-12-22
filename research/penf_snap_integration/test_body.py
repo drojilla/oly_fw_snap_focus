@@ -343,7 +343,9 @@ class Interactions(unittest.TestCase):
                     body.open_setup()
                 self.assertEqual(body.route(raw, sequence=None, delta=1, focus_neutral=True),
                                  raw == CHANGES["MAIN_DIAL"][0])
-                self.assertEqual((body.key_clock, body.last_edge, body.held), (1, {}, {}))
+                stock = {EVENTS[raw][0]: False} if raw in (KEYS["1ST_RELEASE"][0],
+                                                           KEYS["MENU_KEY"][0]) else {}
+                self.assertEqual((body.key_clock, body.last_edge, body.held), (1, {}, stock))
                 if body.setup_open:
                     self.assertTrue(body.route(raw, sequence=2, delta=1))
                 else:
@@ -429,15 +431,17 @@ class Interactions(unittest.TestCase):
         request = body.trace.record()
         for sequence in (4, 5, 6):
             self.assertTrue(body.route(FN2, sequence=sequence))
+        self.assertEqual(body.trace.record(), request)
         self.assertTrue(body.route(FN1 + RELEASE, sequence=3))
         self.assertTrue(body.route(FN2 + RELEASE, sequence=5))
+        self.assertFalse(body.held)
         self.assertTrue(body.route(FN2, sequence=7))
-        self.assertEqual(body.trace.record(), request)
+        self.assertEqual(body.trace.record()["events"], request["events"] + 1)
         self.assertTrue(body.route(FN2 + RELEASE, sequence=8))
         self.assertFalse(body.route(FN2, sequence=7))
-        self.assertEqual(body.distance, 2500)
-        tap(body, "CUSTOM2_KEY")
         self.assertEqual(body.distance, 3500)
+        tap(body, "CUSTOM2_KEY")
+        self.assertEqual(body.distance, 5000)
 
     def test_fn1_first_dismisses_inactive_notice_without_starting_an_attempt(self):
         for clear_first in (True, False):
@@ -504,7 +508,7 @@ class Interactions(unittest.TestCase):
                 self.assertEqual(body.distance, 2000 if raw == FN1 else (3500 if snap else 2500))
                 after = body.trace.record(), body.distance
                 if late:
-                    self.assertEqual(body.route(raw + RELEASE, sequence=6), snap)
+                    self.assertFalse(body.route(raw + RELEASE, sequence=6, generation=5))
                 # In the lost-release control only the new release arrives.
                 self.assertEqual(body.key_clock, 8)
                 self.assertEqual(body.held, {EVENTS[raw][0]: snap})

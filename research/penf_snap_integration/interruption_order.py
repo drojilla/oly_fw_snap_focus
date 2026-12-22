@@ -85,7 +85,7 @@ def replay(op, source, gap, native):
                 # A movement predating submission has no current attempt ID.
                 tr.send(event, seq=seq, attempt=6 if seq >= 6 else 0)
                 body.observe(event, seq=seq, input_sequence=seq, attempt=body_attempt if seq >= 6 else 0)
-                session.observe_movement(target if seq >= 6 else None, seq, now=now)
+                session.observe_movement(target if seq >= 6 else None, seq, now=now, input_sequence=seq)
             elif event == Op.LOST:
                 tr.send(event, seq=seq, session=1)
                 body.attach(None, input_sequence=seq)

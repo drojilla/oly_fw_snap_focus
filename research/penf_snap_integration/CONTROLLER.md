@@ -107,7 +107,7 @@ permits [resetting the counter](#input-counter-and-sleep).
 | --- | --- |
 | Main and sub dials | Record a fresh stamp even for a rejected delta. Setup owns every turn. Only an integer step of +1 or −1 on a fresh turn edits the draft. |
 | Focus and zoom rings | Pass through and order subsequent keys. A turn alone supplies no direction or proof of focus. |
-| Arrows, Fn keys, OK and Menu | Track each numbered edge and its owner, including a stock press. Only a fresh press can start or apply a selection. Local unnumbered navigation can edit the open draft. A delayed release must still belong to its own press. |
+| Arrows, Fn keys, OK and Menu | Track each press, including stock and unnumbered presses. Only a fresh press can start or apply a selection. Local unnumbered navigation can edit the open draft. A delayed release belongs to its own press. |
 | Both shutter stages | Pass down and up through to stock. A press without independent focus continuity withdraws Snap even when unnumbered. |
 | Assigned locks and movie shortcut | Follow the original owner through release. Use the same input mark for press eligibility and keep uncertain work blocked. |
 | Mode dial, playback, movie, sleep, lens and MF indications | Stock retains the event. Invalidate affected evidence even without a new ID. Neither logical MF indication (`0xE7`, `0xE8`) grants clearance. |
@@ -120,11 +120,11 @@ value of `key_event` remains the optional controller request.
 
 The input counter is independent of controller order and elapsed time. Supply
 `input_sequence` to `Body.observe` or `Body.attach` when the lens observation
-also has a position in that stream. For movement, both `Body.observe`
-and `SnapFocusSession.observe_movement` use the supplied movement ID by
-default. Pass `input_sequence=None` for an independent movement stream
-or an explicit input ID for separately stamped movement. A generated
-trace ID cannot supply that stamp. This lets the adapter reject an
+also has a position in that stream. Movement in both `Body.observe`
+and `SnapFocusSession.observe_movement` has independent controller order
+by default. Pass an explicit `input_sequence` when the movement also
+orders keys, as in the interruption experiment. Neither a supplied
+nor a generated trace ID can supply that stamp. This lets the adapter reject an
 overtaken press without comparing independent hardware clocks. When the
 mount has a known input sequence, both the body and session require the
 first clear level to follow it strictly. With a missing or delayed stamp
@@ -140,6 +140,57 @@ omitted. A session without that timestamp applies only the input observation.
 `Trace.send` generates ordered test inputs when `seq` is omitted. An explicit
 `None` simulates missing source data.
 
+### Button ownership
+
+These are host rules for the proposed controls on E122 3101. The
+translator supplies press and release codes and dial changes. The test
+producer can separately identify a press generation, repeat or long
+press. Their availability on a camera is unknown. Assigned lock work
+still follows [R1–R4](#per-key-state-machine).
+
+1. **B1. Decide once per press.** A down gives one key generation to
+   Snap or stock. Its repeat, long press and up follow that owner across
+   context changes without repeating the action. An up ends its own
+   generation even with an older, tied, malformed or missing stamp.
+   A duplicate or delayed up for that generation cannot release another.
+2. **B2. Order inputs independently.** Only a fresh positive 32-bit
+   input sequence advances the shared clock. A controller tick, movement
+   ID, generation tag or local change of context cannot advance it. Only
+   a fresh assigned photo Fn down can toggle Snap or cycle the distance.
+3. **B3. Reserve setup navigation.** While the draft is open, Snap owns
+   new arrows, OK, Menu and both dials regardless of order. An older,
+   tied or malformed press leaves the draft unchanged. A missing stamp
+   permits local arrow editing or cancellation with OK or Menu. Only
+   fresh OK can apply. Each dial turn is atomic and only a fresh signed
+   unit step edits. Earlier stock presses retain their continuations.
+4. **B4. Recover independently per key.** Sleep clears all press state.
+   Opening or closing setup lets a new down replace a lost hold. Neither
+   transition transfers an existing continuation to the new context.
+   Releasing a key never requires a higher stamp to rearm it.
+
+For both adapters, supply the same positive 32-bit `generation` on all edges
+of a press when deliveries may overlap. Tags are unique per key until
+sleep. A fresh numbered down can use its own stamp as the default tag.
+The host remembers one owner per numbered generation until sleep solely
+to route late copies. The history grows with the number of presses.
+A physical implementation would need a proven delivery bound to discard
+old tags safely. Only a live press can be released. An untagged up,
+`edge="repeat"` or `edge="long"` refers to the current press. After a
+lost up, supply a new generation or `edge="down"` to identify a new
+press even in the same context. Otherwise repeated press codes during
+the same hold are repeats. A new setup context or the first ordered
+press after an unordered down also starts a new hold. Untagged events
+cannot disambiguate overlapping generations from stamps alone. With no
+live press, an exact copy of the last untagged up keeps the original
+owner until the next down or sleep.
+
+For example, stock can receive Menu at 7 before setup opens. A new
+unnumbered Menu down with generation 8 cancels the draft locally.
+A delayed up labeled generation 7 goes to stock and leaves 8 held.
+The up for 8 stays with Snap even though setup is closed. Neither
+generation tag reserves an input ID. These transitions run on the host
+in the [button comparison](PLAN.md#round-twenty-two-digest-changes).
+
 ### Sequence synthesis audit
 
 **An unsequenced event may close or reject only the state it unambiguously
@@ -154,7 +205,7 @@ or certify stock cleanup.
 | [Python controller](../penf_snap_focus/snap_focus_controller.py), `begin`, `_Order.advance`, `_LiveQuery` | Submission initializes the attempt boundary. Only a supplied later integer advances it, including on an ordered foreign delivery. Request and retry increments distinguish local handles and retries only. |
 | `complete_query` | After the time check, a missing ID, zero or any value outside the positive unsigned 32-bit integer domain closes only the exact unfinished query object without advancing order. A foreign, retired or duplicate callback leaves the slot alone. A stale positive ID cannot close a query. |
 | [Session](../penf_snap_focus/snap_focus_session.py), lens, mode, switch, movement, lock and takeover inputs | Maxima retain actual supplied stamps. A snapshot of the key clock provides a lower bound for later switch clearance. Zero initializes the key clock and a proven queue drain permits reset. Lens session counters name objects only. |
-| [Both adapters](../penf_snap_focus/snap_focus_locks.py), `_route_lock`, `_button_edge`, `Locks.edge` | Removed the next-ID calculation for menu edges. Local ownership pairs an unnumbered menu down with its up. Neither edge writes a clock or per-key order without a stamp. Zero is the empty lower bound. A missing lock generation stays unknown. Selection and notice generations identify local lifetimes only. |
+| [Both adapters](../penf_snap_focus/snap_focus_locks.py), `_route_control` and `Locks.edge` | Local ownership pairs an unnumbered menu down with its up. Neither edge writes a clock or per-key order without a stamp. Zero is the empty lower bound. A missing lock generation stays unknown. Button, selection and notice generations identify local lifetimes only. |
 | [Body](body.py), `route` | Only an omitted virtual Fn down explicitly requests the next synthetic key ID. Explicit `None` cannot start a shortcut. Dial changes and pass-through edges receive no substitute ID. Raw mode, switch and loss notices have no controller stamp and can only withdraw. |
 | `Body.attach`, `manual`, `observe`, `_lock_context`, `enter` | Input maxima use supplied stamps. Switch snapshots and drained resets follow the session rule. A lock's time check repeats the current controller ID for a clock-only tick. An omitted controller stamp on a modeled mount or ordered switch requests a trace fixture. Explicit `None` cannot establish either. |
 | [Trace builder](traces.py), [workflow](workflow.py) and [console](lab.py) | Omission in `Trace.send` requests a new ordered simulation event. It stops at the unsigned limit. Fixtures explicitly number taps, dial edits, levels and lock edges. The independent default time step and selection deadline are ticks. |
@@ -331,7 +382,7 @@ a normal control.
 
 ### Fn1 and Fn2 as Snap shortcuts
 
-**R1 applies to the actual press.** In photo mode, a fresh assigned
+**B1 applies to the actual press.** In photo mode, a fresh assigned
 Fn1 or Fn2 down gives Snap the shortcut until release, even if Snap was
 off or the action failed. A repeated down cannot toggle or cycle twice.
 Removing the assignment, disabling Snap or receiving a focus warning
@@ -367,13 +418,9 @@ Once both shortcuts are free, use setup OK or `assigned = True`. This
 assumes a verified assignment change and exclusive control of both
 shortcuts in the current context. The simulation writes no stock setting.
 
-Both adapters use the [same button check](../penf_snap_focus/snap_focus_locks.py).
-A numbered release must follow the latest down of its own key, even
-when another key has advanced the input clock. An older or tied release
-leaves the hold intact. A release with `sequence=None` ends the hold
-without changing either clock or running another action. This assumes
-the unnumbered release belongs to the current hold. It cannot certify
-stock cleanup. A missing down ID cannot start Snap. In the virtual body,
+Both adapters use the [same button rules](#button-ownership).
+Releasing a shortcut cannot certify stock cleanup. A missing down ID
+cannot start Snap. In the virtual body,
 omitting the argument on a shortcut press requests a synthetic ID.
 An explicit `None` supplies missing data. The [tap fixture](workflow.py)
 supplies consecutive IDs for both edges.
@@ -398,7 +445,7 @@ The [Snap submenu](variants/README.md) has no verified stock binding.
 `open_setup()` starts a draft, Menu cancels it and OK applies it.
 Opening the draft preserves a live photo request and its deadline.
 Both adapters keep their own draft using the same editing rules. A
-numbered OK applies the enabled flag, preset and assignment. The body
+fresh OK applies the enabled flag, preset and assignment. The body
 saves the distance in its isolated record. The session needs the matching
 calibration and tolerance on an OK that starts or replaces a request.
 A stock Menu press alone never establishes this context.
@@ -411,7 +458,7 @@ while editing. A matching continuation of an existing lock follows its
 original owner. New locks in video, during a mode transition or in setup
 cannot witness photo cleanup, even when released back in photo.
 An unnumbered arrow can edit only the open draft. An unnumbered OK or
-Menu closes it without applying changes. A numbered OK is required to
+Menu closes it without applying changes. A fresh OK is required to
 commit. With key clock 6, an unnumbered OK leaves both the clock and
 the previous OK stamp intact. Release 7 ends the hold.
 

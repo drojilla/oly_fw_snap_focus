@@ -63,9 +63,11 @@ DIALS = (0xAD, 0xAE)
 RINGS = (0xAF, 0xB0)
 OK, MENU = 0x44, 0x48
 MENU_KEYS = (*ARROWS, OK, MENU)
+SETUP_KEYS = (*MENU_KEYS, *DIALS)
 FIXED = 0xFC
 CUSTOM = (0x50, 0x5C, 0x60, 0x68, 0x6C, 0x70, 0x74, 0x78, 0x7C, 0x80, 0x8C, 0x90, 0x94)
 SOURCES = (*ARROWS, *CUSTOM, FIXED)
+CONTROLS = (*SOURCES, *SETUP_KEYS, *SHUTTER)
 REMAP = (22, 84, 88, 106, 473, 605, 2000, 2111, 2134, 2247, 2268, 2351)
 SHORTCUTS = (0x5C, 0x60)
 FOCUS_ROUTES = ("focus", "mixed", "split")
@@ -318,8 +320,51 @@ class Draft:
             self.assigned = not self.assigned
 
 
+class Button(NamedTuple):
+    generation: int | None
+    consumed: bool
+    context: int
+    ordered: bool
+
+
 class LockInputs:
     """Common logical assignment boundary for the two virtual adapters."""
+
+    def __init__(self):
+        self.locks = Locks()
+        self.key_clock = self._context = 0
+        self._draft = None
+        self.buttons = {}
+        self.last_edge = {}
+        self._owners = {}
+        self._last_up = {}
+
+    @property
+    def held(self):
+        return {key: button.consumed for key, button in self.buttons.items()}
+
+    @property
+    def draft(self):
+        return self._draft
+
+    @draft.setter
+    def draft(self, draft):
+        if (draft is None) != (self._draft is None):
+            self._context += 1
+        self._draft = draft
+
+    def _sleep_inputs(self):
+        self.buttons.clear()
+        self.last_edge.clear()
+        self._owners.clear()
+        self._last_up.clear()
+        self.locks.sleep()
+
+    def _lock_clock(self, sequence):
+        if valid_switch_sequence(sequence) and sequence > self.key_clock:
+            self.key_clock = sequence
+            return True
+        return False
 
     @property
     def assigned(self):
@@ -369,92 +414,125 @@ class LockInputs:
             self.locks.notice.cancel()
             self.draft = Draft(self.active, self.distance, self.assigned)
 
-    def _route_control(self, event, *, buttons, last, clock, sequence, delta, binding,
-                       generation, now, ui_ms, focus_neutral, synthetic=False):
-        """Return ownership, or None for a claimed OK or Fn action to apply."""
-        if event in DIALS or event in RINGS:
-            owned = self.setup_open and event in DIALS
-            if valid_switch_sequence(sequence) and sequence > clock:
-                self._lock_clock(sequence)
-                if owned:
-                    self.draft.edit(event, delta)
-            return owned
-        if event in SHUTTER and focus_neutral is not True and self.photo_available:
-            self.focus_takeover()
-        if event == MENU:
-            self.locks.notice.cancel()
-        key = event & ~1
-        if key in SOURCES:
-            decision = self._route_lock(key, binding, up=key != event, buttons=buttons,
-                                        sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
-            if decision is not None:
-                return decision.consumed
-        elif key not in SHUTTER and key not in MENU_KEYS:
-            return False
-        # Only the raw test adapter can request a synthetic shortcut press.
-        if synthetic and event in SHORTCUTS:
-            sequence = clock + 1
-        owned = self._button_edge(key, key != event, sequence, buttons, last, clock)
-        if owned is not None:
-            return owned
-        if self.setup_open and key in MENU_KEYS:
-            buttons[key] = True
-            if key in ARROWS:
-                self.draft.edit(key)
-            elif (key == OK and sequence is not None
-                  and not (self.draft.assigned and self._shortcut_busy())):
-                return None
-            else:
-                self.draft = None
-            return True
-        buttons[key] = key in SHORTCUTS and self.assigned and self.lock_eligible
-        return None if buttons[key] else False
+    def _button_edge(self, key, edge, sequence, generation, *, fresh, reserved, shortcut):
+        """B1, B4. Return the owner of a continuation, or None for a new press."""
+        prior = self.buttons.get(key)
+        if generation is not None and not valid_switch_sequence(generation):
+            return reserved
+        if edge in ("up", "repeat", "long"):
+            if not prior or (generation is not None and generation != prior.generation):
+                return self._owners.get((key, generation), reserved)
+            if edge == "up":
+                del self.buttons[key]
+                self._last_up[key] = sequence, prior.consumed
+            return prior.consumed
 
-    def _route_lock(self, key, binding, *, up, buttons, sequence, generation, now, ui_ms):
-        """Return None only when the adapter must handle a virtual control."""
-        if buttons.get(key, False):
-            # A menu arrow owns its up just like a claimed Fn shortcut.
+        if generation is not None:
+            if (key, generation) in self._owners:
+                return self._owners[key, generation]
+        elif edge is None and prior and prior.context == self._context and (prior.ordered or not fresh):
+            return prior.consumed
+
+        # A supplied tag identifies even an unordered down. Never synthesize
+        # an input ID for it. Retired tags can answer only explicit replays.
+        if generation is None and fresh and (key, sequence) not in self._owners:
+            generation = sequence
+        button = Button(generation, reserved or shortcut, self._context, fresh)
+        self.buttons[key] = button
+        if generation is not None:
+            self._owners[key, generation] = button.consumed
+        self._last_up.pop(key, None)
+        return None
+
+    def _route_lock(self, key, binding, edge, sequence, generation, now, ui_ms, reserved):
+        """Keep service calls under R1–R4. Return None to use button ownership."""
+        if valid_switch_sequence(generation) and (key, generation) in self._owners:
             return None
-        reserved = self.setup_open and key in ARROWS
+        down = edge in (None, "down")
+        if reserved and down:
+            return None
         if binding is None:
             binding = self.locks.bindings.get(key)
-        tracked = key in self.locks.held or (up and key in self.locks.focus_keys)
-        if tracked or (not reserved and binding is not None):
-            # A pass-through Fn edge must not shadow a later lock assignment.
-            if buttons.get(key) is False:
-                del buttons[key]
-            return self.lock_edge(key, binding, edge="up" if up else "down", sequence=sequence,
-                                  generation=generation, now=now, ui_ms=ui_ms)
-        ordered = valid_switch_sequence(sequence)
-        if reserved or (key in SHORTCUTS and (self.assigned or ordered)):
+        lock = self.locks.held.get(key)
+        warning = edge == "up" and key in self.locks.focus_keys
+        prior = self.buttons.get(key)
+        if prior and not down:
+            # An explicitly identified lock may predate a setup arrow.
+            if lock and valid_switch_sequence(generation) and generation == lock.generation:
+                return self.lock_edge(key, binding, edge=edge, sequence=sequence,
+                                      generation=generation, now=now, ui_ms=ui_ms).consumed
+            if not prior.consumed and warning and not lock and generation is None:
+                # Preserve the orphan observation. It cannot certify cleanup.
+                self.lock_edge(key, binding, edge=edge, sequence=sequence, now=now, ui_ms=ui_ms)
             return None
-        # An unassigned stock key has no Snap owner. Do not invent a
-        # timestamp or let a virtual menu hold shadow a later assignment.
-        if up:
-            buttons.pop(key, None)
-        if ordered:
+        if prior and prior.consumed and edge is None and generation is None and prior.context == self._context:
+            return None
+        if lock or warning or (binding is not None and not reserved):
+            if down:
+                self.buttons.pop(key, None)
+                self._last_up.pop(key, None)
+            return self.lock_edge(key, binding, edge=edge or "down", sequence=sequence,
+                                  generation=generation, now=now, ui_ms=ui_ms).consumed
+        if key not in ARROWS and key not in SHORTCUTS:
             self._lock_clock(sequence)
-        return Decision()
+            return False
+        return None
 
-    def _button_edge(self, key, up, sequence, buttons, last, clock):
-        """Return ownership, or None for a new virtual press to dispatch."""
-        owned = buttons.get(key, False)
-        if sequence is None:
-            if up:
-                return buttons.pop(key, False)
-            # Only a local menu press can take ownership without a stamp.
-            if self.setup_open and key in MENU_KEYS and key not in buttons:
-                return None
+    def _route_control(self, event, *, edge, sequence, delta, binding, generation,
+                       now, ui_ms, focus_neutral, synthetic=False):
+        """B1–B4. Return the owner, or None for a new OK or Fn action."""
+        if event in RINGS or (event in DIALS and edge is None):
+            # A translated turn has no release. Explicit edges can model holds.
+            owned = self.setup_open and event in DIALS
+            if self._lock_clock(sequence) and owned:
+                self.draft.edit(event, delta)
             return owned
-        if (not valid_switch_sequence(sequence) or sequence <= last.get(key, 0)
-                or (not up and sequence <= clock)):
-            # A rejected navigation press must not escape to a stock assignment.
-            return owned or (not up and self.setup_open and key in ARROWS)
-        last[key] = sequence
-        self._lock_clock(sequence)
-        if up:
-            return buttons.pop(key, False)
-        return owned if key in buttons else None
+
+        key = event if event in DIALS else event & ~1
+        if key not in CONTROLS:
+            return False
+        if key != event:
+            edge = "up"
+        if edge not in (None, "down", "repeat", "long", "up"):
+            raise ValueError("Unknown virtual button edge")
+        down = edge in (None, "down")
+        reserved = self.setup_open and key in SETUP_KEYS
+        last = self._last_up.get(key)
+        if (edge == "up" and generation is None and last and key not in self.locks.held
+                and type(sequence) is type(last[0]) and sequence == last[0]):
+            return last[1]
+        if down and key in SHUTTER and focus_neutral is not True and self.photo_available:
+            self.focus_takeover()
+        if key in SOURCES:
+            owner = self._route_lock(key, binding, edge, sequence, generation, now, ui_ms, reserved)
+            if owner is not None:
+                return owner
+
+        # Only the raw test adapter can request a synthetic shortcut down.
+        if synthetic and down and key in SHORTCUTS:
+            sequence = self.key_clock + 1
+        fresh = self._lock_clock(sequence)
+        if fresh:
+            self.last_edge[key] = sequence
+        shortcut = fresh and key in SHORTCUTS and self.assigned and self.lock_eligible
+        owned = self._button_edge(key, edge, sequence, generation, fresh=fresh,
+                                  reserved=reserved, shortcut=shortcut)
+        if owned is not None:
+            return owned
+        if key == MENU:
+            self.locks.notice.cancel()
+        if not reserved:
+            return None if shortcut else False
+        if not fresh and sequence is not None:
+            return True
+        if key in ARROWS or key in DIALS:
+            if fresh or key in ARROWS:
+                self.draft.edit(key, delta)
+        elif key == OK and fresh and not (self.draft.assigned and self._shortcut_busy()):
+            return None
+        else:
+            self.draft = None
+        return True
 
     def lock_edge(self, key, binding, *, sequence, edge="down", generation=None,
                   now=None, ui_ms=0):
@@ -475,8 +553,7 @@ class LockInputs:
                                    status=status, session=session, ui_ms=ui_ms, eligible=eligible,
                                    setup=self.setup_open,
                                    conflict=conflict or (eligible and self.assigned and key in SHORTCUTS))
-        if valid_switch_sequence(sequence):
-            self._lock_clock(sequence)
+        self._lock_clock(sequence)
         if decision.withdraw:
             self.focus_takeover()
         self.locks.history.append(decision)

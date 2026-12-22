@@ -60,7 +60,12 @@ compare 33 raw/logical pairs in 1,386 cases. The lock and readiness
 generators also exercise 220 paired host inputs per generated history,
 including 160 dial turns inside and outside setup.
 
-The integration step requires the pinned UI page and discovers 220 tests.
+The [button comparison](../../research/penf_snap_integration/PLAN.md#round-twenty-two-digest-changes)
+checks 4,710 histories and 67,830 steps per adapter against a separate
+oracle. Run it alone from `research/penf_snap_integration` with
+`python3 -B -m unittest -v test_button_ownership`.
+
+The integration step requires the pinned UI page and discovers 226 tests.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
 checks 4,797 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
