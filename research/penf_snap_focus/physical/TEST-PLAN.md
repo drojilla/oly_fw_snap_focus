@@ -5,6 +5,7 @@ PEN-F E122 3.1 build 3101 and the first-generation M.Zuiko Digital 17 mm
 f/1.8 with the sliding ring. No cable, network, debug card, firmware change
 or Snap feature is needed. Stop after the photos and [review](READING-RESULTS.md).
 This is a plan. No camera was tested and no preset qualifies yet.
+The [third-party reports](../EXTERNAL-EVIDENCE.md) narrow some questions but leave every phase and approval requirement unchanged.
 
 ## Phase 0 — Make a manual reference series
 

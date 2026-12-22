@@ -26,6 +26,7 @@ checks lock handling and recovery in the simulation.
 - [Snap on stock 3101, component scope and physical acceptance](../penf_snap_integration/variants/README.md)
 - [Stock 3101 code space, controller sizing and language options](../penf_snap_integration/code_space/README.md)
 - [Physical test plan](physical/TEST-PLAN.md) · [Printable A4 charts](physical/focus_chart.py) · [Reading the results](physical/READING-RESULTS.md)
+- [Third-party camera reports and stock 3101 cross-checks](EXTERNAL-EVIDENCE.md)
 
 ## Reproduce the published checks
 
