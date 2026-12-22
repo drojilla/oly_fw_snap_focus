@@ -513,6 +513,7 @@ In the changed-profile controls an up can address the other service
 and leave the original slot occupied. The [Fn setting lookup](afl_assignments/README.md#changing-an-fn-assignment)
 provides no evidence that changing a setting resolves held work.
 The [Snap submenu](variants/README.md) has no verified stock binding.
+The [stock menu study](../penf_snap_focus/MENU-STUDY.md) compares this draft with a distance row and an explicit Button Function assignment.
 
 **Model decision.** In [the setup workflow](workflow.py), explicit
 `open_setup()` starts a draft, Menu cancels it and OK applies it.

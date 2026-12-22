@@ -18,6 +18,7 @@ checks lock handling and recovery in the simulation.
 - [Lock ownership, uncertain exposure and recovery after a missed release](../penf_snap_integration/CONTROLLER.md#per-key-state-machine)
 - [Fn1 and Fn2 ownership after reassignment](../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts) · [Reassigning Fn shortcuts after a missed release](../penf_snap_integration/USER-GUIDE.md#back-to-normal)
 - [Snap controls and blocked-button notices](../penf_snap_integration/USER-GUIDE.md)
+- [Stock AF/MF rows, Button Function choices and visibility rules](MENU-STUDY.md)
 - [Notice languages](../penf_snap_integration/afl_assignments/NOTICE.md) use Japanese for ID 0, Spanish for 4 and English for every other stock menu ID.
 - [Snap Focus visual guide and current user flow](../../docs/focus/pen-f/SNAP_FLOW.md)
 - [Live View output selection, focus icon and magnification text](RENDERING.md)
