@@ -3,56 +3,56 @@
   "controller": {
     "baseline": {
       "event_bytes": 72,
-      "sha256": "83d5777eb72ae1a6bd5dce322ddc0c1332c78cea9d14f50ffb43e74f99b76448",
-      "size": 1918,
+      "sha256": "ece8f2b8e75821130a96b8a631faa7c8b6b4e32a52a8e8c9f75873eb47a1b5f5",
+      "size": 1940,
       "state_bytes": 92
     },
-    "short_only_bytes": 1422,
+    "short_only_bytes": 1436,
     "split": {
       "crossings": 42,
       "cut": "start",
       "destinations": 15,
       "direct_extra": 84,
-      "first": 887,
-      "second": 1031,
+      "first": 898,
+      "second": 1042,
       "shared_extra": 41
     },
     "table_sha256": "ffc2506b9f528189afe990f3e338f1cee17b538db17c6d1f147eed51b60898ee",
     "variants": {
       "inline": {
         "ro_bytes": 0,
-        "sha256": "bd90efb682af802039ff791aa28371bc45b4d1c23c13f0739bf9a4e2def29c26",
-        "short": 84,
-        "size": 1370,
+        "sha256": "b9eb74da9dd57a54d36a1d2e033e34f929b83d293f52c8e96f4bdd8919a2d3d6",
+        "short": 86,
+        "size": 1384,
         "stack_mapping": 8,
-        "via_shared_jump": 51
+        "via_shared_jump": 52
       },
       "table": {
         "ro_bytes": 60,
-        "sha256": "dccdc4fcc795f4c007182a9797f6fa7fcfc4f9c2c423cf5f3d4ae3cb4e55e903",
-        "short": 78,
-        "size": 1266,
+        "sha256": "11c68905959adc6134d0905b4b968cb138cf0bc33862bf8d771543dea0fffcf4",
+        "short": 80,
+        "size": 1280,
         "stack_mapping": 12,
-        "via_shared_jump": 52
+        "via_shared_jump": 53
       }
     }
   },
   "differential": {
     "display_frames": 132,
-    "events": 7301,
-    "model_sha256": "383b7fdea128c6457a30b797749ba6c19a1ea5f6362cd7e5042d8873a264126e",
+    "events": 7303,
+    "model_sha256": "bfbf6d09075ea3f8067853decd32a6a5d9c328471be60d45e866b6d53c1fc40e",
     "outcomes": {
       "inline": {
-        "distinct_inputs": 4940,
-        "events": 31476,
+        "distinct_inputs": 4948,
+        "events": 31478,
         "max_steps": 131,
-        "sha256": "383b7fdea128c6457a30b797749ba6c19a1ea5f6362cd7e5042d8873a264126e"
+        "sha256": "bfbf6d09075ea3f8067853decd32a6a5d9c328471be60d45e866b6d53c1fc40e"
       },
       "table": {
-        "distinct_inputs": 4940,
-        "events": 31476,
+        "distinct_inputs": 4948,
+        "events": 31478,
         "max_steps": 155,
-        "sha256": "383b7fdea128c6457a30b797749ba6c19a1ea5f6362cd7e5042d8873a264126e"
+        "sha256": "bfbf6d09075ea3f8067853decd32a6a5d9c328471be60d45e866b6d53c1fc40e"
       }
     },
     "routing": 2692,
@@ -62,7 +62,7 @@
     "all_comparison": {
       "first": {
         "arithmetic_fit": false,
-        "bytes": 11352,
+        "bytes": 11364,
         "qualified": false,
         "sections": {
           "1": {
@@ -121,14 +121,14 @@
             "slack": 288
           },
           "8": {
-            "bytes": 1372,
+            "bytes": 1384,
             "items": [
               "controller"
             ],
-            "slack": 516
+            "slack": 504
           }
         },
-        "slack": -4120
+        "slack": -4132
       },
       "high": {
         "code": {
@@ -145,10 +145,10 @@
           "notice": 427,
           "selector": 222
         },
-        "first_margin": -7692,
-        "first_raw": 14924,
-        "hybrid_margin": -10838,
-        "hybrid_raw": 18070,
+        "first_margin": -7706,
+        "first_raw": 14938,
+        "hybrid_margin": -10852,
+        "hybrid_raw": 18084,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -173,7 +173,7 @@
       },
       "hybrid": {
         "arithmetic_fit": false,
-        "bytes": 13100,
+        "bytes": 13112,
         "qualified": false,
         "sections": {
           "1": {
@@ -238,15 +238,15 @@
             "slack": 80
           },
           "8": {
-            "bytes": 1832,
+            "bytes": 1844,
             "items": [
               "controller",
               "parser"
             ],
-            "slack": 56
+            "slack": 44
           }
         },
-        "slack": -5868
+        "slack": -5880
       },
       "low": {
         "code": {
@@ -263,10 +263,10 @@
           "notice": 189,
           "selector": 85
         },
-        "first_margin": -4104,
-        "first_raw": 11336,
-        "hybrid_margin": -5850,
-        "hybrid_raw": 13082,
+        "first_margin": -4118,
+        "first_raw": 11350,
+        "hybrid_margin": -5864,
+        "hybrid_raw": 13096,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -293,7 +293,7 @@
     "en": {
       "first": {
         "arithmetic_fit": true,
-        "bytes": 5188,
+        "bytes": 5200,
         "qualified": false,
         "sections": {
           "1": {
@@ -352,14 +352,14 @@
             "slack": 288
           },
           "8": {
-            "bytes": 1372,
+            "bytes": 1384,
             "items": [
               "controller"
             ],
-            "slack": 516
+            "slack": 504
           }
         },
-        "slack": 2044
+        "slack": 2032
       },
       "high": {
         "code": {
@@ -376,10 +376,10 @@
           "notice": 427,
           "selector": 0
         },
-        "first_margin": -1392,
-        "first_raw": 8624,
-        "hybrid_margin": -3818,
-        "hybrid_raw": 11050,
+        "first_margin": -1406,
+        "first_raw": 8638,
+        "hybrid_margin": -3832,
+        "hybrid_raw": 11064,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -404,7 +404,7 @@
       },
       "hybrid": {
         "arithmetic_fit": true,
-        "bytes": 6216,
+        "bytes": 6228,
         "qualified": false,
         "sections": {
           "1": {
@@ -469,15 +469,15 @@
             "slack": 80
           },
           "8": {
-            "bytes": 1832,
+            "bytes": 1844,
             "items": [
               "controller",
               "parser"
             ],
-            "slack": 56
+            "slack": 44
           }
         },
-        "slack": 1016
+        "slack": 1004
       },
       "low": {
         "code": {
@@ -494,10 +494,10 @@
           "notice": 189,
           "selector": 0
         },
-        "first_margin": 2059,
-        "first_raw": 5173,
-        "hybrid_margin": 1033,
-        "hybrid_raw": 6199,
+        "first_margin": 2045,
+        "first_raw": 5187,
+        "hybrid_margin": 1019,
+        "hybrid_raw": 6213,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -524,7 +524,7 @@
     "three": {
       "first": {
         "arithmetic_fit": true,
-        "bytes": 5632,
+        "bytes": 5644,
         "qualified": false,
         "sections": {
           "1": {
@@ -583,14 +583,14 @@
             "slack": 288
           },
           "8": {
-            "bytes": 1372,
+            "bytes": 1384,
             "items": [
               "controller"
             ],
-            "slack": 516
+            "slack": 504
           }
         },
-        "slack": 1600
+        "slack": 1588
       },
       "high": {
         "code": {
@@ -607,10 +607,10 @@
           "notice": 427,
           "selector": 229
         },
-        "first_margin": -1973,
-        "first_raw": 9205,
-        "hybrid_margin": -4437,
-        "hybrid_raw": 11669,
+        "first_margin": -1987,
+        "first_raw": 9219,
+        "hybrid_margin": -4451,
+        "hybrid_raw": 11683,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -635,7 +635,7 @@
       },
       "hybrid": {
         "arithmetic_fit": true,
-        "bytes": 6700,
+        "bytes": 6712,
         "qualified": false,
         "sections": {
           "1": {
@@ -700,15 +700,15 @@
             "slack": 80
           },
           "8": {
-            "bytes": 1832,
+            "bytes": 1844,
             "items": [
               "controller",
               "parser"
             ],
-            "slack": 56
+            "slack": 44
           }
         },
-        "slack": 532
+        "slack": 520
       },
       "low": {
         "code": {
@@ -725,10 +725,10 @@
           "notice": 189,
           "selector": 92
         },
-        "first_margin": 1615,
-        "first_raw": 5617,
-        "hybrid_margin": 551,
-        "hybrid_raw": 6681,
+        "first_margin": 1601,
+        "first_raw": 5631,
+        "hybrid_margin": 537,
+        "hybrid_raw": 6695,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -883,22 +883,22 @@
       "cases": 19,
       "sha256": "4cb675864331350d766a03e3cadf18044a11207aa5d5da77daddc6cb46d26ace"
     },
-    "integration_sha256": "875a10bce3d6d459c6a7a6bc60756821ebe9f0cca2c07abdc0511382706a97b4",
+    "integration_sha256": "cb10eaa43f3b1e1ffc1d3132811b81d9e182739df73f3c8306d819c91394f447",
     "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
     "sources": {
       "research/penf_snap_focus/calibration_loading/calibration_file.py": "648efba8975e14a9d4a0f4ba4e6a42ce36d4387576074e5d43f3f7fda1d9870b",
-      "research/penf_snap_focus/calibration_loading/evidence.json": "e0ee7afd9282f1d8378cbe228a2644fd13ad3536b48308443a0c5199b41ffdcc",
+      "research/penf_snap_focus/calibration_loading/evidence.json": "b38d872df2871994b9384c3c0ee26822ada7981c6cc7c9bfeb9f178fed603ed0",
       "research/penf_snap_focus/snap_focus_notices.py": "7d933825901d7e3240df6165d46249c3371729806187bf89bfe67595ff7e4efe",
       "research/penf_snap_integration/afl_assignments/languages.py": "209db6a0afd5bff395e12ee3b3c9cdba4d7dc5fd1fff4449803e2d8f97bcb913",
       "research/penf_snap_integration/code_space/budget.py": "7061a887bdc115eee1ca0998a0fc6dd1e83d9e99b2ec05c776849066ec489030",
       "research/penf_snap_integration/code_space/catalogue.py": "e34cd62ff0a69e9da5e7b373dbb2dd41a9aacdec0c839b7b3a6290cb58df20ab",
       "research/penf_snap_integration/code_space/compact.py": "d74d1334366571445c056c9b5dfecf2199177d4b205e049fa7bde9f7e1e62e2c",
-      "research/penf_snap_integration/code_space/probe.py": "0ef8886a66f57d1cfec6e0a3344bbed43ff988ccc76d3bb73f1801c85b0bf52e",
+      "research/penf_snap_integration/code_space/probe.py": "e47d43cfc597e71758433ae274106ade36538039e77cc40d9a7aed7623892472",
       "research/penf_snap_integration/code_space/supply.py": "fffdef19e9ffc1a68596872eb212955c1e164d0d2d54e9415faf6a7780069a4e",
       "research/penf_snap_integration/mn103.py": "da37773ea38d488c3b68d715f20d14cc7c8b8176b31b9bce926a1698cdbbd0d7",
-      "research/penf_snap_integration/native_controller.py": "0abc6839f58776e79a4e69155b5aae4eedc59a9c41d97a143c4311320f7fddb6",
-      "research/penf_snap_integration/protocol.py": "f27810f800f12f09b5756e52a3d85007844a384c71b76994733032eb38502814",
-      "research/penf_snap_integration/traces.py": "e7a7d1d392e83b743ef839dfddee7c2fd973abb2a8dfc5bd3d07648a24bc4629",
+      "research/penf_snap_integration/native_controller.py": "cb40301c0a744568325449359d1f4537be1e168ac3c84c96b202a9344b642ce1",
+      "research/penf_snap_integration/protocol.py": "2d2bf278f3fb99e38bd8b9ff619b5ff8bdd3cbcfabee99d0a185a4c56f92765b",
+      "research/penf_snap_integration/traces.py": "0862b11517d8adbb5102d4fa435eabf3e64cb16b923be9a9ae2aa9389c16ec48",
       "research/penf_snap_integration/variants/audit.py": "2ad0096a57e342dc1237861a692ea4dd9a72436b90910b387c36f1d6e71155dd",
       "tools/penf_boot_emulator.py": "cd79af8b516079ea7b5ba92c58fa6ea1041128ae9e08fbf14feec524476404d6",
       "tools/penf_code_space_audit.py": "57682fe125b52ace5ab16fe4c51a0ecd8bb5cd032f2620b9973121dc55e09f64",

@@ -9,7 +9,7 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 554 scenarios (7,301 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 554 scenarios (7,303 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
 | 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 264 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) includes both blocked-button notices in English, Spanish and Japanese. |
 | 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 17 lock frames and 70 preset frames. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
@@ -36,14 +36,14 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [275 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [277 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 198 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 211 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -55,6 +55,81 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round nineteen digest changes
+
+The [sequence audit](CONTROLLER.md#sequence-synthesis-audit) and
+[menu rules](CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu)
+cover the controller, both adapters and the two independent oracles.
+The [readiness comparison](readiness/PLAN.md#round-nineteen-comparison)
+checks 4,719 histories and 44,684 events per implementation.
+
+On PEN-F E122 stock 3.1 build 3101, relative to
+`4b4e34239810d55f8cdde0d462a62cac23aa1a59`, the shared
+[integration report](integration-evidence.json) changes from
+`875a10bce3d6d459c6a7a6bc60756821ebe9f0cca2c07abdc0511382706a97b4` to
+`cb10eaa43f3b1e1ffc1d3132811b81d9e182739df73f3c8306d819c91394f447`.
+The [space report](code_space/evidence.json) changes from
+`d1dabc17b122af2150a3a4ba30449b86dc38e4ecf974ccb0cd9f652cef9601fa` to
+`9c1125d316dd9c814b408de3a19829b827df0a605e7801e89df43bc53afe021f`.
+Only the measured controller size, hash and subtotals change in the
+[calibration loading report](../penf_snap_focus/calibration_loading/evidence.json),
+from `e0ee7afd9282f1d8378cbe228a2644fd13ad3536b48308443a0c5199b41ffdcc`
+to `b38d872df2871994b9384c3c0ee26822ada7981c6cc7c9bfeb9f178fed603ed0`.
+The following pairs are SHA-256 prefixes.
+
+| Source or measurement | Previous → current | Change |
+| --- | --- | --- |
+| `snap_focus_controller.py` | `433af75d9854` → `c4ab104decbb` | Close an unnumbered callback only on the exact live handle. |
+| `snap_focus_session.py` | `ad9ab7ce9cdf` → `7932278cc21f` | Share menu ownership without inventing a stamp. |
+| `snap_focus_locks.py` | `6b7b81d7700a` → `c40809adc12d` | Keep navigation local and withdraw on possible stock focus during setup. |
+| `body.py` | `9587079e1e6d` → `0056b0ea4add` | Separate raw notices from controller order. Unnumbered OK cancels the draft. |
+| `lab.py`, `workflow.py` | `10dbf950e785` → `ee9c195c2775`, `e9a0ec872671` → `5639e8771048` | Supply actual fixture sequences for taps and dial edits. |
+| `protocol.py`, `reference.py` | `f27810f800f1` → `2d2bf278f3fb`, `cce2c256746e` → `08b5d68c0450` | Represent missing callback order with zero and check identity before rejection. |
+| `native_controller.py` | `0abc6839f587` → `cb40301c0a74` | Check the same identity and reject a zero-ID success on GNU. |
+| Isolated function | `83d5777eb72a` → `ece8f2b8e758` | 1,918 → 1,940 bytes. The event and state remain 72 and 92 bytes. |
+| `strict_memory` | `8daab12385e5` → `75d284b82518` | The state write fault moves from synthetic code offset 253 to 264. The five rejected accesses, addresses and sizes are unchanged. |
+| `traces.py` | `e7a7d1d392e8` → `0862b11517d8` | Interleave a foreign callback before each matching rejection. |
+| `callback_checks`, `early_indications` | `2af5af942d9b` → `969a0c684e80`, `bcd9d2967cb5` → `6ac3b14cf33e` | 19 callback histories with 190 events, six mode histories. Other trace and routing groups retain their digests. |
+| `readiness/histories.py`, `readiness/oracle.py` | `43845e65b520` → `467e05145ac0`, `23acba43546a` → `4b199e6f0ea0` | Add 82 histories. A missing ID leaves the next number free. |
+| `readiness/coverage.json`, event stream | `a99563556c3e` → `115e4c6e6c6e`, `502ad176232b` → `83c3b65651fa` | 396 histories end Ready. GNU executes 7,339 distinct calls. |
+| `readiness/replay_base.py` | `958a23ee6bd7` → `ec3e9d4bda35` | Check eight original source hashes locally. Their concatenation in filename order hashes to `b1d823753b17` (prefix). |
+| `lock_oracle.py` | `a1fcdc0ea06c` → `038569b3dde2` | Distinguish menu ownership from a possible stock focus press. |
+| `test_snap_focus_controller.py`, `test_controller.py` | `b66b41f96486` → `ecc26ec71ccc`, `555af693ebcd` → `54f86fa74fae` | Check the next confirmation, activation and the unsigned limit. |
+| `test_body.py`, `test_lock_sequences.py` | `1fb25b62d5e5` → `65d942782c7f`, `7e4c3577e231` → `408c0a6d877d` | Exercise both adapters, stock pass-through, setup and loss. |
+| `test_readiness.py` | `992a2aefae3b` → `d4e1cb5032fd` | Compare order before and after each missing ID and run historical replay without Git. |
+| `calibration_loading/probe.py`, `test_evidence.py` | `0e8848a81ee1` → `ed9795f68cf7`, `5a7f7630a1c3` → `b9e5b74034d0` | Measure 52 bytes over the largest studied interior. |
+| `code_space/probe.py`, `test_evidence.py` | `0ef8886a66f5` → `e47d43cfc597`, `cecccce1269e` → `a57b0e9e46b0` | Refresh input hashes and measured budgets. |
+| Compact inline and table code | `bd90efb682af` → `b9eb74da9dd5`, `dccdc4fcc795` → `11c68905959a` | 1,384 and 1,280 code bytes. Table data remains 60 bytes. |
+| Both compact replays | `383b7fdea128` → `bfbf6d09075e` | 31,478 event calls with 4,948 distinct inputs per copy. |
+
+The [lock searches](test_lock_sequences.py) compare both virtual adapters.
+Only the service search reaches the new setup conflict states. A possible
+stock focus down in setup ends Ready immediately. Its release cannot
+certify photo cleanup. Recovery requires new stock evidence.
+
+| Search through six inputs | States expanded | Inputs per state | Transitions | Recoveries without sleep |
+| --- | ---: | ---: | ---: | ---: |
+| Arrow | 1,074 | 101 | 108,474 | 840 |
+| Arrow and movie shortcut | 1,828 | 36 | 65,808 | 2,052 |
+| Movie shortcut with service outcomes | 1,837 | 40 | 73,480 | 1,368 |
+| Total | 4,739 | | 247,762 | 4,260 |
+
+Separate generated cases check 36 menu edge histories and 72 possible
+focus presses during setup. Fifteen named regressions failed against
+the previous sources. They include release 7 after unnumbered OK,
+callback 6 after an unidentified delivery and AFL on key `0x94`.
+The [reproduction commands](readiness/PLAN.md#coverage-and-reproduction)
+cover the offline models, saved reports and bounded native replays.
+The native run finished all groups and stopped at the old `strict_memory`
+digest during report comparison. Replaying [the five fault cases](isolation.py)
+on both revisions isolated the 11-byte shift. After updating the digest,
+targeted checks covered the remaining report comparisons, including
+[bank round trips](coexist.py), probe sources and stock evidence. The
+compact report changed only in its two dependent input hashes. Its
+nine evidence tests passed again. The full suite was not repeated.
+Stock evidence, HSL, rendering, notice languages and calibration behavior
+are unchanged. No firmware was built or physical test performed.
 
 ## Readiness fuzz digest changes
 

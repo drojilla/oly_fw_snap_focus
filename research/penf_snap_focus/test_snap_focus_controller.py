@@ -35,6 +35,26 @@ class SnapFocusControllerTests(unittest.TestCase):
             stop=target.motion_stopped(query.activation_sequence - 1),
         )
 
+    def test_unsequenced_foreign_callback_preserves_next_confirmation_id(self):
+        c = self.controller
+        target = self.begin(sequence=1)
+        c.complete_a3(target, 0, 2, now=101)
+        stop = c.observe_stop(target, 3, now=102)
+        query = c.activate_query(target, 4, now=103)
+        sample = query.response_copied(5, 4, 100)
+        c.complete_query(None, 1, None, now=104, sequence=None)
+        c.complete_query(query, 0, sample, now=105, stop=stop, sequence=6)
+        self.assertEqual((c.state(106), c.confirmation_sequence), ("ready", 6))
+
+    def test_unsequenced_current_callback_preserves_next_activation_id(self):
+        c = self.controller
+        target = self.begin(sequence=1)
+        c.complete_a3(target, 0, 2, now=101)
+        query = c.activate_query(target, 3, now=102)
+        c.complete_query(query, 0, None, now=103, sequence=None)
+        self.assertTrue(c._query_finished)
+        self.assertIsNotNone(c.activate_query(target, 4, now=104))
+
     def test_idle_lens_before_ack_cannot_confirm_a_mid_travel_copy(self):
         target = self.begin(sequence=2)
         idle = target.motion_stopped(3)

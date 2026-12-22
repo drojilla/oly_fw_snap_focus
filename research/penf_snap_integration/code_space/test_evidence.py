@@ -14,7 +14,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "d1dabc17b122af2150a3a4ba30449b86dc38e4ecf974ccb0cd9f652cef9601fa":
+        if sha256(raw).hexdigest() != "9c1125d316dd9c814b408de3a19829b827df0a605e7801e89df43bc53afe021f":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]
@@ -92,16 +92,16 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual([hit[2] for hit in hits], [5, 9, 17, 21, 25])
 
     def test_copy_and_differential(self):
-        self.assertEqual(self.sizes["baseline"]["size"], 1918)
+        self.assertEqual(self.sizes["baseline"]["size"], 1940)
         self.assertEqual(self.sizes["baseline"]["event_bytes"], 72)
         self.assertEqual(self.sizes["baseline"]["state_bytes"], 92)
         split = self.sizes["split"]
-        self.assertEqual(split["first"] + split["second"], 1918)
+        self.assertEqual(split["first"] + split["second"], 1940)
         self.assertEqual(split["direct_extra"], 2 * split["crossings"])
         self.assertLess(split["shared_extra"], split["direct_extra"])
         replay = self.report["differential"]
         self.assertEqual((replay["scenarios"], replay["events"], replay["display_frames"],
-                          replay["routing"]), (554, 7301, 132, 2692))
+                          replay["routing"]), (554, 7303, 132, 2692))
         self.assertEqual(set(replay["outcomes"]), {"inline", "table"})
         for row in replay["outcomes"].values():
             self.assertEqual(row["sha256"], replay["model_sha256"])
@@ -144,7 +144,7 @@ class SpaceStudy(unittest.TestCase):
             languages.check_glyphs(strings, checked - {ord("効")})
 
     def test_budgets_fit_each_fragment_or_fail_closed(self):
-        expected = {"three": (1600, 532), "en": (2044, 1016), "all_comparison": (-4120, -5868)}
+        expected = {"three": (1588, 520), "en": (2032, 1004), "all_comparison": (-4132, -5880)}
         self.assertEqual(len(self.report["observation_windows"]), 30)
         for option, margins in expected.items():
             plan = self.report["estimates"][option]
@@ -168,7 +168,7 @@ class SpaceStudy(unittest.TestCase):
 
     def test_local_shortage_cannot_borrow_aggregate_margin(self):
         capacity = {row["section"]: row["budget"]["interior"] for row in self.rows if row["budget"]}
-        plan = budget.layout(capacity, 1918, "three", False)
+        plan = budget.layout(capacity, 1940, "three", False)
         self.assertGreater(plan["slack"], 0)
         self.assertLess(plan["sections"]["8"]["slack"], 0)
         self.assertFalse(plan["arithmetic_fit"])

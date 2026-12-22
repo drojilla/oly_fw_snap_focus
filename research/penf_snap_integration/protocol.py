@@ -58,7 +58,7 @@ def words(record):
 @dataclass(frozen=True)
 class Event:
     op: Op
-    seq: int
+    seq: int | None
     now: int
     session: int = 0
     attempt: int = 0
@@ -78,26 +78,17 @@ class Event:
 
     def pack(self):
         values = astuple(self)
-        notice = self.op in WITHDRAWALS or (self.op is Op.SWITCH and self.value == 2)
+        notice = (self.op in WITHDRAWALS or self.op is Op.CALLBACK
+                  or (self.op is Op.SWITCH and self.value == 2))
         if (type(self.op) is not Op or (self.seq == 0 and not notice) or
                 any(type(v) is not int or not 0 <= v <= UINT_MAX for v in values[1:])):
-            raise ValueError("Expected a known operation, nonzero sequence and unsigned words")
+            raise ValueError("Expected a known operation, permitted sequence and unsigned words")
         return EVENT_WORDS.pack(*values)
-
-    def reviewed(self, last_seq):
-        """In a synthetic stream, number the rejection of a missing callback ID.
-
-        The assigned number orders only the adapter's error report. It must
-        never turn a missing source sequence into successful evidence.
-        """
-        if self.op is Op.CALLBACK and self.seq is None:
-            if last_seq == UINT_MAX:
-                raise ValueError("Synthetic sequence exhausted")
-            return replace(self, seq=last_seq + 1, value=1)
-        return self
 
     def withdrawal(self):
         """Reserve sequence zero for revocation alone, never for positive evidence."""
+        if self.op is Op.CALLBACK and self.seq is None:
+            return replace(self, seq=0)
         if type(self.seq) is not int or not 0 < self.seq <= UINT_MAX:
             if self.op is Op.SWITCH:
                 return replace(self, seq=0, value=2)

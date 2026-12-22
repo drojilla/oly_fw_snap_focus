@@ -22,9 +22,9 @@ class Oracle:
         self.retries = 0
 
     def update(self, e):
-        missing = e.op == Op.CALLBACK and e.seq is None
-        fresh = missing or e.seq > self.last
-        self.last = self.last + 1 if missing else max(self.last, e.seq)
+        fresh = e.seq is not None and e.seq > self.last
+        if fresh:
+            self.last = e.seq
         if e.op in (Op.MODE_DIAL, Op.BANK, Op.MYSET, Op.MOVIE, Op.PLAYBACK, Op.SLEEP):
             self.photo = self.clear = False
             if e.op == Op.SLEEP:
@@ -62,6 +62,9 @@ class Oracle:
             return
         if (e.session, e.attempt) != (self.mount, self.attempt):
             return
+        if e.op == Op.CALLBACK and e.seq is None and self.query and e.query == self.query:
+            self.terminal = True
+            return
         if e.op == Op.MOVEMENT and e.seq >= (self.stop or self.attempt):
             self.stop = self.query = None
             self.status = "pending"
@@ -98,7 +101,7 @@ class Oracle:
             self.copy = e
         if e.op == Op.CALLBACK:
             self.terminal = True
-            if missing or e.value or not self.copy or not self.stop:
+            if e.value or not self.copy or not self.stop:
                 return
             if not self.attempt < self.ack < self.stop < self.query < self.copy.seq < e.seq:
                 return

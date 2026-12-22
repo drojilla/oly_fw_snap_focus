@@ -42,7 +42,6 @@ class Reference:
                 self.queued, self.finished)
 
     def update(self, event):
-        event = event.reviewed(self.last_seq)
         event.pack_for_controller()
         event = event.withdrawal()
         if event.op == Op.AFL_ON:
@@ -66,7 +65,8 @@ class Reference:
               and (event.seq == 0 or event.seq >= self.session)):
             # A delayed remount breaks continuity but cannot supply a fresh ID.
             self.lost()
-        elif event.op == Op.SLOT and self.matches_query(event):
+        elif self.matches_query(event) and (
+                event.op == Op.SLOT or (event.op == Op.CALLBACK and event.seq == 0)):
             self.ordered(event)
         elif self.late_interruption(event):
             # Nothing delivered late may advance the global sequence or grant clearance.
@@ -222,7 +222,7 @@ class Reference:
         elif e.op == Op.CALLBACK:
             self.finished = 1
             self.engine.complete_query(self.query, e.value, self.copy,
-                                       now=e.now, stop=self.stop, sequence=e.seq)
+                                       now=e.now, stop=self.stop, sequence=e.seq or None)
         elif e.op == Op.EXPIRE:
             self.finished = 1
             self.engine.observe_timer_expiry(self.query, e.seq, now=e.now)

@@ -10,7 +10,7 @@ from zlib import crc32
 from calibration_file import MAX_BYTES, PRESETS_MM, RECORD, select
 
 HERE = Path(__file__).resolve().parent
-DIGEST = "e0ee7afd9282f1d8378cbe228a2644fd13ad3536b48308443a0c5199b41ffdcc"
+DIGEST = "b38d872df2871994b9384c3c0ee26822ada7981c6cc7c9bfeb9f178fed603ed0"
 EMPTY = frozenset()
 IDS = tuple(i.to_bytes(16, "big") for i in range(1, 6))
 PAIRS = ((300, 1), (100, 0), (200, 2), (400, 3), (500, 4), (600, 5), (700, 6))
@@ -134,7 +134,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.data["free_bytes_proven"], 0)
         budget = self.data["budget"]
         self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
-        self.assertEqual(budget["controller"] - budget["largest_interior"], 30)
+        self.assertEqual(budget["controller"] - budget["largest_interior"], 52)
         for i in range(2):
             self.assertEqual(budget["subtotal"][i], budget["controller"]
                              + budget["reader_estimate"][i] + budget["parser_estimate"][i])

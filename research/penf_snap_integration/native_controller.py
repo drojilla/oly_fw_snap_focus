@@ -65,6 +65,9 @@ def dispatch(p):
     p.jump("switch")
 
     p.label("late_movement")
+    # Of the zero-ID records, only CALLBACK can reach this point.
+    # Check time and exact attempt/query identity before closing it.
+    p.branch("e.seq", "==", 0, "clock")
     p.branch("e.op", "!=", Op.MOVEMENT, "clock_only")
     p.branch("e.seq", "<", "s.attempt", "clock_only")
     p.branch("e.seq", "<", "s.stop", "clock_only")
@@ -239,6 +242,7 @@ def feedback(p):
 
     p.label("callback")
     p.set("s.finished", 1)
+    p.branch("e.seq", "==", 0, "pending")
     p.branch("e.value", "!=", 0, "pending")
     p.branch("s.copy_ok", "!=", 1, "pending")
     p.branch("s.queued", "==", 1, "pending")
@@ -286,7 +290,7 @@ def inputs_for(state, event):
     """Map only the controller, caller, exact records and minimal stack."""
     code = controller()
     wrapper = b"\xdd" + pack("<i", CODE - WRAPPER) + b"\0\4"
-    inputs = event.reviewed(state.last_seq).pack_for_controller()
+    inputs = event.pack_for_controller()
     regs = dict(SAVED_REGS, pc=WRAPPER, sp=INITIAL_SP, a0=CONTEXT, a1=INPUT)
     regions = [
         Region("caller", WRAPPER, wrapper, "rx"),

@@ -43,7 +43,8 @@ class Lab:
         body, model = self.body, self.body.trace.oracle
         prefix = key
         if key in KEYS:
-            owned = [body.route(edge(KEYS[key], release, self.native)) for release in (0, 1)]
+            owned = [body.route(edge(KEYS[key], release, self.native), sequence=body.key_clock + 1)
+                     for release in (0, 1)]
             if not any(owned):
                 prefix += " passed through"
         elif key == "setup":

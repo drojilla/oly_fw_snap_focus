@@ -159,30 +159,37 @@ class Body(LockInputs):
             self.switch_clock = 0
         self._sync_mode()
 
-    def attach(self, lens, profiles=(), *, input_sequence=None):
+    def attach(self, lens, profiles=(), *, input_sequence=None, controller_sequence=...):
         """A remount always opens a new session, even for the same lens label."""
-        stamp = input_sequence if valid_switch_sequence(input_sequence) else 0
-        self.key_clock = max(self.key_clock, stamp)
+        if valid_switch_sequence(input_sequence):
+            self._lock_clock(input_sequence)
+        if lens is None:
+            self.trace.send(Op.LOST, seq=controller_sequence)
+        else:
+            previous = self.trace.oracle.session
+            self.trace.send(Op.ATTACH, seq=controller_sequence)
+            if previous and self.trace.oracle.session == previous:
+                # This report predates the current mount.
+                self._sync_mode()
+                return previous
+            if not self.trace.oracle.session:
+                lens = None
         self.draft = None
         self.switch_clock = self.key_clock if lens is not None else 0
         self.lens = lens
         self.profiles = {}
-        if lens is None:
-            self.trace.send(Op.LOST)
-        else:
-            self.trace.send(Op.ATTACH)
-            if lens == SUPPORTED:
-                for profile in profiles:
-                    if (not isinstance(profile, Calibration) or profile.lens_id != lens
-                            or not valid_preset(profile.preset_mm)
-                            or type(profile.nominal_pulse) is not int
-                            or not 0 <= profile.nominal_pulse <= 65535
-                            or type(profile.observed_deviation) is not int
-                            or not 0 <= profile.observed_deviation <= 65535):
-                        continue
-                    # Conflicting or duplicate profiles do not qualify a preset.
-                    key = profile.preset_mm
-                    self.profiles[key] = None if key in self.profiles else profile
+        if lens == SUPPORTED:
+            for profile in profiles:
+                if (not isinstance(profile, Calibration) or profile.lens_id != lens
+                        or not valid_preset(profile.preset_mm)
+                        or type(profile.nominal_pulse) is not int
+                        or not 0 <= profile.nominal_pulse <= 65535
+                        or type(profile.observed_deviation) is not int
+                        or not 0 <= profile.observed_deviation <= 65535):
+                    continue
+                # Conflicting or duplicate profiles do not qualify a preset.
+                key = profile.preset_mm
+                self.profiles[key] = None if key in self.profiles else profile
         self._sync_mode()
         return self.trace.oracle.session
 
@@ -310,7 +317,7 @@ class Body(LockInputs):
         if type(raw) is not int:
             return False
         if raw in LENS_NOTICES:
-            self.attach(None, input_sequence=sequence)
+            self.attach(None, input_sequence=sequence, controller_sequence=None)
             return False
         # A movie press needs explicit shortcut context. Its release can
         # still belong to an earlier shortcut after a mode change.
@@ -319,12 +326,12 @@ class Body(LockInputs):
                                     sequence=sequence, generation=generation, now=now, ui_ms=ui_ms).consumed
         if raw in MODE_NOTICES:
             # Stock retains the event. Never infer a bank, detent or new focus mode.
-            self.observe(MODE_NOTICES[raw], input_sequence=sequence)
+            self.observe(MODE_NOTICES[raw], input_sequence=sequence, seq=None)
             return False
         if raw == MF_SWITCH:
             # A notification from either edge withdraws the previous clearance.
             # It remains available to stock handling in every context.
-            self.manual(self.trace.oracle.session, None, sequence=sequence)
+            self.manual(self.trace.oracle.session, None, sequence=sequence, controller_sequence=None)
             return False
         if raw not in EVENTS:
             return False
@@ -340,16 +347,20 @@ class Body(LockInputs):
                                         sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
             if decision is not None:
                 return decision.consumed
-        # Only an omitted virtual press or a menu event can borrow an ID.
-        # Explicit None on a shortcut always denotes missing source data.
-        if sequence is None and (key not in SHORTCUTS or (synthetic and logical == key)):
+        # Only an omitted shortcut down requests an ordered test fixture.
+        if synthetic and logical in SHORTCUTS:
             sequence = self.key_clock + 1
         if logical < 0xAC:
             owned = self._button_edge(key, logical != key, sequence, self.held,
                                       self.last_edge, self.key_clock)
             if owned is not None:
                 return owned
-            self.held[key] = self._press(key, delta)
+            if key == OK and sequence is None:
+                # Close this draft without committing edits or starting a request.
+                self.draft = None
+                self.held[key] = True
+            else:
+                self.held[key] = self._press(key, delta)
             return self.held[key]
         if not valid_switch_sequence(sequence) or sequence <= self.key_clock:
             return False

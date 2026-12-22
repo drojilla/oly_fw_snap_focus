@@ -11,7 +11,7 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,918 bytes regardless of the event. The
+The output is 1,940 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
@@ -111,6 +111,33 @@ omitted. A session without that timestamp applies only the input observation.
 `Trace.send` generates ordered test inputs when `seq` is omitted. An explicit
 `None` simulates missing source data.
 
+### Sequence synthesis audit
+
+**An unsequenced event may close or reject only the state it unambiguously
+belongs to. It never advances shared order or reserves a future ID.**
+This applies to the controller, both input adapters and each key's last
+numbered edge. The independent delivery time still checks expiry and
+rollback. A missing stamp cannot confirm a position, qualify a new mount
+or certify stock cleanup.
+
+| Site | Source of order and justification |
+| --- | --- |
+| [Python controller](../penf_snap_focus/snap_focus_controller.py), `begin`, `_Order.advance`, `_LiveQuery` | Submission initializes the attempt boundary. Only a supplied later integer advances it, including on an ordered foreign delivery. Request and retry increments distinguish local handles and retries only. |
+| `complete_query` | Removed the increment of `_order.last`. After the time check, a missing stamp closes only the exact unfinished query object. A foreign, retired or duplicate callback leaves the slot alone. |
+| [Session](../penf_snap_focus/snap_focus_session.py), lens, mode, switch, movement, lock and takeover inputs | Maxima retain actual supplied stamps. A snapshot of the key clock provides a lower bound for later switch clearance. Zero initializes the key clock and a proven queue drain permits reset. Lens session counters name objects only. |
+| [Both adapters](../penf_snap_focus/snap_focus_locks.py), `_route_lock`, `_button_edge`, `Locks.edge` | Removed the next-ID calculation for menu edges. Local ownership pairs an unnumbered menu down with its up. Neither edge writes a clock or per-key order without a stamp. Zero is the empty lower bound. A missing lock generation stays unknown. Selection and notice generations identify local lifetimes only. |
+| [Body](body.py), `route` | Only an omitted virtual Fn down explicitly requests the next synthetic key ID. Explicit `None` cannot start a shortcut. Dial changes and pass-through edges receive no substitute ID. Raw mode, switch and loss notices have no controller stamp and can only withdraw. |
+| `Body.attach`, `manual`, `observe`, `_lock_context`, `enter` | Input maxima use supplied stamps. Switch snapshots and drained resets follow the session rule. A lock's time check repeats the current controller ID for a clock-only tick. An omitted controller stamp on a modeled mount or ordered switch requests a trace fixture. Explicit `None` cannot establish either. |
+| [Trace builder](traces.py), [workflow](workflow.py) and [console](lab.py) | Omission in `Trace.send` requests a new ordered simulation event. It stops at the unsigned limit. Fixtures explicitly number taps, dial edits, levels and lock edges. The independent default time step and selection deadline are ticks. |
+| [ABI](protocol.py), [reference](reference.py) and [GNU routine](native_controller.py) | Removed `last_seq + 1` from callback conversion. Sequence zero denotes a withdrawal or a terminal rejection. A zero-ID CALLBACK checks time, session, attempt, activation and the finished flag. It can only close that query, even with result zero. Maxima and the native ordered branch advance only on supplied higher IDs. Zero also marks absent identities. Retry count and queue evidence cannot assign IDs. |
+| [Readiness generator](readiness/histories.py), [lock generator](test_lock_sequences.py) and their oracles | Only the producer of a numbered test input allocates the next ID. Missing deliveries leave it available. Deliberate gaps, ties and reversals test independently supplied order. The [historical replay](readiness/replay_base.py) excludes histories unsupported by the old record ABI. |
+
+With submission 1, ACK 2, stop 3, activation 4 and copy 5, an unidentified
+callback leaves 6 available for the real confirmation. A matching unnumbered
+callback instead leaves 6 available for a new activation. Neither case
+extends the deadline. The [readiness checks](test_readiness.py) compare
+the boundaries before and after each missing ID.
+
 | Observation | Decision |
 | --- | --- |
 | ATTACH, LOST | Clear the previous clearance, query and stop. An interrupted attempt becomes unavailable. |
@@ -126,7 +153,7 @@ omitted. A session without that timestamp applies only the input observation.
 | QUERY | Require a successful A3. Each activation revokes earlier feedback and starts a fresh observation. |
 | COPY | Require a single four-byte delivery, upper count four and the same 16-bit pulse from the live observation and reply. |
 | ENQUEUE | Optional producer evidence. If present, require a successful insertion after the copy and before the callback. |
-| CALLBACK | Use the first ordered terminal result. Older or tied deliveries only check the clock. Require success, a valid copy and a stop strictly between the successful ACK and query activation. Compare the pulse against the inclusive tolerance interval. |
+| CALLBACK | Use the first ordered terminal result. Older or tied numbered deliveries only check the clock. An unnumbered match closes the query without confirmation. Require success, a valid copy and a stop strictly between the successful ACK and query activation. Compare the pulse against the inclusive tolerance interval. |
 | EXPIRE | Close the unfinished query. A later fresh query can qualify before the same request deadline. |
 | SLOT | A conflicting write after confirmation withdraws position evidence, even when received out of order or still inside the tolerance. A malformed post-callback pulse also revokes it. |
 | MOVEMENT | Discard a stop at or before the motion and withdraw its position. A strictly later qualified stop remains usable. |
@@ -352,6 +379,18 @@ moving the row. New Fn shortcuts and photo lock services are ineligible
 while editing. A matching continuation of an existing lock follows its
 original owner. New locks in video, during a mode transition or in setup
 cannot witness photo cleanup, even when released back in photo.
+An unnumbered arrow can edit only the open draft. An unnumbered OK or
+Menu closes it without applying changes. A numbered OK is required to
+commit. With key clock 6, an unnumbered OK leaves both the clock and
+the previous OK stamp intact. Release 7 ends the hold.
+
+An arrow reserved for navigation stays consumed even if its down is
+stale. For any press that reaches lock classification while setup and a
+selection are active, a focus, mixed, split or unknown route can affect
+focus. Both adapters withdraw the selection and record the conflict
+before passing the press to stock. The model predicts no service call
+in setup. Recovery requires a matching stock photo pair, independent
+reconciliation and a fresh switch clear.
 Mode indications, lens loss, manual takeover and escaped focus work
 discard the draft. Physical menu dispatch and cleanup remain unknown.
 
@@ -546,7 +585,8 @@ expiry. [Round seventeen](PLAN.md#round-seventeen-digest-changes) adds
 alternate orphan releases, registered shortcut recovery, video and
 unsettled mode taps. The [backlog comparison](PLAN.md#backlog-digest-changes)
 adds cross-context lock presses, duplicate releases after a new press,
-menu navigation and recovery after unbinding. The input adapter runs on the host.
+menu navigation and recovery after unbinding. [Round nineteen](PLAN.md#round-nineteen-digest-changes)
+adds 36 menu histories and 72 possible focus presses in setup. The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.
 
@@ -573,7 +613,7 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 554 scenarios contain 7,301 events. The 19 `callback_checks` histories
+The 554 scenarios contain 7,303 events. The 19 `callback_checks` histories
 cover missing, late and tied deliveries with and without producer evidence. After
 QUERY 10, COPY 11 and ENQUEUE 12, CALLBACK 11 leaves the query open for
 CALLBACK 13. An ordered error, an insertion before the copy or a full queue
@@ -582,10 +622,10 @@ confirmation. The [direct controller test](../penf_snap_focus/test_snap_focus_co
 and [adapter comparison](test_controller.py) exercise the same ordering
 with immutable observations. In four added histories SWITCH 13 overtakes
 CALLBACK 12 or 13 after COPY 11. Success and error both leave the query
-open for CALLBACK 14. An unnumbered callback instead ends the current
-query without confirmation. The host gives the rejection the next
-synthetic sequence and a nonzero result. The raw ABI still requires an
-ordered record. The [independent comparison](readiness/PLAN.md) checks
+open for CALLBACK 14. In two histories an unnumbered foreign callback
+leaves the live query intact. An unnumbered match then closes it with
+no confirmation. Both carry zero in the ABI sequence word.
+The [independent comparison](readiness/PLAN.md) checks
 the controller, both adapters, the reference and the GNU routine at
 every step.
 

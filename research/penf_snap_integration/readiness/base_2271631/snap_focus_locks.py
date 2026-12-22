@@ -1,0 +1,391 @@
+"""Virtual MF lock inputs and edge ownership. No camera setters or resources."""
+
+from dataclasses import dataclass, replace
+from typing import NamedTuple
+
+from snap_focus_controller import valid_switch_sequence
+
+# Setting 1509 IDs, cross-checked against the saved language probe.
+TAGS = ("jpn enu deu fra esp chs cht kor ptg ita rus csy nld sve dan nor fin "
+        "hrv slv hun plk ell sky trk lvi eti lth ukr srb tha bgr ind msl rom").split()
+PENDING_TRANSLATION = {"focus": "icon-focus", "button": "icon-button"}
+CATALOGUE = {mode: (tag, PENDING_TRANSLATION.copy()) for mode, tag in enumerate(TAGS)}
+CATALOGUE[1] = ("enu", {"focus": "AFL blocked", "button": "Button blocked"})
+
+
+def notice_asset(mode, tag, kind, *, fits=True):
+    expected, messages = CATALOGUE.get(mode, (None, None)) if type(mode) is int else (None, None)
+    if fits is True and messages and expected == tag and messages.get(kind):
+        return messages[kind]
+    return PENDING_TRANSLATION[kind]
+
+
+class Notice:
+    """One transient label on a separate monotonic millisecond clock."""
+
+    def __init__(self):
+        self.mode, self.tag = 1, "enu"
+        self.last = self.owner = self.asset = self.until = None
+        self.generation = 0
+
+    def cancel(self):
+        if self.asset:
+            self.generation += 1
+        self.asset = self.owner = self.until = None
+
+    def language(self, mode, tag):
+        self.cancel()
+        self.mode, self.tag = mode, tag
+
+    def advance(self, ms):
+        if type(ms) is not int or ms < 0 or (self.last is not None and ms < self.last):
+            self.cancel()
+            return False
+        self.last = ms
+        if self.until is not None and ms >= self.until:
+            self.cancel()
+        return True
+
+    def show(self, ms, owner, kind):
+        if self.advance(ms):
+            self.generation += 1
+            self.owner, self.until = owner, ms + 1000
+            self.asset = notice_asset(self.mode, self.tag, kind)
+
+    def paint(self, ms, *, generation=None):
+        if generation is not None and generation != self.generation:
+            return None
+        if self.advance(ms):
+            return self.asset
+        return None
+
+
+# Logical IDs from the 3101 assignment experiment, including forced controls.
+ARROWS = (0x34, 0x38, 0x3C, 0x40)
+FIXED = 0xFC
+CUSTOM = (0x50, 0x5C, 0x60, 0x68, 0x6C, 0x70, 0x74, 0x78, 0x7C, 0x80, 0x8C, 0x90, 0x94)
+SOURCES = (*ARROWS, *CUSTOM, FIXED)
+REMAP = (22, 84, 88, 106, 473, 605, 2000, 2111, 2134, 2247, 2268, 2351)
+SHORTCUTS = (0x5C, 0x60)
+FOCUS_ROUTES = ("focus", "mixed", "split")
+POSSIBLE_FOCUS = (*FOCUS_ROUTES, "unknown")
+POSSIBLE_EXPOSURE = ("hold", "toggle", "split", "mixed", "unknown")
+
+
+@dataclass(frozen=True)
+class Binding:
+    """A supplied application decision, separate from the proposed Fn shortcuts.
+
+    Numeric actions are resolved assignments. 'split' and 'mixed' are hypothetical.
+    The ordinary toggle state belongs to stock. The virtual latch starts off.
+    """
+    action: int | str | None
+    profile: int | None = None
+    toggle: bool = False
+    context: str = "ordinary"
+    value: int = 2247
+    override: bool = False
+    current: bool = True
+    mf: bool = True
+    guard: bool = True
+    result: int = 0
+    exclusive: bool = True
+
+    def resolve(self, key):
+        if (type(key) is not int or key not in SOURCES or self.current is not True
+                or self.mf is not True or self.exclusive is not True
+                or type(self.value) is not int or type(self.override) is not bool
+                or type(self.toggle) is not bool or type(self.guard) is not bool
+                or type(self.result) is not int or self.result not in (0, 1)
+                or self.context not in ("ordinary", "target", "alternate")):
+            return "unknown"
+        if (type(self.action) not in (str, int) or
+                (self.profile is not None and
+                 (type(self.profile) is not int or self.profile not in (0, 1, 2)))):
+            return "unknown"
+        if self.override:
+            # The qualified arrow override selected navigation, action 33.
+            return "other" if key in ARROWS and self.action == 33 else "unknown"
+        if self.context == "target" and key in CUSTOM:
+            if self.value not in REMAP or self.action not in ("other", 7, 9):
+                return "unknown"
+            return "focus"
+        if self.action in ("mixed", "split", "other"):
+            return self.action if self.context == "ordinary" else "unknown"
+        if self.action == 9:
+            return "focus"
+        if self.action == 8 and self.context == "ordinary" and self.value in (46, 2247):
+            return "toggle"
+        if self.action != 7 or self.value != 2247 or self.profile is None:
+            return "unknown"
+        if self.profile == 2:
+            return "focus" if self.guard or self.context != "ordinary" else "denied"
+        if self.context != "ordinary":
+            # The alternate handler skipped AFL. No AEL was established there.
+            return "other"
+        return "toggle" if self.toggle else "hold"
+
+
+class Decision(NamedTuple):
+    consumed: bool = False
+    calls: tuple = ()
+    notice: str | None = None
+    withdraw: bool = False
+
+
+@dataclass(frozen=True)
+class Press:
+    generation: int | None
+    binding: Binding
+    consumed: bool = False
+    release_afl: bool = False
+    observed: bool = True
+
+
+class Locks:
+    """One owner per key, one shared AEL slot and independent focus warnings."""
+
+    def __init__(self):
+        self.bindings = {}
+        self.held = {}
+        self.focus_keys = set()
+        self.history = []
+        self.latched = False
+        self.slot = None
+        self.notice = Notice()
+        self.selection = 0
+
+    def start(self):
+        self.selection += 1
+        self.notice.cancel()
+
+    def sleep(self):
+        self.held.clear()
+        self.focus_keys.clear()
+        # Model delivery of stock's sleep unlock. No synthetic setter.
+        self.latched, self.slot = False, None
+        self.notice.cancel()
+
+    @property
+    def conflicting(self):
+        return bool(self.focus_keys)
+
+    def mark_conflict(self, key):
+        self.focus_keys.add(key)
+
+    def _uncertain(self, key, prior, binding, route, edge, stamp, released):
+        # Stock may have run either assignment. Never replay a guessed unlock.
+        routes = {route}
+        if prior:
+            routes.add(prior.binding.resolve(key))
+        if routes.intersection(POSSIBLE_EXPOSURE):
+            self.latched = self.slot = None
+        focus = bool(routes.intersection(POSSIBLE_FOCUS))
+        if edge != "up":
+            self.held[key] = Press(stamp, binding, observed=False)
+        if focus and not released:
+            self.mark_conflict(key)
+        return Decision(withdraw=focus and not released)
+
+    def _down(self, key, binding, route, sequence, active, show):
+        focus = route in FOCUS_ROUTES
+        toggle = route == "toggle" or (route == "split" and binding.toggle)
+        uncertain = toggle and (self.latched is None or self.slot is not None)
+        consumed = active and (focus or route == "denied" or uncertain)
+        stock_afl = focus and not active
+        self.held[key] = Press(sequence, binding, consumed,
+                               stock_afl and not binding.result and binding.context == "ordinary")
+        if active and uncertain:
+            return Decision(True, withdraw=True)
+
+        calls = ()
+        if route in ("hold", "toggle", "split"):
+            if not uncertain:
+                calls = ("AEL0" if toggle and self.latched else "AEL1",)
+            if toggle or not binding.result:
+                self.slot = None if toggle else key
+            self.latched = None if uncertain or binding.result else calls == ("AEL1",)
+        if stock_afl:
+            self.mark_conflict(key)
+            calls += ("AFL1",)
+            if route == "mixed":
+                self.latched = self.slot = None
+        notice = ("button" if route == "mixed" else "focus") if show and focus else None
+        return Decision(consumed, calls, notice, stock_afl)
+
+    def _release(self, key, prior, failed):
+        calls = ()
+        if self.slot == key:
+            calls = ("AEL0",)
+            self.slot = None
+            self.latched = None if failed else False
+        if prior.release_afl:
+            calls += ("AFL0",)
+        return Decision(prior.consumed, calls, withdraw=bool(prior.release_afl and failed))
+
+    def edge(self, key, binding, *, edge, sequence, generation, clock, active, status,
+             session, ui_ms, conflict):
+        timed = self.notice.advance(ui_ms)
+        prior = self.held.pop(key, None) if edge == "up" else self.held.get(key)
+        if binding is None and edge != "down":
+            if prior:
+                binding = prior.binding
+            elif edge == "up":
+                binding = Binding("other")
+        if not isinstance(binding, Binding):
+            binding = Binding(None)
+        route = binding.resolve(key)
+        stamp = sequence if valid_switch_sequence(sequence) else None
+        fresh = stamp is not None and stamp > clock
+        expected = stamp if edge == "down" else prior.generation if prior else None
+        current = generation is None or (valid_switch_sequence(generation) and generation == expected)
+        consistent = current and not conflict and route != "unknown"
+        if edge == "down" and prior is None and fresh and consistent:
+            show = timed and active and status in ("pending", "ready")
+            result = self._down(key, binding, route, sequence, active, show)
+            if result.notice:
+                self.notice.show(ui_ms, (key, sequence, session, self.selection), result.notice)
+            return result
+
+        # A service result may change between calls. It is not an assignment.
+        same = (prior is not None and prior.binding.resolve(key) == route
+                and prior.binding == replace(binding, result=prior.binding.result))
+        # Only a stock up can retire this key's warning. Even then the
+        # controller still needs a separate witness that focus work ended.
+        navigation = prior is None and binding.context == "ordinary" and route == "other"
+        released = edge == "up" and fresh and current and not conflict and (
+            (same and not prior.consumed) or navigation)
+        if released:
+            self.focus_keys.discard(key)
+        continuation = edge in ("up", "repeat", "long")
+        if same and consistent and prior.observed:
+            if fresh and continuation:
+                if edge == "up":
+                    return self._release(key, prior, binding.result)
+                return Decision(prior.consumed)
+            # Without order only an exact identity can retain Snap ownership.
+            replay = edge == "down" and stamp == prior.generation
+            identified = continuation and generation is not None and (
+                stamp is None or stamp > prior.generation)
+            if prior.consumed and (replay or identified):
+                if edge == "up" and self.slot == key:
+                    self.latched = self.slot = None
+                return Decision(True)
+
+        return self._uncertain(key, prior, binding, route, edge, stamp, released)
+
+
+class LockInputs:
+    """Common logical assignment boundary for the two virtual adapters."""
+
+    @property
+    def assigned(self):
+        return self._assigned
+
+    @assigned.setter
+    def assigned(self, enabled):
+        if enabled is True and self._shortcut_busy():
+            raise ValueError("A stock lock already owns a Snap shortcut")
+        self._assigned = enabled is True
+
+    def _shortcut_busy(self):
+        # A residual focus warning has no press owner. Assignment alone
+        # cannot clear it or attest to stock focus having stopped.
+        return any(k in self.locks.bindings or k in self.locks.held for k in SHORTCUTS)
+
+    def bind_lock(self, key, binding):
+        """Register a stock lookup, or supply None after verified removal of an idle binding."""
+        if (type(key) is not int or key not in SOURCES
+                or (self.assigned and key in SHORTCUTS)):
+            raise ValueError("Invalid or conflicting stock assignment")
+        if binding is None:
+            if key not in self.locks.bindings or key in self.locks.held:
+                raise ValueError("Expected a registered stock assignment with no held press")
+            del self.locks.bindings[key]
+            return
+        if not isinstance(binding, Binding):
+            raise ValueError("Invalid stock assignment")
+        if key in self.locks.held or (self.active and key in self.locks.bindings):
+            possible_focus = binding.resolve(key) in POSSIBLE_FOCUS
+            if possible_focus:
+                self.locks.mark_conflict(key)
+                self.focus_takeover()
+        self.locks.bindings[key] = binding
+
+    def _route_lock(self, key, binding, *, up, buttons, setup=False, sequence, generation, now, ui_ms):
+        """Return None only when the adapter must handle a virtual control."""
+        owned = buttons.get(key, False)
+        if owned and key in SHORTCUTS:
+            return None
+        reserved = setup or owned
+        if binding is None:
+            binding = self.locks.bindings.get(key)
+        tracked = key in self.locks.held or (up and key in self.locks.focus_keys)
+        if tracked or (not reserved and binding is not None):
+            # A pass-through Fn edge must not shadow a later lock assignment.
+            if buttons.get(key) is False:
+                del buttons[key]
+            return self.lock_edge(key, binding, edge="up" if up else "down", sequence=sequence,
+                                  generation=generation, now=now, ui_ms=ui_ms)
+        ordered = valid_switch_sequence(sequence)
+        if reserved or (key in SHORTCUTS and (self.assigned or ordered)):
+            return None
+        # An unassigned stock key has no Snap owner. Do not invent a
+        # timestamp or let a virtual menu hold shadow a later assignment.
+        if up:
+            buttons.pop(key, None)
+        if ordered:
+            self._lock_clock(sequence)
+        return Decision()
+
+    def _button_edge(self, key, up, sequence, buttons, last, clock):
+        """Return ownership, or None for a new virtual press to dispatch."""
+        owned = buttons.get(key, False)
+        if up and sequence is None:
+            return buttons.pop(key, False)
+        if not valid_switch_sequence(sequence) or sequence <= last.get(key, 0):
+            return owned
+        if not up and sequence <= clock:
+            return owned
+        last[key] = sequence
+        self._lock_clock(sequence)
+        if up:
+            return buttons.pop(key, False)
+        return owned if key in buttons else None
+
+    def lock_edge(self, key, binding, *, sequence, edge="down", generation=None,
+                  now=None, ui_ms=0):
+        active = self.active
+        if type(key) is not int or key not in SOURCES:
+            # No usable identity to retain. Require an independent witness.
+            self.locks.latched = self.locks.slot = None
+            self.focus_takeover()
+            decision = Decision(withdraw=True)
+            self.locks.history.append(decision)
+            return decision
+        status, session, clock, conflict, eligible = self._lock_context(key, now)
+        prior = self.locks.held.get(key)
+        if not eligible and (prior is None or edge == "down" or prior.binding == Binding("other")):
+            # A non-photo key belongs to its application. Its release cannot
+            # witness cleanup of an earlier photo lock on the same source.
+            binding = Binding("other")
+            conflict = edge == "up"
+        # A concurrent clock failure disqualifies classification.
+        conflict = conflict or (active and not self.active)
+        decision = self.locks.edge(key, binding, edge=edge, sequence=sequence,
+                                   generation=generation, clock=clock, active=active,
+                                   status=status, session=session, ui_ms=ui_ms,
+                                   conflict=conflict or (eligible and self.assigned and key in SHORTCUTS))
+        if valid_switch_sequence(sequence):
+            self._lock_clock(sequence)
+        if decision.withdraw:
+            self.focus_takeover()
+        self.locks.history.append(decision)
+        return decision
+
+    def _display_notice(self, ms, warning, focus_neutral):
+        if focus_neutral is not True:
+            self.focus_takeover()
+        if warning:
+            self.locks.notice.cancel()
+        return self.locks.notice.paint(ms)

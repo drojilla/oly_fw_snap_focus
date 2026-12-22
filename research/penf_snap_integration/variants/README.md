@@ -8,7 +8,7 @@ The UI, code placement, camera adapter and physical focus contract are
 unresolved. **Neither a build nor a hardware trial is qualified.**
 
 The original study uses base `2167ceb37a21810ec7debdb7125cd06db605160c`.
-The [round nine controller](../PLAN.md#round-nine-digest-changes) changes
+The [round nineteen controller](../PLAN.md#round-nineteen-digest-changes) changes
 the [size comparison](#can-the-controller-fit-on-stock) below.
 All ranges are half-open. Addresses refer to the main CPU mapping unless
 labelled otherwise. No package construction, new native probe, device I/O
@@ -58,7 +58,7 @@ editor and the three COLOR profiles intact. Here HSL means the separate
   audit hook before importing the lab. It rejects attempts to open files
   under `patches/hsl` or read `hsl-reproduction.json` and blocks
   `subprocess.Popen`. The
-  controller function hash, Python decisions (554 scenarios, 7,301 events),
+  controller function hash, Python decisions (554 scenarios, 7,303 events),
   routing, demo and 132 frame records match the respective
   [offline digests](../integration-evidence.json). For each preset a synthetic
   confirmation precedes a restart with the same record and a comparison with
@@ -151,8 +151,8 @@ They establish no safety distance.
 | 7 | `0x61100000` | 0 | Empty extent in this map | 0 |
 | 8 | `0x6115b800` | 2,028 | `0x6115b060..0x6115b7c0` | 1,888 |
 
-**None of these interiors fits the current 1,918-byte isolated function.**
-The largest, section 8, falls short by 30 bytes before any adapter.
+**None of these interiors fits the current 1,940-byte isolated function.**
+The largest, section 8, falls short by 52 bytes before any adapter.
 The [integration report](../integration-evidence.json) records the function
 size, 72-byte event and 92-byte state under `offline.controller`. The
 [original test](test_evidence.py) checks the historical 1,819-byte function

@@ -2,7 +2,7 @@
 
 from snap_focus_calibration import PRESETS_MM
 from snap_focus_controller import SnapFocusController, accepts_switch, valid_switch_sequence
-from snap_focus_locks import ARROWS, SHORTCUTS, LockInputs, Locks, SOURCES
+from snap_focus_locks import MENU, MENU_KEYS, OK, SHORTCUTS, LockInputs, Locks, SOURCES
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
 
@@ -10,7 +10,6 @@ from snap_focus_ui import display_snap, restore_distance
 # Logical UI events. Binding the two custom keys to Snap is a proposal.
 FN1_PRESS, FN1_RELEASE = 0x5C, 0x5D
 FN2_PRESS, FN2_RELEASE = 0x60, 0x61
-OK, MENU = 0x44, 0x48
 LENS_NOTICES = (0x16, 0x17, 0x18)  # Down, setup and trouble all break continuity.
 MODE_NOTICES = {0xAC: "mode_dial", 0x50: "movie", 0x4C: "playback"}
 
@@ -214,11 +213,8 @@ class SnapFocusSession(LockInputs):
                                         sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
             if decision is not None:
                 return None
-        if key not in SHORTCUTS:
-            if key not in (*ARROWS, OK, MENU) or not (self.setup_open or key in self._held):
-                return None
-            if sequence is None:
-                sequence = self._key_clock + 1
+        if key not in SHORTCUTS and (key not in MENU_KEYS or not (self.setup_open or key in self._held)):
+            return None
         if self._button_edge(key, key != event, sequence, self._held,
                              self._key_sequences, self._key_clock) is not None:
             return None

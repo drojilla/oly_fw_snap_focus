@@ -270,12 +270,9 @@ class SnapFocusController:
         """Capture one timely terminal D1/AD callback for the current query."""
         if self._target is None or self._check_time(now):
             return
-        # Overtaken results are clock-only. An unnumbered terminal delivery
-        # cannot establish order, even when no producer was observed.
-        if sequence is None:
-            # Number the local rejection only, never a successful delivery.
-            self._order.last += 1
-        elif not self.observe_sequence(sequence):
+        # A missing ID can only close the matching live query. Ordered
+        # deliveries still advance the boundary even for a retired query.
+        if sequence is not None and not self.observe_sequence(sequence):
             return
         if query is None or query is not self._query or self._query_finished:
             return

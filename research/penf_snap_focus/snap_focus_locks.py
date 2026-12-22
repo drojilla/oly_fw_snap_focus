@@ -56,6 +56,8 @@ class Notice:
 
 # Logical IDs from the 3101 assignment experiment, including forced controls.
 ARROWS = (0x34, 0x38, 0x3C, 0x40)
+OK, MENU = 0x44, 0x48
+MENU_KEYS = (*ARROWS, OK, MENU)
 FIXED = 0xFC
 CUSTOM = (0x50, 0x5C, 0x60, 0x68, 0x6C, 0x70, 0x74, 0x78, 0x7C, 0x80, 0x8C, 0x90, 0x94)
 SOURCES = (*ARROWS, *CUSTOM, FIXED)
@@ -233,8 +235,6 @@ class Locks:
         # A photo owner survives a context change. Conversely a press in
         # another application cannot certify cleanup when photo resumes.
         photo = prior.photo if prior and edge != "down" else eligible
-        if not eligible and not photo:
-            binding = Binding("other")
         if binding is None and edge != "down":
             if prior:
                 binding = prior.binding
@@ -243,6 +243,13 @@ class Locks:
         if not isinstance(binding, Binding):
             binding = Binding(None)
         route = binding.resolve(key)
+        if not eligible and not photo:
+            # Setup still has a live MF selection. Navigation is handled
+            # before this boundary. A possible stock AFL press escaping
+            # here must revoke focus without predicting a photo service.
+            if active and edge == "down" and route in POSSIBLE_FOCUS:
+                return self._uncertain(key, prior, binding, route, edge, stamp, False, photo)
+            binding, route = Binding("other"), "other"
         fresh = stamp is not None and stamp > clock
         expected = stamp if edge == "down" else prior.generation if prior else None
         current = generation is None or (valid_switch_sequence(generation) and generation == expected)
@@ -351,12 +358,17 @@ class LockInputs:
     def _button_edge(self, key, up, sequence, buttons, last, clock):
         """Return ownership, or None for a new virtual press to dispatch."""
         owned = buttons.get(key, False)
-        if up and sequence is None:
-            return buttons.pop(key, False)
-        if not valid_switch_sequence(sequence) or sequence <= last.get(key, 0):
+        if sequence is None:
+            if up:
+                return buttons.pop(key, False)
+            # Only a local menu press can take ownership without a stamp.
+            if self.setup_open and key in MENU_KEYS and key not in buttons:
+                return None
             return owned
-        if not up and sequence <= clock:
-            return owned
+        if (not valid_switch_sequence(sequence) or sequence <= last.get(key, 0)
+                or (not up and sequence <= clock)):
+            # A rejected navigation press must not escape to a stock assignment.
+            return owned or (not up and self.setup_open and key in ARROWS)
         last[key] = sequence
         self._lock_clock(sequence)
         if up:

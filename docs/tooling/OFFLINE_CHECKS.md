@@ -13,7 +13,7 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 275 tests across 18 modules with Pillow, including nine rendering
+discovers 277 tests across 18 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
@@ -45,21 +45,22 @@ and all 18 direct focus test modules without private inputs.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).
-The [lock searches](../../research/penf_snap_integration/PLAN.md#backlog-digest-changes)
-cover 243,202 transitions through six inputs and 4,140 recovery paths.
+The [lock searches](../../research/penf_snap_integration/PLAN.md#round-nineteen-digest-changes)
+cover 247,762 transitions through six inputs and 4,260 recovery paths.
 Separate checks cover 28,800 generation comparisons, 6,200 Fn shortcut
 histories, 18 duplicate or late releases, four menu arrow histories,
+36 interleaved menu histories, 72 possible focus presses in setup,
 ten unbinding histories and the
 [deadline boundary](../../research/penf_snap_integration/CONTROLLER.md#lock-handling-at-the-deadline).
 Both adapters run against an independent oracle. The default workflow
 runs these tests once through integration discovery.
 
-The integration step requires the pinned UI page and discovers 198 tests.
+The integration step requires the pinned UI page and discovers 211 tests.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
-checks 4,637 histories on four Python paths. CI skips only its GNU test.
+checks 4,719 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
 with both pinned inputs to include the fifth path.
-The integration replay covers 554 scenarios and 7,301 events.
+The integration replay covers 554 scenarios and 7,303 events.
 Node.js checks 264 LCD/EVF views for 132 frames
 and both notices for every menu ID. Japanese and Spanish use their own
 text. All other menus use English.

@@ -178,7 +178,7 @@ def setup_scenario(native=False, stock=False):
             from check_focus_display import ui_translation
             row = ui_translation(raw, logical, "EV_CHANGE_" + dial)
             raw = int(row["event"], 16)
-        require(body.route(raw, delta=1), "Dial editing")
+        require(body.route(raw, delta=1, sequence=body.key_clock + 1), "Dial editing")
     tap(body, "DOWN_KEY", stock)
     tap(body, "RIGHT_KEY", stock)
     require(body.distance == 2000 and not body.assigned and body.status == "off", "Draft leaked")

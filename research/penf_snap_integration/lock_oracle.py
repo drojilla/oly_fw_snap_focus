@@ -87,14 +87,16 @@ class Oracle:
         if context != "mode_pending" or self.context != "video":
             self.context = context
 
-    def menu_arrow(self, key, up):
-        """A fresh Up arrow edits one row. Its release may follow cancellation."""
-        self.clock += 1
+    def menu_edge(self, key, up, seq):
+        """Track Up, OK and Menu locally, including releases after closing."""
+        stamp = stamp_of(seq)
+        if stamp:
+            self.clock = max(self.clock, stamp)
         if up:
             del self.buttons[key]
-        else:
-            self.buttons[key] = (self.clock, True)
-            self.row = (2, 0, 1)[self.row]
+        elif key not in self.buttons:
+            self.buttons[key] = (stamp, True)
+            self.row = (2, 0, 1)[self.row] if key == 0x34 else None
 
     def advance(self, now):
         if now < self.now:
@@ -163,18 +165,21 @@ class Oracle:
         if op == "up":
             self.keys.pop(key, None)
             self.outside.discard(key)
-        if not self.eligible and not photo_edge:
-            supplied = Assignment("outside")
         if supplied is None:
             supplied = self.bindings.get(key)
         if supplied is None and op != "down":
             supplied = original
         current = supplied or Assignment("unknown")
+        # A proposed menu cannot vouch for a stock focus press. If it
+        # could affect a live request, require independent reconciliation.
+        escaped = self.setup and self.active and op == "down" and "F" in current.effects
+        if not self.eligible and not photo_edge and not escaped:
+            current = Assignment("outside")
         effects, action, notice = ACTIONS.get(current[:2], UNKNOWN)
         ordered = stamp is not None and stamp > self.clock
         expected = stamp if op == "down" else start
         matches = gen is None or (stamp_of(gen) is not None and gen == expected)
-        reliable = matches and not conflict and current[:2] in ACTIONS
+        reliable = matches and not conflict and not escaped and current[:2] in ACTIONS
 
         if old is None and op == "down" and ordered and reliable:
             blind = action == "toggle" and (self.exposure is None or self.slot is not None)

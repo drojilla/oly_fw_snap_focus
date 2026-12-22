@@ -68,6 +68,19 @@ class Preferences(unittest.TestCase):
 
 
 class LensSafety(unittest.TestCase):
+    def test_unsequenced_remount_cannot_spend_or_supply_a_mount_id(self):
+        body = fixture(False)
+        tap(body, "CUSTOM_KEY")
+        previous = body.trace.oracle.last_seq
+        self.assertEqual(body.attach(SUPPORTED, PROFILES, controller_sequence=None), 0)
+        self.assertEqual(body.trace.oracle.last_seq, previous)
+        self.assertFalse(body.active or body.lens or body.profiles)
+        current = body.attach(SUPPORTED, PROFILES, controller_sequence=previous + 1)
+        self.assertEqual(current, previous + 1)
+        self.assertEqual(body.attach("retired", controller_sequence=previous), current)
+        self.assertEqual(body.lens, SUPPORTED)
+        self.assertIn(2000, body.profiles)
+
     def test_ambiguous_raw_lens_notices_require_reidentification(self, *, native=False):
         for raw, seq, stage in product((0x04060000, 0x04060060), (None, 0, 2, 12),
                                        ("off", "pending", "ready")):
@@ -309,6 +322,43 @@ class LensSafety(unittest.TestCase):
 
 
 class Interactions(unittest.TestCase):
+    def test_unsequenced_raw_indications_withdraw_without_taking_a_controller_id(self):
+        for raw in (0x04060000, 0x02021901, 0x0200120A, 0x02000087, 0x03000055):
+            with self.subTest(raw=raw):
+                body = fixture(False)
+                tap(body, "CUSTOM_KEY")
+                last = body.trace.oracle.last_seq
+                self.assertFalse(body.route(raw, sequence=None))
+                self.assertFalse(body.active)
+                self.assertEqual((body.trace.oracle.last_seq, body.key_clock), (last, 3))
+                body.observe(Op.PHOTO, seq=last + 1)
+                self.assertTrue(body.photo_available)
+
+    def test_unsequenced_dial_and_pass_through_leave_next_key_free(self):
+        for raw in (CHANGES["MAIN_DIAL"][0], CHANGES["FOCUS_RING"][0],
+                    KEYS["1ST_RELEASE"][0], KEYS["MENU_KEY"][0]):
+            with self.subTest(raw=raw):
+                body = fixture(False)
+                if raw == CHANGES["MAIN_DIAL"][0]:
+                    body.open_setup()
+                self.assertFalse(body.route(raw, sequence=None, delta=1, focus_neutral=True))
+                self.assertEqual((body.key_clock, body.last_edge, body.held), (1, {}, {}))
+                if body.setup_open:
+                    self.assertTrue(body.route(raw, sequence=2, delta=1))
+                else:
+                    self.assertTrue(body.route(FN1, sequence=2))
+
+    def test_missing_ok_closes_draft_without_submitting_an_unordered_request(self):
+        body = fixture(False)
+        body.open_setup()
+        tap(body, "RIGHT_KEY")
+        before = body.trace.record()
+        self.assertTrue(body.route(KEYS["OK_KEY"][0], sequence=None))
+        self.assertFalse(body.setup_open or body.active)
+        self.assertEqual(body.trace.record(), before)
+        self.assertTrue(body.route(KEYS["OK_KEY"][0] + RELEASE, sequence=4))
+        self.assertFalse(body.held)
+
     def test_early_stock_indication_precedes_key_filter_and_draft_edit(self):
         for raw, seq in product((0x02021901, 0x0200120A, 0x02000087, 0x03000055),
                                 (None, 0, 2, 12)):

@@ -375,8 +375,8 @@ a camera test, motion, firmware generation or installation.
 uses 64-byte margins and inward 16-byte alignment. We rerun its section
 calculation with HSL ranges and measure the [current isolated controller](../../penf_snap_integration/CONTROLLER.md)
 in memory. The older 1,819-byte figure is obsolete for this tree.
-The controller is 1,918 bytes. Section 8's studied interior
-`0x6115b060..0x6115b7c0` is 1,888 bytes, already **30 bytes short**.
+The controller is 1,940 bytes. Section 8's studied interior
+`0x6115b060..0x6115b7c0` is 1,888 bytes, already **52 bytes short**.
 These intervals are not approved placements.
 
 **D.** Two planning scenarios use the [local emitter](../../penf_snap_integration/mn103.py)
@@ -391,7 +391,7 @@ prologues, exits and a small CRC routine in the parser.
 | Fixed path, gating, request, completion, invalidation | 12–24 | 10–20 | 6–12 | 60–120 | 272–744 |
 | Framing, CRC, identity, conflicts, interval validation | 22–36 | 12–24 | 4–8 | 130–270 | 452–1,082 |
 
-Allow **724–1,826 additional code bytes**, or **2,642–3,744** with the
+Allow **724–1,826 additional code bytes**, or **2,664–3,766** with the
 controller, before signature verification, trust data, task integration,
 UI, adapters, linkage and literals. A packed built-in table adds 44 bytes
 per identity before its envelope, 176 for four. The staging buffer alone

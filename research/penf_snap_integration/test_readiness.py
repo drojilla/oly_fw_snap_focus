@@ -4,7 +4,9 @@ from collections import Counter
 from functools import lru_cache
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import unittest
 
@@ -126,7 +128,14 @@ def replay(words, native=None, digest=None):
     oracle, controller = Oracle(), Direct()
     session = Direct(SnapFocusSession("C-AF", assigned=True))
     body, ref, state = Body(mode="C-AF", assigned=True), Reference(), State()
+
+    def boundaries():
+        return (oracle.last, body.trace.oracle.last_seq, ref.last_seq, state.last_seq,
+                *(a.c._order.last if a.c._order else None for a in (controller, session)))
+
     for i, e in enumerate(events(words)):
+        if e.seq is None:
+            before = boundaries()
         oracle.update(e)
         expected = oracle.status, oracle.status == "ready"
         results = {"controller": controller.send(e), "session": session.send(e),
@@ -134,6 +143,8 @@ def replay(words, native=None, digest=None):
         if native:
             state = native(state, e)
             results["GNU"] = state.name, state.name == "ready"
+        if e.seq is None and boundaries() != before:
+            raise AssertionError(words[:i+1], "Missing ID moved a boundary", before, boundaries())
         if digest:
             digest.update(json.dumps([*vars(e).values(), oracle.status], separators=(",", ":")).encode())
         different = {k: v for k, v in results.items() if v != expected}
@@ -143,6 +154,15 @@ def replay(words, native=None, digest=None):
 
 
 class Readiness(unittest.TestCase):
+    def test_historical_replay_loads_pinned_sources_without_git(self):
+        replay_script = REPORT.with_name("replay_base.py")
+        # A fresh interpreter keeps the historical import names isolated.
+        result = subprocess.run([sys.executable, "-B", str(replay_script)],
+                                env=dict(os.environ, PATH=""), capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Excluded 152 of 4719 histories", result.stdout)
+        self.assertIn("controller 452 mismatching steps, 113 histories", result.stdout)
+
     def test_switch_with_a_gap_overtakes_success_and_error(self):
         for seq in (12, 13):
             for name in ("callback", "error"):
@@ -191,6 +211,16 @@ class Readiness(unittest.TestCase):
                 rejected = SETUP + path[:-1] + ("missing", "callback")
                 self.assertEqual(replay(rejected), "pending")
                 self.assertEqual(replay(rejected + PATH[2:]), "ready")
+
+    def test_unsequenced_callbacks_preserve_the_next_real_id(self):
+        for path in (PATH, QUEUED):
+            for token in ("foreign", "wrong_attempt", "wrong_query", "retired"):
+                with self.subTest(path=path, token=token):
+                    words = SETUP + path[:-1] + ((token, None), "callback")
+                    self.assertEqual([e.seq for e in events(words)][-3:],
+                                     [len(words) - 2, None, len(words) - 1])
+                    self.assertEqual(replay(words), "ready")
+            self.assertEqual(replay(SETUP + path[:-1] + ("missing",) + PATH[2:]), "ready")
 
     def test_third_retry_cannot_confirm(self):
         self.assertEqual(replay(SETUP + ("retry",) * 3 + PATH), "transfer_error")

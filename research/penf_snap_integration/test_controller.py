@@ -67,6 +67,30 @@ class ABI(unittest.TestCase):
                 tr.send(Op.SWITCH, seq=3)
                 self.assertEqual(tr.begin(seq=5), "pending")
 
+    def test_unsequenced_callback_rejects_only_the_live_query_even_at_uint_max(self):
+        tr = mounted()
+        tr.begin()
+        tr.ack()
+        tr.send(Op.STOP, value=1)
+        tr.send(Op.QUERY)
+        tr.copied(seq=UINT_MAX)
+        tr.send(Op.CALLBACK, seq=None, query=5)
+        self.assertFalse(tr.oracle.finished)
+        tr.send(Op.CALLBACK, seq=None)
+        self.assertTrue(tr.oracle.finished)
+        self.assertEqual(tr.oracle.last_seq, UINT_MAX)
+        tr.finish("pending")
+
+    def test_native_input_for_missing_callback_has_no_source_id(self):
+        event = Event(Op.CALLBACK, None, 10, session=1, attempt=3, query=6)
+        for last in (7, UINT_MAX):
+            regions, _, _ = inputs_for(State(last_seq=last), event)
+            encoded = next(r.data for r in regions if r.name == "event")
+            self.assertEqual(EVENT_WORDS.unpack(encoded)[1], 0)
+            self.assertEqual(encoded, event.pack_for_controller())
+        with self.assertRaises(ValueError):
+            event.pack()
+
     def test_sequence_exhaustion_does_not_wrap(self):
         tr = Trace()
         tr.send(Op.ATTACH, seq=UINT_MAX)

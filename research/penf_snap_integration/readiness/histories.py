@@ -68,8 +68,10 @@ def events(words):
             op, args = VARIANTS[word]
         else:
             op, args = Op[word.upper()], {}
-        yield Event(op, None if word == "missing" else seq, now, **(ids | args))
-        if seq > last:
+        if word == "missing":
+            seq = None
+        yield Event(op, seq, now, **(ids | args))
+        if seq is not None and seq > last:
             last = seq
             if op == Op.ATTACH:
                 mount = seq
@@ -84,6 +86,16 @@ def events(words):
 
 
 def histories():
+    # Give the next actual observation the very next number. Exercise
+    # missing identity, retired handles and a terminal rejection before
+    # the next activation, with and without a producer.
+    for path in (PATH, QUEUED):
+        for token in ("foreign", "wrong_attempt", "wrong_query", "retired", "error", "callback"):
+            for pos in range(len(path) + 1):
+                yield "unsequenced", (SETUP + path[:pos] + ((token, None),)
+                                      + path[pos:] + PATH[2:])
+        yield "unsequenced", SETUP + path[:-1] + ("missing",) + PATH[2:]
+        yield "unsequenced", SETUP + path[:-1] + ("query", "copy", ("retired", None), "callback")
     for length in range(6):
         for suffix in product(PATH, repeat=length):
             yield "short", SETUP + suffix

@@ -123,6 +123,66 @@ def confirm(body, session, now):
 
 
 class LockSequences(unittest.TestCase):
+    def test_unsequenced_ok_leaves_release_seven_for_both_adapters(self):
+        body, session, _ = dict(seeded())["ready"]
+        raw, key = KEYS["OK_KEY"]
+        body.open_setup()
+        session.open_setup()
+        self.assertTrue(route(body, session, raw, key, None, 10))
+        self.assertFalse(body.setup_open or session.setup_open)
+        self.assertEqual((body.held, session._held), ({key: True},) * 2)
+        self.assertTrue(route(body, session, raw + 0x10000, key + 1, 7, 11))
+        self.assertEqual((body.held, session._held), ({}, {}))
+
+    def test_setup_afl_press_cannot_reach_stock_with_ready_still_visible(self):
+        for adapter in dict(fixtures(False))["ready"]:
+            with self.subTest(adapter=type(adapter).__name__):
+                adapter.bind_lock(0x94, Binding(9))
+                adapter.open_setup()
+                decision = adapter.lock_edge(0x94, Binding(9), sequence=20)
+                self.assertTrue(decision.consumed or decision.withdraw)
+                if not decision.consumed:
+                    self.assertFalse(adapter.active)
+                    self.assertEqual(adapter.locks.focus_keys, {0x94})
+
+    def test_generated_setup_focus_routes_and_next_real_id(self):
+        for status, triple in seeded(include_error=True):
+            if status == "off":
+                continue
+            for key, name, stamp in product((0x94, MOVIE, START),
+                                            ("focus", "mixed", "split", "profile"), ("fresh", None)):
+                with self.subTest(status=status, key=key, binding=name, timing=stamp):
+                    body, session, model = deepcopy(triple)
+                    for event in (("assign", False), ("bind", key, name), ("setup",),
+                                  ("down", key, stamp, name), ("up", key, "fresh", name)):
+                        self.step(body, session, model, event)
+                    self.assertFalse(body.active or session.active)
+                    self.assertTrue(model.pending)
+                    self.assertEqual(model.blocked, {key})
+                    self.assertEqual(model.clock, 8 if stamp else 7)
+
+    def test_generated_unsequenced_menu_edges_leave_next_number_available(self):
+        for status, triple in seeded():
+            for name, down, up in product(("UP_KEY", "OK_KEY", "MENU_KEY"),
+                                           (None, "fresh"), (None, "fresh")):
+                with self.subTest(status=status, key=name, down=down, up=up):
+                    body, session, model = deepcopy(triple)
+                    for event in (("setup",), ("menu", name, False, down), ("menu", name, True, up),
+                                  ("setup",), ("menu", name, False, "fresh"),
+                                  ("menu", name, True, "fresh")):
+                        self.step(body, session, model, event)
+                    self.assertFalse(body.held or session._held)
+
+    def test_stale_setup_navigation_cannot_escape_to_afl(self):
+        body, session, _ = dict(seeded())["ready"]
+        for adapter in (body, session):
+            adapter.bind_lock(KEY, Binding(9))
+            adapter.open_setup()
+        for stamp in (6, 0, 5):
+            self.assertTrue(route(body, session, RAW, KEY, stamp, 10))
+            self.assertEqual(body.draft.row, 0)
+            self.assertFalse(body.held or session._held)
+
     def test_duplicate_up_after_repress_preserves_snap_and_exposure_owners(self):
         for profile in (2, 0):
             focus = profile == 2
@@ -690,10 +750,15 @@ class LockSequences(unittest.TestCase):
             body.open_setup()
             session.open_setup()
             stock.enter(op)
-        elif op == "arrow":
-            up = event[1]
-            stock.menu_arrow(KEY, up)
-            self.assertTrue(route(body, session, RAW + (up << 16), KEY + up, stock.clock, now))
+        elif op in ("arrow", "menu"):
+            name, up, timing = ("UP_KEY", event[1], "fresh") if op == "arrow" else event[1:]
+            raw, key = KEYS[name]
+            sequence = clock + 1 if timing == "fresh" else None
+            before = body.last_edge.copy(), session._key_sequences.copy(), body.trace.oracle.last_seq
+            stock.menu_edge(key, up, sequence)
+            self.assertTrue(route(body, session, raw + (up << 16), key + up, sequence, now))
+            if sequence is None:
+                self.assertEqual((body.last_edge, session._key_sequences, body.trace.oracle.last_seq), before)
             self.assertFalse(body.locks.history or session.locks.history)
         elif op == "cancel":
             if stock.setup:
@@ -772,7 +837,8 @@ class LockSequences(unittest.TestCase):
         for held, last in ((body.held, body.last_edge), (session._held, session._key_sequences)):
             self.assertEqual(held, buttons)
             for key, (down, _) in stock.buttons.items():
-                self.assertEqual(last[key], down)
+                if down is not None:
+                    self.assertEqual(last[key], down)
         self.assertEqual((body.key_clock, session._key_clock), (stock.clock,) * 2)
         self.assertEqual((body.assigned, session.assigned), (stock.assigned,) * 2)
         self.assertEqual((body.context == "video", not session.photo), (stock.context == "video",) * 2)
@@ -866,7 +932,7 @@ class LockSequences(unittest.TestCase):
         return len(seen), len(inputs), len(recovered)
 
     def test_service_prefixes_through_six_inputs(self):
-        self.assertEqual(self.explore(SERVICES), (1723, 40, 1248))
+        self.assertEqual(self.explore(SERVICES), (1837, 40, 1368))
 
     def test_afl_at_deadline_keeps_mf_without_confirming_or_showing_a_notice(self):
         for initial, triple in seeded(include_error=True):

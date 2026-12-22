@@ -3,7 +3,8 @@
 Target Olympus PEN-F E122 stock 3.1 build 3101. The [oracle](oracle.py)
 imports only the event vocabulary. It keeps its own submission, ACK,
 stop, query, copy and optional producer evidence and checks the entire
-strict inequality at the first ordered callback. It checks expiry on
+strict inequality at the first ordered callback. A matching unnumbered
+callback closes that query without advancing order. It checks expiry on
 delivery, including for a foreign or stale result. The calibrated fixture
 uses 2 m, A3 field 400, target 100, inclusive tolerance 1 and a 100-tick
 budget. These are synthetic inputs. Stock scheduling, callback identity,
@@ -12,6 +13,7 @@ unverified. There were no physical tests.
 
 ## What differed on 2271631
 
+These figures describe the original 4,637 histories before round nineteen.
 A history counts once per affected implementation, even if a wrong
 indication persisted. The rows overlap. The [driver](../test_readiness.py)
 compares the full status after each event and the confirmation flag on both
@@ -52,10 +54,10 @@ describe the differences, including conservative outcomes.
   cases. A second callback cannot repair it. A new activation may still
   qualify. An explicit `None` on delivery is distinct from omitting the
   argument to the synthetic trace builder, which requests an ordered
-  fixture event. The raw ABI rejects missing IDs. The host numbers only
-  the rejection at the next synthetic ID and sets a nonzero result.
-  The [baseline replay](replay_base.py) supplies that error to the old
-  record interfaces and passes the missing ID directly to Python.
+  fixture event. The earlier comparison substituted an ordered error for
+  missing IDs on the old record interfaces. That substitution could
+  consume the next real sequence. The current ABI reserves zero to reject
+  a matching callback without numbering it.
 - **More than one copy.** An invalid or out-of-tolerance observation
   followed by a matching copy could confirm. An adapter retaining the first
   good copy could also confirm after a bad second copy. A second outside
@@ -73,16 +75,36 @@ describe the differences, including conservative outcomes.
   It now reports Unavailable, as on the other paths. Neither mount inherits
   a verified position.
 
+## Round nineteen comparison
+
+The [historical replay](replay_base.py) verifies SHA-256 for eight original
+project modules in [base_2271631](base_2271631/) before importing them in
+a fresh interpreter. The modules come from
+`2271631f7c3714857fb0714033719161251fb3e3`. The current driver, oracle,
+event generator and shared support code supply the comparison. No Git
+object or checkout of that revision is needed.
+
+On the current corpus the original controller disagrees at 452 steps
+in 113 histories, including 66 with false Ready. The original session
+disagrees at 183 steps in 84 histories, including 60 with false Ready.
+Both direct interfaces receive every missing ID. The old record ABI
+cannot represent 152 histories. The script reports and excludes those
+whole histories from the old Body, reference and optional GNU comparison.
+Across the other 4,567 histories the old Body disagrees twice, once
+with false Ready, and the old Python reference agrees throughout.
+This historical limitation does not affect the current five-way checks.
+
 ## Coverage and reproduction
 
-[4,637 histories and 43,660 event checks per implementation](coverage.json)
-include 314 histories ending Ready. The digest covers the event fields in
+[4,719 histories and 44,684 event checks per implementation](coverage.json)
+include 396 histories ending Ready. The digest covers the event fields in
 ABI order, including a null for a missing ID, followed by the oracle status,
 as consecutive compact JSON arrays. [Generation](histories.py) uses these
 bounds. Counts include deliberate overlap between groups.
 
 | Histories | Scope |
 | ---: | --- |
+| 82 | Interleave callbacks without IDs across every gap, including foreign sessions, wrong attempts, retired activations, success and error. The next actual event reuses the next number. Check a fresh query immediately after a rejection, with and without a producer. |
 | 3,906 | All words of lengths 0 through 5 over ACK, stop, query, copy and callback after mount, clear and start. Includes missing ACK, no stop and duplicate callbacks. |
 | 120 | All permutations of five source IDs in a fixed delivery order. |
 | 224 | Insert each of 32 observations into every gap in the six-step path with enqueue. |
@@ -96,15 +118,14 @@ bounds. Counts include deliberate overlap between groups.
 Run from the repository root with Python 3.12. Public test discovery runs
 the Python corpus and explicitly skips the GNU comparison. The native
 option runs both when the pinned simulator and main image exist. A bad
-hash or simulator fault fails the run. The optional historical commands
-require the original commit locally. They read its Python sources with
-`git show` into a temporary subdirectory of this worktree and leave the
-current branch and input links alone.
+hash or simulator fault fails the run. A separate regression runs the
+historical script with an empty executable search path.
 
 ```sh
 lab=research/penf_snap_integration
 python3 -B "$lab/test_readiness.py" -v
 python3 -B "$lab/test_readiness.py" --native -v
+python3 -B "$lab/readiness/replay_base.py"
 python3 -B "$lab/readiness/replay_base.py" --native
 python3 -B "$lab/verify.py" --native
 python3 -B "$lab/code_space/probe.py" --compare
@@ -131,7 +152,7 @@ and GNU engine SHA-256
 The [isolated controller](../native_controller.py) runs only the project
 routine in synthetic memory, bounded to 500 instructions. It maps no stock
 code or hardware. One run caches identical state and event pairs only
-within that run. 7,269 distinct GNU calls cover the full corpus. This
+within that run. The full corpus takes 7,339 distinct GNU calls. This
 comparison adds no static firmware findings.
 
 ## Readiness fuzz digest changes

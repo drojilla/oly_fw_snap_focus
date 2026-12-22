@@ -1,0 +1,285 @@
+"""Offline orchestration for a calibrated PEN-F Snap Focus session."""
+
+from dataclasses import replace
+
+from snap_focus_model import (PositionCopy, Selection, check_d1_queue, prepare_a3, readiness,
+                              valid_pulse, valid_time)
+
+
+def valid_switch_sequence(sequence):
+    """Only nonzero unsigned 32-bit source IDs can order a level observation."""
+    return type(sequence) is int and 0 < sequence <= 0xFFFFFFFF
+
+
+def accepts_switch(sequence, *, clear, latest, clear_at_selection):
+    """A later clear cannot erase a takeover that may have spanned selection."""
+    if latest is None or sequence > latest:
+        return True
+    boundary = latest if clear_at_selection is None else clear_at_selection
+    return not clear and sequence >= boundary
+
+
+class SnapFocusController:
+    def __init__(self):
+        self._lens_id = None
+        self._lens_session = None
+        # Standalone transport fixtures start with a qualified first mount.
+        # No later mount inherits that assumption.
+        self._needs_clearance = False
+        self.mode_pending = False
+        self.focus_pending = False
+        self._target = None
+        self._request_id = 0
+        self.disable()
+
+    def observe_lens(self, lens_id, lens_session):
+        """Apply the adapter's verified lens identity and session."""
+        changed = (lens_id, lens_session) != (self._lens_id, self._lens_session)
+        if lens_session is None or (changed and self._lens_session is not None):
+            self._needs_clearance = True
+        if changed:
+            self.disable(unavailable=lens_session is None and self._target is not None)
+            self._lens_id = lens_id
+            self._lens_session = lens_session
+
+    def manual_clearance(self, lens_session):
+        """Only the adapter may attest to a fresh, independently ordered clear level."""
+        if (not self.mode_pending and not self.focus_pending and lens_session is not None
+                and lens_session == self._lens_session):
+            self._needs_clearance = False
+
+    def focus_takeover(self):
+        """A possible AFL request is body-wide, independent of any callback IDs."""
+        self.focus_pending = self._needs_clearance = True
+        self.disable(unavailable=self._target is not None or self._inactive == "unavailable")
+
+    def focus_reconciled(self):
+        """Independent stock cleanup still needs a subsequent switch observation."""
+        self.focus_pending = False
+
+    def mode_indication(self, reason):
+        """Withdraw immediately, before stock publishes any destination mode."""
+        self.disable()
+        self.mode_pending = self._needs_clearance = True
+        if reason == "sleep":
+            self.observe_lens(None, None)
+
+    def photo_mode(self):
+        """A settled photo mode still needs a newly verified clear level."""
+        self.disable()
+        self.mode_pending = False
+        self._needs_clearance = True
+
+    def disable(self, *, unavailable=False):
+        if self._target is not None:
+            self._target.selection.live = False
+        self._inactive = "unavailable" if unavailable else "off"
+        self._target = None
+        self._transfer = None
+        self._stop_sequence = None
+        self._last_movement = None
+        self._last_query_event = None
+        self._reset_query(None)
+        self._last_time = None
+        self._clock_failure = None
+
+    def _reset_query(self, query):
+        self._query = query
+        self._query_finished = False
+        self._callback_sequence = None
+        self._enqueues = []
+        self._feedback = None
+
+    @property
+    def confirmation_sequence(self):
+        """Return the callback that established the current stopped position, if recorded."""
+        if self._feedback is not None and self._feedback.stopped:
+            return self._callback_sequence
+        return None
+
+    def interruption_applies(self, sequence):
+        """Only a strictly later qualified stop can supersede movement."""
+        if self._target is None or type(sequence) is not int:
+            return False
+        boundary = self._stop_sequence
+        if boundary is None:
+            boundary = self._target.submitted_sequence
+        return sequence >= boundary
+
+    def begin(self, distance_mm, calibration, *, tolerance, now, deadline, sequence):
+        """Invalidate the prior selection and prepare a new A3 command."""
+        self.disable(unavailable=self._needs_clearance or not valid_pulse(tolerance))
+        if self._needs_clearance:
+            raise ValueError("Fresh manual clearance required for this lens session")
+        self._request_id += 1
+        encoded, self._target = prepare_a3(
+            self._lens_id, self._lens_session, self._request_id, distance_mm,
+            calibration, tolerance=tolerance, now=now, deadline=deadline,
+            submitted_sequence=sequence,
+        )
+        self._last_time = now
+        return encoded, self._target
+
+    def _check_time(self, now):
+        """A deadline or a backwards adapter clock ends the active request."""
+        if self._clock_failure is not None:
+            return self._clock_failure
+        if not valid_time(now):
+            return "unavailable"
+        if now < self._last_time:
+            self._clock_failure = "unavailable"
+        elif now >= self._target.deadline:
+            self._clock_failure = "timeout"
+        self._last_time = now
+        return self._clock_failure
+
+    def observe_a3_retry(self, target, sequence, *, now):
+        """Bind an observed stock resubmission without issuing a command or extending time."""
+        if (target is None or target is not self._target or self._transfer is not None
+                or type(sequence) is not int or sequence <= target.submitted_sequence
+                or (self._last_movement is not None and sequence <= self._last_movement)
+                or self._check_time(now)):
+            return None
+        # A stock retry may reuse all descriptor addresses. Give the adapter
+        # a new immutable target so an old stop or callback cannot qualify it.
+        self._request_id += 1
+        target.selection.live = False
+        self._target = replace(target, selection=Selection(), request_id=self._request_id,
+                               submitted_sequence=sequence)
+        return self._target
+
+    def complete_a3(self, target, status, sequence, *, now):
+        """Latch the first timely terminal completion for the exact active attempt."""
+        # Even a stale payload carries the adapter's current clock.
+        if self._target is None or self._check_time(now):
+            return
+        if (target is self._target and self._transfer is None
+                and type(sequence) is int and sequence > target.submitted_sequence
+                and (self._last_movement is None or sequence > self._last_movement)):
+            self._transfer = target.transfer_completed(status, sequence)
+
+    def observe_stop(self, target, sequence, *, now):
+        """Keep the first eligible stop slot free while the A3 result is pending."""
+        if (target is None or target is not self._target or self._check_time(now)
+                or self._transfer is None or not self._transfer.succeeded
+                or type(sequence) is not int or sequence <= self._transfer.completed_sequence
+                or (self._last_movement is not None and sequence <= self._last_movement)):
+            return None
+        if self._stop_sequence is None:
+            self._stop_sequence = sequence
+        return target.motion_stopped(sequence)
+
+    def observe_movement(self, target, sequence, *, now):
+        """Revoke this attempt's stop and query without renewing the deadline."""
+        if self._target is None:
+            return False
+        if target is self._target and (type(sequence) is not int or not valid_time(now)):
+            # A known movement without usable timing cannot be ordered against a stop.
+            self.disable(unavailable=True)
+            return False
+        if self._check_time(now) or target is not self._target or sequence < target.submitted_sequence:
+            return False
+        # Even a superseded movement rules out reusing an older immutable stop.
+        if self._last_movement is None or sequence > self._last_movement:
+            self._last_movement = sequence
+        if not self.interruption_applies(sequence):
+            return False
+        self._stop_sequence = None
+        if self._last_query_event is None or sequence > self._last_query_event:
+            self._last_query_event = sequence
+        self._reset_query(None)
+        return True
+
+    def activate_query(self, target, sequence, *, now):
+        """Bind the D1/AD descriptor activation to the current A3."""
+        if (target is None or target is not self._target or type(sequence) is not int
+                or self._transfer is None or not self._transfer.succeeded
+                or sequence <= self._transfer.completed_sequence):
+            return None
+        if self._last_query_event is not None and sequence <= self._last_query_event:
+            return None
+        if self._check_time(now):
+            return None
+        self._reset_query(target.bind_query(self._transfer, sequence))
+        self._last_query_event = sequence
+        return self._query
+
+    def observe_enqueue(self, query, sequence, status, *, now):
+        """Record a verified D1 producer return. Neither result completes the query."""
+        if (query is None or query is not self._query or self._query_finished
+                or type(sequence) is not int or sequence <= self._last_query_event
+                or type(status) is not int or status not in (0, 1) or self._check_time(now)):
+            return False
+        self._enqueues.append(dict(sequence=sequence, status=status))
+        self._last_query_event = sequence
+        return True
+
+    def observe_timer_expiry(self, query, sequence, *, now):
+        """Close a query on verified timer expiry while keeping the A3 deadline."""
+        if (query is None or query is not self._query or self._query_finished
+                or type(sequence) is not int or sequence <= self._last_query_event
+                or self._check_time(now)):
+            return False
+        self._query_finished = True
+        self._last_query_event = sequence
+        return True
+
+    def complete_query(self, query, status, observation, *, now, stop=None, sequence=None):
+        """Capture one timely terminal D1/AD callback for the current query."""
+        if self._target is None or self._check_time(now):
+            return
+        if query is None or query is not self._query or self._query_finished:
+            return
+        # A stale delivery can advance the clock, but cannot take the terminal
+        # slot. Direct callers supply the copy here, outside the event stream.
+        if sequence is not None:
+            if type(sequence) is not int or sequence <= self._last_query_event:
+                return
+            if (isinstance(observation, PositionCopy) and observation.query is query
+                    and type(observation.acquired_sequence) is int
+                    and sequence <= observation.acquired_sequence):
+                return
+        feedback = query.complete(status, observation, stop=stop)
+        # A caller may still hold the immutable stop from before a movement.
+        if (feedback is not None and feedback.stopped and self._last_movement is not None
+                and feedback.stop_sequence <= self._last_movement):
+            feedback = None
+        if feedback is not None and self._enqueues:
+            if sequence is None or check_d1_queue(self._enqueues, feedback.acquired_sequence, sequence):
+                feedback = None
+        # An ordered error or contradictory producer history is terminal.
+        self._query_finished = True
+        if sequence is not None:
+            self._callback_sequence = self._last_query_event = sequence
+        # Direct callers may supply a stop object without calling observe_stop.
+        if feedback is not None and feedback.stopped:
+            self._stop_sequence = feedback.stop_sequence
+        self._feedback = feedback
+
+    def observe_slot_write(self, query, sequence, pulse, *, now):
+        """Check a verified write to the current session's shared first slot.
+
+        The query identifies the evidence under review. The observed writer
+        may belong to a superseded query. A callback alone is insufficient.
+        """
+        if (query is None or query is not self._query or self._feedback is None
+                or self._callback_sequence is None or type(sequence) is not int
+                or sequence <= self._callback_sequence
+                or self._check_time(now)):
+            return None
+        self._last_query_event = max(self._last_query_event, sequence)
+        if not valid_pulse(pulse):
+            self._feedback = None
+            return None
+        if pulse != self._feedback.position:
+            self._feedback = None
+            return False
+        return True
+
+    def state(self, now):
+        if self._target is None:
+            return self._inactive
+        failure = self._check_time(now)
+        if failure and (self._transfer is None or self._transfer.succeeded):
+            return failure
+        return readiness(self._target, self._lens_session, now, self._transfer, self._feedback)

@@ -28,7 +28,7 @@ class Trace:
             now = self.now + 1
         args = dict(session=model.session, attempt=model.attempt, query=model.activation)
         args.update(changes)
-        event = Event(op, seq, now, **args).reviewed(model.last_seq)
+        event = Event(op, seq, now, **args)
         expected = model.update(event)
         self.now = now
         if self.native:
@@ -250,9 +250,13 @@ def callback_checks(native):
         tr.copied()
         if enqueue:
             tr.send(Op.ENQUEUE)
+        last = tr.oracle.last_seq
+        tr.send(Op.CALLBACK, seq=None, query=0)
+        if tr.oracle.finished or tr.oracle.last_seq != last:
+            raise AssertionError("An unsequenced foreign callback changed the live query")
         tr.send(Op.CALLBACK, seq=None)
-        if not tr.oracle.finished:
-            raise AssertionError("An unsequenced callback left the query open")
+        if not tr.oracle.finished or tr.oracle.last_seq != last:
+            raise AssertionError("An unsequenced callback must close only its query")
         tr.send(Op.CALLBACK)
         yield tr.finish("pending")
 
