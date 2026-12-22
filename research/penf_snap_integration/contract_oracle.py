@@ -13,6 +13,8 @@ SETUP = (*ARROWS, "OK", "MENU", "MAIN", "SUB")
 FN = ("FN1", "FN2")
 KEYS = (*SETUP, *FN, "HALF", "FULL", "AEL", "AFL", "MOVIE")
 FOCUS = ("afl", "mixed", "split", "unknown")
+EXPOSURE = ("ael", "toggle", "mixed", "split", "unknown")
+LOCKS = {"AEL": "ael", "AFL": "afl", "FN3": "toggle", "CUSTOM5": "toggle"}
 
 
 def valid(value):
@@ -29,6 +31,8 @@ class Contract:
         self.movie = None
         self.warnings = set()
         self.stock_photo = set()  # Live presses eligible for R4 cleanup.
+        self.level, self.hold = False, None  # R3. One AEL level and one release owner.
+        self.ael_calls = ()
 
     def setup(self):
         if self.fault or not self.photo or self.draft is not None:
@@ -48,6 +52,7 @@ class Contract:
         self.live.clear()
         self.stock_photo.clear()
         self.warnings.clear()
+        self.level, self.hold = False, None
         self.state, self.cleared, self.photo = "off", False, False
         self.notice = self.fault
 
@@ -65,6 +70,8 @@ class Contract:
         self.state, self.cleared = "off", False
         self.close()
         if anomaly:
+            if self.hold is not None:
+                self.level = self.hold = None
             self.fault = True
             self.live.clear()
             self.stock_photo.clear()
@@ -91,6 +98,26 @@ class Contract:
         if not self.warnings:
             self.needs_witness = False
 
+    def exposure(self, key, action, active):
+        """R1–R3. Predict a successful photo request, or block an unsafe toggle."""
+        if action in ("ael", "split"):
+            self.level, self.hold = True, key
+            self.ael_calls = ("AEL1",)
+        elif action == "toggle":
+            # The getter may not reflect an outstanding hold yet.
+            if self.hold is not None or self.level is None:
+                if active:
+                    self.needs_witness = True
+                    self.withdraw(anomaly=False)
+                    return True
+                self.level = self.hold = None
+            else:
+                self.level = not self.level
+                self.ael_calls = ("AEL1" if self.level else "AEL0",)
+        elif action == "unknown" or (action == "mixed" and not active):
+            self.level = self.hold = None
+        return False
+
     def edit(self, key):
         step = -1 if key in ("UP", "LEFT") else 1
         if key in ("OK", "MENU"):
@@ -109,10 +136,12 @@ class Contract:
 
     def edge(self, key, kind, sequence, generation):
         """Return True only for an edge consumed by Snap."""
+        self.ael_calls = ()
         down = kind == "down"
         held, owner = self.live.get(key, (None, False))
-        focus = key == "AFL" or (key == "MOVIE" and self.movie in FOCUS)
-        if down and key == "MOVIE" and not focus:
+        action = self.movie if key == "MOVIE" else LOCKS.get(key)
+        focus = action in FOCUS
+        if down and key == "MOVIE" and action is None:
             # Stock mode entry is a warning even if the press fails C1 or C2.
             self.close()
             self.state, self.cleared, self.photo = "off", False, False
@@ -121,6 +150,8 @@ class Contract:
                 or kind not in ("down", "repeat", "long", "up")
                 or (down and held is not None)
                 or generation != (sequence if down else held)):
+            if action in EXPOSURE:
+                self.level = self.hold = None
             if down and focus:
                 self.stock_focus(key)
             self.withdraw(anomaly=True)
@@ -130,6 +161,9 @@ class Contract:
         if not down:
             if kind == "up":
                 del self.live[key]
+                if self.hold == key:
+                    self.level, self.hold = False, None
+                    self.ael_calls = ("AEL0",)
                 if key in self.stock_photo:
                     self.stock_photo.remove(key)
                     self.warnings.discard(key)
@@ -138,8 +172,15 @@ class Contract:
         editing = self.draft is not None
         active = self.state != "off"
         shortcut = key in FN and self.assigned and self.photo and not self.fault
-        known = key != "MOVIE" or self.movie != "unknown"
-        owner = key in SETUP if editing else shortcut or (focus and known and active)
+        known = action != "unknown"
+        if editing or not self.photo:
+            # No qualified photo service or release in this context.
+            if action in EXPOSURE:
+                self.level = self.hold = None
+            owner = editing and key in SETUP
+        else:
+            blocked = self.exposure(key, action, active)
+            owner = shortcut or blocked or (active and (action == "denied" or (focus and known)))
         self.live[key] = (sequence, owner)
         if focus and not owner and self.photo:
             if known and not editing:

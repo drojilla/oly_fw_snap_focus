@@ -297,7 +297,6 @@ def inactive_locks(native=False):
             for binding, service in ((Binding(7, profile=0), "AEL"), (Binding(9), "AFL")):
                 body, session = deepcopy(pair)
                 focus = service == "AFL"
-                mode = key == MOVIE and not focus
                 registered = key in (0x5C, MOVIE)
                 if registered:
                     for adapter in (body, session):
@@ -313,12 +312,15 @@ def inactive_locks(native=False):
                     require(not session.last_consumed, (key, stamp))
                     calls = (service + ("0" if up else "1"),) if sequence == 5 else ()
                     expected = Decision(False, calls, withdraw=sequence != 5 or (focus and not up))
-                    if mode and (not up or sequence == 5):
-                        expected = None  # Stock mode indication, no lock prediction.
                     decisions.append(expected)
                     for adapter in (body, session):
                         require(adapter.locks.last_decision == expected, (key, stamp, expected))
-                        require(adapter.photo_available == (not mode), (key, stamp, mode))
+                        require(adapter.photo_available, (key, stamp))
+                        if not focus:
+                            level = not up if sequence == 5 else None
+                            slot = key if level else None
+                            require((adapter.locks.latched, adapter.locks.slot) == (level, slot),
+                                    (key, stamp, level, slot))
                         require(adapter.locks.fault == (sequence != 5), (key, stamp))
                         require((key in adapter.locks.held) == (not up and sequence == 5), (key, stamp))
                     if not up and focus:

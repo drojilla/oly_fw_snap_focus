@@ -68,6 +68,9 @@ class Oracle:
         active = self.status in ("pending", "ready", "transfer_error")
         exposure = route in EXPOSURE
         if self.draft:
+            # Setup does not establish whether stock processed a possible AEL.
+            if exposure:
+                self.latched = self.slot = None
             route = "unknown" if route in FOCUS else "nonphoto"
         if route == "unknown":
             self.live[key], self.routes[key] = (gen, False), route

@@ -177,7 +177,7 @@ class LockSequences(unittest.TestCase):
         sources = (("before", False), ("before", True), ("after", False),
                    ("after", True), ("caller", True))
         cases = [(None, "unbound", False)]
-        cases.extend((route, when, explicit) for route in ("afl", "hold", "mixed", "split")
+        cases.extend((route, when, explicit) for route in BINDINGS if route != "unknown"
                      for when, explicit in sources)
         paths = (("down", "up"), ("down", "repeat", "up"), ("down", "long", "up"))
         for state, (route, when, explicit), phases in product(("off", "pending", "ready"), cases, paths):
@@ -189,24 +189,25 @@ class LockSequences(unittest.TestCase):
                     for adapter in pair:
                         adapter.bind_lock(MOVIE, binding)
                 focus = route in ("afl", "mixed", "split")
-                owner = focus and state != "off" and when != "after"
+                active = state != "off" and route is not None and not (focus and when == "after")
+                owner = active and (focus or route == "denied")
                 stock_focus = focus and not owner
-                notice = ("button" if route == "mixed" else "focus") if owner else None
+                notice = ("button" if route == "mixed" else "focus") if owner and focus else None
                 for seq, phase in enumerate(phases, 10):
                     up = phase == "up"
                     self.assertEqual(movie(pair, seq, phase, binding if explicit else None), owner)
                     self.assertEqual((body.key_clock, body.locks.fault), (seq, False))
                     self.assertEqual(body.held, {} if up else {MOVIE: owner})
-                    self.assertEqual(body.photo_available, focus)
-                    self.assertEqual(body.active, owner)
-                    self.assertEqual(body.status == "ready", owner and state == "ready")
+                    self.assertEqual(body.photo_available, route is not None)
+                    self.assertEqual(body.active, active)
+                    self.assertEqual(body.status == "ready", active and state == "ready")
                     self.assertEqual(body.locks.focus_keys, {MOVIE} if stock_focus and not up else set())
                     self.assertEqual(session.controller.focus_pending, stock_focus)
                     expected = None
-                    if focus:
+                    if route is not None:
                         calls = ()
                         if phase in ("down", "up"):
-                            if route == "split":
+                            if route in ("hold", "split") or (route == "toggle" and not up):
                                 calls += ("AEL0" if up else "AEL1",)
                             if stock_focus:
                                 calls += ("AFL0" if up else "AFL1",)
@@ -258,14 +259,67 @@ class LockSequences(unittest.TestCase):
     def test_movie_uses_effective_profile_guard_and_target_remap(self):
         for binding, suppressed in ((Binding(7, profile=2), True),
                                     (Binding("other", context="target", value=2000), True),
-                                    (BINDINGS["denied"], False), (BINDINGS["toggle"], False)):
+                                    (BINDINGS["denied"], True), (BINDINGS["toggle"], False)):
             with self.subTest(binding=binding):
                 body, session = pair = dict(fixtures(False, bindings=((MOVIE, binding),)))["ready"]
                 self.assertEqual(movie(pair, 10, "down"), suppressed)
                 self.assertEqual(movie(pair, 11, "up"), suppressed)
-                self.assertEqual(body.status, "ready" if suppressed else "off")
-                self.assertEqual(session.controller.mode_pending, not suppressed)
+                self.assertEqual(body.status, "ready")
+                self.assertFalse(session.controller.mode_pending)
                 self.assertFalse(body.locks.conflicting or body.locks.fault or body.held)
+
+    def test_movie_and_fn3_toggle_the_same_level(self):
+        # There is no verified raw Fn3 edge. Use its logical lock input on Body.
+        toggle = Binding(8)
+        for registered in (False, True):
+            bindings = [(0x68, toggle)]
+            if registered:
+                bindings.append((MOVIE, toggle))
+            body, session = pair = next(fixtures(False, bindings=bindings))[1]
+            for n, key, level in ((8, 0x68, True), (10, MOVIE, False), (12, 0x68, True)):
+                for up in (False, True):
+                    if key == MOVIE:
+                        supplied = toggle if not registered and not up else None
+                        self.assertFalse(movie(pair, n + up, "up" if up else "down", supplied))
+                    else:
+                        body.lock_edge(key, toggle, sequence=n + up, generation=n, edge="up" if up else "down")
+                        session.key_event(key + up, sequence=n + up, generation=n, now=n + up, deadline=103)
+                    check_adapters(*pair)
+                    calls = () if up else ("AEL1" if level else "AEL0",)
+                    for adapter in pair:
+                        self.assertTrue(adapter.photo_available)
+                        self.assertEqual(adapter.locks.last_decision, Decision(False, calls))
+                        self.assertEqual((adapter.locks.latched, adapter.locks.slot), (level, None))
+                if key == MOVIE:
+                    body.enter("photo")
+                    session.set_photo(True)
+
+    def test_uncertain_movie_exposure_cannot_seed_a_later_toggle(self):
+        for route, reason in product(("hold", "toggle"), ("late", "duplicate", "mismatch", "failed", "video")):
+            with self.subTest(route=route, reason=reason):
+                body, session = pair = next(fixtures(False))[1]
+                for adapter in pair:
+                    adapter.lock_edge(0x68, Binding(8), sequence=5, generation=5)
+                    adapter.lock_edge(0x68, None, sequence=6, generation=5, edge="up")
+                binding = BINDINGS[route]
+                if reason == "video":
+                    body.enter("video")
+                    session.set_photo(False)
+                if reason == "failed":
+                    binding = Binding(binding.action, profile=binding.profile, result=1)
+                if reason == "duplicate":
+                    movie(pair, 9, "down", BINDINGS["other"], generation=9)
+                n = 6 if reason == "late" else 10
+                self.assertFalse(movie(pair, n, "down", binding, generation=n))
+                if reason not in ("late", "duplicate"):
+                    self.assertFalse(movie(pair, 11, "up", generation=9 if reason == "mismatch" else 10))
+                body.enter("photo")
+                session.set_photo(True)
+                for adapter in pair:
+                    self.assertEqual((adapter.locks.latched, adapter.locks.slot), (None, None))
+                    self.assertFalse(adapter.locks.conflicting)
+                    self.assertEqual(adapter.lock_edge(0x68, Binding(8), sequence=12, generation=12), Decision())
+                check_adapters(*pair)
 
     def test_registered_movie_down_wins_but_changed_release_cannot_clear(self):
         body, session = pair = next(fixtures(False, bindings=((MOVIE, Binding(9)),)))[1]

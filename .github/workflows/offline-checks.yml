@@ -64,9 +64,7 @@ jobs:
         run: python3 -B tools/ci_offline.py timing
       - name: Test interruption ordering
         run: python3 -B tools/ci_offline.py interruption_order
-      - name: Verify lock sequences, integration digests and Node.js LCD and EVF views
+      - name: Verify input contracts, lock sequences, integration digests and Node.js LCD and EVF views
         run: python3 -B tools/ci_offline.py integration
       - name: Check local documentation links and headings
         run: python3 -B tools/ci_offline.py links
-      - name: Compare both PEN-F input adapters with the independent C1-C5 contract
-        run: python3 -B tools/ci_offline.py contract_oracle

@@ -278,7 +278,7 @@ handling. Names in the last column are isolated controller operations.
 | --- | --- | --- |
 | Mode dial `0x02021901` | Logical `0xac` | MODE_DIAL |
 | Bank or Myset recall begins | `Body.observe(Op.BANK)` or `Body.observe(Op.MYSET)`, session reason `bank` or `myset` | BANK, MYSET |
-| Movie press `0x0200120a` without a possible focus assignment | Logical `0x50` | MOVIE |
+| Movie press `0x0200120a` without a shortcut assignment | Logical `0x50` | MOVIE |
 | Play press `0x02000087` | Logical `0x4c` | PLAYBACK |
 | Application sleep request `0x03000055` | Row `0x60dafc58`, session `sleep()` | SLEEP |
 
@@ -345,23 +345,35 @@ shortcuts.
 
 The [3101 assignment study](afl_assignments/README.md#per-assignment-result)
 maps logical `0x50` to application key `0x01000022` and setting 48 with
-535 set to zero. In bounded GNU execution, action 7 with MF composite 2
-requested AFL. Composites 0 and 1 requested AEL. The target AF context
-can remap to AFL. Physical availability and timing remain open.
+535 set to zero. In bounded GNU execution, ordinary action 7 with MF
+composites 0 and 1 requested AEL alone. Composite 2 requested AFL alone
+when the guard passed. A failed guard made no request. The target AF
+context can remap to AFL. The [press and release cases](afl_assignments/README.md#press-and-release)
+show a momentary AEL slot and a separate toggle that reads the current
+level and clears that slot. These are service requests in supplied
+application frames. They establish no movie entry or photo-mode notice.
 
 On movie down `0x0200120a`, both hosts use the registered assignment
-first and fall back to the caller's lookup. AFL, mixed, split and unknown
-effects follow R1–R4. A verified focus shortcut assigned before selection
-can be suppressed while Snap is active. Registering it during a selection
-instead withdraws Snap and marks `0x50` immediately. An ordinary stock
+first and fall back to the caller's lookup. Every assigned press uses
+the same lock path as the other keys, including C4 rejection. A verified
+focus shortcut assigned before selection can be suppressed while Snap
+is active. Registering it during a selection withdraws Snap and marks
+`0x50` immediately. An ordinary stock
 photo press and matching up can then retire the warning. While held,
 the key blocks both `reconcile_focus()` and `Body.observe(Op.FOCUS_CLEAR)`.
 After release, supply the independent witness, then a fresh MF clear.
 Neither action starts Snap.
 
-An unbound down or a known non-focus result, including AEL alone, remains
-a stock mode indication. The hosts withdraw Snap once and predict no
-lock calls for that press. A valid down consumes one input sequence.
+In settled photo mode an AEL hold takes the shared exposure slot.
+A toggle with a known level and no outstanding hold reverses the level
+once on down. For example, with action 8 on both keys and AEL initially
+off, Fn3 → Movie → Fn3 predicts AEL(1), AEL(0), AEL(1). A denied AFL or
+an unrelated assignment makes no lock request. None of these assignments
+signals a mode change. R3 applies when the exposure effect is uncertain.
+
+Only an unbound down gives the stock-owned movie warning. The hosts
+withdraw Snap once and predict no lock calls for that press. An independent
+mode indication always applies. A valid down consumes one input sequence.
 Other held keys keep their owners, including the half-pressed shutter.
 A second down before release invokes C4.
 Explicit repeat and long edges and release `0x0201120a` (logical `0x51`)
@@ -371,6 +383,12 @@ invokes C4. The [translation check](#remount-and-mode-indications)
 does not establish which physical assignment will be active.
 For keys with no verified physical edge use
 `lock_edge` with the logical ID, never an inferred hardware event.
+
+**Open physical questions on 3101.** With Movie assigned to AEL in
+P/A/S/M, does a hold or toggle run AEL in still photo mode or enter
+movie mode? Does a photo-mode notice follow either action? Check
+[the physical sequence](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+before relying on the modeled choice.
 
 ### Per-key state machine
 
@@ -578,7 +596,12 @@ unsafe. [Two-key execution](afl_assignments/README.md#a-hold-and-a-toggle-on-dif
 shows one AEL slot. A successful hold replaces that slot and a stock
 toggle clears it. Neither changes the other key's owner or AFL work.
 While a hold occupies the slot the toggle getter remains unverified.
-A rejected toggle leaves the slot alone. A fresh level observation or
+A toggle blocked by Snap before dispatch leaves the slot alone. A C4
+rejection goes to stock and discards any outstanding slot. If that
+input could affect exposure, the level becomes unknown even with no
+slot. A new possible exposure press in setup or outside settled photo
+mode also leaves the level unknown, since stock dispatch there is
+unverified. A fresh level observation or
 a complete new hold and release can resolve exposure without sleep.
 The initial off level and [sleep unlock](afl_assignments/README.md#sleep-and-the-ael-toggle)
 are modeled inputs. Combined actions remain hypothetical.

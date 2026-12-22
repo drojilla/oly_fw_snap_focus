@@ -16,7 +16,7 @@ Neither version is ready to build or test on a camera.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [integration report with readiness checks](../PLAN.md#round-twenty-four-digest-changes).
+replay pins the [integration report with readiness checks](../PLAN.md#round-twenty-six-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -60,8 +60,8 @@ section 1 alone by 8 bytes, leaving too little for the local observers.
 554 controller scenarios and 7,303 events, 2,692 routing cases and 132
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 31,866 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 4,944 distinct inputs
+There were 31,861 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 4,941 distinct inputs
 run in fresh GNU processes. The longest observed calls used 131 and 155
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The display comparisons
@@ -475,7 +475,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `4cbbbae36779e039719c62bc0605fc69b40e823fbddcfdd297f49c51a680291d` |
+| Integration report | `b2d44bae29a0af12d47f3b9c932672ea6551174642ce184372e2e368671d1cf8` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

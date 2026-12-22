@@ -22,7 +22,7 @@ A button set to focus lock will not lock exposure for you.
 | AEL/AFL set to lock focus in MF, or a focus lock button | Snap blocks focus lock. In the paths tested, that press has no separate exposure lock to keep. |
 | A button offering both locks | If the actions can be separated, only exposure lock runs. Otherwise Snap blocks the whole press. Both examples are simulated. No combined press has been confirmed on the PEN-F. |
 | Fn1, Fn2, another custom button or a lens button | The same rule follows the function of the button when pressed. A button already assigned to Snap cannot also be assigned to a stock lock. |
-| Movie button | A [focus shortcut](CONTROLLER.md#movie-button-assignments) follows the focus lock rules. With no assignment or an exposure-only function, the preview treats the press as possible movie entry and turns Snap off. The actual camera behaviour still needs checking. |
+| Movie button | If you assign [exposure or focus lock](CONTROLLER.md#movie-button-assignments), the preview follows the same rules as for any other button. With no shortcut, pressing Movie turns Snap off. We still need to check what the camera does. |
 | Arrows, dials, menus and colour controls | Keep their usual jobs outside Snap setup. A simulated arrow assigned to focus lock follows the lock rule. |
 
 In Snap setup, turn either dial one click at a time. Multiple clicks
@@ -88,10 +88,10 @@ mode. Release it and press again to retry.
   affect focus, Snap shows
   **Unavailable**. Let go of the button and check the lock settings. A release
   or a late focus result cannot bring Ready back.
-- Assigning a button that might lock focus while Snap is focusing or
-  ready also shows **Unavailable**, even on a previously unassigned
-  button. Check the assignment and [clear the lock](#back-to-normal)
-  before starting again.
+- If you give **any button** a function that might lock focus while
+  Snap is on, the preview shows **Unavailable**. Even if you never used
+  the button, press and release it once in still photo mode or let the
+  camera sleep. See [how to recover](#back-to-normal).
 - Changing shooting mode, selecting C1–C4 or recalling Myset clears Ready
   immediately, even when the new settings also use MF. The new settings win.
 - Pressing the movie button to record turns Snap off. Holding or
@@ -106,25 +106,26 @@ mode. Release it and press again to retry.
 ## Back to normal
 
 For a normal stop, turn Snap off and release held buttons. Snap still
-handles the matching release of a blocked press. The next press uses the normal assignment. To restore a shortcut
-you assigned to Snap, change its assignment back. Snap starts off after a restart.
+handles the matching release of a blocked press. The next press uses
+the normal assignment. To restore a shortcut you assigned to Snap,
+change its assignment back. Snap starts off after a restart.
 
-If the preview cannot verify that you released **Fn1** or **Fn2** after
-using it for focus lock, there are two ways to recover.
+If you changed a button to a function that might lock focus while Snap
+was on, or the preview missed a focus lock release, choose one of these
+ways to recover. This applies to every affected button, including Movie.
 
-- Return that key to its usual camera function. In still photo mode,
-  press and release it once so the preview can recognise both events
-  in order. A tap in video or during a mode change cannot clear the
-  warning. A release on its own from the alternate AEL/AFL function
-  also leaves the warning in place.
+- Let go of the button. If Snap uses it as a shortcut, return it to
+  camera control first. In still photo mode, close the menu and press
+  and release that same button once. Repeat for each affected button.
+  A release alone or a tap in video cannot clear the warning.
 - Let the camera sleep. After waking, return to still photos and wait
   for the preview to identify the lens again.
 
-In both cases, release both keys and remove any camera lock assignment
-from **Fn1** and **Fn2** before assigning the shortcuts to Snap again.
-Sleep keeps the camera lock assignments. Changing an assignment cannot clear a
-warning. The preview must confirm that the camera has finished focusing
-and check the MF switch again. With the shortcuts assigned,
-press **Fn1** once to dismiss **Unavailable** if it is still showing,
+Sleep keeps your button assignments. Changing an assignment alone cannot
+clear the warning. Wait for the preview to confirm that the camera has
+finished focusing and check the MF switch again. If you want to use
+**Fn1** and **Fn2** for Snap, release both buttons and remove any camera
+lock functions from them before assigning the shortcuts. With the shortcuts
+assigned, press **Fn1** once to dismiss **Unavailable** if it is still showing,
 then release the key. Press **Fn1** to start a new attempt and wait
 for a new **Ready** indication.

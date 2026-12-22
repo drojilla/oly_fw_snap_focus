@@ -19,8 +19,10 @@ class OfflineChecks(unittest.TestCase):
                  if line.strip().startswith("run: python3 -B tools/ci_offline.py ")]
         self.assertEqual(steps, [check.__name__ for check in ci.WORKFLOW])
         self.assertNotIn("browser", steps)
-        # Integration discovery already includes test_lock_sequences.
-        self.assertNotIn("lock_sequences", steps)
+        # Integration discovery already runs these suites.
+        for suite in ("lock_sequences", "contract_oracle"):
+            self.assertNotIn(suite, steps)
+            self.assertTrue((ci.ROOT / ci.LAB / f"test_{suite}.py").is_file())
 
     def test_every_tracked_research_test_has_a_workflow_step(self):
         suites = subprocess.check_output(

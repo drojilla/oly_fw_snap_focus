@@ -1,19 +1,73 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **66,624 histories and 221,996 steps per adapter**. The oracle derives
+in **75,456 histories and 310,508 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round twenty-six
+
+The oracle now compares the AEL level (on, off or unknown), the key
+holding the single exposure slot and the AEL requests at every step.
+It models successful photo service calls. A hold takes the slot and
+only its current owner can release it. With a known level and an empty
+slot, a toggle reverses the level once. Repeat, long and up have no
+toggle effect. A denied or unrelated action has no exposure effect.
+Only an unassigned Movie press signals possible movie entry.
+
+The [two-key evidence](afl_assignments/README.md#a-hold-and-a-toggle-on-different-keys)
+leaves toggle direction uncertain while a hold is live. Under R3,
+Snap blocks such a toggle while active and withdraws without disturbing
+the hold. An uncertain toggle that reaches stock clears the slot and
+leaves the level unknown. C4 retires pending cleanup. A possible AEL
+input rejected under C4 or received outside settled photo dispatch
+also invalidates the level. Sleep models a return to off.
+
+The [generator](test_contract_oracle.py) preserves all 66,624 previous
+histories. Each new group crosses 12 starts, four Movie assignments
+(hold, toggle, other and denied) and two logical toggle keys. The
+fixture calls `0x68` Fn3 and `0x6c` Custom5. These are separate runs
+using action 8 and action 7 with MF composite 0 and toggle enabled,
+respectively. The [assignment table](afl_assignments/README.md#per-assignment-result)
+lists both under setting 49. No physical Fn3 mapping or simultaneous
+independent assignment of those two keys is assumed.
+
+| Additional histories | Cases | Steps | Check |
+| --- | ---: | ---: | --- |
+| `movie-latch` | 96 | 960 | Toggle, deliver all four Movie phases, settle photo mode and toggle again. |
+| `movie-latch-fault` | 8,064 | 81,024 | Inject 21 mutations at each Movie phase and check the next toggle. |
+| `movie-slot` | 576 | 5,760 | Overlap Movie with a hold in either order or with a later toggle. Release in both orders. |
+| `movie-sleep` | 96 | 768 | Sleep during the Movie press and check the first toggle after photo mode returns. |
+
+With the host routing from `8fa76e6`, the expanded comparison found
+11,019 differing histories and 66,428 differing steps per adapter.
+In 5,425 histories the first difference was the exposure level alone.
+This includes possible AEL in setup on other keys. The remaining
+5,594 first differences all included photo availability. The adapters
+agreed with each other throughout. The [shared routing change](PLAN.md#round-twenty-six-digest-changes)
+leaves zero differing histories and steps on either host.
+
+To reproduce the earlier differences locally, keep the current oracle
+and supply the old shared lock module in a fresh directory. This
+comparison is expected to fail. Run from the repository root.
+
+```sh
+lab=research/penf_snap_integration
+mkdir -p "$lab/generated"
+old=$(mktemp -d "$lab/generated/round25.XXXXXX")
+git show 8fa76e6:research/penf_snap_focus/snap_focus_locks.py > "$old/snap_focus_locks.py"
+PYTHONPATH="${old}:research/penf_snap_focus" python3 -B -m unittest "$lab/test_contract_oracle.py"
+```
 
 ## Round twenty-five
 
 The [generator](test_contract_oracle.py) retains all 60,498 round
 twenty-four histories. The new `bind-movie-*` events register AFL,
 mixed, split, unknown, AEL or an unrelated action on the idle movie key.
-The [movie contract](CONTROLLER.md#movie-button-assignments) treats AEL
-and unrelated functions as stock mode indications. A known focus action
+That round treated AEL and unrelated functions as stock mode indications.
+Round twenty-six supersedes this choice. A known focus action
 already assigned when Snap starts can be blocked. Changing to that
 assignment while active immediately withdraws the selection. An
 unknown effect requires reconciliation and cannot certify cleanup.
@@ -192,7 +246,7 @@ unassigns the shortcuts. `MENU 10` keeps 2 m and the original assignment.
 ## Reproduction and limits
 
 Run from the repository root. The [test](test_contract_oracle.py) runs
-thirteen independent hand-written tests and one differential test including
+fifteen independent hand-written tests and one differential test including
 the two additional six-step controls outside the fixed corpus.
 
 ```sh
@@ -206,6 +260,7 @@ git hash-object research/penf_snap_integration/contract_oracle.py research/penf_
 | Corrected | `8091683becf14481f687a8de75222bcf184a6903` | `ad708abd778c006fc71869ca359a683513ba5762` |
 | Round twenty-four | `cf4d5a6396e4eff9f2f5dde9d86e685750c67ca4` | `676b5ffadc5760a0cc8e5d36c1da2745ccd524f7` |
 | Round twenty-five | `cb78aeb66b5cd81323029f6340c25633c7d90f4c` | `5d6483dfdcb3dbbc6587f5eb191d28b0c3b847bd` |
+| Round twenty-six | `4746efd5ef38cd4bafc1fc867caec3e4cf3b710e` | `800176c919d674fbd153fc53a959b3c91450e55c` |
 
 The same unittest command at `d4278cb` prints the original 33 groups.
 To reproduce the split and distinguish clock-only histories, use this
@@ -261,10 +316,10 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 208 tests, including all fourteen oracle tests, and skips the GNU
+discovers 212 tests, including all sixteen oracle tests, and skips the GNU
 readiness comparison offline. The model checks 554 scenarios, 7,303 events,
-132 frames and 264 LCD/EVF views. The final `contract_oracle` step repeats
-the fourteen tests separately.
+132 frames and 264 LCD/EVF views. The standalone `contract_oracle` command
+remains available for targeted runs. CI runs the suite once in integration.
 
 To inspect the changes to both reports or repeat just the oracle tests, run
 

@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 66,624 histories per adapter, including [registered movie shortcuts and recovery](#round-twenty-five-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 75,456 histories per adapter, including [Movie shortcuts and shared exposure lock](#round-twenty-six-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -45,7 +45,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 208 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 212 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -57,6 +57,88 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty-six digest changes
+
+At `8fa76e69fc2e33f56adc7bfc1deb2dca5f5569f5`, a Movie AEL press
+bypassed lock dispatch and left the previous exposure level in place.
+With action 8 on logical `0x68` and Movie, three taps in the order
+`0x68 → Movie → 0x68` predicted AEL(1), no request, AEL(0) after a
+return to photo mode. Both hosts now predict AEL(1), AEL(0), AEL(1).
+The [bounded stock study](afl_assignments/README.md#per-assignment-result)
+found ordinary AEL for MF composites 0 and 1 and guarded AFL for 2.
+The [stock assignment report](afl_assignments/evidence.json) retains
+SHA-256 `088bb47afc30343aaa9e70914644a71f949b313eb3adbbcfdf11b2149b60c070`.
+
+Both hosts send assigned Movie presses through the shared lock rules.
+Only an unbound press gives the early movie indication. C4 passes
+the binding to rejection, so a possible exposure effect invalidates
+the level. The same uncertainty applies to possible AEL in setup or
+outside photo mode on any key. C1–C5 and B4 are unchanged. The
+[physical check](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+remains open for AEL hold and toggle in P/A/S/M, movie entry and any
+subsequent photo-mode notice.
+
+| Comparison | Result |
+| --- | --- |
+| [Independent contract](CONTRACT-ORACLE.md#round-twenty-six) | The expanded comparison found 11,019 differing histories and 66,428 differing steps per adapter at `8fa76e6`. Both now match at all 310,508 steps, including AEL level, exposure slot and predicted requests. |
+| [Movie matrix](test_lock_sequences.py) | 324 histories across three starts and three press lengths. Each tests unbound entry or one of seven assignments with five lookup and registration combinations. Separate controls cover missing lookups, C4, failure and video. |
+| [Button and lock oracles](#host-oracle-coverage) | 112,048 anomalies and 129,760 releases after withdrawal on each host. |
+| [Readiness](readiness/PLAN.md) | 4,797 histories, 45,662 events and 484,497 paired host inputs. GNU MN10300 checked 7,387 distinct calls. All 140 [transport records](test_records.py) also matched. |
+
+### Round twenty-six fingerprints
+
+The [integration report](integration-evidence.json) changes four
+source hashes and one routing group. In both Python and GNU MN10300,
+`inactive_locks` changes from `7f2a1fb4e556` to `74687e345f6e`.
+The five Movie AEL cases no longer issue mode warnings. One predicts
+a hold and release. Four rejected presses predict no service and leave
+AEL unknown. The other routing groups, controller, display, stock probes
+and 786 regression checks have unchanged digests.
+
+The [space study](code_space/evidence.json) replay digest changes from
+`2497d0d0444c` to `7d525d1d2d73` for the model and both compact copies.
+Removing five mode warnings reduces each copy to 31,861 calls with
+4,941 distinct inputs. All 554 scenarios, 2,692 routing cases and 132
+display frames agree. Code sizes and memory estimates are unchanged.
+
+| File | SHA-256 prefix at `8fa76e6` | Round twenty-six |
+| --- | --- | --- |
+| `../penf_snap_focus/snap_focus_locks.py` | `d7898df19408` | `e83ce05bc56c` |
+| `code_space/evidence.json` | `663e0c627a4d` | `7224bcc0fbdd` |
+| `code_space/probe.py` | `a60ec4e0bbd3` | `a8322459c36b` |
+| `code_space/test_evidence.py` | `3fba50221fb7` | `3cdf55c476f8` |
+| `contract_oracle.py` | `9ce84b709a37` | `bcf04e83a9e9` |
+| `integration-evidence.json` | `4cbbbae36779` | `b2d44bae29a0` |
+| `lock_checks.py` | `6181afab6607` | `dc9526ee8fb2` |
+| `lock_oracle.py` | `cb6e1aed9d3a` | `2eca5521d36d` |
+| `test_contract_oracle.py` | `ecac30b2bf7c` | `c218b6e9b711` |
+| `test_lock_sequences.py` | `ab93b6d600a5` | `60d0f4d60977` |
+
+Full SHA-256 for integration is
+`b2d44bae29a0af12d47f3b9c932672ea6551174642ce184372e2e368671d1cf8`
+and for the space study it is
+`7224bcc0fbddf8c57163a6b4cc885b5309dd520d0c49fbcf8ba6e04056d9594c`.
+
+The [offline workflow](../../docs/tooling/OFFLINE_CHECKS.md) runs all
+16 contract tests once through integration discovery. The standalone
+`contract_oracle` command remains available. Run from the repository root
+with the [pinned inputs](readiness/PLAN.md#coverage-and-reproduction) for
+the native comparisons. Use an unused report path.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B tools/ci_offline.py
+python3 -B "$lab/test_readiness.py" --native Readiness.test_generated_gnu
+python3 -B "$lab/test_records.py" --native
+python3 -B -S "$lab/afl_assignments/probe.py" --compare
+python3 -B -S "$lab/afl_assignments/two_keys.py" --compare
+python3 -B -S "$lab/afl_assignments/sleep.py" --compare
+python3 -B -S "$lab/code_space/probe.py" --compare
+mkdir -p "$lab/generated"
+python3 -B "$lab/verify.py" --native --report "$lab/generated/round-26.json"
+cmp "$lab/generated/round-26.json" "$lab/integration-evidence.json"
+```
 
 ## Round twenty-five digest changes
 

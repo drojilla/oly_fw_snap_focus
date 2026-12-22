@@ -22,6 +22,7 @@ STATES = ("off", "pending", "ready")
 SEED = 310122
 PHOTO_KEYS = tuple(k for k in KEYS if k != "MOVIE")  # Preserve the seeded photo histories.
 ASSIGNMENTS = ("afl", "mixed", "split", "unknown", "ael", "other")
+MOVIE_EXPOSURE = ("ael", "toggle", "other", "denied")
 
 
 class ContractRules(unittest.TestCase):
@@ -176,9 +177,41 @@ class ContractRules(unittest.TestCase):
             suppressed = action in ("afl", "mixed", "split")
             for n, phase in enumerate(EDGES, 2):
                 self.assertEqual(c.edge("MOVIE", phase, n, 2), suppressed)
-            self.assertEqual(c.photo, action not in ("other", "ael"))
+            self.assertTrue(c.photo)
             self.assertEqual(c.warnings, {"MOVIE"} if action == "unknown" else set())
-            self.assertEqual(c.state, "pending" if suppressed else "off")
+            self.assertEqual(c.state, "off" if action == "unknown" else "pending")
+
+    def test_r3_movie_and_fn3_share_one_level(self):
+        c = Contract()
+        c.bind("toggle", "MOVIE")
+        for n, key, level in ((1, "FN3", True), (3, "MOVIE", False), (5, "FN3", True)):
+            self.assertFalse(c.edge(key, "down", n, n))
+            self.assertEqual(c.ael_calls, ("AEL1" if level else "AEL0",))
+            self.assertFalse(c.edge(key, "up", n + 1, n))
+            self.assertEqual((c.level, c.hold, c.ael_calls), (level, None, ()))
+        self.assertFalse(c.edge("MOVIE", "down", 6, 6))
+        self.assertIsNone(c.level)
+        c.manual_clear(7)
+        self.assertTrue(c.edge("FN1", "down", 8, 8))
+        self.assertTrue(c.edge("FN3", "down", 9, 9))
+        self.assertEqual((c.state, c.ael_calls, c.needs_witness), ("off", (), True))
+        c.sleep()
+        self.assertEqual((c.level, c.hold), (False, None))
+
+    def test_r3_only_the_last_hold_can_release(self):
+        for state in ("off", "ready"):
+            c = Contract(state)
+            c.bind("ael", "MOVIE")
+            c.edge("AEL", "down", 1, 1)
+            c.edge("MOVIE", "down", 2, 2)
+            c.edge("AEL", "up", 3, 1)
+            self.assertEqual((c.level, c.hold, c.ael_calls), (True, "MOVIE", ()))
+            blocked = state == "ready"
+            self.assertEqual(c.edge("FN3", "down", 4, 4), blocked)
+            self.assertFalse(c.ael_calls)
+            c.edge("MOVIE", "up", 5, 2)
+            self.assertEqual(c.ael_calls, ("AEL0",) if blocked else ())
+            self.assertIs(c.level, False if blocked else None)
 
     def test_c4_bad_fields_and_orphans(self):
         invalid = (None, True, False, 0, -1, 1 << 32, "8", 8.0)
@@ -263,11 +296,11 @@ def press(key, first):
     return [(key, kind, n, first) for n, kind in enumerate(EDGES, first)]
 
 
-def injections(key, slot, first=10):
+def injections(key, slot, first=10, *, initial_clock=4):
     normal = press(key, first)
     head, tail = normal[:slot], normal[slot + 1:]
     _, kind, n, g = normal[slot]
-    last = 4 if n == 10 else n - 1
+    last = initial_clock if n == 10 else n - 1
     for label, bad in dict(BAD, stale=last - 1, tied=last).items():
         yield "seq-" + label, head + [(key, kind, bad, g)] + tail
     for label, bad in dict(BAD, mismatch=9).items():
@@ -279,12 +312,34 @@ def injections(key, slot, first=10):
         yield "orphan-" + orphan, prefix + [(key, orphan, n, 7)] + tail
 
 
+def movie_exposure_histories(base):
+    """Interleave a Movie assignment with two independent toggle sources."""
+    for action, toggle in product(MOVIE_EXPOSURE, ("FN3", "CUSTOM5")):
+        bind = "bind-movie-" + action
+        prefix = [bind, (toggle, "down", 5, 5), (toggle, "up", 6, 5)]
+        follow = ["close", (toggle, "down", 15, 15), (toggle, "up", 16, 15)]
+        yield base, "movie-latch", [*prefix, *press("MOVIE", 10), *follow]
+        for slot in range(4):
+            for _, events in injections("MOVIE", slot, initial_clock=6):
+                yield base, "movie-latch-fault", [*prefix, *events, *follow]
+        for first, second in (("AEL", "MOVIE"), ("MOVIE", "AEL"), ("MOVIE", toggle)):
+            for reverse in (False, True):
+                releases = [(first, 7), (second, 8)]
+                if reverse:
+                    releases.reverse()
+                yield base, "movie-slot", [
+                    *prefix, (first, "down", 7, 7), (second, "down", 8, 8),
+                    *((key, "up", n, gen) for n, (key, gen) in enumerate(releases, 9)), *follow]
+        yield base, "movie-sleep", [*prefix, ("MOVIE", "down", 7, 7), "sleep", *follow]
+
+
 def histories():
     rng = Random(SEED)
     symbols = tuple(product(KEYS, EDGES))
     starts = list(product(STATES, (False, True), (False, True)))
     for state, assigned, editing in starts:
         base = state, assigned, editing
+        yield from movie_exposure_histories(base)
         # All length-two words, including every length-one prefix. A release
         # names the first down if one exists, otherwise a non-live generation.
         for (a, x), (b, y) in product(symbols, repeat=2):
@@ -412,9 +467,11 @@ class Driver:
              "RIGHT_KEY", "OK_KEY", "MENU_KEY", "CUSTOM_KEY", "CUSTOM2_KEY"), strict=True)}
         self.codes.update(MAIN=CHANGES["MAIN_DIAL"], SUB=CHANGES["SUB_DIAL"], MOVIE=(MOVIE_PRESS, 0x50))
         self.bindings = dict(afl=Binding(9), mixed=Binding("mixed"), split=Binding("split"),
-                             unknown=Binding(None), ael=Binding(7, profile=0), other=Binding("other"))
+                             unknown=Binding(None), ael=Binding(7, profile=0), other=Binding("other"),
+                             toggle=Binding(8), denied=Binding(7, profile=2, guard=False))
+        # Use logical input IDs for toggles with no verified raw button codes.
+        self.locks = {"FN3": (0x68, Binding(8)), "CUSTOM5": (0x6C, Binding(7, profile=0, toggle=True))}
         # Public fixture records only. Action 7, MF profiles 0 and 2, hold.
-        self.locks = {}
         for key, code, profile in (("AEL", "0x90", 0), ("AFL", "0x94", 2)):
             row = dict(action=7, profile=profile, result=0)
             entry = dict(callback=dict(logical=code), ordinary=[row], alternate=[])
@@ -427,6 +484,7 @@ class Driver:
     def start(self, state, assigned, editing):
         b = self.body = self.Body(mode="MF", assigned=True)
         s = self.session = self.Session("MF", assigned=True)
+        self.previous = {b: None, s: None}
         self.mount = b.attach(self.lens, tuple(self.profiles.values()))
         s.observe_lens(self.lens)
         self.clear(4 if state == "off" else 2)
@@ -462,6 +520,7 @@ class Driver:
 
     def send(self, event, now):
         b, s = self.body, self.session
+        self.previous = {a: a.locks.last_decision for a in (b, s)}
         if event == "open":
             b.open_setup()
             s.open_setup()
@@ -512,10 +571,15 @@ class Driver:
             owners = {self.names[k]: v for k, v in adapter.held.items()}
             warnings = {self.names[k] for k in adapter.locks.focus_keys}
             pending = b.trace.oracle.focus_pending if adapter is b else s.controller.focus_pending
+            lock = adapter.locks
+            # A non-lock event may leave the preceding decision intact.
+            decision = lock.last_decision
+            calls = () if decision is None or decision is self.previous[adapter] else decision.calls
             yield (consumed, adapter.active, status == "ready", clear,
                    draft, adapter.distance, adapter.assigned, notice == "unavailable",
                    owners, adapter.locks.fault, adapter.photo_available, warnings,
-                   pending, adapter.key_clock)
+                   pending, lock.latched, None if lock.slot is None else self.names[lock.slot],
+                   tuple(call for call in calls if call.startswith("AEL")), adapter.key_clock)
 
 
 def expected(c, event):
@@ -541,11 +605,13 @@ def expected(c, event):
     owners = {key: owner for key, (_, owner) in c.live.items()}
     return (consumed, c.state != "off", c.state == "ready", c.cleared, draft,
             DISTANCES[c.preset], c.assigned, c.notice, owners, c.fault, c.photo,
-            c.warnings.copy(), c.needs_witness, c.clock)
+            c.warnings.copy(), c.needs_witness, c.level, c.hold,
+            c.ael_calls if consumed is not None else (), c.clock)
 
 
 FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment",
-          "unavailable", "owners", "fault", "photo", "warnings", "focus-pending", "clock")
+          "unavailable", "owners", "fault", "photo", "warnings", "focus-pending",
+          "level", "hold", "ael-calls", "clock")
 ADAPTERS = ("Body", "SnapFocusSession")
 
 
@@ -577,7 +643,7 @@ def signature(want, got):
             key = "+draft" if a is None else "-draft" if b is None else "draft-edit"
         elif key == "clock":
             key = ("+" if b > a else "-") + key
-        elif key not in ("distance", "owners", "warnings"):
+        elif key not in ("distance", "owners", "warnings", "level", "hold", "ael-calls"):
             key = ("+" if b else "-") + key
         fields.append(key)
     return tuple(fields)
@@ -659,7 +725,7 @@ class Differential(unittest.TestCase):
                     if key not in examples or i + 1 < len(examples[key][-1]):
                         examples[key] = base, events[:i + 1]
             behavior.update(visible)
-        print(f"Contract seed {SEED}, {len(KEYS)} keys, {sum(coverage.values())} histories, "
+        print(f"Contract seed {SEED}, {len(KEYS)} paired keys, {sum(coverage.values())} histories, "
               f"{steps} steps per adapter, {disagreements} cross-adapter differences. "
               f"Histories by group: {dict(coverage)}")
         self.assertEqual(coverage["pairs"], 12 * (15 * 4) ** 2)
@@ -668,7 +734,11 @@ class Differential(unittest.TestCase):
         self.assertEqual(coverage["movie-recovery"], 12 * 6)
         self.assertEqual(coverage["movie-preassigned"], 6)
         self.assertEqual((coverage["first-binding"], coverage["rebind"]), (72, 72))
-        self.assertEqual((sum(coverage.values()), steps), (66624, 221996))
+        self.assertEqual(coverage["movie-latch"], 12 * 4 * 2)
+        self.assertEqual(coverage["movie-latch-fault"], 12 * 4 * 2 * 4 * 21)
+        self.assertEqual(coverage["movie-slot"], 12 * 4 * 2 * 6)
+        self.assertEqual(coverage["movie-sleep"], 12 * 4 * 2)
+        self.assertEqual((sum(coverage.values()), steps), (75456, 310508))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

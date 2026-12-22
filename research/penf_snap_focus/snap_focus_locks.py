@@ -268,6 +268,11 @@ class Locks:
     def edge(self, key, binding, *, edge, sequence=None, generation=None, active, status,
              session, ui_ms, conflict, eligible=True, setup=False):
         prior = self.held.get(key) if type(key) is int else None
+        # C4 needs the possible service even if validation fails.
+        if binding is None and prior and edge != "down":
+            binding = prior.binding
+        if not isinstance(binding, Binding):
+            binding = Binding(None)
         if (type(key) is not int or key not in SOURCES or (prior and prior.binding is None)
                 or not self.accept(sequence, key=key, edge=edge, generation=generation)):
             return self.reject(key, binding, edge)
@@ -275,14 +280,13 @@ class Locks:
         if edge == "up":
             del self.held[key]
         photo = prior.photo if prior else eligible
-        if binding is None and prior:
-            binding = prior.binding
-        if not isinstance(binding, Binding):
-            binding = Binding(None)
         route = binding.resolve(key)
         if not eligible and not photo:
             if (setup or active) and edge == "down" and route in POSSIBLE_FOCUS:
                 return self._uncertain(key, prior, binding, route, edge, sequence, photo)
+            if edge == "down" and route in POSSIBLE_EXPOSURE:
+                # Outside settled photo dispatch, stock may have changed AEL.
+                self.latched = self.slot = None
             binding, route = Binding("other"), "other"
 
         if not prior and not conflict and route != "unknown":
@@ -457,31 +461,29 @@ class LockInputs:
         key = event if event in DIALS else event & ~1
         if key not in CONTROLS:
             return False
+        prior = self.locks.held.get(key)
+        movie_press = event == MOVIE and edge not in ("repeat", "long", "up")
+        # A registered Movie shortcut takes precedence at down only.
+        if binding is None or movie_press:
+            binding = self.locks.bindings.get(key, binding)
         if event != key:
             if edge not in (None, "up"):
-                return self._reject_input()
+                if binding is None and prior:
+                    binding = prior.binding
+                return self._reject_input(key, binding, "up")
             edge = "up"
         elif edge is None:
             edge = "down"
-        prior = self.locks.held.get(key)
-        if key == MOVIE and edge not in ("repeat", "long", "up"):
-            # A registered shortcut takes precedence at down. Unknown effects
-            # need lock reconciliation just like a possible stock AFL press.
-            binding = self.locks.bindings.get(MOVIE, binding)
-            route = binding.resolve(key) if isinstance(binding, Binding) else "unknown"
-            if binding is None or route not in POSSIBLE_FOCUS:
-                self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
-                self._movie_indication()  # Warn once, even on C4.
-                return False
-        else:
-            if binding is None:
-                binding = self.locks.bindings.get(key)
-            reserved = self.setup_open and key in ARROWS and edge == "down"
-            lock = prior.binding is not None if prior else binding is not None and not reserved
-            if key not in SOURCES or not lock:
-                return self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
-        return self.lock_edge(key, binding, edge=edge, sequence=sequence,
-                              generation=generation, now=now, ui_ms=ui_ms).consumed
+        reserved = self.setup_open and key in ARROWS and edge == "down"
+        continuation = prior and edge in ("repeat", "long", "up")
+        lock = prior.binding is not None if continuation else binding is not None
+        if key in SOURCES and lock and not reserved:
+            return self.lock_edge(key, binding, edge=edge, sequence=sequence,
+                                  generation=generation, now=now, ui_ms=ui_ms).consumed
+        owned = self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
+        if movie_press:
+            self._movie_indication()  # Unbound mode warning, once even on C4.
+        return owned
 
     def lock_edge(self, key, binding, *, sequence=None, edge="down", generation=None,
                   now=None, ui_ms=...):
