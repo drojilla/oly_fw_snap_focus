@@ -1,0 +1,1055 @@
+{
+  "alternate": {
+    "inputs_sha256": "5b31b13783f2467e981ce5e854b96cab3be44623dd94fc016885b29556adcb97",
+    "instructions": 587510,
+    "record": "0x60386b0c",
+    "rule": 74,
+    "skipped": [
+      44,
+      22
+    ],
+    "start": 0
+  },
+  "application": {
+    "lookups": [
+      {
+        "action": 12,
+        "lookup": 88,
+        "movie": 0,
+        "setting": 47,
+        "value": 88
+      },
+      {
+        "action": 13,
+        "lookup": 22,
+        "movie": 0,
+        "setting": 47,
+        "value": 22
+      },
+      {
+        "action": 0,
+        "lookup": 2000,
+        "movie": 0,
+        "setting": 47,
+        "value": 2000
+      },
+      {
+        "action": 0,
+        "lookup": 1205,
+        "movie": 0,
+        "setting": 47,
+        "value": 1205
+      },
+      {
+        "action": 12,
+        "lookup": 88,
+        "movie": 1,
+        "setting": 47,
+        "value": 88
+      },
+      {
+        "action": 13,
+        "lookup": 22,
+        "movie": 1,
+        "setting": 47,
+        "value": 22
+      },
+      {
+        "action": 9,
+        "lookup": 69,
+        "movie": 1,
+        "setting": 47,
+        "value": 2000
+      },
+      {
+        "action": 0,
+        "lookup": 1205,
+        "movie": 1,
+        "setting": 47,
+        "value": 1205
+      },
+      {
+        "action": 12,
+        "lookup": 88,
+        "movie": 0,
+        "setting": 571,
+        "value": 88
+      },
+      {
+        "action": 13,
+        "lookup": 22,
+        "movie": 0,
+        "setting": 571,
+        "value": 22
+      },
+      {
+        "action": 0,
+        "lookup": 2000,
+        "movie": 0,
+        "setting": 571,
+        "value": 2000
+      },
+      {
+        "action": 0,
+        "lookup": 1205,
+        "movie": 0,
+        "setting": 571,
+        "value": 1205
+      },
+      {
+        "action": 12,
+        "lookup": 88,
+        "movie": 1,
+        "setting": 571,
+        "value": 88
+      },
+      {
+        "action": 13,
+        "lookup": 22,
+        "movie": 1,
+        "setting": 571,
+        "value": 22
+      },
+      {
+        "action": 9,
+        "lookup": 69,
+        "movie": 1,
+        "setting": 571,
+        "value": 2000
+      },
+      {
+        "action": 0,
+        "lookup": 1205,
+        "movie": 1,
+        "setting": 571,
+        "value": 1205
+      }
+    ],
+    "runs": {
+      "cases": 16,
+      "sha256": "4d8175384856310012c2ee0b99fd441d4df5e4b369a6cd0d6eae46ab935aab71"
+    }
+  },
+  "candidate": {
+    "47/ART": {
+      "checks": [
+        {
+          "accepted": true,
+          "effective": 1205,
+          "value": 1205
+        }
+      ],
+      "runs": {
+        "cases": 2,
+        "sha256": "b58160f2159f1ae2638eb6c5e67e998204985339fbfcc1e1fdb8c727fcdc4290"
+      }
+    },
+    "47/effect": {
+      "checks": [
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 1205
+        }
+      ],
+      "runs": {
+        "cases": 2,
+        "sha256": "8b6e0ace2286b8117981cde77a4c763a81785c6ce8966d595ccadb1d228ec37a"
+      }
+    },
+    "47/movie": {
+      "checks": [
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 1205
+        }
+      ],
+      "runs": {
+        "cases": 2,
+        "sha256": "c37d7bd886a6413b8175c7495b50ff31cb58362cb99290df42166bf343973914"
+      }
+    },
+    "47/photo": {
+      "checks": [
+        {
+          "accepted": true,
+          "effective": 1205,
+          "value": 1205
+        }
+      ],
+      "runs": {
+        "cases": 2,
+        "sha256": "9a683187442cd3aecb83bac49aff4ea4e77522450e193fa7b9af02710f92dd9c"
+      }
+    },
+    "571/ART": {
+      "checks": [
+        {
+          "accepted": true,
+          "effective": 1205,
+          "value": 1205
+        }
+      ],
+      "runs": {
+        "cases": 2,
+        "sha256": "2db5a0ce260ecc900c51ba5b712ac32422a4218436a760bb9f4f5ee171f82c6c"
+      }
+    },
+    "571/effect": {
+      "checks": [
+        {
+          "accepted": false,
+          "effective": 2344,
+          "value": 1205
+        }
+      ],
+      "runs": {
+        "cases": 2,
+        "sha256": "3b32327d4f78b2402d4ac2e1f635acf4a052cef596341020bbfe58d1fada69a9"
+      }
+    },
+    "571/movie": {
+      "checks": [
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 1205
+        }
+      ],
+      "runs": {
+        "cases": 2,
+        "sha256": "d7e7cc2a52576e42e16fa35b7dd4530722159579222c1c85f5e956a0c8a5eec0"
+      }
+    },
+    "571/photo": {
+      "checks": [
+        {
+          "accepted": true,
+          "effective": 1205,
+          "value": 1205
+        }
+      ],
+      "runs": {
+        "cases": 2,
+        "sha256": "ba5ffa8e59d139937d0fce760c84afd114a94743475ef6547009292d861df79c"
+      }
+    }
+  },
+  "contexts": {
+    "ART": {
+      "23": 0,
+      "24": 3,
+      "44": 0,
+      "47": 2247,
+      "48": 44,
+      "49": 453,
+      "54": 2247,
+      "55": 85,
+      "56": 2009,
+      "109": 0,
+      "111": 101,
+      "278": 1,
+      "405": 0,
+      "442": 1,
+      "571": 2268,
+      "572": 473,
+      "573": 106,
+      "601": 0,
+      "668": 0,
+      "680": 0,
+      "683": 0,
+      "832": 1
+    },
+    "effect": {
+      "23": 0,
+      "24": 3,
+      "44": 1,
+      "47": 2247,
+      "48": 44,
+      "49": 453,
+      "54": 2247,
+      "55": 85,
+      "56": 2009,
+      "109": 0,
+      "111": 2,
+      "278": 1,
+      "405": 0,
+      "442": 1,
+      "571": 2268,
+      "572": 473,
+      "573": 106,
+      "601": 0,
+      "668": 0,
+      "680": 0,
+      "683": 0,
+      "832": 1
+    },
+    "movie": {
+      "23": 0,
+      "24": 3,
+      "44": 1,
+      "47": 2247,
+      "48": 44,
+      "49": 453,
+      "54": 2247,
+      "55": 85,
+      "56": 2009,
+      "109": 0,
+      "111": 2,
+      "278": 1,
+      "405": 0,
+      "442": 0,
+      "571": 2268,
+      "572": 473,
+      "573": 106,
+      "601": 0,
+      "668": 0,
+      "680": 0,
+      "683": 0,
+      "832": 1
+    },
+    "photo": {
+      "23": 0,
+      "24": 3,
+      "44": 0,
+      "47": 2247,
+      "48": 44,
+      "49": 453,
+      "54": 2247,
+      "55": 85,
+      "56": 2009,
+      "109": 0,
+      "111": 2,
+      "278": 1,
+      "405": 0,
+      "442": 1,
+      "571": 2268,
+      "572": 473,
+      "573": 106,
+      "601": 0,
+      "668": 0,
+      "680": 0,
+      "683": 0,
+      "832": 1
+    }
+  },
+  "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+  "injected": {
+    "47": {
+      "cancel_setter": false,
+      "exits": {
+        "cases": 2,
+        "sha256": "9f5c1af73436f0cdea56226367ef3bfc906d5829d265d8b1143064e0792fcce4"
+      },
+      "inputs_sha256": "c5ca53be5867ad3e46bf0e75ecb1a8a71f1f4180c46e0d3f0dabfef4110779aa",
+      "instructions": 690672,
+      "ok_request": 2247,
+      "record": "0x60386c8c",
+      "rule": 98,
+      "skipped": [
+        44
+      ],
+      "start": 0
+    },
+    "571": {
+      "cancel_setter": false,
+      "exits": {
+        "cases": 2,
+        "sha256": "5e8477e178a1d486e351e91b539adb625a301fd14e4d544ae7c814a1567eb0be"
+      },
+      "inputs_sha256": "aa66c3560dfa4c7cbce88775e930900d27c96d4f9e994a3f2b7952dd4d676683",
+      "instructions": 679175,
+      "ok_request": 2247,
+      "record": "0x60388768",
+      "rule": 97,
+      "skipped": [
+        44
+      ],
+      "start": 0
+    }
+  },
+  "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
+  "option_b_qualified": false,
+  "physical_tests": false,
+  "pickers": {
+    "47/ART": {
+      "checks": [
+        {
+          "accepted": true,
+          "effective": 88,
+          "value": 88
+        },
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 22
+        },
+        {
+          "accepted": true,
+          "effective": 2000,
+          "value": 2000
+        }
+      ],
+      "down": {
+        "first_step": 2,
+        "indices": {
+          "cases": 24,
+          "sha256": "9dae83c14e8cee33006ad92834a4ceb3952ee58aea4419fb309dbf13191b4c22"
+        },
+        "runs": {
+          "cases": 23,
+          "sha256": "4985eaf551a551f5256c1f60dd4758ceb9ba328352e4d1b751f5dfc0a2bd99e5"
+        }
+      },
+      "inputs_sha256": "ddea62930fdccd378f17a38f26b8d660acf8d55061d993001ab48a1dd6f7402f",
+      "instructions": 586827,
+      "record": "0x60386b0c",
+      "rule": 74,
+      "runs": {
+        "cases": 6,
+        "sha256": "73e062d4ffb245f22941773fe06cefa351336418f0c8d77177e813e30853204c"
+      },
+      "skipped": [
+        44,
+        22
+      ],
+      "start": 0,
+      "up": {
+        "first_step": 23,
+        "indices": {
+          "cases": 24,
+          "sha256": "b6809f722f837d6ef11d61c7bfc9e30ba30b68914f1623164a60f77a0cf4b8b1"
+        },
+        "runs": {
+          "cases": 23,
+          "sha256": "1f6c2d68e43f9c7e88af7a55ed98f80e49325fe895b68f0ba277d4a3703eb633"
+        }
+      }
+    },
+    "47/effect": {
+      "checks": [
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 88
+        },
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 22
+        },
+        {
+          "accepted": true,
+          "effective": 2000,
+          "value": 2000
+        }
+      ],
+      "down": {
+        "first_step": 4,
+        "indices": {
+          "cases": 13,
+          "sha256": "9c56fa9ec56eb926f875980afae7fec39e45c0e911f37524d5afe4b0e6b8d3d7"
+        },
+        "runs": {
+          "cases": 12,
+          "sha256": "004a19a7d7f7505f66ac6431a30aef69da05f582162f8ddef167a9df98e10871"
+        }
+      },
+      "inputs_sha256": "52ddca7e7508fe53148b281fefcbb377cea21d1ca1e8644a1b1f051b4f82fb10",
+      "instructions": 472164,
+      "record": "0x6038698c",
+      "rule": 50,
+      "runs": {
+        "cases": 6,
+        "sha256": "17ccb9252747199d44b1a056952e19aee18a09b1aacb1b42c548b70343b03a0a"
+      },
+      "skipped": [
+        44,
+        106,
+        84,
+        2134,
+        88,
+        22,
+        2111,
+        34,
+        684,
+        2268,
+        473,
+        605,
+        2351
+      ],
+      "start": 0,
+      "up": {
+        "first_step": 23,
+        "indices": {
+          "cases": 13,
+          "sha256": "e7f90d33662c615234b3a0ec0f608972227e094ae3d1933ea99e62a15f9f2b7e"
+        },
+        "runs": {
+          "cases": 12,
+          "sha256": "1907974a86c21372481b6a706c172f8b1780285d4e8565ff68dc0adcfe38ed92"
+        }
+      }
+    },
+    "47/movie": {
+      "checks": [
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 88
+        },
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 22
+        },
+        {
+          "accepted": true,
+          "effective": 2000,
+          "value": 2000
+        }
+      ],
+      "down": {
+        "first_step": 4,
+        "indices": {
+          "cases": 14,
+          "sha256": "da0c8cd1367d96a241e8cd2454024cda01176c1e855252cd3fb12bef27ab05c8"
+        },
+        "runs": {
+          "cases": 13,
+          "sha256": "7f0463660ec6a7a1a5ae28a4159d1f26aabe70d2e1a49ea92d88ee12e0d4f841"
+        }
+      },
+      "inputs_sha256": "d37715a4e5edd006e94610a9abd3e8498242d979b68e37d1a55635505e171abc",
+      "instructions": 480393,
+      "record": "0x6038699c",
+      "rule": 51,
+      "runs": {
+        "cases": 6,
+        "sha256": "380943c392d2988835c4ade4f9bf09e1d318a4520a7f90cc3a3138263a48a968"
+      },
+      "skipped": [
+        44,
+        106,
+        84,
+        2134,
+        88,
+        22,
+        2111,
+        684,
+        2268,
+        473,
+        605,
+        2351
+      ],
+      "start": 0,
+      "up": {
+        "first_step": 23,
+        "indices": {
+          "cases": 14,
+          "sha256": "9619bfb3966cfedcef28d0fbdf7c833e5ca6929acd41d4cddb248ed373eee18c"
+        },
+        "runs": {
+          "cases": 13,
+          "sha256": "7ecd77b067d379b813e5d9191a6ea51aa9a9b25465b1b39bfc0f2e7fcab743bb"
+        }
+      }
+    },
+    "47/photo": {
+      "checks": [
+        {
+          "accepted": true,
+          "effective": 88,
+          "value": 88
+        },
+        {
+          "accepted": true,
+          "effective": 22,
+          "value": 22
+        },
+        {
+          "accepted": true,
+          "effective": 2000,
+          "value": 2000
+        }
+      ],
+      "down": {
+        "first_step": 2,
+        "indices": {
+          "cases": 25,
+          "sha256": "82ee1802bebe4785e29c3c1895f215bb9581f54d936e0ae881308f1a3a322044"
+        },
+        "runs": {
+          "cases": 24,
+          "sha256": "d2d25ae947ff5d6569d11b363e4dab908d1c48ae44446a2b4f033d8becc37fc4"
+        }
+      },
+      "inputs_sha256": "1a739aa1f9e8e5c577f2147da92b844e9ca9f151476646322ef798db5880c257",
+      "instructions": 690415,
+      "record": "0x60386c8c",
+      "rule": 98,
+      "runs": {
+        "cases": 6,
+        "sha256": "e1439564572041e526b7704250798b25415caa87aa514dc5b93e63b9f0f2986b"
+      },
+      "skipped": [
+        44
+      ],
+      "start": 0,
+      "up": {
+        "first_step": 23,
+        "indices": {
+          "cases": 25,
+          "sha256": "6057b1f692d1b22be8cc5b120f26fb99bd75c3c4dc116ee64ba36ace70f4c9e4"
+        },
+        "runs": {
+          "cases": 24,
+          "sha256": "2037f8ddde342170d6d94d965369a0934e38eb1d868dc1521dcd3690d2e8df2f"
+        }
+      }
+    },
+    "571/ART": {
+      "checks": [
+        {
+          "accepted": true,
+          "effective": 88,
+          "value": 88
+        },
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 22
+        },
+        {
+          "accepted": true,
+          "effective": 2000,
+          "value": 2000
+        }
+      ],
+      "down": {
+        "first_step": 13,
+        "indices": {
+          "cases": 24,
+          "sha256": "7ec5f93827ac2e28fe56a496c2bc9db0ad266b72506ae74708cf6d1b584961b8"
+        },
+        "runs": {
+          "cases": 23,
+          "sha256": "22218f6344d77a7c8de84b3182e4b4e8b54715212d4f19e8f18e16537f861b07"
+        }
+      },
+      "inputs_sha256": "f589a19930d40915bef192a15137ba06c20d55b60598c778214af0c77c367398",
+      "instructions": 575475,
+      "record": "0x603885e8",
+      "rule": 73,
+      "runs": {
+        "cases": 6,
+        "sha256": "119324eb2b37b521006f1ad1b58bfaf5bb2200f38b53fc2c1b7ea1f4ef871198"
+      },
+      "skipped": [
+        44,
+        22
+      ],
+      "start": 12,
+      "up": {
+        "first_step": 11,
+        "indices": {
+          "cases": 24,
+          "sha256": "ff2394c2341f64f59fda2bc387a601057b0718c93712c58d24489acfd90f819a"
+        },
+        "runs": {
+          "cases": 23,
+          "sha256": "0cf6a2e3928af2b0031001aad89892af644fd333295e5c5c3029c706c1f7ae74"
+        }
+      }
+    },
+    "571/effect": {
+      "checks": [
+        {
+          "accepted": false,
+          "effective": 2344,
+          "value": 88
+        },
+        {
+          "accepted": false,
+          "effective": 2344,
+          "value": 22
+        },
+        {
+          "accepted": false,
+          "effective": 2344,
+          "value": 2000
+        }
+      ],
+      "down": {
+        "first_step": 12,
+        "indices": {
+          "cases": 2,
+          "sha256": "b4851da6826ed11118b62811bd2dd033d5cc940d2e9ad1c530dde72b06a7f28c"
+        },
+        "runs": {
+          "cases": 1,
+          "sha256": "256896dd5f2414aedf2ba0025289d3241e960a68de1af2a3b831035a3b8fa1bb"
+        }
+      },
+      "inputs_sha256": "4e8f2e009cdb1a50d7fe02b76f0e24a948ef82b9f67c7a62bdd925a58f6f9d1d",
+      "instructions": 56499,
+      "record": "0x60388158",
+      "rule": 0,
+      "runs": {
+        "cases": 6,
+        "sha256": "c9656e198445ff7c994e2b1ec55dd6b892881af901bb6cc80b1a7aa90e282cbc"
+      },
+      "skipped": [
+        2247,
+        44,
+        106,
+        84,
+        85,
+        2134,
+        88,
+        22,
+        2111,
+        2255,
+        34,
+        684,
+        2268,
+        473,
+        605,
+        2346,
+        2347,
+        437,
+        568,
+        2351,
+        453,
+        774,
+        1082,
+        2000
+      ],
+      "start": 12,
+      "up": {
+        "first_step": 12,
+        "indices": {
+          "cases": 2,
+          "sha256": "b4851da6826ed11118b62811bd2dd033d5cc940d2e9ad1c530dde72b06a7f28c"
+        },
+        "runs": {
+          "cases": 1,
+          "sha256": "d16e92bcfd348bf0d8a39f95db45473ffd0ee06ec8bb85b306661d291b88a6d8"
+        }
+      }
+    },
+    "571/movie": {
+      "checks": [
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 88
+        },
+        {
+          "accepted": false,
+          "effective": 2000,
+          "value": 22
+        },
+        {
+          "accepted": true,
+          "effective": 2000,
+          "value": 2000
+        }
+      ],
+      "down": {
+        "first_step": 15,
+        "indices": {
+          "cases": 14,
+          "sha256": "d926158bda8d601b7be72d944dc8b96d33740ed37b4ea0cf0f6df3eed5038168"
+        },
+        "runs": {
+          "cases": 13,
+          "sha256": "0c9536290626e4b6ecf0b7022207924c6dd98fd06bd36473f99c7f6f6d044a1f"
+        }
+      },
+      "inputs_sha256": "f5257915d9117bb812b05b04a762fec9a53c35cba1e24d3a3f7672853c663870",
+      "instructions": 469184,
+      "record": "0x60388478",
+      "rule": 50,
+      "runs": {
+        "cases": 6,
+        "sha256": "2e66c1041d93dce0ff1a8e0cbeace454d868655a7b8630d0829d31aff5809f73"
+      },
+      "skipped": [
+        44,
+        106,
+        84,
+        2134,
+        88,
+        22,
+        2111,
+        684,
+        2268,
+        473,
+        605,
+        2351
+      ],
+      "start": 12,
+      "up": {
+        "first_step": 10,
+        "indices": {
+          "cases": 14,
+          "sha256": "7fe438e0366cc070d2acd9335bff42710a2256e8d315167d9feca818047d66a5"
+        },
+        "runs": {
+          "cases": 13,
+          "sha256": "e742e2f6c0482b2b40cca6bd70ffdb94510428b39bdc9db2dc9c32d1d8dfbeea"
+        }
+      }
+    },
+    "571/photo": {
+      "checks": [
+        {
+          "accepted": true,
+          "effective": 88,
+          "value": 88
+        },
+        {
+          "accepted": true,
+          "effective": 22,
+          "value": 22
+        },
+        {
+          "accepted": true,
+          "effective": 2000,
+          "value": 2000
+        }
+      ],
+      "down": {
+        "first_step": 13,
+        "indices": {
+          "cases": 25,
+          "sha256": "6fe5da51f22bf45c8cd58bddf7355c830a7a68379ca65f6b8fff318b24b2bbd9"
+        },
+        "runs": {
+          "cases": 24,
+          "sha256": "46851a1761d58a2ad19eb4fc4acbaa749ef210b06a7c6ed099dbd58542a72647"
+        }
+      },
+      "inputs_sha256": "f9e6345676b6b7405cb4a26497f261473a5e3a46db7d5df4fc7d52c07906f149",
+      "instructions": 679050,
+      "record": "0x60388768",
+      "rule": 97,
+      "runs": {
+        "cases": 6,
+        "sha256": "4d2750d8a90b47c2a06a15c8b7700d9c9f10f5f16ff07799b6f312174ca657db"
+      },
+      "skipped": [
+        44
+      ],
+      "start": 12,
+      "up": {
+        "first_step": 11,
+        "indices": {
+          "cases": 25,
+          "sha256": "c524f99f1443a703e7c2beb8dc2fca2c9c223a1ceccc4a49f49e35486493ee26"
+        },
+        "runs": {
+          "cases": 24,
+          "sha256": "d4e41572884fced2e2dcba9a003236e272c5d565eb9209efbc0dec809b1a9f2f"
+        }
+      }
+    }
+  },
+  "record_unassigned": {
+    "down": {
+      "first_step": 1,
+      "indices": {
+        "cases": 26,
+        "sha256": "e8baf1215b4f263fd678bb3353c62985d80051112e315b32e9c9489ed0b72d25"
+      },
+      "runs": {
+        "cases": 25,
+        "sha256": "8d68de4343746a8fa36d9e197e1cfa2eedf16042fa41164c8eabdf60f52adb82"
+      }
+    },
+    "inputs_sha256": "440ae3c3348a73d55a256f1621c7c33e416124050390d1338e7348ea819f6a0b",
+    "instructions": 693432,
+    "record": "0x60386c8c",
+    "rule": 98,
+    "skipped": [],
+    "start": 0,
+    "up": {
+      "first_step": 23,
+      "indices": {
+        "cases": 26,
+        "sha256": "23fdeedce64f0566d68d0596bda49f618014fa318a71977e0bff734e864c3a8d"
+      },
+      "runs": {
+        "cases": 25,
+        "sha256": "3ceda82f7902bf49bc598f3542dad1a1742af6104c7a65008ed603aeb7d586c9"
+      }
+    }
+  },
+  "references": {
+    "no_halfword": [
+      [
+        "0x602b9d40",
+        "0x602c6cf0"
+      ],
+      [
+        "0x60b94000",
+        "0x60bb8300"
+      ]
+    ],
+    "other": [
+      "0x60ea327c",
+      "0x60ef8734"
+    ],
+    "possible_call_overlaps": 9,
+    "word_hits": 11
+  },
+  "routes": {
+    "button_function": [
+      14,
+      33
+    ],
+    "runs": {
+      "cases": 8,
+      "sha256": "a17c328b4b5f5945336de9bc31d79ec56f334a3f1fb16779ae4469572f836304"
+    },
+    "targets": {
+      "47": [
+        8,
+        168
+      ],
+      "571": [
+        8,
+        43
+      ]
+    }
+  },
+  "scalar": {
+    "busy": {
+      "calls": [
+        "0x607363b3",
+        "0x606b4aa6"
+      ],
+      "runs": {
+        "cases": 3,
+        "sha256": "a17b2f69929635ed38c3059c8182c6dc43470348b47f4bf8c71454009ac786c6"
+      },
+      "states": [
+        {
+          "count": 0,
+          "current": 0,
+          "depth": 2,
+          "gate": 39622,
+          "index": 1,
+          "live": 0,
+          "row": 5
+        },
+        {
+          "count": 1,
+          "current": 0,
+          "depth": 2,
+          "gate": 39622,
+          "index": 1,
+          "live": 0,
+          "row": 5
+        },
+        {
+          "count": 0,
+          "current": 0,
+          "depth": 1,
+          "gate": 0,
+          "index": null,
+          "live": 0,
+          "row": 5
+        }
+      ]
+    },
+    "cancel": {
+      "calls": [],
+      "runs": {
+        "cases": 1,
+        "sha256": "93f6eaecb524d37fd8e752e37118fc1eb91165351c125737d6aee7c0b09a989f"
+      },
+      "states": [
+        {
+          "count": 0,
+          "current": 0,
+          "depth": 1,
+          "gate": 0,
+          "index": null,
+          "live": 0,
+          "row": 5
+        }
+      ]
+    },
+    "confirm": {
+      "calls": [
+        "0x607363b3",
+        "0x602bfca9",
+        "0x603069b1",
+        "0x6075fedb",
+        "0x607607a1"
+      ],
+      "runs": {
+        "cases": 3,
+        "sha256": "163fce1942999d675c9a4e77e5f9b00626da8dd63ee2b131d262d0afee89b7a4"
+      },
+      "states": [
+        {
+          "count": 0,
+          "current": 1,
+          "depth": 2,
+          "gate": 39622,
+          "index": 1,
+          "live": 1,
+          "row": 5
+        },
+        {
+          "count": 1,
+          "current": 1,
+          "depth": 2,
+          "gate": 39622,
+          "index": 1,
+          "live": 1,
+          "row": 5
+        },
+        {
+          "count": 0,
+          "current": 1,
+          "depth": 1,
+          "gate": 0,
+          "index": null,
+          "live": 1,
+          "row": 5
+        }
+      ]
+    },
+    "down": {
+      "count": 0,
+      "current": 0,
+      "depth": 2,
+      "gate": 0,
+      "index": 1,
+      "live": 0,
+      "row": 5
+    },
+    "open": {
+      "count": 0,
+      "current": 0,
+      "depth": 2,
+      "gate": 0,
+      "index": 0,
+      "live": 0,
+      "row": 5
+    },
+    "runs": {
+      "cases": 8,
+      "sha256": "9c822e995688b9d83f705a491cfaf9a23e218080e8fe72f5dce7324b2ec2cb18"
+    }
+  },
+  "windows": {
+    "cases": 98,
+    "sha256": "4809a59f8b5f28a441638b0b761d3882862a79f193f58ed5d310dcbb48d4e3d9"
+  }
+}
