@@ -167,6 +167,27 @@ class LockSequences(unittest.TestCase):
                 self.assertTrue(body.photo_available)
                 self.assertFalse(body.locks.fault)
 
+    def test_registration_during_rec_applies_to_the_next_movie_down(self):
+        for phases in (("up",), ("repeat", "long", "up"), ()):
+            with self.subTest(phases=phases):
+                body, session = pair = next(fixtures(False))[1]
+                self.assertFalse(movie(pair, 3, None, generation=3))
+                for adapter in pair:
+                    adapter.bind_lock(MOVIE, BINDINGS["hold"])
+                for n, phase in enumerate(phases, 4):
+                    self.assertFalse(movie(pair, n, phase, generation=3))
+                    self.assertEqual((body.key_clock, body.held, body.locks.fault), (n, {}, False))
+                    self.assertIsNone(session.notice)
+                    for adapter in pair:
+                        self.assertIsNone(adapter.locks.last_decision)
+                body.enter("photo")
+                session.set_photo(True)
+                for n, phase, call in ((7, "down", "AEL1"), (8, "up", "AEL0")):
+                    self.assertFalse(movie(pair, n, phase, generation=7))
+                    for adapter in pair:
+                        self.assertEqual(adapter.locks.last_decision.calls, (call,))
+                        self.assertFalse(adapter.locks.fault)
+
     def test_unbound_movie_still_rejects_bad_edges_and_sequences(self):
         for phase, seq in (("bogus", 10), (5, 10), ("up", 9), ("repeat", 8), ("long", True), ("down", 9)):
             with self.subTest(phase=phase, seq=seq):
@@ -395,12 +416,51 @@ class LockSequences(unittest.TestCase):
             check_adapters(*pair)
         self.assertEqual((body.key_clock, body.held, body.status), (5, {}, "unavailable"))
         self.assertTrue(body.locks.fault and session.controller.mode_pending)
+        self.assertEqual(body.locks.focus_keys, {MOVIE})
+        self.assertTrue(session.controller.focus_pending)
         self.assertFalse(body.route(MOVIE_RELEASE, sequence=7, generation=5))
         session.key_event(0x51, now=11, deadline=100, sequence=7, generation=5)
         check_adapters(*pair)
         self.assertFalse(session.last_consumed)
         # C4 retired the supplied shortcut. A later unbound up cannot clear the fault.
         self.assertEqual((body.key_clock, body.locks.fault), (7, True))
+
+    def test_duplicate_down_without_lookup_preserves_afl_risk(self):
+        for setup in (False, True):
+            with self.subTest(setup=setup):
+                body, session = pair = dict(fixtures(False))["pending"]
+                self.assertTrue(send(pair, "UP_KEY", 5, 5, binding=BINDINGS["afl"]))
+                if setup:
+                    for adapter in pair:
+                        adapter.open_setup()
+                self.assertFalse(send(pair, "UP_KEY", 6, 6))
+                self.assertEqual((body.key_clock, body.held, body.locks.focus_keys), (5, {}, {0x34}))
+                self.assertTrue(session.controller.focus_pending)
+                for adapter in pair:
+                    adapter.reconcile_focus()
+                clear(pair, 6)
+                self.assertTrue(body.locks.fault)
+                self.assertFalse(body.trace.oracle.clear)
+                self.assertEqual(session.notice, "unavailable")
+
+    def test_rejected_direct_lock_edge_uses_the_saved_service(self):
+        starts = dict(fixtures(False))
+        phases = ("down", "repeat", "long", "up", "bogus")
+        for state, key, route, phase in product(("pending", "ready"), SOURCES, BINDINGS, phases):
+            with self.subTest(state=state, key=key, route=route, phase=phase):
+                pair = deepcopy(starts[state])
+                for adapter in pair:
+                    adapter.lock_edge(key, BINDINGS[route], sequence=5, generation=5)
+                control = deepcopy(pair)
+                # Generation 6 is either a second down or an invalid continuation.
+                for hosts, lookup in ((pair, None), (control, BINDINGS[route])):
+                    for adapter in hosts:
+                        result = adapter.lock_edge(key, lookup, edge=phase, sequence=6, generation=6)
+                        self.assertEqual(result, Decision(withdraw=True))
+                        self.assertEqual((adapter.key_clock, adapter.held, adapter.locks.fault),
+                                         (5, {}, True))
+                    check_adapters(*hosts)
+                check_adapters(pair[0], control[1])
 
     def test_full_table_has_only_live_keys(self):
         self.assertEqual((len(CONTROLS), len(SOURCES)), (24, 18))

@@ -1,11 +1,43 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **75,708 histories and 311,516 steps per adapter**. The oracle derives
+in **75,960 histories and 312,824 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round twenty-nine
+
+The [C4 rules](CONTROLLER.md#shared-input-clock) cover two changes of
+assignment evidence during a press. The oracle retains the service
+alongside the owner of each live press. When a rejected edge lacks a
+lookup, that service determines the possible effects on focus and
+exposure. A second down can engage stock AFL even if Snap consumed
+the first down. Reconciliation and an MF clear cannot release that
+key's warning on their own.
+
+REC has no owner in the press table. A valid generation on the last
+REC down identifies stock continuations across a new registration.
+The next Movie down or sleep discards it. C1 still applies to every
+continuation and a missing release never delays a new press.
+
+The [generator](test_contract_oracle.py) adds 252 histories and 1,308
+steps across the same 12 starts. The earlier 75,708 histories remain.
+
+| Group | Histories | Steps | Check |
+| --- | ---: | ---: | --- |
+| `caller-rejection` | 72 | 504 | Supply AFL, an AEL toggle or an unrelated action only on the first UP or Movie down. Repeat the down with no lookup, including across setup entry. Check recovery and Fn1. |
+| `rec-registration` | 96 | 480 | Register a hold, AFL, toggle or unrelated action after REC. Check up alone and all three continuations with a half-press and a stale caller lookup. |
+| `rec-boundary` | 84 | 324 | Check sleep, another REC down, a bound down with both release generations, a tied sequence and invalid or missing generations. |
+
+With the hosts at `75955d3`, each adapter differed in 148 histories and
+452 steps. The first differences included 16 missed focus conflicts
+and 24 uncertain toggles in `caller-rejection`, all 96 registrations
+and 12 tied sequences. Eight histories allowed a new selection despite
+possible stock AFL. [Both hosts now match](PLAN.md#round-twenty-nine-digest-changes)
+on every step. The [paired regressions](test_lock_sequences.py) also
+check the direct logical lock path and the first AEL hold after REC.
 
 ## Round twenty-eight
 
@@ -361,7 +393,7 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 217 tests, including all seventeen oracle tests, and skips the GNU
+discovers 222 tests, including all nineteen oracle tests, and skips the GNU
 readiness comparison offline. The model checks 554 scenarios, 7,303 events,
 132 frames and 264 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.

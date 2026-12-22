@@ -14,7 +14,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "128e8489b5005db49b06bede66b6877ef1ccf0008ad19ae9d5db7c8e8cdc78ad":
+        if sha256(raw).hexdigest() != "82c5b470b816a79b697c1aa6b428133d1bb5b3c707717736c972f2fc269ebff0":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]

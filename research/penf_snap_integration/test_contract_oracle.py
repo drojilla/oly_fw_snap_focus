@@ -131,7 +131,7 @@ class ContractRules(unittest.TestCase):
         c.setup()
         self.assertFalse(c.edge("MOVIE", "down", 2, 2))
         self.assertEqual((c.state, c.draft, c.notice, c.photo), ("off", None, False, False))
-        self.assertEqual(c.live, {"FN2": (1, True)})
+        self.assertEqual(c.live, {"FN2": (1, True, None)})
         self.assertFalse(c.edge("MOVIE", "repeat", 3, 2))
         self.assertTrue(c.edge("FN2", "up", 4, 1))
         self.assertFalse(c.edge("MOVIE", "long", 5, 2))
@@ -145,13 +145,37 @@ class ContractRules(unittest.TestCase):
         self.assertFalse(c.edge("HALF", "down", 1, 1))
         for n, kind in enumerate(("up", "long", "repeat", None, "down"), 2):
             self.assertFalse(c.edge("MOVIE", kind, n, None))
-            self.assertEqual((c.live, c.clock, c.fault), ({"HALF": (1, False)}, n, False))
+            self.assertEqual((c.live, c.clock, c.fault), ({"HALF": (1, False, None)}, n, False))
             self.assertEqual((c.photo, c.state), (True, "ready") if n < 5 else (False, "off"))
         self.assertFalse(c.edge("HALF", "up", 7, 1))
         self.assertEqual((c.live, c.clock, c.fault), ({}, 7, False))
         c.return_to_photo()
         self.assertFalse(c.edge("MOVIE", "bogus", 8, 8))
         self.assertEqual((c.photo, c.clock, c.fault), (True, 7, True))
+
+    def test_c4_rejected_down_inherits_only_a_missing_service(self):
+        for caller, risk in ((None, True), ("other", False)):
+            c = Contract("pending")
+            self.assertTrue(c.edge("UP", "down", 5, 5, "afl"))
+            self.assertFalse(c.edge("UP", "down", 6, 6, caller))
+            self.assertEqual((c.clock, c.live, c.fault), (5, {}, True))
+            self.assertEqual(c.warnings, {"UP"} if risk else set())
+            c.reconcile()
+            c.manual_clear(6)
+            self.assertEqual(c.cleared, not risk)
+
+    def test_rec_continuations_survive_registration_until_the_next_down(self):
+        c = Contract()
+        self.assertFalse(c.edge("MOVIE", "down", 3, 3))
+        c.bind("ael", "MOVIE")
+        for n, kind in enumerate(("repeat", "long", "up"), 4):
+            self.assertFalse(c.edge("MOVIE", kind, n, 3))
+            self.assertEqual((c.clock, c.fault, c.live, c.ael_calls), (n, False, {}, ()))
+        c.return_to_photo()
+        self.assertFalse(c.edge("MOVIE", "down", 7, 7))
+        self.assertEqual(c.ael_calls, ("AEL1",))
+        self.assertFalse(c.edge("MOVIE", "up", 8, 3))
+        self.assertEqual((c.clock, c.fault, c.level), (7, True, None))
 
     def test_new_focus_risk_requires_reconciliation_even_without_a_press(self):
         c = Contract("pending", clock=4)
@@ -284,13 +308,13 @@ class ContractRules(unittest.TestCase):
         c.setup()
         self.assertFalse(c.edge("FN1", "down", 7, 7))
         c.close()
-        self.assertEqual(c.live, {"FN1": (7, False)})
+        self.assertEqual(c.live, {"FN1": (7, False, None)})
         self.assertFalse(c.edge("FN1", "up", 10, 7))
         c.setup()
         self.assertEqual((c.draft, c.live, c.clock), ([True, 2, False], {}, 10))
         for n in range(11, 111, 2):
             self.assertTrue(c.edge("UP", "down", n, n))
-            self.assertEqual(c.live, {"UP": (n, True)})
+            self.assertEqual(c.live, {"UP": (n, True, None)})
             self.assertTrue(c.edge("UP", "up", n + 1, n))
             self.assertFalse(c.live)
         c.edge("FULL", "down", 111, 111)
@@ -361,12 +385,44 @@ def movie_recording_histories(base):
     yield base, "movie-other", [half, *(event + ("other",) for event in downs)]
 
 
+def assignment_histories(base):
+    """Lose a caller lookup on rejection, or gain a registration after REC."""
+    for key, action in product(("UP", "MOVIE"), ("afl", "toggle", "other")):
+        # Cross into setup with a live photo press on half the starts.
+        path = ["close"] if base[2] else []
+        path.append((key, "down", 5, 5, action))
+        if base[2]:
+            path.append("open")
+        yield base, "caller-rejection", [
+            *path, (key, "down", 6, 6), "close", "reconcile", "clear", ("FN1", "down", 14, 14)]
+
+    rec = ("MOVIE", None, 6, 6)
+    for action in ("ael", "afl", "toggle", "other"):
+        bind = "bind-movie-" + action
+        yield base, "rec-registration", [rec, bind, ("MOVIE", "up", 7, 6)]
+        yield base, "rec-registration", [
+            ("HALF", "down", 5, 5), rec, bind, ("MOVIE", "repeat", 7, 6),
+            ("MOVIE", "long", 8, 6), ("MOVIE", "up", 9, 6, "afl"), ("HALF", "up", 10, 5)]
+
+    bind = "bind-movie-ael"
+    later = ("MOVIE", "down", 7, 7)
+    old = ("MOVIE", "up", 8, 6)
+    for path in ([rec, "sleep", bind, old], [rec, later, bind, old],
+                 [rec, bind, "close", later, old],
+                 [rec, bind, "close", later, ("MOVIE", "up", 8, 7)],
+                 [rec, bind, ("MOVIE", "repeat", 6, 6)],
+                 [rec, bind, ("MOVIE", "long", 7, 6.0)],
+                 [rec, bind, ("MOVIE", "up", 7, None)]):
+        yield base, "rec-boundary", path
+
+
 def histories():
     rng = Random(SEED)
     symbols = tuple(product(KEYS, EDGES))
     starts = list(product(STATES, (False, True), (False, True)))
     for state, assigned, editing in starts:
         base = state, assigned, editing
+        yield from assignment_histories(base)
         yield from movie_recording_histories(base)
         yield from movie_exposure_histories(base)
         for action, stale in (("afl", "ael"), ("ael", "afl")):
@@ -642,7 +698,7 @@ def expected(c, event):
         consumed = c.edge(*event)
     d = c.draft
     draft = None if d is None else (c.row, d[0], DISTANCES[d[1]], d[2])
-    owners = {key: owner for key, (_, owner) in c.live.items()}
+    owners = {key: owner for key, (_, owner, _) in c.live.items()}
     return (consumed, c.state != "off", c.state == "ready", c.cleared, draft,
             DISTANCES[c.preset], c.assigned, c.notice, owners, c.fault, c.photo,
             c.warnings.copy(), c.needs_witness, c.level, c.hold,
@@ -784,7 +840,10 @@ class Differential(unittest.TestCase):
         self.assertEqual(coverage["movie-orphan"], 12 * 3)
         self.assertEqual(coverage["movie-edge"], 12 * 2)
         self.assertEqual(coverage["movie-other"], 12 * 2)
-        self.assertEqual((sum(coverage.values()), steps), (75708, 311516))
+        self.assertEqual(coverage["caller-rejection"], 12 * 2 * 3)
+        self.assertEqual(coverage["rec-registration"], 12 * 4 * 2)
+        self.assertEqual(coverage["rec-boundary"], 12 * 7)
+        self.assertEqual((sum(coverage.values()), steps), (75960, 312824))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

@@ -27,8 +27,9 @@ class Contract:
         self.preset, self.draft = 2, None
         self.cleared, self.notice, self.needs_witness = True, False, False
         self.fault, self.photo = False, True
-        self.live = {}  # key -> (down sequence, Snap owns press)
+        self.live = {}  # key -> (down sequence, Snap owns press, service)
         self.movie = None
+        self.rec_generation = None
         self.warnings = set()
         self.stock_photo = set()  # Live presses eligible for R4 cleanup.
         self.level, self.hold = False, None  # R3. One AEL level and one release owner.
@@ -50,6 +51,7 @@ class Contract:
     def sleep(self):
         self.close()
         self.live.clear()
+        self.rec_generation = None
         self.stock_photo.clear()
         self.warnings.clear()
         self.level, self.hold = False, None
@@ -86,7 +88,7 @@ class Contract:
         self.withdraw(anomaly=False)
 
     def bind(self, action, key="GRIP"):
-        """These histories change an idle key, including before the first down."""
+        """A default REC indication leaves no live shortcut to reassign."""
         assert key not in self.live
         if key == "MOVIE":
             self.movie = action
@@ -138,34 +140,43 @@ class Contract:
         """Return True only for an edge consumed by Snap."""
         self.ael_calls = ()
         ordered = valid(sequence) and sequence > self.clock
-        held, owner = self.live.get(key, (None, False))
-        action = LOCKS.get(key)
+        held, owner, service = self.live.get(key, (None, False, None))
+        action = LOCKS.get(key, caller)
         if key == "MOVIE":
             if kind is None:
                 kind = "down"
             # A caller lookup is authoritative only without a registered assignment.
             action = self.movie if self.movie is not None else caller
+            if kind == "down":
+                self.rec_generation = None
+            elif (kind in ("repeat", "long", "up") and valid(generation)
+                  and generation == self.rec_generation):
+                # This stock edge predates any new shortcut assignment.
+                action = None
             if action is None and kind == "down":
                 # The mode warning survives a C1 fault on a recognizable down.
                 self.close()
                 self.state, self.cleared, self.photo = "off", False, False
                 self.notice = self.fault
             if action is None and held is None:
-                # Default REC belongs entirely to stock. No generation or pair.
+                # REC never requires a generation or a release.
                 if ordered and kind in ("down", "repeat", "long", "up"):
                     self.clock = sequence
+                    if kind == "down" and valid(generation):
+                        self.rec_generation = generation
                 else:
                     self.withdraw(anomaly=True)
                 return False
         down = kind == "down"
-        focus = action in FOCUS
         if (not ordered or not valid(generation)
                 or kind not in ("down", "repeat", "long", "up")
                 or (down and held is not None)
                 or generation != (sequence if down else held)):
-            if action in EXPOSURE:
+            # C4 must account for the service that might reach stock.
+            risk = service if action is None else action
+            if risk in EXPOSURE:
                 self.level = self.hold = None
-            if down and focus:
+            if down and risk in FOCUS:
                 self.stock_focus(key)
             self.withdraw(anomaly=True)
             return False
@@ -184,6 +195,7 @@ class Contract:
 
         editing = self.draft is not None
         active = self.state != "off"
+        focus = action in FOCUS
         shortcut = key in FN and self.assigned and self.photo and not self.fault
         known = action != "unknown"
         if editing or not self.photo:
@@ -194,7 +206,7 @@ class Contract:
         else:
             blocked = self.exposure(key, action, active)
             owner = shortcut or blocked or (active and (action == "denied" or (focus and known)))
-        self.live[key] = (sequence, owner)
+        self.live[key] = (sequence, owner, action)
         if focus and not owner and self.photo:
             if known and not editing:
                 self.stock_photo.add(key)

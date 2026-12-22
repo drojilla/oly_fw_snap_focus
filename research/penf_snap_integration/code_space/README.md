@@ -311,8 +311,11 @@ The [shared table](../CONTROLLER.md#shared-input-clock) covers 18 lock
 sources, two shutter stages, OK, Menu and two dial controls. Allow 16
 bytes per record for the down ID, compact assignment and owner, service
 and origin flags. The table therefore costs 384 bytes, 96 more than the
-previous 18-key estimate. There is no per-generation history. These
-are planning allowances for a packed representation.
+previous 18-key estimate. The [optional REC generation](../CONTROLLER.md#movie-button-assignments)
+and a live Movie shortcut are mutually exclusive. The packed estimate
+assumes they can share the Movie record's down ID with a flag for REC.
+There is no per-generation history. This layout remains a planning
+assumption.
 
 The illustrative writable totals are **732 bytes** and **1,304 bytes**,
 assuming serialized processing. No RAM is qualified. Add 72 bytes per
@@ -475,7 +478,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `db2e14b8d4d377573ec3789767a72ede77a1085dc3f8a55b697d7a5506ffeed2` |
+| Integration report | `543bee39a160f8b50b7d0688d3a74947fe4adab3ac298ef73458e0b4798d74ea` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

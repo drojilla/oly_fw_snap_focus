@@ -153,6 +153,7 @@ class Locks:
     def __init__(self):
         self.bindings = {}
         self.held = {}
+        self.rec_generation = None  # Identifies stock continuations without owning REC.
         self.focus_keys = set()
         self.clock = 0
         self.fault = False
@@ -168,6 +169,7 @@ class Locks:
 
     def sleep(self):
         self.held.clear()
+        self.rec_generation = None
         self.focus_keys.clear()
         # Model delivery of stock's sleep unlock. No synthetic setter.
         self.latched, self.slot = False, None
@@ -200,6 +202,8 @@ class Locks:
 
     def reject(self, key=None, binding=None, edge=None):
         """C4. No inference, pending cleanup or remembered ownership."""
+        if binding is None and type(key) is int and key in self.held:
+            binding = self.held[key].binding
         if self.slot is not None:
             self.latched = self.slot = None
         if isinstance(binding, Binding):
@@ -268,8 +272,10 @@ class Locks:
     def edge(self, key, binding, *, edge, sequence=None, generation=None, active, status,
              session, ui_ms, conflict, eligible=True, setup=False):
         prior = self.held.get(key) if type(key) is int else None
+        if type(key) is int and key == MOVIE and edge == "down":
+            self.rec_generation = None
         # C4 needs the possible service even if validation fails.
-        if binding is None and prior and edge != "down":
+        if binding is None and prior:
             binding = prior.binding
         if not isinstance(binding, Binding):
             binding = Binding(None)
@@ -420,9 +426,9 @@ class LockInputs:
             self.locks.notice.cancel()
             self.draft = Draft(self.active, self.distance, self.assigned)
 
-    def _button_edge(self, key, edge, sequence, generation, delta, focus_neutral):
+    def _button_edge(self, key, edge, sequence, generation, delta, focus_neutral, binding):
         if not self.locks.accept(sequence, key=key, edge=edge, generation=generation):
-            return self._reject_input()
+            return self._reject_input(key, binding, edge)
         if edge != "down":
             press = self.locks.held[key]
             if edge == "up":
@@ -467,28 +473,32 @@ class LockInputs:
             binding = self.locks.bindings.get(key, binding)
         if event != key:
             if edge not in (None, "up"):
-                if binding is None and prior:
-                    binding = prior.binding
                 return self._reject_input(key, binding, "up")
             edge = "up"
         elif edge is None:
             edge = "down"
+        continuation = edge in ("repeat", "long", "up")
+        if (key == MOVIE and continuation and valid_switch_sequence(generation)
+                and generation == self.locks.rec_generation):
+            # A registration after REC cannot turn its continuation into a lock.
+            binding = None
         reserved = self.setup_open and key in ARROWS and edge == "down"
-        continuation = prior and edge in ("repeat", "long", "up")
-        lock = prior.binding is not None if continuation else binding is not None
+        lock = prior.binding is not None if prior and continuation else binding is not None
         if key in SOURCES and lock and not reserved:
             return self.lock_edge(key, binding, edge=edge, sequence=sequence,
                                   generation=generation, now=now, ui_ms=ui_ms).consumed
         if key == MOVIE:
             # Stock REC has no press record. A live shortcut still bars a second down.
-            if prior is not None or edge not in ("down", "repeat", "long", "up"):
-                self._reject_input()
+            if prior is not None or (edge != "down" and not continuation):
+                accepted = self._reject_input(key, binding, edge)
             else:
-                self._atomic(sequence)
+                accepted = self._atomic(sequence)
             if edge == "down":
+                self.locks.rec_generation = (
+                    generation if accepted and valid_switch_sequence(generation) else None)
                 self._movie_indication()  # Keep the mode warning even on a C1 fault.
             return False
-        return self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
+        return self._button_edge(key, edge, sequence, generation, delta, focus_neutral, binding)
 
     def lock_edge(self, key, binding, *, sequence=None, edge="down", generation=None,
                   now=None, ui_ms=...):

@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 75,708 histories per adapter, including [default REC without a release](#round-twenty-eight-digest-changes) and [Movie assignments on every edge](#round-twenty-seven-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 75,960 histories per adapter, including [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -45,7 +45,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 217 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 222 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -57,6 +57,83 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty-nine digest changes
+
+At `75955d3b77ce963766a94cdbde942a6d09aabbcb`, both host adapters
+consumed an UP arrow press with caller-supplied AFL while Snap was
+pending. They rejected a second down without a lookup and failed to
+record that stock might have engaged AFL. A fresh MF clear could then
+allow Fn1 to restart Snap.
+[C4](CONTROLLER.md#shared-input-clock) now checks the live press's
+service before discarding it. A possible AFL down blocks restart
+until [reconciliation](CONTROLLER.md#per-key-state-machine). A possible
+AEL toggle makes the exposure level uncertain. In 1,440 direct lock
+comparisons, omitting the lookup on rejection gave the same result
+as repeating it. These cover 18 keys, eight assignments, five phases
+and two starting states.
+
+The [paired tests](test_lock_sequences.py) also start default REC at
+sequence 3, register an AEL hold and release Movie at 4. Previously
+both hosts reported Unavailable. The optional REC generation now
+identifies that release and any matching repeats or long presses.
+The next down can use AEL even if the release never arrives. Sleep
+also clears the value. C1–C3, C5, B4 and R1–R4 still apply.
+
+The [independent oracle](CONTRACT-ORACLE.md#round-twenty-nine) adds
+252 histories and 1,308 steps. The previous adapters each differed
+in 148 histories and 452 steps. Both now match the oracle and each
+other across 75,960 histories and 312,824 steps per adapter.
+The [readiness replay](readiness/PLAN.md) matches over 4,797 histories,
+45,662 events and 484,497 paired inputs, including 7,387 distinct
+GNU MN10300 calls. All 140 [transport records](test_records.py) match.
+The [button and lock checks](#host-oracle-coverage) cover 112,048
+anomalies and 129,760 subsequent releases per adapter.
+
+The new cases use synthetic host inputs. The [physical checks](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+for Movie release delivery, button assignments and focus through
+exposure remain open. No camera tests ran.
+
+Only the two host source hashes changed in the [integration report](integration-evidence.json).
+The isolated GNU controller, 786 regression cases including HSL and
+264 LCD/EVF views match the previous run. The [focus comparison](../penf_snap_focus/README.md#reproduce-the-native-results)
+reproduced 1,105 main cases and 291 deferred switch cases byte for byte
+and verified 192 additional queue rotations.
+
+The [space study](code_space/evidence.json) changed only its integration
+and probe hashes. Both compact copies match model digest `7d525d1d2d73`
+over 554 scenarios, 7,303 events, 2,692 routing cases and 132 frames.
+Each replay used 31,861 calls with 4,941 distinct inputs.
+
+| File | SHA-256 prefix at `75955d3` | Round twenty-nine |
+| --- | --- | --- |
+| `../penf_snap_focus/snap_focus_locks.py` | `c27e43cac07c` | `10baf7f2b1c1` |
+| `contract_oracle.py` | `ebef948509bf` | `5ad1980c035d` |
+| `test_contract_oracle.py` | `c1ed589c035a` | `085843a203ac` |
+| `test_lock_sequences.py` | `0176100d53d4` | `147e0dc06ded` |
+| `integration-evidence.json` | `db2e14b8d4d3` | `543bee39a160` |
+| `code_space/evidence.json` | `128e8489b500` | `82c5b470b816` |
+| `code_space/probe.py` | `a8e9987a2319` | `2e6b44f49529` |
+| `code_space/test_evidence.py` | `064d6344ff2b` | `a0cfec2eee26` |
+
+Full SHA-256 for integration is
+`543bee39a160f8b50b7d0688d3a74947fe4adab3ac298ef73458e0b4798d74ea`
+and for the space study it is
+`82c5b470b816a79b697c1aa6b428133d1bb5b3c707717736c972f2fc269ebff0`.
+
+Run from the root with the [pinned inputs](readiness/PLAN.md#coverage-and-reproduction).
+The [native report procedure](#reproduce-the-current-report) reproduces
+the integration manifest. The offline CI command includes all three
+host oracles.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B "$lab/test_readiness.py" --native Readiness.test_generated_gnu
+python3 -B "$lab/test_records.py" --native
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B -S "$lab/code_space/probe.py" --compare
+python3 -B tools/ci_offline.py
+```
 
 ## Round twenty-eight digest changes
 

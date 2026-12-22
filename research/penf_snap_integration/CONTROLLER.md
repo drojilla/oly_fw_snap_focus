@@ -127,14 +127,23 @@ must supply the following evidence.
    go to stock. Discard the entire draft, transient notice, selection,
    clearance and all live claims. Every later edge of the abandoned
    presses goes to stock. A later orphan is itself an anomaly.
+   Before discarding a live press, use its saved binding to assess a
+   rejected edge if the edge has no binding after lookup. This includes
+   a second down. If stock could have engaged AFL, mark the key and
+   block focus clearance even if Snap consumed the original down.
+   Apply R3 to any possible exposure effect.
    Snap shows Unavailable even from idle. Only a fresh clear MF
    observation on the current mount in settled photo mode releases
    the block. Existing stock focus conflicts still need independent
    reconciliation. Recovery leaves Snap off. Start again explicitly.
    **Default REC exception.** [Unbound Movie](#movie-button-assignments)
-   delivers independent stock events. There is no Snap press to pair
-   under C2 or B4. Ignore `generation` and accept each recognized phase
-   with a fresh C1 sequence. A bad phase or sequence still invokes C4.
+   delivers independent stock events. Each recognized phase needs a
+   fresh C1 sequence. REC requires no generation or release under C2
+   or B4. Remember the last accepted REC down's valid generation, if
+   supplied. A repeat, long press or up with that generation belongs
+   to stock even if Movie has since acquired a shortcut. The next
+   Movie down, including a bound down, or sleep clears the value.
+   A bad phase or sequence still invokes C4.
    **Playback** accepts only the early mode notice without an `edge`.
    The [translator](#remount-and-mode-indications) distinguishes a Play
    press and release. An explicit button phase on the notice invokes C4
@@ -142,7 +151,9 @@ must supply the following evidence.
    deliver the warning to block selection until photo mode settles.
 5. **C5. Bound the state.** A single table has at most one live record
    per logical key. An up retires that record. Sleep or C4 empties the
-   table. Keep no past generations, release copies or per-key clocks.
+   table. The optional REC generation is one unsigned 32-bit value
+   with no ownership or release obligation. Keep no generation history,
+   release copies or per-key clocks.
    The [RAM estimate](code_space/README.md) counts the whole key set.
 
 The controller has its own sequence and deadline. Commands, lens
@@ -357,9 +368,9 @@ show a momentary AEL slot and a separate toggle that reads the current
 level and clears that slot. These are service requests in supplied
 application frames. They establish no movie entry or photo-mode notice.
 
-On Movie down `0x0200120a`, repeat, long press and release `0x0201120a`,
-both hosts use the current registered assignment first and fall back to
-the caller's lookup. A stale caller value cannot override the registration.
+For assigned Movie presses, both hosts use the current registration on
+down `0x0200120a`, repeat, long press and release `0x0201120a`. They fall
+back to the caller's lookup only when there is no registration.
 A real change to the registration during a hold still invokes R2 if the
 new assignment conflicts with the down. Every assigned press uses
 the same lock path as the other keys, including C4 rejection. A verified
@@ -390,14 +401,21 @@ photo mode. The [paired test](test_lock_sequences.py) shows how that
 registration suppresses the early movie warning.
 
 With no assignment or live shortcut, each Movie event belongs to stock.
-The [C4 exception](#shared-input-clock) requires a fresh sequence but
-neither reads a generation nor stores a press. Each down (`edge=None` or
-`"down"` on `0x50`) warns of a possible mode change and withdraws Snap.
+The [C4 exception](#shared-input-clock) requires a fresh sequence and
+keeps the press table free. Each down (`edge=None` or `"down"` on
+`0x50`) warns of a possible mode change and withdraws Snap.
 Repeat, long press and up (including `0x0201120a`, logical `0x51`) only
 advance the input clock. Starting and stopping recording without an
 intervening up preserves every other hold, including a half-pressed
 shutter. An invalid phase triggers C4 without a mode warning. An invalid
 sequence on a recognizable down triggers C4 and still delivers the warning.
+
+For example, after REC down at sequence 3 with generation 3, register
+an AEL hold. Movie up at 4 with generation 3 still belongs to REC and
+leaves the exposure level alone. The next Movie down uses AEL even if
+that up never arrives. Only a matching positive 32-bit integer can
+identify REC across reassignment. Without a match, an assigned edge
+still needs a live shortcut under C2.
 
 The [translation check](#remount-and-mode-indications) does not establish
 which physical assignment will be active.

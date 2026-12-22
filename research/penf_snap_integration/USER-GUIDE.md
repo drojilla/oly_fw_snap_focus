@@ -96,9 +96,11 @@ mode. Release it and press again to retry.
   immediately, even when the new settings also use MF. The new settings win.
 - Pressing **Movie** to record turns Snap off. If you hold the shutter
   halfway while starting and stopping recording, the preview keeps track
-  of that half-press even if it misses the Movie release. Playback
-  and sleep also end Snap. Returning to still photos or waking the camera
-  does not bring Ready back.
+  of that half-press even if it misses the Movie release. If you assign
+  a lock while holding Movie, the preview still recognises a matching
+  release as part of recording. The new function applies on the next
+  press. Playback and sleep also end Snap. Returning to still photos
+  or waking the camera does not bring Ready back.
 - Movement clears Ready. Taking manual control, an uncertain clutch position
   or losing the lens stops Snap. Check the lens before starting again.
 - Switching between screen and viewfinder alone keeps Ready while Snap can
