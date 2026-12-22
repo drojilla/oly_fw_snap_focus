@@ -25,6 +25,14 @@ select{margin-left:8px}p{line-height:1.55;font-size:14px}
 #scale[data-ready=true] #range{background:#48c774}
 #pin{height:1.55em;width:2px;background:white;transform:translate(-50%,-50%)}
 #ticks span{top:.9em;font-size:.81em;transform:translateX(-50%);line-height:1}
+#picker{position:absolute;top:51%;left:5%;width:90%;padding:.32em;background:#101517f5;
+ display:flex;align-items:center;justify-content:space-around;font:600 3.4cqw monospace;border-radius:4px}
+#picker[hidden]{display:none}
+#picker span{padding:.1em .3em}
+#picker span[aria-current=true]{background:#aff254;color:#17220d;border-radius:3px}
+#picker[data-kind=menu]::before{content:"AF/MF";color:#b4d7ed}
+#picker span[aria-disabled=true],nav button[aria-disabled=true],#preset option[aria-disabled=true]{color:#93999b}
+#picker span[aria-disabled=true][aria-current=true],nav button[aria-disabled=true][aria-pressed=true]{background:#bbb;color:#292d2f}
 #ticks span::before{content:"";position:absolute;left:50%;bottom:115%;height:.3em;border-left:1px solid #eee}
 #estimate{font:14px ui-monospace,monospace;color:#b1d6e0}
 aside{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:12px 0}
@@ -147,6 +155,7 @@ body:has(#preview[data-view="evf"]){background:#030405}
 <div id="scale" hidden>
 <div id="track"><div id="range"></div><div id="pin"></div><div id="ticks"></div></div>
 </div>
+<div id="picker" hidden aria-label="Snap distance"></div>
 <div id="sleep" hidden>Sleep</div>
 </div>
 <aside>
@@ -196,7 +205,7 @@ body:has(#preview[data-view="evf"]){background:#030405}
  <legend>Camera simulation</legend>
  <div class="controls">
   <label>Body <select id="body"><option>Photo</option><option>Video</option><option>Sleep</option></select></label>
-  <label>Lens <select id="lens"><option>Attached</option><option>Removed</option><option>Uncalibrated</option></select></label>
+  <label>Lens <select id="lens"><option value="Attached">17 mm · nominal</option><option>Synthetic partial</option><option>Removed</option><option>Uncalibrated</option></select></label>
   <label>MF clutch <select id="clutch"><option>Released</option><option>Engaged</option><option>Unknown</option></select></label>
   <button id="restart">Simulate power cycle</button>
  </div>
@@ -245,7 +254,7 @@ body:has(#preview[data-view="evf"]){background:#030405}
 </div>
 </main>
 <script>
-const replayData={"sources":{"snap_focus_session.py":"c9de5bd69b45f402c7dbffc38a44c16eb5cb502a4958000dd97d7ed20142c814","snap_focus_calibration.py":"82537610c11181e374d7756736d95ed1966f248d461d537557135d12e5982458","snap_focus_model.py":"1c2292fcea874db39eebe43e550ae92197a94a6182c32eba0a5ec2b5d3b080bf","snap_focus_controller.py":"44d69bf035f0543281296260cc33f86455da03e0df0e3ebc5503d90ac1292ab9","snap_focus_ui.py":"067e9ab6b1efcc9a4f6ebb29357b6dedc6b69d2fa842e8a7f47257e436a59fe6","snap_focus_locks.py":"10baf7f2b1c16cd997d787bdbc7072f77ee796d1e11dce7a31536f7db43228ac","snap_focus_notices.py":"7d933825901d7e3240df6165d46249c3371729806187bf89bfe67595ff7e4efe"},"scenarios":{"Distance change":[{"tick":1,"event":"Lens attached. Snap is off.","mode":"S-AF","mm":2000,"status":"Off","label":"","bank":null},{"tick":3,"event":"Fn1 requests 2 m. The model switches to MF.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":4,"event":"A3 returned success. Position is still unconfirmed.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":8,"event":"Synthetic stop and copied position match the first request.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null},{"tick":10,"event":"Fn2 selects 3 m and clears confirmation.","mode":"MF","mm":3000,"status":"Focusing","label":"SNAP 3.0 m","bank":null},{"tick":11,"event":"The old 2 m result arrives again. It cannot confirm 3 m.","mode":"MF","mm":3000,"status":"Focusing","label":"SNAP 3.0 m","bank":null},{"tick":16,"event":"The new request has its own stop and position evidence.","mode":"MF","mm":3000,"status":"Ready","label":"SNAP 3.0 m","bank":null},{"tick":17,"event":"Lens removed. S-AF restored and confirmation cleared.","mode":"S-AF","mm":3000,"status":"Unavailable","label":"SNAP 3.0 m","bank":null},{"tick":18,"event":"Lens reattached. A new request is required.","mode":"S-AF","mm":3000,"status":"Off","label":"","bank":null}],"Transfer error":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":4,"event":"A3 returns a synthetic nonzero status.","mode":"MF","mm":2000,"status":"Focus error","label":"SNAP 2.0 m","bank":null},{"tick":5,"event":"A late success cannot replace the first terminal error.","mode":"MF","mm":2000,"status":"Focus error","label":"SNAP 2.0 m","bank":null}],"Timeout":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":999,"event":"A3 succeeded. Position evidence is still missing.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":1000,"event":"The original deadline expires without confirmation.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null},{"tick":1001,"event":"The expired request rejects a late position query.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null}],"Position mismatch":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":6,"event":"A3 succeeds. Stop and position checks are still required.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":10,"event":"101 pulses measured in the model. Expected 100 with zero tolerance.","mode":"MF","mm":2000,"status":"Out of tolerance","label":"SNAP 2.0 m","bank":null}],"Retry":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":4,"event":"Retry observed. The deadline stays at tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":5,"event":"An error from the superseded attempt is ignored.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":6,"event":"A3 succeeds. Stop and position checks are still required.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":10,"event":"The retry has its own stop and matching 100-pulse sample.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null}],"Bank change":[{"tick":7,"event":"The 2 m query has a matching sample. Its callback is pending.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":8,"event":"Example bank C2 selects C-AF and cancels Snap.","mode":"C-AF","mm":2000,"status":"Off","label":"","bank":"C2"},{"tick":9,"event":"The old callback arrives. C-AF remains in control.","mode":"C-AF","mm":2000,"status":"Off","label":"","bank":"C2"},{"tick":11,"event":"Fn1 starts a fresh request under C2.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":"C2"},{"tick":12,"event":"Disabling Snap restores C-AF from C2.","mode":"C-AF","mm":2000,"status":"Off","label":"","bank":"C2"}],"Shared position update":[{"tick":4,"event":"A3 succeeded. Position is pending.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":8,"event":"The confirmed sample contains 100 pulses.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null},{"tick":9,"event":"Writing the same value preserves confirmation.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null},{"tick":10,"event":"A write of 101 replaces the shared position. Confirmation is withdrawn.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null},{"tick":11,"event":"Restoring 100 alone cannot confirm the position again.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null}],"D1 \u00b7 Retry accepted":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":[]},{"tick":7,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy"]},{"tick":8,"event":"The queue is full. This attempt did not insert the result.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full"]},{"tick":9,"event":"The queue accepted an insertion. This alone cannot confirm delivery.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full","9 \u00b7 Accepted"]},{"tick":10,"event":"An accepted insertion links the copy and callback. Position confirmed.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full","9 \u00b7 Accepted","10 \u00b7 Callback"]}],"D1 \u00b7 Queue full":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":[]},{"tick":7,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy"]},{"tick":8,"event":"The queue is full. This attempt did not insert the result.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full"]},{"tick":10,"event":"No accepted insertion between copy and callback. Still waiting.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full","10 \u00b7 Callback"]},{"tick":1000,"event":"The deadline expires without a verified position.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Full","10 \u00b7 Callback"]}],"D1 \u00b7 Early insertion":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":[]},{"tick":7,"event":"The queue accepted an insertion. This alone cannot confirm delivery.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Accepted"]},{"tick":8,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Accepted","8 \u00b7 Copy"]},{"tick":10,"event":"No accepted insertion between copy and callback. Still waiting.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Accepted","8 \u00b7 Copy","10 \u00b7 Callback"]},{"tick":1000,"event":"The deadline expires without a verified position.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Accepted","8 \u00b7 Copy","10 \u00b7 Callback"]}],"D1 \u00b7 No callback":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":[]},{"tick":7,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy"]},{"tick":8,"event":"The queue accepted an insertion. This alone cannot confirm delivery.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Accepted"]},{"tick":999,"event":"The insertion succeeded but no callback arrived.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Accepted"]},{"tick":1000,"event":"The deadline expires without a verified position.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"history":["7 \u00b7 Copy","8 \u00b7 Accepted"]}]}};
+const replayData={"sources":{"snap_focus_session.py":"403aa768a8faf1bb922214a3bcde73fe1104006aa2b32bff7a2e1b3812ab6c8b","snap_focus_calibration.py":"ffd4b17fdaaed07aca62b95de34715800f8d82b18414c1fbc010ab2267159ca0","snap_focus_model.py":"1c2292fcea874db39eebe43e550ae92197a94a6182c32eba0a5ec2b5d3b080bf","snap_focus_controller.py":"e2f3fece2d4dc4fc7c94a50d9755737c7dee7456a481d4328dc7c473a2fe396d","snap_focus_ui.py":"067e9ab6b1efcc9a4f6ebb29357b6dedc6b69d2fa842e8a7f47257e436a59fe6","snap_focus_locks.py":"3a7c0e0af2e3bd58f0813cef27488f8bcffe9cd8d4fa12e9bb921b12ff582225","snap_focus_notices.py":"7d933825901d7e3240df6165d46249c3371729806187bf89bfe67595ff7e4efe"},"scenarios":{"Distance change":[{"tick":1,"event":"Lens attached. Snap is off.","mode":"S-AF","mm":2000,"status":"Off","label":"","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":3,"event":"Fn1 requests 2 m. The model switches to MF.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":4,"event":"A3 returned success. Position is still unconfirmed.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":8,"event":"Synthetic stop and copied position match the first request.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":10,"event":"Fn2 selects 3 m and clears confirmation.","mode":"MF","mm":3000,"status":"Focusing","label":"SNAP 3.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":11,"event":"The old 2 m result arrives again. It cannot confirm 3 m.","mode":"MF","mm":3000,"status":"Focusing","label":"SNAP 3.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":16,"event":"The new request has its own stop and position evidence.","mode":"MF","mm":3000,"status":"Ready","label":"SNAP 3.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":17,"event":"Lens removed. S-AF restored and confirmation cleared.","mode":"S-AF","mm":3000,"status":"Unavailable","label":"SNAP 3.0 m","bank":null,"available":[false,false,false,false,false,false,false]},{"tick":18,"event":"Lens reattached. A new request is required.","mode":"S-AF","mm":3000,"status":"Off","label":"","bank":null,"available":[true,true,true,true,true,true,true]}],"Transfer error":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":4,"event":"A3 returns a synthetic nonzero status.","mode":"MF","mm":2000,"status":"Focus error","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":5,"event":"A late success cannot replace the first terminal error.","mode":"MF","mm":2000,"status":"Focus error","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]}],"Timeout":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":999,"event":"A3 succeeded. Position evidence is still missing.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":1000,"event":"The original deadline expires without confirmation.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":1001,"event":"The expired request rejects a late position query.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]}],"Position mismatch":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":6,"event":"A3 succeeds. Stop and position checks are still required.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":10,"event":"101 pulses measured in the model. Expected 100 with zero tolerance.","mode":"MF","mm":2000,"status":"Out of tolerance","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]}],"Retry":[{"tick":3,"event":"Fn1 requests 2 m. The deadline is tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":4,"event":"Retry observed. The deadline stays at tick 1000.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":5,"event":"An error from the superseded attempt is ignored.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":6,"event":"A3 succeeds. Stop and position checks are still required.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":10,"event":"The retry has its own stop and matching 100-pulse sample.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]}],"Bank change":[{"tick":7,"event":"The 2 m query has a matching sample. Its callback is pending.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":8,"event":"Example bank C2 selects C-AF and cancels Snap.","mode":"C-AF","mm":2000,"status":"Off","label":"","bank":"C2","available":[true,true,true,true,true,true,true]},{"tick":9,"event":"The old callback arrives. C-AF remains in control.","mode":"C-AF","mm":2000,"status":"Off","label":"","bank":"C2","available":[true,true,true,true,true,true,true]},{"tick":11,"event":"Fn1 starts a fresh request under C2.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":"C2","available":[true,true,true,true,true,true,true]},{"tick":12,"event":"Disabling Snap restores C-AF from C2.","mode":"C-AF","mm":2000,"status":"Off","label":"","bank":"C2","available":[true,true,true,true,true,true,true]}],"Shared position update":[{"tick":4,"event":"A3 succeeded. Position is pending.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":8,"event":"The confirmed sample contains 100 pulses.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":9,"event":"Writing the same value preserves confirmation.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":10,"event":"A write of 101 replaces the shared position. Confirmation is withdrawn.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]},{"tick":11,"event":"Restoring 100 alone cannot confirm the position again.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true]}],"D1 \u00b7 Retry accepted":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":[]},{"tick":7,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy"]},{"tick":8,"event":"The queue is full. This attempt did not insert the result.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy","8 \u00b7 Full"]},{"tick":9,"event":"The queue accepted an insertion. This alone cannot confirm delivery.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy","8 \u00b7 Full","9 \u00b7 Accepted"]},{"tick":10,"event":"An accepted insertion links the copy and callback. Position confirmed.","mode":"MF","mm":2000,"status":"Ready","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy","8 \u00b7 Full","9 \u00b7 Accepted","10 \u00b7 Callback"]}],"D1 \u00b7 Queue full":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":[]},{"tick":7,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy"]},{"tick":8,"event":"The queue is full. This attempt did not insert the result.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy","8 \u00b7 Full"]},{"tick":10,"event":"No accepted insertion between copy and callback. Still waiting.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy","8 \u00b7 Full","10 \u00b7 Callback"]},{"tick":1000,"event":"The deadline expires without a verified position.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy","8 \u00b7 Full","10 \u00b7 Callback"]}],"D1 \u00b7 Early insertion":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":[]},{"tick":7,"event":"The queue accepted an insertion. This alone cannot confirm delivery.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Accepted"]},{"tick":8,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Accepted","8 \u00b7 Copy"]},{"tick":10,"event":"No accepted insertion between copy and callback. Still waiting.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Accepted","8 \u00b7 Copy","10 \u00b7 Callback"]},{"tick":1000,"event":"The deadline expires without a verified position.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Accepted","8 \u00b7 Copy","10 \u00b7 Callback"]}],"D1 \u00b7 No callback":[{"tick":6,"event":"D1 query active. A3 success and stop alone cannot confirm position.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":[]},{"tick":7,"event":"Four bytes copied. The sample matches the target of 100 pulses.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy"]},{"tick":8,"event":"The queue accepted an insertion. This alone cannot confirm delivery.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy","8 \u00b7 Accepted"]},{"tick":999,"event":"The insertion succeeded but no callback arrived.","mode":"MF","mm":2000,"status":"Focusing","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy","8 \u00b7 Accepted"]},{"tick":1000,"event":"The deadline expires without a verified position.","mode":"MF","mm":2000,"status":"Timed out","label":"SNAP 2.0 m","bank":null,"available":[true,true,true,true,true,true,true],"history":["7 \u00b7 Copy","8 \u00b7 Accepted"]}]}};
 const millimeters=[300,500,1000,2000,3000,5000,null];
 const defaultIndex=millimeters.indexOf(2000);
 const presets=millimeters.map(mm=>mm===null?'∞':(mm/1000).toFixed(1)+' m');
@@ -296,7 +305,19 @@ function resetConditions(){
  clutch.value='Released';
 }
 resetConditions();
-const blocked=()=>lens.value!=='Attached' || clutch.value!=='Released';
+const picker=find('picker');
+const pickerValues=millimeters.map(mm=>{
+ const item=document.createElement('span');
+ item.textContent=mm===null?'∞':String(mm/1000);
+ return item;
+});
+picker.append('m',...pickerValues);
+let replayFrame=null;
+function available(i){
+ if(replayFrame) return replayFrame.available?.[i]===true;
+ return lens.value==='Attached' || (lens.value==='Synthetic partial' && [2,3,5,6].includes(i));
+}
+const blocked=()=>!available(distance) || clutch.value!=='Released';
 function startRequest(){
  request++;
  if(held===null) find('feedback').textContent='';
@@ -305,8 +326,7 @@ function startRequest(){
 function conditionChanged(control){
  request++;
  if(body.value!=='Photo') state.value='Off';
- else if(blocked() && snapActive()) state.value='Unavailable';
- else if(control===lens && state.value==='Unavailable') state.value='Off';
+ else if((control===lens || blocked()) && snapActive()) state.value='Unavailable';
  render();
 }
 for(const control of [body,lens,clutch]) control.onchange=()=>conditionChanged(control);
@@ -392,11 +412,17 @@ find('discard').onclick=()=>settings.close();
 find('preferences').onsubmit=event=>{
  event.preventDefault();
  const index=Number(find('preset').value);
- if(state.value!=='Unavailable'){
-  if(!find('enabled').checked) state.value='Off';
-  else if(!snapActive() || index!==distance) startRequest();
+ if(!available(index)){
+  request++;
+  state.value='Unavailable';
+ }else{
+  const changed=index!==distance;
+  distance=index;
+  if(state.value!=='Unavailable'){
+   if(!find('enabled').checked) state.value='Off';
+   else if(!snapActive() || changed) startRequest();
+  }
  }
- distance=index;
  binding=find('binding').value;
  find('show').checked=find('indicator').checked;
  settings.close();
@@ -421,8 +447,13 @@ function restore(record){
 }
 find('restart').onclick=()=>restore({version:1,distance_mm:millimeters[distance]});
 function choose(index){
- distance=index;
- if(snapActive()) startRequest();
+ if(!available(index)){
+  request++;
+  state.value='Unavailable';
+ }else{
+  distance=index;
+  if(snapActive()) startRequest();
+ }
  render();
 }
 function depth(meters,number){
@@ -494,6 +525,7 @@ function render(){
  if(!photo) reasons.push('Return to Photo');
  if(lens.value==='Removed') reasons.push('Attach the lens');
  if(lens.value==='Uncalibrated') reasons.push('Select a calibrated lens');
+ if(lens.value==='Synthetic partial') reasons.push('Synthetic fixture · grey distances unavailable');
  if(clutch.value!=='Released') reasons.push('Release the MF clutch');
  find('condition').textContent=reasons.length?reasons.join(' · '):'Photo mode · Lens available';
  drawScale();
@@ -512,7 +544,16 @@ function render(){
  find('toggle').setAttribute('aria-keyshortcuts',find('keys').checked && photo ? toggleKey || '' : '');
  find('next').setAttribute('aria-keyshortcuts',find('keys').checked && photo ? nextKey : '');
  out.dataset.error=String(!['Ready','Off','Focusing'].includes(state.value));
- buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===distance)));
+ picker.hidden=!replayFrame?.picker;
+ picker.dataset.kind=replayFrame?.picker || '';
+ buttons.forEach((b,i)=>{
+  b.setAttribute('aria-pressed',String(i===distance));
+  const grey=!available(i);
+  const option=find('preset').options[i];
+  for(const entry of [b,option,pickerValues[i]]) entry.setAttribute('aria-disabled',String(grey));
+  option.textContent=presets[i]+(grey?' · Unavailable':'');
+  pickerValues[i].setAttribute('aria-current',String(!picker.hidden && replayFrame.cursor===millimeters[i]));
+ });
  out.hidden=state.value==='Off';
  out.dataset.ready=String(state.value==='Ready');
  out.replaceChildren();
@@ -564,6 +605,7 @@ scenario.onchange=()=>{
 };
 function showFrame(index,automatic=false){
  const frame=frames[index];
+ replayFrame=frame;
  distance=millimeters.indexOf(frame.mm);
  state.value=frame.status;
  previousMode=frame.mode;
@@ -623,6 +665,7 @@ find('run').onclick=()=>{
   aperture.value=saved.aperture;
   find('show').checked=saved.scale;
   saved=null;
+  replayFrame=null;
   render();
  }
  find('manual').hidden=!!saved;

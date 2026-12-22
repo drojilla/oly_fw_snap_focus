@@ -1,11 +1,31 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **76,182 histories and 316,017 steps per adapter**. The oracle derives
+in **76,506 histories and 321,669 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round thirty-three
+
+The [lens histories](test_contract_oracle.py) add **324 histories and
+5,652 steps per adapter**. From Off, Pending and Ready, remount the
+nominal lens, switch to the synthetic partial fixture, report an
+unknown identity or lose the lens. The oracle independently lists the
+eligible distances and checks the cursor, stored preference, visible
+notice, active attempt and ownership across each transition.
+
+| Family | Histories | Checks |
+| --- | ---: | --- |
+| Swap | 12 | Hold Fn2 over a change. Retain the press and discard the editor. |
+| Strip | 144 | Step with arrows or the simulated rear dial. Close with OK, MENU, half-press or REC. |
+| Menu | 144 | Preview a row. Apply with OK, cancel with MENU or interrupt with AFL or a lens change. |
+| Cycle and setup | 24 | Check historical Fn2 and draft OK against the new lens. |
+
+A disabled selection withdraws confirmation. No remount inherits a
+previous attempt. The [button tests](test_button_ownership.py) also
+exercise 48 histories independently of this count.
 
 ## Round thirty-two
 

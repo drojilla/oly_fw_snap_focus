@@ -189,6 +189,10 @@
   button b { color: #ff9284; }
   button[aria-pressed="true"], button[aria-expanded="true"] { border-color: var(--red); background: #452c28; }
   kbd { color: #d3d4d1; background: #181917; border-radius: 3px; font-size: 14px; padding: 1px 5px; }
+  #startingDistance { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  #startingDistance button { padding: 4px 0; min-height: 34px; }
+  #startingDistance [aria-disabled="true"] { color: #aaa; background: #232423; border-color: #444; }
+  #startingDistance [aria-disabled="true"][aria-pressed="true"] { border-color: #aaa; }
   #numbers { display: flex; gap: 3px; margin-top: 6px; }
   #numbers button { padding: 0; min-height: 34px; font-size: 16px; }
   #numbers [aria-pressed="true"] { background: var(--text); border-color: var(--text); color: #111; font-weight: bold; }
@@ -289,8 +293,13 @@
       <label class="label" for="lens">Lens <b id="availability"></b></label>
       <select id="lens">
         <option value="17">M.Zuiko Digital 17 mm f/1.8</option>
+        <option value="partial">Synthetic test lens · partial rows</option>
         <option value="14">Panasonic Lumix G 14 mm f/2.5</option>
       </select>
+    </div>
+    <div>
+      <span class="label">AF/MF · Snap distance (m)</span>
+      <div id="startingDistance" role="group" aria-label="Apply a Snap distance"></div>
     </div>
     <div class="row">
       <button id="fn1" aria-pressed="false"><b>Fn1</b> <span id="fn1Action">Snap on/off</span> <kbd>1</kbd></button>
@@ -327,7 +336,8 @@
       Press Fn2 to choose a distance. Each accepted turn applies immediately. OK, MENU or a half-press closes the strip.
       MENU keeps the change.</p>
     <p><b>Grey presets</b> lack calibration or fall below the lens minimum.
-      The 14 mm preview is all grey pending a compatibility check.
+      Select the synthetic test lens for three grey entries. The 14 mm preview is all grey pending a compatibility check.
+      The AF/MF row simulates a confirmed edit. It cannot turn Snap on.
       Only Fn1 dismisses <b>Unavailable</b>. Release it and press again to try a usable distance.</p>
     <p><b>Touch shutter is off during Snap.</b> With the strip closed, camera arrows keep AF target selection.
       Keyboard ← and → simulate the rear dial. Front dial behaviour with the strip open is unverified.</p>
@@ -438,8 +448,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 // Only this mockup supplies successful results. No optical data is available.
 const distances = [0.3, 0.5, 1, 2, 3, 5, Infinity];
 // Illustrative availability only. No minimum focus distance has been measured.
+const apertures17 = [1.8, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
+const syntheticMinimum = 1;
 const lenses = {
-  17: { presets: new Set([1, 2, 5, Infinity]), apertures: [1.8, 2, 2.8, 4, 5.6, 8, 11, 16, 22] },
+  17: { presets: new Set(distances), apertures: apertures17 },
+  partial: {
+    minimum: syntheticMinimum,
+    presets: new Set(distances.filter(m => m >= syntheticMinimum && m !== 3)),
+    apertures: apertures17
+  },
   14: { presets: new Set(), apertures: [2.5, 2.8, 4, 5.6, 8, 11, 16, 22] }
 };
 const byId = id => document.getElementById(id);
@@ -491,6 +508,24 @@ const choices = distances.map(distance => {
   const strip = byId("strip");
   strip.insertBefore(choice, strip.lastElementChild);
   return choice;
+});
+
+const menuEntries = distances.map((distance, index) => {
+  const button = document.createElement("button");
+  button.textContent = label(distance);
+  button.onclick = () => {
+    stripOpen = false;
+    cursor = index;
+    if (!lens.presets.has(distance) || (active() && selected !== distance)) {
+      requestDistance();
+      return;
+    }
+    selected = distance;
+    log("AF/MF · Stored distance " + metres(distance));
+    render();
+  };
+  byId("startingDistance").append(button);
+  return button;
 });
 
 function showApertures() {
@@ -554,7 +589,11 @@ function render() {
   byId("rearLabel").textContent = stripOpen ? "Rear dial / arrows" : "Rear dial";
   byId("mode").textContent = stripOpen ? "Snap distance" : "Exposure compensation";
   choices.forEach((choice, index) => {
-    choice.classList.toggle("grey", !lens.presets.has(distances[index]));
+    const grey = !lens.presets.has(distances[index]);
+    choice.classList.toggle("grey", grey);
+    choice.setAttribute("aria-disabled", grey);
+    menuEntries[index].setAttribute("aria-disabled", grey);
+    menuEntries[index].setAttribute("aria-pressed", distances[index] === selected);
     choice.setAttribute("aria-current", stripOpen && index === cursor);
   });
   lens.apertures.forEach((value, index) => {
@@ -580,7 +619,7 @@ byId("lens").onchange = event => {
     unavailable(lens.presets.size ? "Lens changed" : "14 mm compatibility unknown");
     return;
   }
-  log(lens.presets.size ? "17 mm simulated. Press Fn1 to start." : "14 mm preview only. All presets disabled.");
+  log(lens.presets.size ? "Simulated lens mounted. Press Fn1 to start." : "14 mm preview only. All presets disabled.");
   render();
 };
 
@@ -588,7 +627,9 @@ function requestDistance() {
   clearTimeout(focusTimer);
   const distance = distances[cursor];
   if (!lens.presets.has(distance)) {
-    unavailable(lens.presets.size ? "No calibration at " + metres(distance) : "14 mm compatibility unknown");
+    if (!lens.presets.size) unavailable("14 mm compatibility unknown");
+    else if (distance < lens.minimum) unavailable("Below the synthetic " + metres(lens.minimum) + " minimum");
+    else unavailable("No calibration at " + metres(distance));
     return;
   }
   selected = distance;
@@ -702,6 +743,7 @@ bind("full", " ", shoot);
 document.addEventListener("keydown", event => {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
   if (event.target.matches?.("select, summary")) return;
+  if (event.target.closest?.("#startingDistance") && ["Enter", " "].includes(event.key)) return;
   const key = event.key.toLowerCase();
   const action = shortcuts.get(key);
   if (!action) return;

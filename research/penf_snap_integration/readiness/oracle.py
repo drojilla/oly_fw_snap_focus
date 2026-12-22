@@ -1,4 +1,4 @@
-"""Independent contract for the synthetic 2 m readiness experiment.
+"""Independent contract for the synthetic per-lens readiness experiment.
 
 Only the event vocabulary crosses the boundary. All data and comparisons
 below are independent of the model, adapters and simulator.
@@ -7,9 +7,13 @@ below are independent of the model, adapters and simulator.
 from protocol import Op
 
 
+FIELDS = {300: 60, 500: 100, 1000: 200, 2000: 400, 3000: 600, 5000: 1000, 0xffffffff: 65535}
+
+
 class Oracle:
     def __init__(self):
         self.last = self.mount = 0
+        self.available = set()
         self.photo = True
         self.clear = False
         self.cancel()
@@ -29,6 +33,7 @@ class Oracle:
             self.photo = self.clear = False
             if e.op == Op.SLEEP:
                 self.mount = 0
+                self.available.clear()
             return self.cancel()
         if fresh and e.op in (Op.PHOTO, Op.DISABLE):
             if e.op == Op.PHOTO:
@@ -37,6 +42,8 @@ class Oracle:
         if (fresh and e.op == Op.ATTACH) or (e.op == Op.LOST and e.session == self.mount):
             self.mount = e.seq if e.op == Op.ATTACH else 0
             self.clear = False
+            self.available = {mm for i, mm in enumerate(FIELDS)
+                              if self.mount and e.value <= 127 and e.value & (1 << i)}
             return self.cancel("unavailable" if self.start else "off")
         if e.op == Op.SWITCH and self.mount and self.mount == e.session:
             if e.value:
@@ -47,7 +54,9 @@ class Oracle:
                 self.clear = self.photo
         if fresh and e.op == Op.START and e.session == self.mount:
             self.cancel("unavailable")
-            if self.clear and self.mount and self.photo and e.now < e.deadline:
+            if (self.clear and self.mount and self.photo and e.now < e.deadline
+                    and e.mm in self.available and e.calibration_session == self.mount
+                    and e.calibration_mm == e.mm):
                 self.start, self.attempt, self.now = e, e.seq, e.now
                 self.status = "pending"
             return
@@ -78,7 +87,7 @@ class Oracle:
                 else:
                     self.attempt = e.seq
             if e.op == Op.ACK:
-                if (e.value, e.copied, e.echo) == (0, 2, 400):
+                if (e.value, e.copied, e.echo) == (0, 2, FIELDS[self.start.mm]):
                     self.ack = e.seq
                 else:
                     self.status = "transfer_error"

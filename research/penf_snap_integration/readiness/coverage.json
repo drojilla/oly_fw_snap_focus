@@ -1,16 +1,16 @@
 {
   "adapter_inputs": {
-    "steps": 484497,
+    "steps": 490860,
     "zero_closures": 10
   },
-  "events": 45662,
+  "events": 46586,
   "final": {
     "out_of_tolerance": 2,
     "pending": 4096,
-    "ready": 474,
+    "ready": 497,
     "timeout": 144,
     "transfer_error": 19,
-    "unavailable": 62
+    "unavailable": 102
   },
   "groups": {
     "clock": 28,
@@ -18,6 +18,7 @@
     "delivery": 7,
     "insertion": 224,
     "interrupt": 72,
+    "lens": 21,
     "manual": 1,
     "recovery": 7,
     "restart": 24,
@@ -25,11 +26,12 @@
     "seeded": 192,
     "short": 3906,
     "source_order": 120,
+    "swap": 42,
     "switch": 4,
     "unsequenced": 82,
     "watermark": 38,
     "zero_callback": 78
   },
-  "histories": 4797,
-  "sha256": "97b277095f18013c9088b5de86ebad75efa7ac2c96ab07ace4b178572ceed3ba"
+  "histories": 4860,
+  "sha256": "18b9f373bf8d9eba11440bbc46c705ff621bea37aec4eac698f1bc3407fa9766"
 }

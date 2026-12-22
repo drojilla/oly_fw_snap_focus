@@ -11,13 +11,13 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,932 bytes regardless of the event. The
+The output is 1,982 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
 | --- | --- |
-| a0 | 92 writable bytes at synthetic `0x20000000`. Initially all zero. |
+| a0 | 96 writable bytes at synthetic `0x20000000`. Initially all zero. |
 | a1 | 72 read-only bytes at synthetic `0x21000000`. The host validates types and ranges. |
 | d0 | Returned status, checked against the first state word |
 | d1 | Scratch |
@@ -237,7 +237,7 @@ The following table concerns controller evidence.
 | AFL_ON (24) | Withdraw on any delivery, including ties and missing sequences. Never issue or acknowledge a lock. |
 | FOCUS_CLEAR (25) | An ordered witness for the current session that stock focus work and conflicting holds are resolved. An unlock alone cannot establish this. Require a later clear SWITCH. |
 | SWITCH | Only independent clearance for the current session permits a request. Uncertainty or engagement revokes it. |
-| START | Require the selected preset and session to match the supplied profile. Check the deadline, 16-bit target and 16-bit tolerance. |
+| START | Require a set eligibility bit and match the preset and session to the supplied profile. Check the deadline, 16-bit target and 16-bit tolerance. |
 | RETRY | Accept at most two observed A3 resubmissions before completion. Drop old stop evidence and preserve the original deadline. A third retry fails the attempt. |
 | ACK | Accept the first terminal A3 result only. Require status zero, two newly copied bytes and the selected encoded field. A failed transfer cannot be rescued by later evidence. |
 | STOP | Accept an independently qualified value 1 only after the current attempt's successful ACK. Ignore pre-ACK idle reports so a later valid stop can be recorded. |
@@ -250,7 +250,7 @@ The following table concerns controller evidence.
 | MOVEMENT | Discard a stop at or before the motion and withdraw its position. A strictly later qualified stop remains usable. |
 | TICK, DISABLE | Re-evaluate the clock or explicitly clear the request and all confirmation. |
 
-The default is Off at 2 m (index 3). Assigned Fn2 advances one row
+The default is Off at 2 m (index 3). By default, assigned Fn2 advances one row
 per press. Setup moves in either direction and wraps between infinity
 and 0.3 m. Only OK applies a draft. The order and encodings are fixed.
 
@@ -264,20 +264,50 @@ and 0.3 m. Only OK applies a draft. The order and encodings are fixed.
 | 5 m | 5000 | `03e8` | 101 |
 | Infinity | — | `ffff` | 98 |
 
-All seven presets are **nominal, pending physical calibration**.
-[Workflow pulses](workflow.py) are arbitrary inputs to the virtual
-body. No lens measurements or interpolation supplied these values.
-A future lens profile may disable individual presets. The
-[partial test fixture](test_button_ownership.py) omits 300, 500 and
-3000 mm together. Selecting any missing row yields **Unavailable**
-with no active target. The other four rows remain usable in the model.
-There is no per-lens profile implementation in this experiment.
-The [minimum focus distance reported through the first-generation
-17 mm f/1.8](../penf_snap_focus/PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
-is unverified. No physical adapter supplies a validated range. Such an
-adapter must withhold eligibility if the range is unknown or the target
-is outside it. A missing or mismatched row for the current lens session
-withdraws the selection. Neither selection nor a matching echo grants Ready.
+### Availability by lens
+
+The [nominal file](nominal-presets.json) groups **synthetic test rows**
+by identity. Its only profile represents the first-generation 17 mm
+f/1.8. All seven pulses above are arbitrary. A null minimum here means
+the fixture makes no physical range claim. This file is local model
+input, independent of SD staging and firmware calibration storage.
+
+[Stock observations](../penf_snap_focus/clutch_source/README.md#from-a-lens-response-to-a-level)
+show selector `0x20` copying six identity bytes into descriptor
+`+0x240`. The MF comparisons use only the first four bytes. Neither
+this comparison nor a focal length establishes a verified profile.
+An adapter must supply a verified identity and travel range. Their
+[physical mapping for the 17 mm](../penf_snap_focus/PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
+remains open. The lab injects symbolic identities only.
+
+At each mount [rows_for](../penf_snap_focus/snap_focus_calibration.py)
+requires a unique matching profile. It drops mismatched, invalid,
+duplicate and below-minimum rows. Infinity needs its own row. An
+unidentified or ambiguous lens gets none. The [partial fixture](workflow.py)
+is synthetic only. Its minimum of 1 m excludes 0.3 and 0.5 m, and it
+lacks 3 m. Its separate pulses exercise replacement of a valid row.
+
+ATTACH carries this snapshot in `value`, one bit per table entry from
+bit 0 (300 mm) to bit 6 (infinity). State word `available` at offset 92
+holds the mask. Omission, a mask outside 0–127, session loss and sleep
+leave no eligible bits. The host owns the identity and pulse lookup.
+The isolated controller checks membership independently at START and
+requires the calibration session to match. It cannot authenticate the
+source of a mask or measure optical focus. Rejection withdraws the
+previous attempt and shows **Unavailable** without submitting A3.
+Changing lenses closes the editor, withdraws active Snap and requires
+a new clear level and a fresh selection. An old callback cannot restore
+Ready, even after remounting the same model.
+
+In the [console](lab.py), `strip` switches from historical cycling to
+the live Fn2 strip. Fn2 opens it only during an active attempt. Arrows
+and the simulated rear dial (`MAIN_DIAL`) apply steps immediately.
+Fn2, OK, MENU and the shutter close it. The simulated stock AF/MF row
+(`distance`) previews a cursor, applies on OK and cancels on MENU.
+Both show all seven positions. A grey selection leaves the last accepted
+preference intact and cannot start focus. A press retains its owner
+across a lens change under B4. Physical dial mapping, menu dispatch
+and shutter handoff remain unverified.
 
 Infinity uses host value `None`, event word `0xffffffff` and
 the A3 field `0xffff`. The finite field is millimetres divided by five
@@ -492,7 +522,7 @@ during the hold leaves this ownership intact. Conversely, assigning
 the shortcut during a pass-through press does not take its release.
 
 **Of the two shortcuts, only Fn1 dismisses an ordinary Unavailable notice.**
-While Snap is inactive, Fn2 advances the distance once
+In the historical cycling mode, while Snap is inactive, Fn2 advances the distance once
 and keeps the notice visible. For example, with the MF clutch engaged,
 a failed Fn1 selection shows `SNAP 2.0 m` and **Unavailable**. Fn2 changes
 the label to `SNAP 3.0 m`. It sends neither START nor DISABLE while the
@@ -791,7 +821,7 @@ event and previous state only. It cannot read the Python decision.
 [traces.py](traces.py) compares status, lens clearance, sequence,
 session, attempt, activation, A3 field, retries, transfer success, stop,
 target, tolerance, confirmation sequence, both switch sequences, mode and focus blocks,
-clock, copy, pulse, queue, terminal flag and
+clock, copy, pulse, queue, terminal flag, eligibility mask and
 deadline after each event. The trace digest covers
 the ordered input records and expected statuses. The comparison includes
 all 120 permutations of A3 completion, stop, activation, copy and callback
@@ -800,7 +830,9 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 561 scenarios contain 7,415 events. The 19 `callback_checks` histories
+The 589 scenarios contain 7,667 events. The 28 availability cases
+cross all seven distances with an invalid mask, a missing bit, a single
+eligible bit or no bits. The 19 `callback_checks` histories
 cover missing, late and tied deliveries with and without producer evidence. After
 QUERY 10, COPY 11 and ENQUEUE 12, CALLBACK 11 leaves the query open for
 CALLBACK 13. An ordered error, an insertion before the copy or a full queue

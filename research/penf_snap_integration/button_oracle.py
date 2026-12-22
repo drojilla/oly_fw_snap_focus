@@ -22,17 +22,47 @@ class Oracle:
     fault: bool = False
     cleared: bool = True
     photo: bool = True
+    available: tuple = DISTANCES
+    strip_mode: bool = False
+    picker: tuple | None = None
+
+    def mount(self, sequence, allowed):
+        self.interrupt(sequence, sleep=False)
+        self.available = allowed
+
+    def navigate(self, key, delta):
+        kind, mm = self.picker
+        if key in ("MENU_KEY", "OK_KEY"):
+            self.picker = None
+            if key == "MENU_KEY" or kind == "strip":
+                return
+        else:
+            step = -1 if key in ("LEFT_KEY", "UP_KEY") else delta
+            index = DISTANCES.index(mm) + step
+            if not 0 <= index < len(DISTANCES):
+                return
+            mm = DISTANCES[index]
+            self.picker = kind, mm
+            if kind == "menu":
+                return
+        if mm not in self.available:
+            self.status = "unavailable"
+        elif self.distance != mm:
+            self.distance = mm
+            if self.status not in ("off", "unavailable"):
+                self.request()
 
     def open(self):
         if self.photo and not self.fault and self.draft is None:
             self.draft = (self.status not in ("off", "unavailable"), self.distance, self.assigned, 0)
 
     def request(self):
-        self.status = "pending" if self.cleared else "unavailable"
+        self.status = "pending" if self.cleared and self.distance in self.available else "unavailable"
 
     def interrupt(self, sequence, *, sleep):
         """A fresh sleep or lens notice discards edits and invalidates clearance."""
         assert self.clock < sequence < 2**32
+        self.picker, self.available = None, ()
         self.clock, self.draft, self.cleared = sequence, None, False
         interrupted = self.status not in ("off", "unavailable")
         self.status = "unavailable" if self.fault or (interrupted and not sleep) else "off"
@@ -55,11 +85,16 @@ class Oracle:
     def deliver(self, key, seq, gen, phase, delta=1):
         if not self.valid(key, seq, gen, phase):
             self.live.clear()
+            self.picker = None
             self.cleared = False
             self.status, self.draft, self.fault = "unavailable", None, True
             return False
         self.clock = seq
         if phase == "turn":
+            if self.picker and key == "MAIN_DIAL":
+                if type(delta) is int and abs(delta) == 1:
+                    self.navigate(key, delta)
+                return True
             if self.draft and key in ("MAIN_DIAL", "SUB_DIAL"):
                 if type(delta) is int and abs(delta) == 1:
                     self.edit(key, delta)
@@ -68,21 +103,34 @@ class Oracle:
         if phase != "down":
             return (self.live.pop(key) if phase == "up" else self.live[key])[1]
 
-        if self.draft:
+        if self.picker and key in NAVIGATION:
+            snap = True
+            self.navigate(key, 1)
+        elif self.draft:
             snap = key in NAVIGATION
             if snap:
                 self.edit(key, -1 if key == "LEFT_KEY" else 1)
         else:
             snap = self.photo and not self.fault and self.assigned and key in SHORTCUTS
+            if self.picker and self.picker[0] == "menu":
+                snap = False
+            if key in ("1ST_RELEASE", "2ND_RELEASE"):
+                self.picker = None
             if snap and key == "CUSTOM_KEY":
+                self.picker = None
                 if self.status == "off":
                     self.request()
                 else:
                     self.status = "off"
+            elif snap and self.strip_mode:
+                self.picker = (("strip", self.distance)
+                               if not self.picker and self.status not in ("off", "unavailable") else None)
             elif snap:
                 self.distance = step_mm(self.distance, 1)
                 if self.status not in ("off", "unavailable"):
                     self.request()
+                elif self.distance not in self.available:
+                    self.status = "unavailable"
         self.live[key] = (gen, snap)
         return snap
 
@@ -91,8 +139,9 @@ class Oracle:
         if key in ("MENU_KEY", "OK_KEY"):
             if key == "OK_KEY":
                 if not enabled:
-                    self.status = "off"
+                    self.status = "unavailable" if mm != self.distance and mm not in self.available else "off"
                 elif self.status in ("off", "unavailable") or self.distance != mm:
+                    self.distance = mm
                     self.request()
                 self.distance, self.assigned = mm, assigned
             self.draft = None

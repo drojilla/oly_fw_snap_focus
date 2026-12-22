@@ -1,0 +1,18 @@
+{
+  "scope": "PEN-F E122 3101 synthetic test rows",
+  "lenses": [
+    {
+      "identity": "synthetic-17mm-f1.8",
+      "minimum_mm": null,
+      "rows": [
+        {"preset_mm": 300, "pulse": 110},
+        {"preset_mm": 500, "pulse": 93},
+        {"preset_mm": 1000, "pulse": 104},
+        {"preset_mm": 2000, "pulse": 100},
+        {"preset_mm": 3000, "pulse": 107},
+        {"preset_mm": 5000, "pulse": 101},
+        {"preset_mm": null, "pulse": 98}
+      ]
+    }
+  ]
+}

@@ -18,12 +18,14 @@ DEMO = ("fn1", "ack", "sample", "stop", "stale", "sample", "move", "stop", "miss
         "old-ack", "fn1", "fn1", "timeout", "c3", "restart")
 HELP = """Virtual controls
   fn1                        Dismiss Unavailable or toggle Snap when assigned
-  fn2                        Choose the next preset when assigned
+  fn2                        Cycle the preset, or toggle the strip in strip mode
+  strip                      Use the Fn2 distance strip with left/right, OK and MENU
+  distance                   Open the simulated stock AF/MF distance row
   setup, arrows, ok, menu    Edit the proposed menu using up, down, left and right
   c1 .. c4                   Apply a bank with a synthetic C-AF mode
   photo, video, playback, hsl, sleep, restart
 Synthetic observations
-  attach, remove, clear, manual, hint
+  attach, unknown, remove, clear, manual, hint
   ack, old-ack, retry, stop, move, sample, stale, miss, timeout
   sample is a fresh position. stale inhibits the copy. miss offsets the pulse by two.
   Only stop supplies the independent motion-stop observation.
@@ -48,6 +50,10 @@ class Lab:
                      for release in (0, 1)]
             if not any(owned):
                 prefix += " passed through"
+        elif key == "strip":
+            body.live_strip = True
+        elif key == "distance":
+            body.open_distance_menu()
         elif key == "setup":
             body.open_setup()
         elif key in CONTEXTS:
@@ -56,8 +62,8 @@ class Lab:
             body.change_mode("C-AF", bank=key.upper())
         elif key == "restart":
             body.restart()
-        elif key == "attach":
-            body.attach(SUPPORTED, PROFILES)
+        elif key in ("attach", "unknown"):
+            body.attach(SUPPORTED if key == "attach" else "unidentified", PROFILES)
         elif key == "remove":
             body.attach(None)
         elif key == "hint":
@@ -86,6 +92,10 @@ class Lab:
                 body.observe(Op.MOVEMENT if key == "move" else Op.RETRY)
         else:
             raise ValueError("Unknown command. Type help for available inputs.")
+        if body.picker:
+            prefix += f" · {body.picker.kind} · {distance(body.picker.distance)}"
+            if body.picker.distance not in body.profiles:
+                prefix += " (grey)"
         if body.draft:
             d = body.draft
             values = ("Snap on" if d.enabled else "Snap off", distance(d.distance),

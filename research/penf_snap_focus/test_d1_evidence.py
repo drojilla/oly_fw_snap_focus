@@ -63,7 +63,7 @@ class D1EvidenceTests(unittest.TestCase):
             copied = row["irq"]["copied"] if "irq" in row else row["synthetic_prefix"]
             pulse = row["pulse"]
             controller = SnapFocusController()
-            controller.observe_lens("fixture", "session")
+            controller.observe_lens("fixture", "session", available=1 << 3)
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, pulse, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -82,7 +82,7 @@ class D1EvidenceTests(unittest.TestCase):
 
     def test_raw_reply_is_little_endian_and_cannot_override_a_conflict(self):
         controller = SnapFocusController()
-        controller.observe_lens("fixture", "session")
+        controller.observe_lens("fixture", "session", available=1 << 3)
         _, target = controller.begin(
             2000, Calibration("fixture", 2000, 637, 0), tolerance=0,
             now=0, deadline=100, sequence=1,
@@ -152,7 +152,7 @@ class D1EvidenceTests(unittest.TestCase):
             d1 = row["d1"]
             last = row["lv"] if row["first"] == "d1" else d1
             controller = SnapFocusController()
-            controller.observe_lens("fixture", "session")
+            controller.observe_lens("fixture", "session", available=1 << 3)
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, expected, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -258,7 +258,7 @@ class D1EvidenceTests(unittest.TestCase):
         states = Counter()
         for row, stop_seq, delayed in product(self.rechecks, (None, 3, 7, 9), (False, True)):
             controller = SnapFocusController()
-            controller.observe_lens("fixture", "session")
+            controller.observe_lens("fixture", "session", available=1 << 3)
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,

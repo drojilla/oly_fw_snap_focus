@@ -12,9 +12,9 @@ from snap_focus_calibration import PRESETS_MM
 from snap_focus_notices import NOTICES, TAGS, notice_language
 from snap_focus_ui import display_snap
 
-REVISION = "blob ddf18490630a5ee146ada39c6180c6b0433bd157"
+REVISION = "blob 8db76631b935b4f4dc18aff55a5beba9f339cf2f"
 SOURCE = "docs/focus/pen-f/prototype/index.html"
-UI_HASH = "a412d27b9e3485c9efd1ca0b707868b0fbd1dc350362665205b7b1710fe12fb4"
+UI_HASH = "84df790b4109692916208147cdb0024a731855cfe3e78313cf338f764530b135"
 
 
 class MissingUI(ValueError):
@@ -39,6 +39,7 @@ def frame(tr, mm, mode, description, bank=None):
     state = tr.state.name if tr.native else tr.oracle.status
     display = display_snap(mm, state)
     return dict(tick=tr.now, event=description, mode=mode, mm=mm, bank=bank,
+                available=tuple(bool(tr.oracle.available & (1 << i)) for i in range(len(PRESETS_MM))),
                 label=display.label if display else "",
                 status=display.status if display else "Off",
                 history=[f"Session {tr.oracle.session}", f"Attempt {tr.oracle.attempt}",
@@ -83,10 +84,11 @@ def display_checks(native=False):
 
 
 def all_scenarios(native=False, *, stock=None):
-    from workflow import lock_preview, workflows
+    from workflow import lens_preview, lock_preview, workflows
     stock = native if stock is None else stock
     return {**workflows(native=native, stock=stock),
             "Exposure and focus locks · Text and icons": lock_preview(native, stock),
+            "Lens availability · Fn2 and AF/MF": lens_preview(native, stock),
             **display_checks(native)}
 
 

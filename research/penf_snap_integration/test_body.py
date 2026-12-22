@@ -3,6 +3,7 @@
 from dataclasses import replace
 from itertools import product
 import json
+from pathlib import Path
 import unittest
 
 from body import Body, DistanceStore, SUPPORTED, cycle
@@ -12,7 +13,8 @@ from protocol import Op
 from routing import clock_failures, routing
 from snap_focus_session import SnapFocusSession
 from traces import Trace
-from workflow import PROFILES, PULSES, fixture, query, tap, workflows, acknowledge
+from workflow import (LENSES, PROFILES, PULSES, acknowledge, fixture, query, read_profiles,
+                      synthetic_lenses, tap, workflows)
 
 FN1 = KEYS["CUSTOM_KEY"][0]
 FN2 = KEYS["CUSTOM2_KEY"][0]
@@ -153,7 +155,7 @@ class LensSafety(unittest.TestCase):
         for seq, status in ((9, "unavailable"), (10, "unavailable"), (11, "pending")):
             with self.subTest(seq=seq):
                 trace = Trace()
-                trace.send(Op.ATTACH, seq=10)
+                trace.send(Op.ATTACH, value=127, seq=10)
                 trace.send(Op.SWITCH, seq=seq)
                 self.assertEqual(trace.begin(seq=12), status)
                 body = Body(assigned=True)
@@ -161,7 +163,7 @@ class LensSafety(unittest.TestCase):
                 body.manual(ident, False, sequence=seq)
                 body.route(FN1, sequence=12, generation=12)
                 session = SnapFocusSession("S-AF", assigned=True)
-                lens = session.observe_lens(SUPPORTED, input_sequence=10)
+                lens = session.observe_lens(SUPPORTED, PROFILES, input_sequence=10)
                 session.manual_switch(lens, seq, False)
                 session.key_event(KEYS["CUSTOM_KEY"][1], sequence=12, generation=12, calibration=profile,
                                   tolerance=1, now=3, deadline=100)
@@ -191,6 +193,69 @@ class LensSafety(unittest.TestCase):
                                          (5, False, mode, "unavailable"),
                                          (11, False, mode, "unavailable")])
 
+    def test_lens_file_only_enables_matching_rows(self):
+        self.assertEqual([p.lens_id for p in LENSES], [SUPPORTED])
+        self.assertIsNone(LENSES[0].minimum_mm)
+        spec = json.loads(Path(__file__).with_name("nominal-presets.json").read_bytes())
+        spec["lenses"].append(dict(identity="synthetic-partial", minimum_mm=500,
+                                  rows=[dict(preset_mm=300, pulse=4), dict(preset_mm=500, pulse=0),
+                                        dict(preset_mm=None, pulse=65535)]))
+        table = read_profiles(json.dumps(spec))
+        for name, usable in ((SUPPORTED, set(PULSES)), ("synthetic-partial", {500, None}),
+                             ("unidentified", set()), (SUPPORTED + " ", set()), (None, set())):
+            b, s = Body(), SnapFocusSession("S-AF")
+            b.attach(name, table)
+            s.observe_lens(name, table)
+            for adapter in (b, s):
+                self.assertEqual(set(adapter.profiles), usable)
+                self.assertEqual(adapter.availability, tuple(mm in usable for mm in PULSES))
+        for profiles in ((*table, table[-1]), (replace(table[-1], minimum_mm=False),)):
+            b.attach("synthetic-partial", profiles)
+            s.observe_lens("synthetic-partial", profiles, remount=True)
+            self.assertFalse(any(b.availability) or any(s.availability))
+
+    def test_same_identity_replacement_retires_confirmed_rows(self):
+        from lock_checks import fixtures
+        b, s = dict(fixtures(False))["ready"]
+        self.assertEqual(s.observe_lens(SUPPORTED), s.session)
+        self.assertTrue(s.display(10).confirmed)
+        target = s.controller._target
+        old = s.session
+        table = (replace(LENSES[0], rows=tuple(row for row in PROFILES if row.preset_mm != 2000)),)
+        b.attach(SUPPORTED, table)
+        s.observe_lens(SUPPORTED, table)
+        self.assertNotEqual(old, s.session)
+        self.assertFalse(target.selection.live)
+        self.assertEqual((b.status, s.notice), ("unavailable", "unavailable"))
+        self.assertFalse(b.availability[3] or s.availability[3])
+        self.assertFalse(b.trace.oracle.clear or s.manual is False)
+
+    def test_rejected_strip_turn_retires_ready_and_keeps_last_accepted_value(self):
+        b = Body(mode="C-AF", assigned=True)
+        b.live_strip = True
+        b.manual(b.attach("synthetic-partial", synthetic_lenses()), False, sequence=1)
+        tap(b, "CUSTOM_KEY")
+        acknowledge(b, 0, False)
+        b.observe(Op.STOP, value=1)
+        query(b)
+        self.assertTrue(b.display().confirmed)
+        old = b.trace.oracle
+        attempt, activation, target = old.attempt, old.activation, old.target
+        tap(b, "CUSTOM2_KEY")
+        tap(b, "RIGHT_KEY")
+        self.assertEqual((b.status, b.mode, b.picker.distance), ("unavailable", "C-AF", 3000))
+        self.assertFalse(target.selection.live or old.target or old.attempt)
+        b.observe(Op.CALLBACK, attempt=attempt, query=activation)
+        self.assertFalse(b.display().confirmed)
+        self.assertEqual((b.distance, b.store.read()), (2000, 2000))
+        tap(b, "RIGHT_KEY")
+        self.assertEqual((b.distance, b.status, b.active), (5000, "unavailable", False))
+        tap(b, "MENU_KEY")
+        tap(b, "CUSTOM_KEY")
+        self.assertEqual(b.status, "off")
+        tap(b, "CUSTOM_KEY")
+        self.assertEqual((b.status, old.target.position), ("pending", 301))
+
     def test_missing_unsupported_and_invalid_profiles(self):
         base = next(p for p in PROFILES if p.preset_mm == 2000)
         for lens, profiles in (
@@ -207,6 +272,16 @@ class LensSafety(unittest.TestCase):
                 body.manual(body.attach(lens, profiles), False, sequence=1)
                 tap(body, "CUSTOM_KEY")
                 self.assertEqual((body.mode, body.status, body.active), ("C-AF", "unavailable", False))
+                session = SnapFocusSession("C-AF", assigned=True)
+                mount = session.observe_lens(lens, profiles)
+                session.manual_switch(mount, 1, False)
+                self.assertEqual(body.availability, session.availability)
+                self.assertFalse(any(session.availability))
+                request = session.key_event(KEYS["CUSTOM_KEY"][1], sequence=2, generation=2,
+                                            now=2, deadline=100, tolerance=1, calibration=base)
+                self.assertIsNone(request)
+                self.assertEqual((session.mode, session.notice, session.active),
+                                 ("C-AF", "unavailable", False))
 
     def test_missing_new_calibration_clears_old_ready(self):
         for mm in (300, 500, 3000):

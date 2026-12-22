@@ -61,8 +61,9 @@ without a calibration row for that lens. Choosing one stops Snap, cancels
 any pending check and shows **Unavailable**. There is no move or Ready.
 Only **Fn1** dismisses this notice. Release it and press again to retry.
 
-- **17 mm f/1.8** comes first. The mockup greys out **0.3, 0.5 and 3 m**.
-  Try 3 m from 2 m. While the strip is still open, turn once more to
+- **17 mm f/1.8** comes first. All seven nominal rows are simulated.
+  Select **Synthetic test lens** to grey out **0.3, 0.5 and 3 m** in both
+  the AF/MF row and the Fn2 strip. Try 3 m from 2 m. While the strip is still open, turn once more to
   remember 5 m for your next attempt. Fn2 can close the strip but keeps
   the warning. Press Fn1 twice with a release in between to try 5 m.
 - **45 mm f/1.8**, then **25 mm f/1.8** follow the 17 mm. Each needs its

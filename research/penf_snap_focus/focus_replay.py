@@ -1,14 +1,14 @@
 """Replay timed observer events through the offline controller without device I/O."""
 
 from focus_trace import IDENTITY
-from snap_focus_calibration import Calibration
+from snap_focus_calibration import Calibration, preset_mask
 from snap_focus_controller import SnapFocusController
 
 
 def replay_session(session, lens_id, session_id, presets):
     """Return controller states at shutter events, using only events already seen."""
     controller = SnapFocusController()
-    controller.observe_lens(lens_id, session_id)
+    controller.observe_lens(lens_id, session_id, available=preset_mask(presets))
     active = target = stop = query_id = query = sample = None
     states = {}
     for event in session.timeline:

@@ -19,7 +19,7 @@ DATA = json.loads((HERE / "afl_assignments/evidence.json").read_bytes())
 
 class Interruptions(unittest.TestCase):
     def test_late_escaped_request_retires_selection_and_blocks_restart(self):
-        self.assertEqual(STATE_WORDS.size, 92)
+        self.assertEqual(STATE_WORDS.size, 96)
         for seq in (None, 0, -1, True, 3, 9, 10, 11, 1 << 32):
             tr = mounted()
             tr.begin()
@@ -326,7 +326,7 @@ class EdgeCases(unittest.TestCase):
 
     def test_preassigned_movie_afl_is_suppressed_during_selection(self):
         session = SnapFocusSession("S-AF", assigned=True)
-        lens = session.observe_lens(SUPPORTED)
+        lens = session.observe_lens(SUPPORTED, PROFILES)
         session.manual_switch(lens, 1, False)
         session.bind_lock(0x50, Binding(9))
         session.key_event(0x5C, now=2, deadline=100, sequence=2, generation=2, tolerance=1,

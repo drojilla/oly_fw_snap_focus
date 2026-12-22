@@ -9,7 +9,7 @@ from snap_focus_controller import SnapFocusController
 class SnapFocusControllerTests(unittest.TestCase):
     def setUp(self):
         self.controller = SnapFocusController()
-        self.controller.observe_lens("fixture", "session-1")
+        self.controller.observe_lens("fixture", "session-1", available=1 << 3)
         samples = [
             Observation("fixture", 2000, direction, pulse, True)
             for direction, pulse in (("near", 99), ("near", 100),
@@ -350,7 +350,7 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.controller.observe_lens(None, None)
         self.assertEqual(self.controller.state(117), "unavailable")
         self.assertIsNone(self.controller.activate_query(target, 18, now=118))
-        self.controller.observe_lens("fixture", "session-2")
+        self.controller.observe_lens("fixture", "session-2", available=1 << 3)
         self.assertEqual(self.controller.state(119), "off")
 
     def test_remount_requires_independent_clearance_even_after_disable(self):
@@ -359,7 +359,7 @@ class SnapFocusControllerTests(unittest.TestCase):
                 if lost:
                     self.controller.observe_lens(None, None)
                 session = "remount-" + str(lost)
-                self.controller.observe_lens("fixture", session)
+                self.controller.observe_lens("fixture", session, available=1 << 3)
                 self.controller.disable()
                 with self.assertRaises(ValueError):
                     self.begin()
@@ -378,7 +378,7 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.complete_valid_query(target, query, sequence=15, now=135)
         self.assertIsNone(self.controller.observe_slot_write(query, 16, 101, now=135))
         self.assertEqual(self.controller.state(140), "ready")
-        self.controller.observe_lens("fixture", "session-2")
+        self.controller.observe_lens("fixture", "session-2", available=1 << 3)
         self.assertIsNone(self.controller.observe_slot_write(query, 17, 101, now=150))
         self.assertEqual(self.controller.state(151), "unavailable")
 
@@ -450,7 +450,7 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.assertEqual("transfer_error", self.controller.state(150))
         self.assertIsNone(self.controller.activate_query(target, 13, now=150))
 
-        self.controller.observe_lens("fixture", "session-2")
+        self.controller.observe_lens("fixture", "session-2", available=1 << 3)
         self.assertEqual("unavailable", self.controller.state(150))
         self.assertIsNone(self.controller.activate_query(target, 13, now=150))
 
@@ -480,13 +480,22 @@ class SnapFocusControllerTests(unittest.TestCase):
                 None, self.calibration, tolerance=2, now=150,
                 deadline=200, sequence=15,
             )
-        self.assertEqual("off", self.controller.state(150))
+        self.assertEqual("unavailable", self.controller.state(150))
+
+    def test_unknown_availability_rejects_even_a_matching_row(self):
+        for mask in (None, True, 8.0, -1, 0, 128, 255):
+            with self.subTest(mask=mask):
+                c = SnapFocusController()
+                c.observe_lens("fixture", "session", available=mask)
+                with self.assertRaises(ValueError):
+                    c.begin(2000, self.calibration, tolerance=1, now=1, deadline=100, sequence=2)
+                self.assertEqual(c.state(3), "unavailable")
 
     def test_mode_indication_retires_confirmation_until_revalidated(self):
         for reason in ("mode_dial", "bank", "myset", "movie", "playback", "sleep"):
             with self.subTest(reason=reason):
                 self.controller = SnapFocusController()
-                self.controller.observe_lens("fixture", "session-1")
+                self.controller.observe_lens("fixture", "session-1", available=1 << 3)
                 target = self.begin()
                 self.controller.complete_a3(target, 0, 11, now=110)
                 query = self.controller.activate_query(target, 13, now=120)
@@ -502,7 +511,7 @@ class SnapFocusControllerTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.begin(21)
                 if reason == "sleep":
-                    self.controller.observe_lens("fixture", "session-2")
+                    self.controller.observe_lens("fixture", "session-2", available=1 << 3)
                 self.controller.manual_clearance("session-2" if reason == "sleep" else "session-1")
                 self.begin(22)
 
@@ -581,7 +590,7 @@ class SnapFocusControllerTests(unittest.TestCase):
     def test_a3_retry_cannot_revive_a_lost_session(self):
         first = self.begin()
         retry = self.controller.observe_a3_retry(first, 12, now=120)
-        self.controller.observe_lens("fixture", "session-2")
+        self.controller.observe_lens("fixture", "session-2", available=1 << 3)
         self.assertIsNone(self.controller.observe_a3_retry(retry, 15, now=140))
         self.controller.complete_a3(retry, 0, 16, now=150)
         self.assertEqual("unavailable", self.controller.state(150))

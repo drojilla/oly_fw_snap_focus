@@ -24,6 +24,9 @@ def valid(value):
 class Contract:
     def __init__(self, state="off", assigned=True, clock=0):
         self.state, self.assigned, self.clock = state, assigned, clock
+        self.available = DISTANCES
+        self.strip_mode = False
+        self.picker = None
         self.preset, self.draft = DISTANCES.index(2000), None
         self.cleared, self.notice, self.needs_witness = True, False, False
         self.fault, self.photo, self.mounted = False, True, True
@@ -42,16 +45,41 @@ class Contract:
         self.row = 0
 
     def close(self):
-        self.draft = None
+        self.picker = self.draft = None
+
+    def distance_menu(self):
+        if self.photo and not self.fault and not self.draft:
+            self.picker = ("menu", self.preset)
+
+    def choose(self, key):
+        kind, highlight = self.picker
+        if key in ("OK", "MENU"):
+            self.picker = None
+            if key == "MENU" or kind == "strip":
+                return
+        else:
+            highlight += -1 if key in ("LEFT", "UP") else 1
+            if not 0 <= highlight < len(DISTANCES):
+                return
+            self.picker = (kind, highlight)
+            if kind == "menu":
+                return
+        if DISTANCES[highlight] not in self.available:
+            self.state, self.notice = "off", True
+        elif self.preset != highlight:
+            self.preset = highlight
+            if self.state != "off":
+                self.select(True)
 
     def return_to_photo(self):
         self.close()
         self.photo = True
 
-    def lens_change(self, mounted):
+    def lens_change(self, mounted, available=DISTANCES):
         """Only an interrupted live selection leaves a new ordinary notice."""
         self.close()
         self.notice = self.fault or self.state != "off"
+        self.available = available if mounted else ()
         self.state, self.cleared, self.mounted = "off", False, mounted
 
     def sleep(self):
@@ -63,6 +91,7 @@ class Contract:
         self.level, self.hold = False, None
         self.state, self.cleared, self.photo = "off", False, False
         self.mounted = False
+        self.available = ()
         self.notice = self.fault
 
     def manual_switch(self, sequence, engaged):
@@ -91,7 +120,7 @@ class Contract:
             self.stock_photo.clear()
 
     def select(self, enabled):
-        self.notice = enabled and not self.cleared
+        self.notice = enabled and (not self.cleared or DISTANCES[self.preset] not in self.available)
         self.state = "pending" if enabled and not self.notice else "off"
 
     def stock_focus(self, key):
@@ -140,6 +169,8 @@ class Contract:
                 enabled, self.preset, self.assigned = self.draft
                 if not enabled or self.state == "off" or previous != self.preset:
                     self.select(enabled)
+                    if previous != self.preset and DISTANCES[self.preset] not in self.available:
+                        self.notice = True
             self.close()
         elif key in ("UP", "DOWN"):
             self.row = (self.row + step) % 3
@@ -205,7 +236,13 @@ class Contract:
                     self.warnings.discard(key)
             return owner
 
-        editing = self.draft is not None
+        if key in ("HALF", "FULL", "FN1") and self.picker and self.picker[0] == "strip":
+            self.picker = None
+        if self.picker and key in (*ARROWS, "MAIN", "OK", "MENU"):
+            self.live[key] = (sequence, True, None)
+            self.choose(key)
+            return True
+        editing = self.draft is not None or (self.picker is not None and self.picker[0] == "menu")
         active = self.state != "off"
         focus = action in FOCUS
         shortcut = key in FN and self.assigned and self.photo and not self.fault
@@ -214,7 +251,7 @@ class Contract:
             # No qualified photo service or release in this context.
             if action in EXPOSURE:
                 self.level = self.hold = None
-            owner = editing and key in SETUP
+            owner = self.draft is not None and key in SETUP
         else:
             blocked = self.exposure(key, action, active)
             owner = shortcut or blocked or (active and (action == "denied" or (focus and known)))
@@ -227,8 +264,12 @@ class Contract:
             self.edit(key)
         elif owner and key == "FN1":
             self.select(not active and not self.notice)
+        elif owner and key == "FN2" and self.strip_mode:
+            self.picker = ("strip", self.preset) if active and not self.picker else None
         elif owner and key == "FN2":
             self.preset = (self.preset + 1) % len(DISTANCES)
             if active:
                 self.select(True)
+            elif DISTANCES[self.preset] not in self.available:
+                self.notice = True
         return owner

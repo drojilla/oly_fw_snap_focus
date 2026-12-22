@@ -4,12 +4,12 @@ from copy import deepcopy
 from itertools import product
 import unittest
 
-from button_oracle import Oracle
+from button_oracle import DISTANCES, Oracle
 from controls import CHANGES, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
 from lock_checks import fixtures
 from protocol import Op
 from readiness.adapter_inputs import check_adapters
-from workflow import PROFILES, PULSES, cycle
+from workflow import PROFILES, PULSES, SUPPORTED, cycle, synthetic_lenses
 from snap_focus_locks import Binding, Decision
 
 PROFILES_BY_MM = {p.preset_mm: p for p in PROFILES}
@@ -30,11 +30,14 @@ def send(pair, name, sequence, generation=None, edge=None, *, profiles=PROFILES_
     elif edge is not None:
         options["edge"] = edge
     args = dict(sequence=sequence, generation=generation, now=body.trace.now + 1, **options)
-    mm = session.draft.distance if session.setup_open else session.distance
+    mm = session.draft.distance if session.draft is not None else session.distance
     if name == "CUSTOM2_KEY":
         mm = cycle(session.distance, 1)
+    if body.live_strip:
+        # A picker can apply a row on an arrow or dial, independent of Fn2.
+        profiles = None
     consumed = body.route(raw, **args)
-    session.key_event(key, deadline=args["now"] + 100, calibration=profiles.get(mm),
+    session.key_event(key, deadline=args["now"] + 100, calibration=profiles.get(mm) if profiles is not None else ...,
                       tolerance=1, **args)
     if consumed != session.last_consumed:
         raise AssertionError(name, sequence, consumed, session.last_consumed)
@@ -63,7 +66,7 @@ class ButtonRegressions(unittest.TestCase):
             with self.subTest(rows=len(rows), mm=mm):
                 body, session = pair = deepcopy(self.pair)
                 lens = body.attach(body.lens, rows.values())
-                session.observe_lens(body.lens, remount=True)
+                session.observe_lens(body.lens, rows.values(), remount=True)
                 body.manual(lens, True, sequence=3)
                 session.manual_switch(session.session, 3, True)
 
@@ -196,6 +199,12 @@ def compare(pair, model, ids=None):
     check_adapters(*pair)
     if isinstance(model, Oracle):  # The lock oracle tracks focus conflicts separately.
         body, session = pair
+        for adapter in pair:
+            picker = adapter.picker
+            view = (picker.kind, picker.distance) if picker else None
+            if (adapter.availability != tuple(mm in model.available for mm in DISTANCES)
+                    or view != model.picker):
+                raise AssertionError("Distance controls", view, adapter.availability, model)
         expected = model.cleared, model.photo
         for observed in ((body.trace.oracle.clear, body.photo_available),
                          (session.manual is False, session.photo_available)):
@@ -255,6 +264,61 @@ class ButtonHistories(unittest.TestCase):
         actual = send(pair, name, seq, gen, phase, delta=1, focus_neutral=True)
         self.assertEqual((model.fault, actual), (anomaly, expected))
         compare(pair, model, KEYS)
+
+    def test_per_lens_choices_and_swap_while_fn2_is_held(self):
+        table = synthetic_lenses()
+        lenses = {SUPPORTED: DISTANCES, "synthetic-partial": (1000, 2000, 5000, None),
+                  "unidentified": ()}
+        seeds = dict(fixtures(False))
+        histories = 0
+        for lens, allowed in lenses.items():
+            for initial in ("pending", "ready"):
+                b, s = pair = deepcopy(seeds[initial])
+                b.assigned = s.assigned = b.live_strip = s.live_strip = True
+                model = Oracle(initial, True, 4, strip_mode=True)
+                self.deliver(pair, model, "CUSTOM2_KEY", 5, 5, "down")
+                b.attach(lens, table, input_sequence=6)
+                s.observe_lens(lens, table, input_sequence=6, remount=True)
+                model.mount(6, allowed)
+                compare(pair, model, KEYS)
+                self.assertEqual((model.status, model.picker), ("unavailable", None))
+                for n, phase in enumerate(("repeat", "long", "up"), 7):
+                    self.deliver(pair, model, "CUSTOM2_KEY", n, 5, phase)
+                histories += 1
+            for kind, distance in product(("strip", "menu"), DISTANCES):
+                with self.subTest(lens=lens, picker=kind, mm=distance):
+                    b, s = pair = deepcopy(seeds["off"])
+                    b.assigned = s.assigned = b.live_strip = s.live_strip = True
+                    model = Oracle("off", True, 2, strip_mode=True)
+                    b.attach(lens, table, input_sequence=3)
+                    s.observe_lens(lens, table, input_sequence=3, remount=True)
+                    model.mount(3, allowed)
+                    clear(pair, 4)
+                    model.cleared, model.clock = True, 4
+
+                    def tap(key):
+                        start = model.clock + 1
+                        self.deliver(pair, model, key, start, start, "down")
+                        self.deliver(pair, model, key, start + 1, start, "up")
+
+                    if kind == "strip":
+                        tap(FN)
+                        tap("CUSTOM2_KEY")
+                    else:
+                        b.open_distance_menu()
+                        s.open_distance_menu()
+                        model.picker = "menu", 2000
+                    offset = DISTANCES.index(distance) - 3
+                    for _ in range(abs(offset)):
+                        tap("LEFT_KEY" if offset < 0 else "RIGHT_KEY")
+                    tap("OK_KEY")
+                    if distance not in allowed:
+                        self.assertEqual(model.status, "unavailable")
+                        self.assertFalse(b.active or s.active or b.trace.oracle.target or s.controller._target)
+                    elif kind == "menu":
+                        self.assertEqual((model.status, model.distance), ("off", distance))
+                    histories += 1
+        self.assertEqual(histories, 48)
 
     def test_fn2_during_an_ordinary_interruption(self):
         body, session = pair = dict(fixtures(False))["ready"]

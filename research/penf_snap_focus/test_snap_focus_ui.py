@@ -48,7 +48,7 @@ class SnapFocusUITests(unittest.TestCase):
 
     def test_in_flight_sample_never_turns_the_indicator_green(self):
         controller = SnapFocusController()
-        controller.observe_lens("fixture", "session-1")
+        controller.observe_lens("fixture", "session-1", available=1 << 3)
         _, target = controller.begin(
             2000, Calibration("fixture", 2000, 125, 0),
             tolerance=0, now=100, deadline=200, sequence=10,
@@ -66,7 +66,7 @@ class SnapFocusUITests(unittest.TestCase):
 
     def test_lens_session_change_hides_confirmed_indicator(self):
         controller = SnapFocusController()
-        controller.observe_lens("fixture", "session-1")
+        controller.observe_lens("fixture", "session-1", available=1 << 3)
         _, target = controller.begin(
             2000, Calibration("fixture", 2000, 125, 0),
             tolerance=0, now=100, deadline=200, sequence=10,
@@ -78,7 +78,7 @@ class SnapFocusUITests(unittest.TestCase):
         self.assertTrue(display_snap(2000, controller.state(150)).confirmed)
         self.assertEqual("Timed out", display_snap(2000, controller.state(200)).status)
 
-        controller.observe_lens("fixture", "session-2")
+        controller.observe_lens("fixture", "session-2", available=1 << 3)
         self.assertEqual("Unavailable", display_snap(2000, controller.state(210)).status)
 
 

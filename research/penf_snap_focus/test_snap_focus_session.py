@@ -3,16 +3,19 @@
 from itertools import combinations, product
 import unittest
 
-from snap_focus_calibration import Calibration, PRESETS_MM
+from snap_focus_calibration import Calibration, LensProfile, PRESETS_MM
 from snap_focus_locks import DOWN, OK, RIGHT
 from snap_focus_session import (
     FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE, SnapFocusSession,
 )
 
 
+FIXTURE = (LensProfile("fixture", tuple(Calibration("fixture", mm, 100, 0) for mm in PRESETS_MM)),)
+
+
 def mounted(mode="S-AF", *, assigned=True):
     session = SnapFocusSession(mode, assigned=assigned)
-    identity = session.observe_lens("fixture")
+    identity = session.observe_lens("fixture", FIXTURE)
     session.manual_switch(identity, 1, False)
     return session
 
@@ -43,7 +46,7 @@ class SessionTests(unittest.TestCase):
             for recover in (False, True):
                 with self.subTest(sequence=bad, recover=recover):
                     session = SnapFocusSession("C-AF", assigned=True)
-                    lens = session.observe_lens("fixture", input_sequence=1)
+                    lens = session.observe_lens("fixture", FIXTURE, input_sequence=1)
                     session.manual_switch(lens, 2, False)
                     session.manual_switch(lens, bad, False)
                     self.assertIsNone(session.manual)
@@ -126,7 +129,7 @@ class SessionTests(unittest.TestCase):
         key(session, FN2_PRESS, 3, preset=3000)
         session.sleep()
         session.set_photo(True)
-        identity = session.observe_lens("fixture")
+        identity = session.observe_lens("fixture", FIXTURE)
         session.manual_switch(identity, 4, False)
         self.assertEqual(session.distance, 3000)
         self.assertIsNotNone(key(session, FN1_PRESS, 5, preset=3000))
@@ -159,7 +162,7 @@ class SessionTests(unittest.TestCase):
 
     def test_fn2_keeps_failed_selection_visible_until_fn1(self):
         session = SnapFocusSession("S-AF", assigned=True)
-        lens = session.observe_lens("fixture")
+        lens = session.observe_lens("fixture", FIXTURE)
         session.manual_switch(lens, 1, True)
         self.assertIsNone(key(session, FN1_PRESS, 2))
         key(session, FN1_RELEASE, 3, generation=2)
@@ -236,6 +239,16 @@ class SessionTests(unittest.TestCase):
         self.assertEqual((session.mode, session.active, session.display(9).status),
                          ("C-AF", False, "Unavailable"))
 
+    def test_unknown_lens_cannot_supply_a_row_on_the_key_edge(self):
+        s = SnapFocusSession("S-AF", assigned=True)
+        lens = s.observe_lens("unidentified", FIXTURE)
+        s.manual_switch(lens, 1, False)
+        request = s.key_event(FN1_PRESS, now=2, deadline=100, sequence=2, generation=2,
+                              calibration=Calibration("unidentified", 2000, 100, 0), tolerance=1)
+        self.assertIsNone(request)
+        self.assertFalse(s.active or any(s.availability))
+        self.assertEqual(s.display(3).status, "Unavailable")
+
     def test_unqualified_distance_disarms_previous_ready_request(self):
         session = mounted()
         confirm(session)
@@ -306,7 +319,7 @@ class SessionTests(unittest.TestCase):
                 key(session, event, 9)
                 self.assertIsNone(session.session)
                 self.assertEqual((session.mode, session.notice), ("C-AF", "unavailable"))
-                new = session.observe_lens("fixture")
+                new = session.observe_lens("fixture", FIXTURE)
                 self.assertNotEqual(new, old)
                 session.manual_switch(old, 10, False)
                 session.manual_switch(new, 9, False)
@@ -318,11 +331,11 @@ class SessionTests(unittest.TestCase):
     def test_remount_cannot_replay_clearance_under_a_new_identity(self):
         session = mounted()
         session.observe_lens(None, input_sequence=10)
-        lens = session.observe_lens("fixture", input_sequence=7)
+        lens = session.observe_lens("fixture", FIXTURE, input_sequence=7)
         session.manual_switch(lens, 10, False)
         self.assertIsNone(session.manual)
         session.manual_switch(lens, 11, False)
-        new = session.observe_lens("fixture", remount=True)
+        new = session.observe_lens("fixture", FIXTURE, remount=True)
         self.assertNotEqual(new, lens)
         session.manual_switch(new, 11, False)
         self.assertIsNone(session.manual)
@@ -334,7 +347,7 @@ class SessionTests(unittest.TestCase):
         original = session.session
         target, query, copy, stop = confirm(session)
         session.observe_lens(None)
-        new = session.observe_lens("fixture")
+        new = session.observe_lens("fixture", FIXTURE)
         self.assertNotEqual(original, new)
         session.manual_switch(original, 10, False)
         self.assertIsNone(key(session, FN1_PRESS, 11))
@@ -445,7 +458,7 @@ class SessionTests(unittest.TestCase):
                         expected = "off"
                     elif event == "start":
                         if remount:
-                            identity = session.observe_lens("fixture")
+                            identity = session.observe_lens("fixture", FIXTURE)
                             session.manual_switch(identity, n - 1, False)
                             _, targets[1] = key(session, FN1_PRESS, n)
                         else:

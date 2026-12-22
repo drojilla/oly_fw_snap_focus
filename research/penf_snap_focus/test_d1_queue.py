@@ -88,7 +88,7 @@ class D1QueueTests(unittest.TestCase):
         outcomes = Counter()
         for row in self.serial:
             controller = SnapFocusController()
-            controller.observe_lens("fixture", "session")
+            controller.observe_lens("fixture", "session", available=1 << 3)
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -217,7 +217,7 @@ class D1QueueTests(unittest.TestCase):
             if row["mode"] == "retired":
                 continue
             controller = SnapFocusController()
-            controller.observe_lens("fixture", "session")
+            controller.observe_lens("fixture", "session", available=1 << 3)
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -245,7 +245,7 @@ class D1QueueTests(unittest.TestCase):
     def test_repeat_delivery_cannot_replace_the_first_result_or_supply_motion_evidence(self):
         for row, stopped, failed in product(self.retries, (False, True), (False, True)):
             controller = SnapFocusController()
-            controller.observe_lens("fixture", "session")
+            controller.observe_lens("fixture", "session", available=1 << 3)
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -309,7 +309,7 @@ class D1QueueTests(unittest.TestCase):
         counts = Counter()
         for row, inject in product(self.capacity, (False, True)):
             controller = SnapFocusController()
-            controller.observe_lens("fixture", "session")
+            controller.observe_lens("fixture", "session", available=1 << 3)
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -392,7 +392,7 @@ class D1QueueTests(unittest.TestCase):
         differences = Counter()
         for row in self.rows:
             controller = SnapFocusController()
-            controller.observe_lens("fixture", "session")
+            controller.observe_lens("fixture", "session", available=1 << 3)
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,

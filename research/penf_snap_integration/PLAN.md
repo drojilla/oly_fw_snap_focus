@@ -9,9 +9,9 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 561 scenarios (7,415 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
-| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 264 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) includes both blocked-button notices in English, Spanish and Japanese. |
-| 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 17 lock frames and 70 preset frames. The console demo produced 26 frames. |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 589 scenarios (7,667 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
+| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 280 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) includes both blocked-button notices in English, Spanish and Japanese. |
+| 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 17 lock frames, 8 lens frames and 70 preset frames. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
 
 [The first Snap target](variants/README.md) uses stock COLOR. HSL remains
@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 76,182 histories per adapter, including [setup from Unavailable](#round-thirty-two-digest-changes), [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 76,506 histories per adapter, including [lens changes and grey presets](#round-thirty-three-digest-changes), [setup from Unavailable](#round-thirty-two-digest-changes), [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -38,14 +38,14 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [293 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [295 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The current integration record
-comes from the [round thirty-two native run](#round-thirty-two-digest-changes).
+comes from the [round thirty-three native run](#round-thirty-three-digest-changes).
 
-The [runner](verify.py) discovers 233 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 238 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 The isolated controller replay uses synthetic memory only.
@@ -53,10 +53,104 @@ The [full report](integration-evidence.json)
 and [stock report](stock-evidence.json) contain hashes and counts.
 
 The full view counts require the pinned UI. If the vendored file is
-missing, the runner still verifies the 132 frame records from 12 scenarios.
+missing, the runner still verifies the 140 frame records from 13 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round thirty-three digest changes
+
+**Per-lens model for PEN-F E122 3101.** At `1b76ffa` the virtual body
+and the logical session used different ways of supplying calibration.
+Both now snapshot [rows by identity](CONTROLLER.md#availability-by-lens)
+on mount. A change of lens discards the editor and old evidence. An
+active request is withdrawn, even if the new lens has a row for the
+same distance. A fresh switch observation and request are required.
+
+| Model input | Eligible distances in metres | ATTACH mask |
+| --- | --- | --- |
+| [First-generation 17 mm f/1.8](nominal-presets.json), nominal test rows only | 0.3, 0.5, 1, 2, 3, 5, ∞ | `0x7f` |
+| [Synthetic partial fixture](workflow.py), 1 m minimum and missing 3 m row | 1, 2, 5, ∞ | `0x6c` |
+| Unknown, absent or ambiguous profile | None | `0x00` |
+
+The [stock ID copy](../penf_snap_focus/clutch_source/README.md#from-a-lens-response-to-a-level)
+establishes a six-byte field. No numeric lens ID, travel bound or
+measured pulse follows from this observation. Identity is injected at
+the adapter boundary. The local JSON fixture changes no firmware or SD
+format. There were no physical tests. ID mapping, travel, repeatability,
+dial and button delivery, the two real displays and optical focus remain
+open.
+
+**Oracle comparisons.** The [readiness generator](readiness/histories.py)
+adds 21 mount cases and 42 swaps across all seven distances. The strip
+marker is a tick on the transport interface. Actual Fn2 presses, live
+step changes and AF/MF edits run separately through both adapters.
+The Python controller, logical session, raw body, reference and GNU
+controller agree with the [independent oracle](readiness/oracle.py)
+over 4,860 histories and 46,586 events each. This includes 7,764 distinct
+GNU inputs, 10 zero-ID closures and 490,860 follow-up adapter inputs.
+The [contract](CONTRACT-ORACLE.md#round-thirty-three) adds 324 histories
+and 5,652 steps. Both adapters match all 76,506 histories and 321,669
+steps each. The [button tests](test_button_ownership.py) add 48 histories.
+C1–C5, B4 and R1–R4 still cover 112,048 anomalies and 129,760 subsequent
+releases per adapter with zero differences.
+
+**Virtual controls and displays.** The [eight new frames](workflow.py)
+show the same eligibility in the live strip and AF/MF row. Grey choices
+give Unavailable, cancel the old confirmation and issue no lens move.
+The historical cycling shortcut remains the console default. Select
+`strip` for the live controls. Chromium checked all 280 LCD/EVF views
+at each of 320, 420 and 820 px, including grey text and cursor bounds.
+The [standalone mockup](../../docs/focus/pen-f/prototype/snap-flow.html)
+also cancels its confirmation timer on rejection or lens change.
+
+**Bounded GNU MN10300 execution.** The [controller](native_controller.py)
+uses 96 bytes of state, 72 bytes of input and 1,982 bytes of code.
+The [replay](integration-evidence.json) adds 28 tests of the eligibility mask, giving
+589 scenarios, 7,667 events, 2,692 routing cases and 140 display frames.
+The native run reused results only for identical packed state and event
+bytes within the same isolated build (5,130 distinct inputs). Stock
+evidence, all 24 HSL source hashes and the saved focus comparison remain
+unchanged. Of 786 regression checks, only the digest for the 55 guarded
+preference events changes with the controller records. The 140 saved
+transport records also pass. Python and GNU HTML hashes now begin
+`f221b429b1c6` and `7b13ce7adf18`.
+
+The [compact copies](code_space/README.md#what-was-measured) each
+matched in 32,245 calls with 5,101 distinct inputs. The inline variant
+is 1,428 bytes. The table variant needs 1,315 bytes of code and 88
+bytes of data. The illustrative hybrid layout now exhausts section 8.
+No space is qualified for use.
+
+| SHA-256 prefix | At `1b76ffa` | Round thirty-three |
+| --- | --- | --- |
+| Nominal profiles | `absent` | `f6d5df62cbf0` |
+| Readiness coverage | `1ac4452fa41b` | `49f6d168179f` |
+| UI source | `a412d27b9e34` | `84df790b4109` |
+| Controller builder | `1d9341a9f237` | `b042e4cd3f22` |
+| Button oracle | `cae2d1a33b79` | `682e10937ef8` |
+| Contract oracle | `f7ba94e6d265` | `57871222f818` |
+| Integration evidence | `dcd4d862432e` | `2a51fc852278` |
+| Code space probe | `278d22a23ac8` | `99120de45aa8` |
+| Code space evidence | `a31645007eb4` | `7e953c7e0c42` |
+
+### Reproduce round thirty-three
+
+Use the [pinned inputs](../../REPRODUCING.md) and the [native report
+procedure](#reproduce-the-current-report). Run the comparisons serially.
+The full native report command replays every call without memoization.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B "$lab/lab.py" strip fn1 fn2 right unknown clear distance left ok
+python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus
+python3 -B "$lab/test_readiness.py" --native Readiness.test_fn2_preserves_unavailable_until_fn1 Readiness.test_generated_gnu
+python3 -B "$lab/test_records.py" --native
+python3 -B -S "$lab/code_space/probe.py" --compare
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B "$lab/verify.py"
+python3 -B tools/ci_offline.py
+```
 
 ## Round thirty-two digest changes
 

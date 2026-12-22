@@ -3,66 +3,66 @@
   "controller": {
     "baseline": {
       "event_bytes": 72,
-      "sha256": "27b9e56a6ddcab182e98042cb544c90b52e7b3ac015ed47ae6c71de2bb82a546",
-      "size": 1932,
-      "state_bytes": 92
+      "sha256": "5dc13cb70655d4f88025a28697c42ec6546cadf0c099ee018d682bfb8fe9b1aa",
+      "size": 1982,
+      "state_bytes": 96
     },
-    "short_only_bytes": 1434,
+    "short_only_bytes": 1480,
     "split": {
       "crossings": 42,
       "cut": "start",
       "destinations": 15,
       "direct_extra": 84,
-      "first": 898,
-      "second": 1034,
+      "first": 924,
+      "second": 1058,
       "shared_extra": 41
     },
-    "table_sha256": "832aedb07cfb369ecb423578a0ee2fe80154c8e6a139dc1bdb6b7de0a48b7ba0",
+    "table_sha256": "0ad92ae8b68ff9c02b2ee4187005173c3b9bd9d55aee6c5a48aea3b2f622672f",
     "variants": {
       "inline": {
         "ro_bytes": 0,
-        "sha256": "7f07e0309171b280c13a46067be6d94c002bb6ede2536d3e216b48fb68557a34",
-        "short": 86,
-        "size": 1382,
+        "sha256": "68efba3e790ef4b35ea0bb7250beaa9688d4ec4188ebdcfd53880507ef33ee22",
+        "short": 87,
+        "size": 1428,
         "stack_mapping": 8,
         "via_shared_jump": 52
       },
       "table": {
-        "ro_bytes": 60,
-        "sha256": "11c68905959adc6134d0905b4b968cb138cf0bc33862bf8d771543dea0fffcf4",
-        "short": 80,
-        "size": 1280,
+        "ro_bytes": 88,
+        "sha256": "ee9cd4b2ed028375bfd6a3d54b46a624323b1298471347c77856b36258be3dc0",
+        "short": 81,
+        "size": 1315,
         "stack_mapping": 12,
         "via_shared_jump": 53
       }
     }
   },
   "differential": {
-    "display_frames": 132,
-    "events": 7415,
-    "model_sha256": "ea13c4eb16391a11bb53b117f6de1ea213afbda5c37debefa5687bc1496b14bf",
+    "display_frames": 140,
+    "events": 7667,
+    "model_sha256": "661e42432443a0bb821694ce61454cd2a01a4c872060031de834c40868d73c1a",
     "outcomes": {
       "inline": {
-        "distinct_inputs": 4948,
-        "events": 31973,
-        "max_steps": 131,
-        "sha256": "ea13c4eb16391a11bb53b117f6de1ea213afbda5c37debefa5687bc1496b14bf"
+        "distinct_inputs": 5101,
+        "events": 32245,
+        "max_steps": 136,
+        "sha256": "661e42432443a0bb821694ce61454cd2a01a4c872060031de834c40868d73c1a"
       },
       "table": {
-        "distinct_inputs": 4948,
-        "events": 31973,
-        "max_steps": 155,
-        "sha256": "ea13c4eb16391a11bb53b117f6de1ea213afbda5c37debefa5687bc1496b14bf"
+        "distinct_inputs": 5101,
+        "events": 32245,
+        "max_steps": 156,
+        "sha256": "661e42432443a0bb821694ce61454cd2a01a4c872060031de834c40868d73c1a"
       }
     },
     "routing": 2692,
-    "scenarios": 561
+    "scenarios": 589
   },
   "estimates": {
     "all_comparison": {
       "first": {
         "arithmetic_fit": false,
-        "bytes": 11360,
+        "bytes": 11404,
         "qualified": false,
         "sections": {
           "1": {
@@ -121,14 +121,14 @@
             "slack": 288
           },
           "8": {
-            "bytes": 1384,
+            "bytes": 1428,
             "items": [
               "controller"
             ],
-            "slack": 504
+            "slack": 460
           }
         },
-        "slack": -4128
+        "slack": -4172
       },
       "high": {
         "code": {
@@ -145,10 +145,10 @@
           "notice": 427,
           "selector": 222
         },
-        "first_margin": -7700,
-        "first_raw": 14932,
-        "hybrid_margin": -10846,
-        "hybrid_raw": 18078,
+        "first_margin": -7746,
+        "first_raw": 14978,
+        "hybrid_margin": -10892,
+        "hybrid_raw": 18124,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -173,7 +173,7 @@
       },
       "hybrid": {
         "arithmetic_fit": false,
-        "bytes": 13108,
+        "bytes": 13152,
         "qualified": false,
         "sections": {
           "1": {
@@ -238,15 +238,15 @@
             "slack": 80
           },
           "8": {
-            "bytes": 1844,
+            "bytes": 1888,
             "items": [
               "controller",
               "parser"
             ],
-            "slack": 44
+            "slack": 0
           }
         },
-        "slack": -5876
+        "slack": -5920
       },
       "low": {
         "code": {
@@ -263,10 +263,10 @@
           "notice": 189,
           "selector": 85
         },
-        "first_margin": -4112,
-        "first_raw": 11344,
-        "hybrid_margin": -5858,
-        "hybrid_raw": 13090,
+        "first_margin": -4158,
+        "first_raw": 11390,
+        "hybrid_margin": -5904,
+        "hybrid_raw": 13136,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -293,7 +293,7 @@
     "en": {
       "first": {
         "arithmetic_fit": true,
-        "bytes": 5196,
+        "bytes": 5240,
         "qualified": false,
         "sections": {
           "1": {
@@ -352,14 +352,14 @@
             "slack": 288
           },
           "8": {
-            "bytes": 1384,
+            "bytes": 1428,
             "items": [
               "controller"
             ],
-            "slack": 504
+            "slack": 460
           }
         },
-        "slack": 2036
+        "slack": 1992
       },
       "high": {
         "code": {
@@ -376,10 +376,10 @@
           "notice": 427,
           "selector": 0
         },
-        "first_margin": -1400,
-        "first_raw": 8632,
-        "hybrid_margin": -3826,
-        "hybrid_raw": 11058,
+        "first_margin": -1446,
+        "first_raw": 8678,
+        "hybrid_margin": -3872,
+        "hybrid_raw": 11104,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -404,7 +404,7 @@
       },
       "hybrid": {
         "arithmetic_fit": true,
-        "bytes": 6224,
+        "bytes": 6268,
         "qualified": false,
         "sections": {
           "1": {
@@ -469,15 +469,15 @@
             "slack": 80
           },
           "8": {
-            "bytes": 1844,
+            "bytes": 1888,
             "items": [
               "controller",
               "parser"
             ],
-            "slack": 44
+            "slack": 0
           }
         },
-        "slack": 1008
+        "slack": 964
       },
       "low": {
         "code": {
@@ -494,10 +494,10 @@
           "notice": 189,
           "selector": 0
         },
-        "first_margin": 2051,
-        "first_raw": 5181,
-        "hybrid_margin": 1025,
-        "hybrid_raw": 6207,
+        "first_margin": 2005,
+        "first_raw": 5227,
+        "hybrid_margin": 979,
+        "hybrid_raw": 6253,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -524,7 +524,7 @@
     "three": {
       "first": {
         "arithmetic_fit": true,
-        "bytes": 5640,
+        "bytes": 5684,
         "qualified": false,
         "sections": {
           "1": {
@@ -583,14 +583,14 @@
             "slack": 288
           },
           "8": {
-            "bytes": 1384,
+            "bytes": 1428,
             "items": [
               "controller"
             ],
-            "slack": 504
+            "slack": 460
           }
         },
-        "slack": 1592
+        "slack": 1548
       },
       "high": {
         "code": {
@@ -607,10 +607,10 @@
           "notice": 427,
           "selector": 229
         },
-        "first_margin": -1981,
-        "first_raw": 9213,
-        "hybrid_margin": -4445,
-        "hybrid_raw": 11677,
+        "first_margin": -2027,
+        "first_raw": 9259,
+        "hybrid_margin": -4491,
+        "hybrid_raw": 11723,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -635,7 +635,7 @@
       },
       "hybrid": {
         "arithmetic_fit": true,
-        "bytes": 6708,
+        "bytes": 6752,
         "qualified": false,
         "sections": {
           "1": {
@@ -700,15 +700,15 @@
             "slack": 80
           },
           "8": {
-            "bytes": 1844,
+            "bytes": 1888,
             "items": [
               "controller",
               "parser"
             ],
-            "slack": 44
+            "slack": 0
           }
         },
-        "slack": 524
+        "slack": 480
       },
       "low": {
         "code": {
@@ -725,10 +725,10 @@
           "notice": 189,
           "selector": 92
         },
-        "first_margin": 1607,
-        "first_raw": 5625,
-        "hybrid_margin": 543,
-        "hybrid_raw": 6689,
+        "first_margin": 1561,
+        "first_raw": 5671,
+        "hybrid_margin": 497,
+        "hybrid_raw": 6735,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -883,7 +883,7 @@
       "cases": 19,
       "sha256": "4cb675864331350d766a03e3cadf18044a11207aa5d5da77daddc6cb46d26ace"
     },
-    "integration_sha256": "dcd4d862432e7319e09ef3e3069a995cfe029e8639fed34a176ba07551e39437",
+    "integration_sha256": "2a51fc852278a96881a843bc813037f9ad157e416f3e78a86ec12cfe580adada",
     "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
     "sources": {
       "research/penf_snap_focus/calibration_loading/calibration_file.py": "07bfa0b2fbc84056e71bcb0ace50e9fd2da2b86792d62ab5f8dd4ab4c5ffacd5",
@@ -892,13 +892,13 @@
       "research/penf_snap_integration/afl_assignments/languages.py": "209db6a0afd5bff395e12ee3b3c9cdba4d7dc5fd1fff4449803e2d8f97bcb913",
       "research/penf_snap_integration/code_space/budget.py": "25c3ad1e0adeeac2be487b929b62ded24117e09e7a70783aa2df2700bd9eca4d",
       "research/penf_snap_integration/code_space/catalogue.py": "5e5c1bdffccb70a4634a41a53adc188cbe21730ede3d88c31ef671f2eaa116c4",
-      "research/penf_snap_integration/code_space/compact.py": "d74d1334366571445c056c9b5dfecf2199177d4b205e049fa7bde9f7e1e62e2c",
-      "research/penf_snap_integration/code_space/probe.py": "278d22a23ac85e7e46c26ed58bd72fe887eb705662d3551ecebc392302d989e7",
+      "research/penf_snap_integration/code_space/compact.py": "79de220e86f802126b44f20334fce4453a3850f6c0050a5f59f551b03a19f622",
+      "research/penf_snap_integration/code_space/probe.py": "99120de45aa8c5ee3e23ea9b9c38aef7426f101107633e0014a05b980f4c9aad",
       "research/penf_snap_integration/code_space/supply.py": "fffdef19e9ffc1a68596872eb212955c1e164d0d2d54e9415faf6a7780069a4e",
-      "research/penf_snap_integration/mn103.py": "da37773ea38d488c3b68d715f20d14cc7c8b8176b31b9bce926a1698cdbbd0d7",
-      "research/penf_snap_integration/native_controller.py": "1d9341a9f23792cde94080e5aa1864ad5bc00b2f0f7625067550625aa247b3ab",
-      "research/penf_snap_integration/protocol.py": "d69c2242a46b17a31f9303731f993adca5f437d4b67f423f650f1e6e35560add",
-      "research/penf_snap_integration/traces.py": "b5a774adc742923eff5cfe1fb6ca550fe746b892abbde623513ca7e89ea18ca4",
+      "research/penf_snap_integration/mn103.py": "f6cccecab73fb707984be441a1b0272f911ec682bb851abd786f0bcbca559d4e",
+      "research/penf_snap_integration/native_controller.py": "b042e4cd3f22d73a044b89c97dbf2930b41fefcaa4ac9f6503603459e1044fd1",
+      "research/penf_snap_integration/protocol.py": "0deb56a660903250cc33d8f8924ca3f3c3f92fbb6190b46266896de9ae7f369e",
+      "research/penf_snap_integration/traces.py": "9e09992947fcc7547cfd548e90fe677e5d3d20fdfd0cbfa01c14048ef1d992ac",
       "research/penf_snap_integration/variants/audit.py": "2ad0096a57e342dc1237861a692ea4dd9a72436b90910b387c36f1d6e71155dd",
       "tools/penf_boot_emulator.py": "cd79af8b516079ea7b5ba92c58fa6ea1041128ae9e08fbf14feec524476404d6",
       "tools/penf_code_space_audit.py": "57682fe125b52ace5ab16fe4c51a0ecd8bb5cd032f2620b9973121dc55e09f64",
@@ -1813,7 +1813,7 @@
   },
   "writable_estimate": {
     "first": {
-      "controller": 92,
+      "controller": 96,
       "display_and_notice": 40,
       "event": 72,
       "generations_and_mode": 32,

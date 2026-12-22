@@ -8,15 +8,16 @@ from lab_paths import add_inputs
 from protocol import INFINITY, MODE_INDICATIONS, Op
 
 add_inputs()
-from snap_focus_calibration import Calibration
+from snap_focus_calibration import Calibration, NOMINAL_ID, PRESETS_MM
 from snap_focus_controller import SnapFocusController, accepts_switch
 
-LENS = "synthetic-17mm-f1.8"
+LENS = NOMINAL_ID
 
 
 class Reference:
     def __init__(self):
         self.engine = SnapFocusController()
+        self.available = 0
         self.session = self.last_seq = self.switch_seq = 0
         self.clear = False
         self.focus_pending = False
@@ -56,7 +57,7 @@ class Reference:
             self.engine.mode_indication(event.op.name.lower())
             self.clear = False
             if event.op == Op.SLEEP:
-                self.session = self.switch_seq = 0
+                self.session = self.switch_seq = self.available = 0
             self.reset()
         elif event.seq > self.last_seq:
             self.last_seq = event.seq
@@ -103,7 +104,7 @@ class Reference:
         return self.status not in ("transfer_error", "timeout")
 
     def lost(self):
-        self.session = self.switch_seq = 0
+        self.session = self.switch_seq = self.available = 0
         self.clear = False
         self.engine.observe_lens(None, None)
         self.reset("unavailable" if self.target else None)
@@ -120,7 +121,10 @@ class Reference:
         if e.op == Op.ATTACH:
             self.session = self.switch_seq = e.seq
             self.clear = False
-            self.engine.observe_lens(LENS, str(e.seq))
+            self.available = e.value if e.value < 128 else 0
+            # The ABI carries a mount generation and its verified set. Never
+            # reconstruct or assume a physical model ID from that mask.
+            self.engine.observe_lens(f"mount-{e.seq}", str(e.seq), available=self.available)
             self.reset("unavailable" if self.target else None)
             return
         if e.session != self.session:
@@ -157,10 +161,12 @@ class Reference:
         if self.focus_pending or not self.clear or not self.session or e.calibration_session != self.session:
             return
         mm = None if e.mm == INFINITY else e.mm
+        if mm not in PRESETS_MM or not self.available & (1 << PRESETS_MM.index(mm)):
+            return
         calibrated = None if e.calibration_mm == INFINITY else e.calibration_mm
         try:
             self.field, self.target = self.engine.begin(
-                mm, Calibration(LENS, calibrated, e.target, 0), tolerance=e.tolerance,
+                mm, Calibration(f"mount-{self.session}", calibrated, e.target, 0), tolerance=e.tolerance,
                 now=e.now, deadline=e.deadline, sequence=e.seq)
         except ValueError:
             return

@@ -379,7 +379,7 @@ def check_feedback(row, pulse):
     outcomes = {}
     for stopped in (False, True):
         controller = SnapFocusController()
-        controller.observe_lens("fixture", "session-1")
+        controller.observe_lens("fixture", "session-1", available=1 << 3)
         _, target = controller.begin(
             2000, Calibration("fixture", 2000, 100, 0), tolerance=2,
             now=0, deadline=100, sequence=1,

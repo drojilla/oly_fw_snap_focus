@@ -1,17 +1,40 @@
 """Join observed stock boundaries to the virtual body. No continuous firmware run."""
 
 from functools import lru_cache
+import json
+from pathlib import Path
 
-from body import Body, SUPPORTED, cycle
+from body import Body, SUPPORTED, cycle, unique_pairs
 from controls import CHANGES, KEYS, MF_SWITCH
-from snap_focus_calibration import Calibration, PRESETS_MM
+from snap_focus_calibration import Calibration, LensProfile, PRESETS_MM, rows_for
 from preview import frame
 from protocol import Op
 from snap_focus_model import encode_a3_distance
 
-# Every nominal preset needs a test row. These arbitrary pulses have no optical meaning.
-PULSES = {300: 110, 500: 93, 1000: 104, 2000: 100, 3000: 107, 5000: 101, None: 98}
-PROFILES = tuple(Calibration(SUPPORTED, mm, PULSES[mm], 0) for mm in PRESETS_MM)
+
+def read_profiles(data):
+    """Read the repository's synthetic model fixture. No camera or SD format."""
+    spec = json.loads(data, object_pairs_hook=unique_pairs)
+    if spec["scope"] != "PEN-F E122 3101 synthetic test rows":
+        raise ValueError("Wrong lens fixture scope")
+    return tuple(LensProfile(lens["identity"], tuple(
+        Calibration(lens["identity"], row["preset_mm"], row["pulse"], 0)
+        for row in lens["rows"]), lens["minimum_mm"]) for lens in spec["lenses"])
+
+
+LENSES = read_profiles(Path(__file__).with_name("nominal-presets.json").read_bytes())
+PROFILES = tuple(rows_for(SUPPORTED, LENSES).values())
+PULSES = {row.preset_mm: row.nominal_pulse for row in PROFILES}
+
+
+def synthetic_lenses():
+    """Test fixture only. Include a below-minimum row and omit the 3 m row."""
+    identity = "synthetic-partial"
+    rows = tuple(Calibration(identity, mm, pulse + 200, 0)
+                 for mm, pulse in PULSES.items() if mm != 3000)
+    return (*LENSES, LensProfile(identity, rows, minimum_mm=1000))
+
+
 BINDINGS = {
     "CUSTOM_KEY": (1, 2), "CUSTOM2_KEY": (1, 1),
     "OK_KEY": (0, 4), "MENU_KEY": (5, 0),
@@ -39,7 +62,7 @@ def tap(body, key, stock=False):
                 f"Unexpected routing of {key}")
 
 
-def fixture(native, mode="S-AF", profiles=PROFILES):
+def fixture(native, mode="S-AF", profiles=LENSES):
     body = Body(native=native, mode=mode, assigned=True)
     identity = body.attach(SUPPORTED, profiles)
     body.manual(identity, False, sequence=1)
@@ -47,13 +70,19 @@ def fixture(native, mode="S-AF", profiles=PROFILES):
 
 
 def record(body, description):
-    return frame(body.trace, body.distance, body.mode, description, body.bank)
+    row = frame(body.trace, body.distance, body.mode, description, body.bank)
+    row["available"] = body.availability
+    if body.picker:
+        row.update(picker=body.picker.kind, cursor=body.picker.distance)
+    elif body.draft and body.draft.row == 1:
+        row.update(picker="menu", cursor=body.draft.distance)
+    return row
 
 
 def query(body, *, stock=False, inhibited=False, flags=0, offset=0):
     """Observe activation, actual writes, enqueue and callback in that order."""
     body.observe(Op.QUERY)
-    pulse = PULSES[body.distance] + offset
+    pulse = body.profiles[body.distance].nominal_pulse + offset
     if stock:
         from stock_lens import d1_case
         result = d1_case(pulse, flags, inhibited)
@@ -147,7 +176,7 @@ def interruptions(native=False, stock=False):
     require(body.status == "unavailable" and body.mode == "C-AF", "Switch uncertainty")
     frames.append(record(body, "The switch is now uncertain. Snap restores C-AF."))
     body.attach(None)
-    new = body.attach(SUPPORTED, PROFILES)
+    new = body.attach(SUPPORTED, LENSES)
     body.manual(session, False, sequence=body.key_clock + 1)
     tap(body, "CUSTOM_KEY", stock)
     require(body.status == "unavailable", "Old level after remount")
@@ -221,6 +250,52 @@ def workflows(native=False, stock=False):
         "Menu, dials and restart": setup_scenario(native, stock),
         "Stale A3 reply": stale_ack(native, stock),
     }
+
+
+def lens_preview(native=False, stock=False):
+    """The partial profile exists only in this test and the differential fixtures."""
+    table = synthetic_lenses()
+    body = fixture(native)
+    body.live_strip = True
+    tap(body, "CUSTOM_KEY", stock)
+    acknowledge(body, 0, stock)
+    body.observe(Op.STOP, value=1)
+    query(body, stock=stock)
+    tap(body, "CUSTOM2_KEY", stock)
+    require(body.status == "ready" and all(body.availability), "Nominal mount")
+    frames = [record(body, "Fn2 opens the strip. All seven nominal 17 mm rows are present.")]
+    mount = body.attach("synthetic-partial", table)
+    require(body.status == "unavailable" and not body.picker, "Swap during Ready")
+    frames.append(record(body, "Lens swap during Ready. The strip closes and S-AF returns."))
+    body.manual(mount, False, sequence=body.key_clock + 1)
+    tap(body, "CUSTOM_KEY", stock)
+    body.open_distance_menu()
+    tap(body, "RIGHT_KEY", stock)
+    require(not body.active and body.distance == 2000, "Highlight changed focus")
+    frames.append(record(body, "Synthetic test lens. The AF/MF row highlights 3 m without applying it."))
+    tap(body, "OK_KEY", stock)
+    require(body.status == "unavailable" and not body.trace.oracle.attempt, "Missing menu row")
+    frames.append(record(body, "OK rejects the missing 3 m row. The last accepted value remains 2 m."))
+    tap(body, "CUSTOM_KEY", stock)
+    tap(body, "CUSTOM_KEY", stock)
+    tap(body, "CUSTOM2_KEY", stock)
+    require(body.status == "pending" and body.trace.oracle.target.position == 300, "Wrong lens pulse")
+    frames.append(record(body, "Fn1 starts a fresh request after dismissal. Fn2 shows the same grey entries."))
+    tap(body, "LEFT_KEY", stock)
+    require(body.distance == 1000 and body.status == "pending", "Minimum boundary")
+    frames.append(record(body, "The synthetic 1 m minimum is inclusive. A new request replaces 2 m."))
+    tap(body, "LEFT_KEY", stock)
+    require(body.status == "unavailable" and not body.trace.oracle.attempt, "Below minimum")
+    frames.append(record(body, "A 0.5 m row exists below the synthetic minimum. No movement is requested."))
+    tap(body, "MENU_KEY", stock)
+    tap(body, "CUSTOM_KEY", stock)
+    mount = body.attach("unidentified", table)
+    body.manual(mount, False, sequence=body.key_clock + 1)
+    tap(body, "CUSTOM_KEY", stock)
+    body.open_distance_menu()
+    require(body.status == "unavailable" and not any(body.availability), "Unknown lens")
+    frames.append(record(body, "Unknown lens. Even a fresh clear switch leaves every preset unavailable."))
+    return frames
 
 
 def lock_preview(native=False, stock=False):

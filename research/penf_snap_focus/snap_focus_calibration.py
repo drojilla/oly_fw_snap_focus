@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from statistics import median
 
+NOMINAL_ID = "synthetic-17mm-f1.8"
 PRESETS_MM = (300, 500, 1000, 2000, 3000, 5000, None)
 
 
@@ -28,6 +29,52 @@ class Calibration:
     preset_mm: int | None
     nominal_pulse: int
     observed_deviation: int
+
+
+@dataclass(frozen=True)
+class LensProfile:
+    """One verified model identity. A nominal fixture may omit a measured minimum."""
+    lens_id: str
+    rows: tuple[Calibration, ...]
+    minimum_mm: int | None = None
+
+
+def rows_for(identity, profiles):
+    """Snapshot one mount. Ambiguous identities and duplicate distances fail closed."""
+    if type(identity) is not str or not valid_identity(identity):
+        return {}
+    profiles = tuple(profiles)
+    # The original flat fixture is scoped exclusively to the first 17 mm.
+    if profiles and all(isinstance(row, Calibration) for row in profiles):
+        profiles = (LensProfile(NOMINAL_ID, profiles),)
+    matches = [p for p in profiles if isinstance(p, LensProfile)
+               and type(p.lens_id) is str and p.lens_id == identity]
+    if len(matches) != 1:
+        return {}
+    profile, = matches
+    minimum = profile.minimum_mm
+    if minimum is not None and (type(minimum) is not int or minimum <= 0):
+        return {}
+    rows, seen = {}, set()
+    for row in profile.rows:
+        if (not isinstance(row, Calibration) or type(row.lens_id) is not str
+                or row.lens_id != identity or not valid_preset(row.preset_mm)):
+            continue
+        mm = row.preset_mm
+        if mm in seen:
+            rows.pop(mm, None)
+            continue
+        seen.add(mm)
+        if mm is not None and minimum is not None and mm < minimum:
+            continue
+        if all(type(n) is int and 0 <= n <= 65535
+               for n in (row.nominal_pulse, row.observed_deviation)):
+            rows[mm] = row
+    return rows
+
+
+def preset_mask(rows):
+    return sum(1 << i for i, mm in enumerate(PRESETS_MM) if mm in rows)
 
 
 def qualify(observations, lens_id, preset_mm, *, repeats_per_direction,

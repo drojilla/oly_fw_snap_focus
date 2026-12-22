@@ -14,7 +14,7 @@ from snap_focus_calibration import PRESETS_MM
 # Synthetic read-only region, separate from the event, code and lens calibration.
 TABLE = native.CODE + 0x10000
 PRESETS = [(INFINITY, 0xffff) if mm is None else (mm, mm // 5) for mm in PRESETS_MM]
-ROWS = b"".join(pack("<II", *pair) for pair in PRESETS) + pack("<I", 0)
+ROWS = b"".join(pack("<III", *pair, 1 << i) for i, pair in enumerate(PRESETS)) + pack("<I", 0)
 OPPOSITE = {"==": "!=", "!=": "==", "<": ">=", ">=": "<", ">": "<=", "<=": ">"}
 SAVE_A2 = bytes((0x20, 8))
 
@@ -24,10 +24,10 @@ def request_copy(p):
     record = Mock(spec=Program)
     native.request(record)
     tests = []
-    for mm, field in PRESETS:
+    for i, (mm, field) in enumerate(PRESETS):
         skip = f"skip_{mm}"
         tests.extend([call.branch("e.mm", "!=", mm, skip), call.set("s.field", field),
-                      call.jump("submit"), call.label(skip)])
+                      call.load(1 << i, 1), call.jump("submit"), call.label(skip)])
     tests.append(call.jump("unavailable"))
     start = record.method_calls.index(tests[0])
     stop = start + len(tests)
@@ -94,10 +94,11 @@ class Compact(Program):
         loop = len(self.code)
         self.code.extend((0x76, 0xa5, 0, 0xc9, 5))  # load key, skip rejection if nonzero
         self.jump("unavailable")
-        self.code.extend((0xa4, 0xc8, 6, 0x22, 8))  # match or advance one pair
+        self.code.extend((0xa4, 0xc8, 6, 0x22, 12))  # advance over key, field and bit
         self.code.extend((0xca, (loop - len(self.code)) & 255))
         self.code.extend((0xf8, 2, 4))  # mov (4,a2),d0
         self.store("s.field")
+        self.code.extend((0xf8, 6, 8))  # mov (8,a2),d1
 
     def finish(self, table=False):
         self.load("s.status", 0)

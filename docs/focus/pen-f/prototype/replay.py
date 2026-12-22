@@ -20,8 +20,11 @@ def hashes():
 
 sources = hashes()
 sys.path.insert(0, str(engine))
-from snap_focus_calibration import Calibration
+from snap_focus_calibration import Calibration, LensProfile, PRESETS_MM
 from snap_focus_session import FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE, SnapFocusSession
+
+
+FIXTURE = (LensProfile("fixture", tuple(Calibration("fixture", mm, 100, 0) for mm in PRESETS_MM)),)
 
 session = SnapFocusSession("S-AF", assigned=True)
 controller = session.controller
@@ -34,7 +37,8 @@ def frame(now, event, expected, bank=None):
     if status != expected or bool(view and view.confirmed) != (expected == "Ready"):
         raise ValueError(f"Unexpected result at {event}: {view}")
     frames.append(dict(tick=now, event=event, mode=session.mode, mm=session.distance,
-                       status=status, label=view.label if view else "", bank=bank))
+                       status=status, label=view.label if view else "", bank=bank,
+                       available=session.availability))
 
 
 def key(code, now, distance):
@@ -43,7 +47,7 @@ def key(code, now, distance):
                              calibration=Calibration("fixture", distance, 100, 0), tolerance=0)
 
 
-identity = session.observe_lens("fixture")
+identity = session.observe_lens("fixture", FIXTURE)
 session.manual_switch(identity, 1, False)
 frame(1, "Lens attached. Snap is off.", "Off")
 _, first = key(FN1_PRESS, 2, 2000)
@@ -69,14 +73,14 @@ controller.complete_query(second_query, 0, second_copy, stop=second_stop, sequen
 frame(16, "The new request has its own stop and position evidence.", "Ready")
 session.observe_lens(None)
 frame(17, "Lens removed. S-AF restored and confirmation cleared.", "Unavailable")
-session.observe_lens("fixture")
+session.observe_lens("fixture", FIXTURE)
 frame(18, "Lens reattached. A new request is required.", "Off")
 scenarios = {"Distance change": frames}
 for name in ("Transfer error", "Timeout", "Position mismatch", "Retry"):
     frames = scenarios[name] = []
     session = SnapFocusSession("S-AF", assigned=True)
     controller = session.controller
-    identity = session.observe_lens("fixture")
+    identity = session.observe_lens("fixture", FIXTURE)
     session.manual_switch(identity, 1, False)
     _, target = key(FN1_PRESS, 2, 2000)
     key(FN1_RELEASE, 3, 2000)
@@ -119,7 +123,7 @@ for name in ("Transfer error", "Timeout", "Position mismatch", "Retry"):
 frames = scenarios["Bank change"] = []
 session = SnapFocusSession("S-AF", assigned=True)
 controller = session.controller
-identity = session.observe_lens("fixture")
+identity = session.observe_lens("fixture", FIXTURE)
 session.manual_switch(identity, 1, False)
 _, target = key(FN1_PRESS, 2, 2000)
 key(FN1_RELEASE, 3, 2000)
@@ -144,7 +148,7 @@ if [item["mode"] for item in frames] != ["MF", "C-AF", "C-AF", "MF", "C-AF"]:
 frames = scenarios["Shared position update"] = []
 session = SnapFocusSession("S-AF", assigned=True)
 controller = session.controller
-identity = session.observe_lens("fixture")
+identity = session.observe_lens("fixture", FIXTURE)
 session.manual_switch(identity, 1, False)
 _, target = key(FN1_PRESS, 2, 2000)
 key(FN1_RELEASE, 3, 2000)
@@ -173,7 +177,7 @@ for name, attempts, callback, accepted in (
     frames = scenarios[name] = []
     session = SnapFocusSession("S-AF", assigned=True)
     controller = session.controller
-    identity = session.observe_lens("fixture")
+    identity = session.observe_lens("fixture", FIXTURE)
     session.manual_switch(identity, 1, False)
     _, target = key(FN1_PRESS, 2, 2000)
     key(FN1_RELEASE, 3, 2000)

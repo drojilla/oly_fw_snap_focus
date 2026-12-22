@@ -7,8 +7,8 @@ from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRES
 from protocol import MODE_INDICATIONS, Op
 from traces import Trace
 from reference import LENS as SUPPORTED
-from snap_focus_calibration import Calibration, valid_preset
-from snap_focus_locks import MOVIE, LockInputs, cycle
+from snap_focus_calibration import preset_mask, rows_for, valid_preset
+from snap_focus_locks import MOVIE, DistancePicker, LockInputs, cycle
 from snap_focus_ui import display_snap, encode_preference, restore_distance
 
 MODES = ("S-AF", "C-AF", "MF", "S-AF + MF", "C-AF + TR")
@@ -61,8 +61,6 @@ class Body(LockInputs):
         self.assigned = assigned is True
         self.context = "photo"
         self.bank = self.previous = None
-        self.lens = None
-        self.profiles = {}
         self.switch_clock = 0
 
     @property
@@ -102,7 +100,7 @@ class Body(LockInputs):
         return self.status, self.trace.oracle.session
 
     def _withdraw_input(self):
-        self.draft = None
+        self.close_editors()
         self.trace.send(Op.SWITCH, seq=None, value=2)
         if self.locks.conflicting:
             self.focus_takeover()
@@ -123,7 +121,7 @@ class Body(LockInputs):
             return
         if op == Op.AFL_ON:
             args.setdefault("seq", None)
-            self.draft = None
+            self.close_editors()
         if op == Op.FOCUS_CLEAR and self.locks.conflicting:
             return
         was_ready = self.status == "ready"
@@ -133,7 +131,7 @@ class Body(LockInputs):
         if op == Op.FOCUS_CLEAR and not self.trace.oracle.focus_pending:
             self.switch_clock = self.key_clock
         if op in MODE_INDICATIONS or op == Op.PHOTO:
-            self.draft = None
+            self.close_editors()
             self.switch_clock = self.key_clock
         if op == Op.SLEEP:
             # A bare sleep notice cannot prove that queued inputs are gone.
@@ -147,33 +145,22 @@ class Body(LockInputs):
         """A remount always opens a new session, even for the same lens label."""
         if not self._observation(input_sequence):
             lens, controller_sequence = None, None
+        rows = rows_for(lens, profiles)
         if lens is None:
             self.trace.send(Op.LOST, seq=controller_sequence)
         else:
             previous = self.trace.oracle.session
-            self.trace.send(Op.ATTACH, seq=controller_sequence)
+            self.trace.send(Op.ATTACH, seq=controller_sequence, value=preset_mask(rows))
             if previous and self.trace.oracle.session == previous:
                 # This report predates the current mount.
                 self._sync_mode()
                 return previous
             if not self.trace.oracle.session:
                 lens = None
-        self.draft = None
+        self.close_editors()
         self.switch_clock = self.key_clock if lens is not None else 0
         self.lens = lens
-        self.profiles = {}
-        if lens == SUPPORTED:
-            for profile in profiles:
-                if (not isinstance(profile, Calibration) or profile.lens_id != lens
-                        or not valid_preset(profile.preset_mm)
-                        or type(profile.nominal_pulse) is not int
-                        or not 0 <= profile.nominal_pulse <= 65535
-                        or type(profile.observed_deviation) is not int
-                        or not 0 <= profile.observed_deviation <= 65535):
-                    continue
-                # Conflicting or duplicate profiles do not qualify a preset.
-                key = profile.preset_mm
-                self.profiles[key] = None if key in self.profiles else profile
+        self.profiles = rows if lens is not None else {}
         self._sync_mode()
         return self.trace.oracle.session
 
@@ -187,24 +174,32 @@ class Body(LockInputs):
         value = int(engaged) if type(engaged) is bool else 2
         self.trace.send(Op.SWITCH, session=session, value=value, seq=controller_sequence)
         if engaged is not False:
-            self.draft = None
+            self.close_editors()
         elif self.locks.fault and self.trace.oracle.clear and self.photo_available:
             self.locks.fault = False
             if self.status == "unavailable":
                 self.trace.send(Op.DISABLE)
         self._sync_mode()
 
-    def select(self, distance):
+    def select(self, distance, *, enable=False):
         """While inactive, update the preference without dismissing Unavailable."""
         if not valid_preset(distance):
             raise ValueError("Unknown virtual preset")
         changed = distance != self.distance
         self.store.save(distance)
         self.distance = distance
-        if changed and self.active:
+        if enable or (changed and self.active):
             self.start()
         elif changed and self.status != "unavailable":
-            self.observe(Op.DISABLE)
+            if distance in self.profiles:
+                self.observe(Op.DISABLE)
+            else:
+                self.reject_distance(distance)
+
+    def reject_distance(self, distance):
+        # A rejected START retires any live attempt without submitting A3.
+        self.trace.begin(distance, calibration_session=0, target=0)
+        self._sync_mode()
 
     def start(self):
         if not self.photo_available or self.locks.fault:
@@ -224,7 +219,7 @@ class Body(LockInputs):
     def change_mode(self, mode, *, bank=None):
         if mode not in MODES or (bank is not None and bank not in BANKS):
             raise ValueError("Unknown virtual bank or mode")
-        self.draft = None
+        self.close_editors()
         self.observe(Op.PHOTO if self.context == "photo" else Op.DISABLE)
         self.mode = mode
         if bank is not None:
@@ -234,7 +229,7 @@ class Body(LockInputs):
         if context not in CONTEXTS:
             raise ValueError("Unknown UI context")
         self.context = context
-        self.draft = None
+        self.close_editors()
         if context in ("video", "playback", "sleep"):
             self.observe({"video": Op.MOVIE, "playback": Op.PLAYBACK, "sleep": Op.SLEEP}[context])
             if context == "sleep" and inputs_drained is True:
@@ -284,6 +279,12 @@ class Body(LockInputs):
             logical, edge=edge,
             sequence=sequence, delta=delta, binding=binding, generation=generation,
             now=now, ui_ms=ui_ms, focus_neutral=focus_neutral)
+        if isinstance(owned, DistancePicker):
+            if owned.distance in self.profiles:
+                self.select(owned.distance)
+            else:
+                self.reject_distance(owned.distance)
+            return True
         if owned is not None:
             return owned
         if logical == OK:
@@ -292,9 +293,7 @@ class Body(LockInputs):
             begin = draft.enabled and not self.active
             if not draft.enabled:
                 self.observe(Op.DISABLE)
-            self.select(draft.distance)
-            if begin:
-                self.start()
+            self.select(draft.distance, enable=begin)
         elif logical == FN1:
             if self.active or self.status == "unavailable":
                 self.observe(Op.DISABLE)

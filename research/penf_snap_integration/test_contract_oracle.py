@@ -470,6 +470,31 @@ def setup_notice_histories(base, blocked):
                 *press("FN1", 32)]
 
 
+LENS_CHANGES = ("remount", "partial", "unknown", "loss")
+
+
+def lens_histories(base):
+    state, _, _ = base
+    for change in LENS_CHANGES:
+        # Keep the Fn2 owner across a remount. A repeat cannot reopen the strip.
+        yield base, "lens-swap", [
+            "strip-mode", ("FN2", "down", 5, 5), change,
+            *press("FN2", 5)[1:], "clear", *press("FN1", 14), *press("FN1", 18)]
+        for direction in ("LEFT", "MAIN", "RIGHT"):
+            prefix = ["strip-mode", change, "clear"]
+            if state != "off":
+                prefix += press("FN1", 14)
+            start = prefix + press("FN1", 18) + press("FN2", 22)
+            for close in ("OK", "MENU", "HALF", "MOVIE"):
+                yield base, "lens-strip", [*start, *press(direction, 26), *press(close, 30)]
+            for close in ("OK", "MENU", "AFL", "unknown"):
+                end = [close] if close == "unknown" else press(close, 26)
+                yield base, "lens-menu", [*prefix, "distance", *press(direction, 22), *end]
+        yield base, "lens-cycle", [change, "clear", *press("FN2", 14), *press("FN1", 18)]
+        yield base, "lens-setup", [change, "clear", "open", *press("RIGHT", 14),
+                                  *press("DOWN", 18), *press("RIGHT", 22), *press("OK", 26)]
+
+
 def histories():
     rng = Random(SEED)
     symbols = tuple(product(KEYS, EDGES))
@@ -480,6 +505,7 @@ def histories():
             # A blocked first press and an interrupted selection leave the same notice.
             blocked = [("FN1", "down", 6, 6), ("FN1", "up", 7, 6)] if state == "off" else []
             yield from setup_notice_histories(base, blocked)
+            yield from lens_histories(base)
             for recovery in ([], ["clear"]):
                 yield base, "fn2-notice", [
                     "clutch", *blocked, *press("FN2", 8), *recovery,
@@ -612,11 +638,11 @@ class Driver:
             from lock_checks import cases
             from protocol import Op
             from snap_focus_locks import Binding
-            from workflow import PROFILES
+            from workflow import PROFILES, synthetic_lenses
         finally:
             sys.path.remove(str(here))
         self.Body, self.Session, self.op = Body, SnapFocusSession, Op
-        self.profiles = {p.preset_mm: p for p in PROFILES}
+        self.table = synthetic_lenses()
         self.lens = PROFILES[0].lens_id
         self.codes = {k: codes[name] for k, name in zip(
             ("HALF", "FULL", *SETUP[:6], *FN),
@@ -642,14 +668,14 @@ class Driver:
         b = self.body = self.Body(mode="MF", assigned=True)
         s = self.session = self.Session("MF", assigned=True)
         self.previous = {b: None, s: None}
-        self.mount = b.attach(self.lens, tuple(self.profiles.values()))
-        s.observe_lens(self.lens)
+        self.mount = b.attach(self.lens, self.table)
+        s.observe_lens(self.lens, self.table)
         self.manual(4 if state == "off" else 2, False)
         if state != "off":
             raw, logical = self.codes["FN1"]
             b.route(raw, sequence=3, generation=3)
             _, target = s.key_event(logical, sequence=3, generation=3, now=3, deadline=103,
-                                    calibration=self.profiles[2000], tolerance=1)
+                                    tolerance=1)
             b.route(raw + 0x10000, sequence=4, generation=3)
             s.key_event(logical + 1, sequence=4, generation=3, now=3, deadline=103)
             if state == "ready":
@@ -687,10 +713,16 @@ class Driver:
         elif event == "sleep":
             b.enter("sleep")
             s.sleep()
-        elif event in ("loss", "remount"):
-            lens = self.lens if event == "remount" else None
-            self.mount = b.attach(lens, tuple(self.profiles.values()))
-            s.observe_lens(lens, remount=True)
+        elif event == "strip-mode":
+            b.live_strip = s.live_strip = True
+        elif event == "distance":
+            b.open_distance_menu()
+            s.open_distance_menu()
+        elif event in LENS_CHANGES:
+            lens = {"remount": self.lens, "partial": "synthetic-partial",
+                    "unknown": "unidentified", "loss": None}[event]
+            self.mount = b.attach(lens, self.table)
+            s.observe_lens(lens, self.table, remount=True)
         elif event == "tick":
             b.observe(self.op.TICK, seq=1000, now=now)
             s.controller.observe_sequence(1000)
@@ -717,12 +749,9 @@ class Driver:
                 raw += 0x10000
                 logical += 1
                 del args["edge"]
-            mm = s.draft.distance if s.draft is not None else s.distance
-            if key == "FN2":
-                mm = DISTANCES[(DISTANCES.index(s.distance) + 1) % len(DISTANCES)]
             consumed = b.route(raw, focus_neutral=True, delta=1, **args)
             s.key_event(logical, focus_neutral=True, delta=1, deadline=now + 100,
-                        calibration=self.profiles[mm], tolerance=1, **args)
+                        tolerance=1, **args)
             return consumed, s.last_consumed
         return None, None
 
@@ -746,7 +775,9 @@ class Driver:
                    owners, adapter.locks.fault, adapter.photo_available, warnings,
                    pending, lock.latched, None if lock.slot is None else self.names[lock.slot],
                    tuple(call for call in calls if call.startswith("AEL")), mounted,
-                   status == "pending", adapter.key_clock)
+                   status == "pending", adapter.availability,
+                   (adapter.picker.kind, adapter.picker.distance) if adapter.picker else None,
+                   adapter.key_clock)
 
 
 def expected(c, event):
@@ -757,8 +788,14 @@ def expected(c, event):
         c.return_to_photo()
     elif event == "sleep":
         c.sleep()
-    elif event in ("loss", "remount"):
-        c.lens_change(event == "remount")
+    elif event == "strip-mode":
+        c.strip_mode = True
+    elif event == "distance":
+        c.distance_menu()
+    elif event in LENS_CHANGES:
+        available = {"remount": DISTANCES, "partial": (1000, 2000, 5000, None),
+                     "unknown": (), "loss": ()}
+        c.lens_change(event != "loss", available[event])
     elif event == "clutch":
         c.manual_switch(5, True)
     elif event == "clear":
@@ -777,12 +814,14 @@ def expected(c, event):
     return (consumed, c.state != "off", c.state == "ready", c.cleared, draft,
             DISTANCES[c.preset], c.assigned, c.notice, owners, c.fault, c.photo,
             c.warnings.copy(), c.needs_witness, c.level, c.hold,
-            c.ael_calls if consumed is not None else (), c.mounted, c.state == "pending", c.clock)
+            c.ael_calls if consumed is not None else (), c.mounted, c.state == "pending",
+            tuple(mm in c.available for mm in DISTANCES),
+            (c.picker[0], DISTANCES[c.picker[1]]) if c.picker else None, c.clock)
 
 
 FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment",
           "unavailable", "owners", "fault", "photo", "warnings", "focus-pending",
-          "level", "hold", "ael-calls", "mounted", "pending", "clock")
+          "level", "hold", "ael-calls", "mounted", "pending", "available", "picker", "clock")
 ADAPTERS = ("Body", "SnapFocusSession")
 
 
@@ -920,7 +959,11 @@ class Differential(unittest.TestCase):
         self.assertEqual(coverage["rec-boundary"], 12 * 7)
         self.assertEqual(coverage["fn2-notice"], 6)
         self.assertEqual(coverage["setup-notice"], 3 * 2**3 * 9)
-        self.assertEqual((sum(coverage.values()), steps), (76182, 316017))
+        for group in ("lens-swap", "lens-cycle", "lens-setup"):
+            self.assertEqual(coverage[group], 12)
+        for group in ("lens-strip", "lens-menu"):
+            self.assertEqual(coverage[group], 144)
+        self.assertEqual((sum(coverage.values()), steps), (76506, 321669))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

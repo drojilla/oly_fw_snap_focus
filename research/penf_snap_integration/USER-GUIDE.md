@@ -45,32 +45,42 @@ and restore your setting on exit, or show a notice and refuse to start
 until you turn touch shutter off. Touch shooting with Snap is a candidate
 for version two.
 
-**Try the lens selector.** The first target is the first-generation
-17 mm f/1.8. The mockup greys out 0.3, 0.5 and 3 m and simulates Ready at
-1, 2, 5 m and infinity. Next come the 45 mm f/1.8 and then the 25 mm f/1.8.
-The Lumix G 14 mm f/2.5 needs a [physical compatibility check](../penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
-Its preview shows all seven distances in grey. No preset has yet passed
-optical checks on any lens.
+**Try the lens selector.** The first-generation 17 mm f/1.8 has seven
+[simulated rows](nominal-presets.json). No distance has passed optical
+checks. Select **Synthetic test lens** to see a 1 m minimum and a missing
+3 m row. The same three distances appear grey in the Fn2 strip and
+the AF/MF row. While focusing at 2 m, try 3 m. The confirmation stops
+and the previous usable distance stays stored. Switch lenses while
+the strip is open to close it and cancel the attempt.
+
+An unidentified lens has seven grey entries. The Lumix G 14 mm f/2.5
+preview illustrates this pending a [physical compatibility check](../penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
+The 45 mm f/1.8 and 25 mm f/1.8 also await testing.
 
 ## How the offline lab differs
 
-The [controller preview](README.md#lcd-and-evf) uses a simulated lens.
-Ready means it accepted fresh evidence for this attempt. If Ready
-disappears, you can still take a picture. Check focus yourself or start
-Snap again and wait for fresh confirmation.
+The [controller preview](README.md#lcd-and-evf) uses simulated evidence.
+Ready applies only to the current attempt. If it disappears, check focus
+yourself or start Snap again and wait for fresh confirmation.
 
-All seven distances are nominal and pending physical calibration. The
-[lab](workflow.py) supplies a test row with a simulated pulse for each
-one. A future lens profile may disable individual presets. Choosing a
-distance [without a calibration row](test_body.py) clears any previous
-**Ready** indication and shows **Unavailable**. The minimum focus distance
-reported by the first-generation 17 mm f/1.8 remains unverified.
+Run this example from the repository root to open the strip,
+change to an unidentified lens and select a grey entry in AF/MF.
 
-The lab retains the historical Fn2 shortcut that cycles through presets
-even with Snap off. With an ordinary **Unavailable** notice, [Fn2 changes
-the distance](CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts) without starting
-Snap or dismissing the notice. **Fn1** dismisses it without starting
-a new request.
+```sh
+python3 -B research/penf_snap_integration/lab.py strip fn1 fn2 right unknown clear distance left ok
+```
+
+With `strip` enabled, **Fn2** opens the live strip during Focusing or
+Ready. Use **left** or **right** to change distance. The `distance`
+command opens the simulated AF/MF row. **OK** applies the highlighted
+entry and **MENU** cancels. See **Lens availability · Fn2 and AF/MF**
+in the preview to compare the same states on LCD and EVF.
+
+By default the lab keeps its historical Fn2 shortcut. It cycles
+through presets even with Snap off. During an ordinary **Unavailable**
+notice it [changes the distance](CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+without starting Snap or dismissing the notice. **Fn1** dismisses it
+without starting a new request.
 
 In the [console](README.md#try-it), edit the [setup draft](CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu)
 with either dial, one click at a time. OK applies the draft and MENU

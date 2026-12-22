@@ -76,6 +76,12 @@ class Program:
         self.code.extend((0xA4, INVERSE[operator], 5))
         self.jump(destination)
 
+    def require_available(self):
+        """d1 holds the bit for the matched distance. Test the mount snapshot."""
+        self.load("s.available", 0)
+        self.code.extend((0xF2, 0x04, 0xC9, 5))  # and d1,d0; bne past rejection
+        self.jump("unavailable")
+
     def sum_below(self, left, right, threshold, destination):
         self.load(left, 0)
         self.load(right, 1)

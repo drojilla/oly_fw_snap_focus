@@ -129,6 +129,7 @@ class State:
     clear_at_selection: int = 0
     mode_pending: int = 0
     focus_pending: int = 0
+    available: int = 0
 
     @property
     def name(self):

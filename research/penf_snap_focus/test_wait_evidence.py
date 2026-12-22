@@ -6,8 +6,11 @@ from pathlib import Path
 import unittest
 
 from check_focus_landmarks import MAIN_SHA256
-from snap_focus_calibration import Calibration
+from snap_focus_calibration import Calibration, LensProfile, PRESETS_MM
 from snap_focus_session import FN1_PRESS, SnapFocusSession
+
+
+FIXTURE = (LensProfile("fixture", tuple(Calibration("fixture", mm, 100, 0) for mm in PRESETS_MM)),)
 
 
 SOURCES = ("D1 active", "D1 inhibited", "D1 clear", "cancel")
@@ -16,7 +19,7 @@ SOURCES = ("D1 active", "D1 inhibited", "D1 clear", "cancel")
 def start_request():
     """Supply synthetic lens identity, calibration, A3 success and event order."""
     session = SnapFocusSession("S-AF", assigned=True)
-    lens = session.observe_lens("fixture")
+    lens = session.observe_lens("fixture", FIXTURE)
     session.manual_switch(lens, 1, False)
     _, target = session.key_event(
         FN1_PRESS, now=2, deadline=20, sequence=2, generation=2,

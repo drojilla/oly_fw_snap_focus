@@ -10,6 +10,16 @@ for (const name of names) {
     for (const view of ['lcd', 'evf']) {
       if (preview.dataset.view !== view) find('view').click();
       assert.equal(preview.dataset.view, view);
+      assert.equal(picker.hidden, !frame.picker);
+      assert.equal(frame.available.length, 7);
+      assert.equal(picker.dataset.kind, frame.picker || '');
+      for (let i=0; i<7; ++i) {
+        for (const node of [pickerValues[i],buttons[i],find('preset').options[i]]) {
+          assert.equal(node.attributes['aria-disabled'], String(!frame.available[i]));
+        }
+        assert.equal(pickerValues[i].attributes['aria-current'],
+                     String(!!frame.picker && frame.cursor===millimeters[i]));
+      }
       assert.equal(out.hidden, frame.status === 'Off');
       const notice = frame.notice || '';
       assert.equal(lockNotice.hidden, !notice);
@@ -118,6 +128,23 @@ assert.equal(find('toggle').textContent, 'Fn1 · Dismiss notice');
 find('toggle').click();
 assert.equal(state.value, 'Off');
 assert.equal(request, beforeDismiss + 2);
+restore({version:1,distance_mm:2000});
+find('toggle').click();
+find('hold').click();
+lens.value='Synthetic partial';
+lens.onchange();
+find('deliver').click();
+assert.equal(state.value,'Unavailable');
+find('toggle').click();
+find('toggle').click();
+find('next').click();
+assert.equal(state.value,'Unavailable');
+assert.equal(millimeters[distance],2000);
+find('menu').click();
+find('preset').value='0';
+find('preferences').onsubmit({preventDefault(){}});
+assert.equal(state.value,'Unavailable');
+assert.equal(millimeters[distance],2000);
 find('run').click();
 assert(saved && find('manual').hidden);
 console.log(JSON.stringify({count}));

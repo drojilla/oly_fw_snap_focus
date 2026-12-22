@@ -38,7 +38,7 @@ class Trace:
             actual = (s.name, s.session, s.clear, s.attempt, s.query, s.field, s.retries,
                       s.last_seq, s.success, s.stop, s.target, s.tolerance, s.callback,
                       s.switch_seq, s.clear_at_selection, s.mode_pending, s.focus_pending,
-                      s.deadline, s.now, s.copy_ok, s.pulse, s.queued, s.finished)
+                      s.deadline, s.now, s.copy_ok, s.pulse, s.queued, s.finished, s.available)
             predicted = (expected, model.session, model.clear, model.attempt,
                          model.activation, model.field, model.retries, model.last_seq, model.succeeded,
                          model.stop.observed_sequence if model.stop else 0,
@@ -46,7 +46,7 @@ class Trace:
                          model.target.tolerance if model.target else 0, model.callback or 0,
                          model.switch_seq, model.clear_at_selection or 0, model.engine.mode_pending,
                          model.focus_pending, model.target.deadline if model.target else 0,
-                         model.now, *model.query_words)
+                         model.now, *model.query_words, model.available)
             if actual != predicted:
                 raise AssertionError((actual, predicted, event, self.history[-8:]))
         self.history.append((event, expected))
@@ -84,7 +84,7 @@ class Trace:
 
 def mounted(native=False):
     tr = Trace(native=native)
-    tr.send(Op.ATTACH)
+    tr.send(Op.ATTACH, value=127)
     tr.send(Op.SWITCH)
     return tr
 
@@ -108,6 +108,18 @@ def preset_checks(native):
             ready_path(tr, pulse)
             result = "ready" if abs(pulse - target) <= tolerance else "out_of_tolerance"
             yield tr.finish(result)
+
+
+def availability_checks(native):
+    # A caller supplying a matching session and pulse cannot override the mask.
+    for i, mm in enumerate(PRESETS_MM):
+        for mask in (0, 1 << i, 127 ^ (1 << i), 255):
+            tr = Trace(native=native)
+            tr.send(Op.ATTACH, value=mask)
+            tr.send(Op.SWITCH)
+            tr.begin(mm)
+            ready_path(tr, 100)
+            yield tr.finish("ready" if mask == 1 << i else "unavailable")
 
 
 def order_checks(native):
@@ -365,7 +377,7 @@ def boundary_checks(native):
             yield tr.finish(expected)
     for session in (0x7FFFFFFE, 0x80000000, UINT_MAX - 9):
         tr = Trace(native=native)
-        tr.send(Op.ATTACH, seq=session, now=UINT_MAX - 9)
+        tr.send(Op.ATTACH, value=127, seq=session, now=UINT_MAX - 9)
         tr.send(Op.SWITCH)
         tr.begin(None, 65535, 65535, deadline=UINT_MAX)
         ready_path(tr, 0)
@@ -472,7 +484,7 @@ def clearance_checks(native):
 
     for first in (1, 0x7FFFFFFC, UINT_MAX - 20):
         tr = Trace(native=native)
-        tr.send(Op.ATTACH, seq=first)
+        tr.send(Op.ATTACH, value=127, seq=first)
         tr.send(Op.SWITCH, seq=first + 3)
         tr.send(Op.DISABLE, seq=first + 5)
         tr.send(Op.SWITCH, seq=first + 2, value=1)
@@ -480,7 +492,7 @@ def clearance_checks(native):
         tr.finish("pending")
         tr.send(Op.LOST, seq=first)
         tr.finish("unavailable")
-        tr.send(Op.ATTACH)
+        tr.send(Op.ATTACH, value=127)
         tr.send(Op.SWITCH)
         tr.send(Op.LOST, session=first, seq=first + 4)
         tr.begin()
@@ -501,12 +513,12 @@ def remount_checks(native):
         elif interruption.startswith("unordered"):
             tr.send(Op.LOST if interruption == "unordered_loss" else Op.ATTACH, seq=None)
         elif interruption != "remount":
-            tr.send(Op.ATTACH, seq=7 if interruption == "delayed" else tr.oracle.last_seq)
+            tr.send(Op.ATTACH, value=127, seq=7 if interruption == "delayed" else tr.oracle.last_seq)
         if interruption != "remount":
             tr.finish("unavailable")
             if tr.oracle.session or tr.oracle.clear:
                 raise AssertionError("Uncertain mount retained identity or clearance")
-        tr.send(Op.ATTACH)
+        tr.send(Op.ATTACH, value=127)
         mount = tr.oracle.session
         tr.send(Op.SWITCH, session=previous)
         tr.send(Op.SWITCH, seq=mount)
@@ -540,7 +552,7 @@ def mode_checks(native):
         tr.send(Op.PHOTO, seq=10)  # A stale return cannot settle the transition.
         tr.send(Op.DISABLE)
         if op == Op.SLEEP:
-            tr.send(Op.ATTACH)
+            tr.send(Op.ATTACH, value=127)
         tr.send(Op.SWITCH)
         tr.begin()
         tr.finish("unavailable")
@@ -582,10 +594,10 @@ def afl_checks(native):
         tr = mounted(native)
         tr.send(Op.AFL_ON, seq=None)
         tr.finish("off")
-        tr.send(interruption)
+        tr.send(interruption, value=127 if interruption == Op.ATTACH else 0)
         if interruption in (Op.SLEEP, Op.LOST):
             tr.send(Op.PHOTO)
-            tr.send(Op.ATTACH)
+            tr.send(Op.ATTACH, value=127)
         tr.send(Op.FOCUS_CLEAR, seq=2)
         tr.send(Op.FOCUS_CLEAR, session=999)
         tr.send(Op.SWITCH)
@@ -620,7 +632,7 @@ def mixed_checks(native):
 
 
 def scenarios(native=False):
-    return {f.__name__: list(f(native)) for f in (preset_checks, order_checks, invalid_checks,
+    return {f.__name__: list(f(native)) for f in (preset_checks, availability_checks, order_checks, invalid_checks,
                                                  retry_checks, callback_checks, replacement_checks,
                                                  boundary_checks, interruption_checks, clearance_checks,
                                                  tolerance_checks, remount_checks, mode_checks,

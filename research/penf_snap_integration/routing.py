@@ -21,7 +21,7 @@ def model_sessions(native=False):
         body = Body(native=native, mode=mode, assigned=assigned)
         other = SnapFocusSession(mode, assigned=assigned)
         identity = body.attach(SUPPORTED, PROFILES)
-        session = other.observe_lens(SUPPORTED)
+        session = other.observe_lens(SUPPORTED, PROFILES)
         body.manual(identity, False, sequence=1)
         other.manual_switch(session, 1, False)
         steps = []
@@ -55,7 +55,7 @@ def model_sessions(native=False):
         other.observe_lens(None)
         check(12)
         body.attach(SUPPORTED, PROFILES)
-        other.observe_lens(SUPPORTED)
+        other.observe_lens(SUPPORTED, PROFILES)
         body.manual(identity, False, sequence=13)
         other.manual_switch(session, 13, False)
         key("CUSTOM_KEY", 0, 14, 14)
@@ -86,7 +86,7 @@ def clock_failures(native=False):
             steps.append((now, active, expected_mode, status))
 
         identity = body.attach(SUPPORTED, PROFILES)
-        session = other.observe_lens(SUPPORTED)
+        session = other.observe_lens(SUPPORTED, PROFILES)
         check(1, False, mode, "off")
         body.manual(identity, False, sequence=2)
         other.manual_switch(session, 2, False)
@@ -148,7 +148,7 @@ def early_indications(native=False):
     for op in MODE_INDICATIONS:
         body = fixture(native, mode="C-AF")
         session = SnapFocusSession("C-AF", assigned=True)
-        lens = session.observe_lens(SUPPORTED)
+        lens = session.observe_lens(SUPPORTED, PROFILES)
         session.manual_switch(lens, 1, False)
         raw, logical = KEYS["CUSTOM_KEY"]
 
@@ -192,7 +192,7 @@ def early_indications(native=False):
         session.external_mode("MF")
         if op == Op.SLEEP:
             body.attach(SUPPORTED, PROFILES)
-            lens = session.observe_lens(SUPPORTED)
+            lens = session.observe_lens(SUPPORTED, PROFILES)
         require(session.manual is None and not body.trace.oracle.clear, op)
         body.manual(body.trace.oracle.session, False, sequence=12)
         session.manual_switch(lens, 12, False)

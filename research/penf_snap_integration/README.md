@@ -36,6 +36,10 @@ The example starts at 2 m. The first position is fresh but the stop is
 missing. Only the sample **after** the independently injected stop qualifies.
 Try `move`, `stop`, `stale`, `miss`, `sample` to revoke the result, reject
 an inhibited copy, see a tolerance error and confirm a fresh result.
+Try `strip fn1 fn2 right unknown clear distance left ok` from a new
+session to interrupt the strip with an unidentified lens and try a grey
+AF/MF entry. See [eligibility by lens](CONTROLLER.md#availability-by-lens)
+for the nominal rows and the separate partial fixture.
 Type `help` for the other controls or `quit` to finish.
 
 The default body is off and unassigned. The console starts with explicit
@@ -67,12 +71,14 @@ python3 -B research/penf_snap_integration/preview.py --controller-only "$out/sna
 python3 -B research/penf_snap_integration/preview.py --native "$out/snap-stock.html"
 ```
 
-The twelve scenarios contain 132 frames. Four workflows cover all seven
+The thirteen scenarios contain 140 frames. Four workflows cover all seven
 distances, missing stops and stale D1 copies, switch uncertainty, lens
 replacement, a bank override, editing, a simulated restart and a stale A3
 reply. A fifth shows exposure hold, both blocked-button notices in
 English, Spanish and Japanese, English fallback, icons, expiry and loss
-of focus ownership. Seven scenarios show every indication at each preset.
+of focus ownership. The lens scenario adds eight frames for an active
+swap, a disabled Fn2 choice, a rejected AF/MF edit and an unknown lens.
+Seven scenarios show every indication at each preset.
 
 Use **Scenario**, the playback controls and **Open EVF** to inspect the
 same state on each display. **Explore controls** enters a separate visual
@@ -90,11 +96,12 @@ derive from `research/snap-ui` commit `40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e`
 Round thirty updates the distance list, scale and embedded session.
 Round thirty-one keeps Unavailable visible on a distance change.
 Round thirty-two moves the Fn1 dismissal action, label and help into
-the HTML source. The 54 embedded frames are unchanged.
-The current Git blob is `ddf18490630a5ee146ada39c6180c6b0433bd157`.
+the HTML source. Round thirty-three adds lens eligibility to
+the embedded session and draws grey entries for both distance editors.
+The current Git blob is `8db76631b935b4f4dc18aff55a5beba9f339cf2f`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`a412d27b9e3485c9efd1ca0b707868b0fbd1dc350362665205b7b1710fe12fb4`.
+`84df790b4109692916208147cdb0024a731855cfe3e78313cf338f764530b135`.
 No Git object lookup or network access is required.
 
 Check the 54 embedded frames with
@@ -105,7 +112,7 @@ a request. The generator replaces the replay and adds the lock controls.
 Firmware rendering and physical lens behavior remain unverified.
 
 If the default page is absent, `verify.py` checks the controller, routing,
-console, all 132 frame records and their hashes. The report marks rendering
+console, all 140 frame records and their hashes. The report marks rendering
 as skipped with the reason and omits the page hash and view count.
 An explicit `--browser` requires the page and fails if it is missing.
 A missing explicit source, a wrong hash or a rendering error also fails
@@ -124,11 +131,11 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 233 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 238 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 4,797 histories and 45,662 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 4,860 histories and 46,586 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
@@ -149,7 +156,7 @@ fails the run and leaves the baseline intact. Add `--browser PATH` with
 a local Chromium executable that supports 320, 420 and 820 pixel viewports
 using a temporary profile. Desktop Chrome can impose a wider minimum.
 The default Node test uses a small DOM and checks rendering logic only.
-Chrome Headless Shell checked all 264
+Chrome Headless Shell checked all 280
 LCD/EVF views at each width, including bounds, horizontal overflow, mode,
 bank, status, scale placement, navigation and sandbox separation.
 
@@ -177,7 +184,7 @@ python3 -B tools/run_checks.py --native
   A3 and D1 observations. The stock code can report a matching old buffer
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
-  561 differential scenarios with 7,415 events. A separate
+  589 differential scenarios with 7,667 events. A separate
   [739-case comparison](CONTROLLER.md#interruption-ordering)
   varies interruption order and checks recovery after an unsequenced switch.
   [Remount and mode indications](CONTROLLER.md#remount-and-mode-indications)

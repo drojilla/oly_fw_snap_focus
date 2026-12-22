@@ -24,7 +24,7 @@ def fixtures(native, *, bindings=()):
         body.bind_lock(key, binding)
         session.bind_lock(key, binding)
     identity = body.attach(SUPPORTED, PROFILES)
-    lens = session.observe_lens(SUPPORTED)
+    lens = session.observe_lens(SUPPORTED, PROFILES)
     body.manual(identity, False, sequence=2)
     session.manual_switch(lens, 2, False)
     yield "off", deepcopy((body, session))

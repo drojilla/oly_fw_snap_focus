@@ -21,7 +21,7 @@ function makeElement() {
   };
   return node;
 }
-function Option(label, value) { this.value = value; }
+function Option(label, value) { return {...makeElement(), textContent: label, value}; }
 const document = {
   addEventListener() {}, createElement: makeElement,
   querySelector(q) {

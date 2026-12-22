@@ -51,7 +51,7 @@ def initial_models(native):
     ident = body.attach(SUPPORTED, PROFILES, input_sequence=1)
     body.manual(ident, False, sequence=2)
     session = SnapFocusSession(MODE, assigned=True)
-    lens = session.observe_lens(SUPPORTED, input_sequence=1)
+    lens = session.observe_lens(SUPPORTED, PROFILES, input_sequence=1)
     session.manual_switch(lens, 2, False)
     return tr, body, ident, session, lens
 

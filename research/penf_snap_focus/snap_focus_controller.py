@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field, replace
 
+from snap_focus_calibration import PRESETS_MM, valid_preset
 from snap_focus_model import (PositionCopy, PositionQuery, Selection, check_d1_queue, prepare_a3, readiness,
                               valid_pulse, valid_time)
 
@@ -59,6 +60,7 @@ class _LiveQuery(PositionQuery):
 
 class SnapFocusController:
     def __init__(self):
+        self.available = 0
         self._lens_id = None
         self._lens_session = None
         # Standalone transport fixtures start with a qualified first mount.
@@ -70,13 +72,18 @@ class SnapFocusController:
         self._request_id = 0
         self.disable()
 
-    def observe_lens(self, lens_id, lens_session):
+    def observe_lens(self, lens_id, lens_session, *, available=0):
         """Apply the adapter's verified lens identity and session."""
-        changed = (lens_id, lens_session) != (self._lens_id, self._lens_session)
+        # An absent or malformed mount snapshot cannot enable any row.
+        if (lens_id is None or lens_session is None
+                or type(available) is not int or not 0 <= available < 128):
+            available = 0
+        changed = (lens_id, lens_session, available) != (self._lens_id, self._lens_session, self.available)
         if lens_session is None or (changed and self._lens_session is not None):
             self._needs_clearance = True
         if changed:
             self.disable(unavailable=self._target is not None)
+            self.available = available
             self._lens_id = lens_id
             self._lens_session = lens_session
 
@@ -154,7 +161,11 @@ class SnapFocusController:
 
     def begin(self, distance_mm, calibration, *, tolerance, now, deadline, sequence):
         """Invalidate the prior selection and prepare a new A3 command."""
-        self.disable(unavailable=self._needs_clearance or not valid_pulse(tolerance))
+        blocked = (not valid_preset(distance_mm)
+                   or not self.available & (1 << PRESETS_MM.index(distance_mm)))
+        self.disable(unavailable=blocked or self._needs_clearance or not valid_pulse(tolerance))
+        if blocked:
+            raise ValueError("Preset unavailable on this mount")
         if self._needs_clearance:
             raise ValueError("Fresh manual clearance required for this lens session")
         self._request_id += 1

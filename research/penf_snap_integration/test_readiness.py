@@ -2,6 +2,7 @@
 
 from collections import Counter
 from functools import lru_cache
+from itertools import chain
 from hashlib import sha256
 import json
 import os
@@ -14,14 +15,16 @@ from body import Body, SUPPORTED
 from controls import KEYS
 from protocol import MODE_INDICATIONS, Op, State
 from readiness.adapter_inputs import check_adapters, exercise_inputs
-from readiness.histories import PATH, QUEUED, SETUP, events, histories
+from readiness.histories import PATH, QUEUED, SETUP, events, histories, lens_histories
 from readiness.oracle import Oracle
 from reference import Reference
-from snap_focus_calibration import Calibration
+from snap_focus_calibration import Calibration, preset_mask, rows_for
 from snap_focus_controller import SnapFocusController
 from snap_focus_session import SnapFocusSession
-from workflow import PROFILES
+from workflow import PROFILES, synthetic_lenses
 
+TABLE = synthetic_lenses()
+MOUNTS = {"partial": "synthetic-partial", "unknown": "unidentified"}
 PROFILE = Calibration(SUPPORTED, 2000, 100, 0)
 RAW, KEY = KEYS["CUSTOM_KEY"]
 
@@ -29,23 +32,29 @@ RAW, KEY = KEYS["CUSTOM_KEY"]
 class Direct:
     """Retain the actual immutable handles, including retired ones."""
 
-    def __init__(self, session=None):
+    def __init__(self, session=None, *, historical=False):
+        self.historical = historical
+        self.profile = PROFILE
+        self.mm = 2000
         self.session = session
         self.c = session.controller if session else SnapFocusController()
         self.targets, self.stops, self.queries, self.copies = {}, {}, {}, {}
 
-    def send(self, e, *, input_id=None):
+    def send(self, e, *, input_id=None, lens_id=SUPPORTED):
         c, s, op, seq, now = self.c, self.session, e.op, e.seq, e.now
         stamp = seq if input_id is None else input_id
         attempt = e.session, e.attempt
         key = *attempt, e.query
         target, query = self.targets.get(attempt), self.queries.get(key)
         if op in (Op.ATTACH, Op.LOST):
-            lens = SUPPORTED if op == Op.ATTACH else None
+            lens = lens_id if op == Op.ATTACH else None
+            self.rows = rows_for(lens, TABLE)
             if s:
-                s.observe_lens(lens, input_sequence=stamp, remount=True)
+                extra = {} if self.historical else {"profiles": TABLE}
+                s.observe_lens(lens, input_sequence=stamp, remount=True, **extra)
             else:
-                c.observe_lens(lens, str(seq) if lens else None)
+                extra = {} if self.historical else {"available": preset_mask(self.rows)}
+                c.observe_lens(lens, str(seq) if lens else None, **extra)
         elif op == Op.SWITCH:
             if s:
                 s.manual_switch(s.session, stamp, bool(e.value), controller_sequence=seq)
@@ -63,16 +72,18 @@ class Direct:
         elif op == Op.DISABLE:
             (s or c).disable()
         elif op == Op.START:
+            self.mm = None if e.mm == 0xffffffff else e.mm
+            self.profile = self.rows.get(self.mm)
             args = dict(now=now, deadline=e.deadline, sequence=seq, tolerance=e.tolerance)
             if s:
                 if input_id is not None:
                     args.update(sequence=stamp, generation=stamp, controller_sequence=seq)
-                result = s.key_event(KEY, calibration=PROFILE, **args)
+                result = s.key_event(KEY, calibration=self.profile, **args)
                 if input_id is None:  # Frozen historical adapter
                     s.key_event(KEY + 1, now=now, deadline=e.deadline, sequence=None)
             else:
                 try:
-                    result = c.begin(2000, PROFILE, **args)
+                    result = c.begin(self.mm, self.profile, **args)
                 except ValueError:
                     result = None
             self.targets[e.session, seq] = result[1] if result else None
@@ -80,7 +91,8 @@ class Direct:
             self.targets[e.session, seq] = c.observe_a3_retry(target, seq, now=now)
         elif op == Op.ACK:
             # The direct API takes the adapter's verified A3 result.
-            status = e.value or int(e.copied != 2 or e.echo != 400)
+            expected = 65535 if self.mm is None else self.mm // 5
+            status = e.value or int(e.copied != 2 or e.echo != expected)
             c.complete_a3(target, status, seq, now=now)
         elif op == Op.STOP and e.value:
             stop = c.observe_stop(target, seq, now=now)
@@ -114,12 +126,12 @@ class Direct:
         return status, status == "ready"
 
 
-def body_step(body, e, *, input_id=None):
+def body_step(body, e, *, input_id=None, lens_id=SUPPORTED):
     stamp = e.seq if input_id is None else input_id
     if e.op == Op.ATTACH:
         # Preserve the frozen 2 m replay. The current paired inputs also cycle presets.
-        rows = (PROFILE,) if input_id is None else PROFILES
-        body.attach(SUPPORTED, rows, input_sequence=stamp)
+        rows = (PROFILE,) if input_id is None else TABLE
+        body.attach(lens_id, rows, input_sequence=stamp)
     elif e.op == Op.LOST:
         body.attach(None, input_sequence=stamp)
     elif e.op == Op.SWITCH:
@@ -134,16 +146,18 @@ def body_step(body, e, *, input_id=None):
     return body.status, bool(shown and shown.confirmed)
 
 
-def replay(words, native=None, digest=None, inputs=None):
+def replay(words, native=None, digest=None, inputs=None, mm=2000):
     oracle, controller = Oracle(), Direct()
     session = Direct(SnapFocusSession("C-AF", assigned=True))
     body, ref, state = Body(mode="C-AF", assigned=True), Reference(), State()
+
+    body.distance = session.session.distance = mm
 
     def boundaries():
         return (oracle.last, body.trace.oracle.last_seq, ref.last_seq, state.last_seq,
                 *(a.c._order.last if a.c._order else None for a in (controller, session)))
 
-    for i, e in enumerate(events(words)):
+    for i, e in enumerate(events(words, mm)):
         if e.seq in (None, 0):
             before = boundaries()
         zero_closes = (e.op == Op.CALLBACK and e.seq == 0 and ref.matches_query(e)
@@ -153,13 +167,30 @@ def replay(words, native=None, digest=None, inputs=None):
         # Input delivery and controller evidence have independent order.
         # Reserve a second fresh input ID for each physical Fn1 release.
         down = 2 * (i + 1)
-        results = {"controller": controller.send(e), "session": session.send(e, input_id=down),
-                   "body": body_step(body, e, input_id=down), "reference": (ref.update(e), ref.status == "ready")}
+        lens_id = MOUNTS.get(words[i], SUPPORTED)
+        results = {"controller": controller.send(e, lens_id=lens_id),
+                   "session": session.send(e, input_id=down, lens_id=lens_id),
+                   "body": body_step(body, e, input_id=down, lens_id=lens_id),
+                   "reference": (ref.update(e), ref.status == "ready")}
         if native:
             state = native(state, e)
             results["GNU"] = state.name, state.name == "ready"
         try:
+            if words[i] == "strip":
+                b, s = body, session.session
+                b.live_strip = s.live_strip = True
+                raw, key = KEYS["CUSTOM2_KEY"]
+                for up in (0, 1):
+                    args = dict(sequence=down + up, generation=down)
+                    assert b.route(raw + (up << 16), **args)
+                    s.key_event(key + up, now=e.now, deadline=100, **args)
+                    assert s.last_consumed and b.picker and s.picker
             check_adapters(body, session.session)
+            if e.op == Op.ATTACH:
+                assert not body.picker and not session.session.picker
+                assert body.trace.oracle.available == ref.available == controller.c.available
+                if native:
+                    assert state.available == ref.available
             if e.op == Op.START:
                 claimed = body.route(RAW + 0x10000, sequence=down + 1, generation=down)
                 session.session.key_event(KEY + 1, now=e.now, deadline=e.deadline,
@@ -343,10 +374,10 @@ def run(native=None):
     counts, results, digest = Counter(), Counter(), sha256()
     inputs = Counter()
     total = 0
-    for group, words in histories():
+    for group, words, mm in chain(((g, w, 2000) for g, w in histories()), lens_histories()):
         counts[group] += 1
         total += len(words)
-        results[replay(words, native, digest, inputs)] += 1
+        results[replay(words, native, digest, inputs, mm)] += 1
     return dict(groups=dict(counts), histories=sum(counts.values()), events=total, adapter_inputs=dict(inputs),
                 final=dict(results), sha256=digest.hexdigest())
 

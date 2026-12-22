@@ -10,7 +10,7 @@ import sys
 import unittest
 
 from analyze_focus_measurements import compare_sessions, summarize
-from snap_focus_calibration import Calibration, Observation, PRESETS_MM, qualify
+from snap_focus_calibration import Calibration, LensProfile, Observation, PRESETS_MM, qualify
 from snap_focus_session import FN1_PRESS, FN1_RELEASE, SnapFocusSession
 from snap_focus_ui import encode_preference
 import test_focus_measurements as charts
@@ -96,7 +96,7 @@ class RepeatabilityTests(unittest.TestCase):
 
 def select(calibration, lens="fixture"):
     session = SnapFocusSession("S-AF", preference=encode_preference(calibration.preset_mm), assigned=True)
-    identity = session.observe_lens(lens)
+    identity = session.observe_lens(lens, (LensProfile(calibration.lens_id, (calibration,)),))
     session.manual_switch(identity, 1, False)
     request = session.key_event(FN1_PRESS, now=2, deadline=20, sequence=2, generation=2,
                                 calibration=calibration, tolerance=1)

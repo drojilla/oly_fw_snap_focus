@@ -19,7 +19,7 @@ from penf_emulator import INITIAL_SP, WRAPPER, Region, execute
 CODE, CONTEXT, INPUT = 0x19000000, 0x20000000, 0x21000000
 SAVED_REGS = dict(d2=0x22334455, d3=0x66778899, a2=0xAABBCCDD, a3=0x11223344)
 SESSION_FIELDS = {"status", "last_seq", "session", "clear", "switch_seq", "mode_pending",
-                  "focus_pending"}
+                  "focus_pending", "available"}
 ATTEMPT_FIELDS = tuple("s." + item.name for item in fields(State) if item.name not in SESSION_FIELDS)
 QUERY_FIELDS = ("s.copy_ok", "s.pulse", "s.queued", "s.finished", "s.callback")
 
@@ -92,7 +92,7 @@ def dispatch(p):
     p.set("s.mode_pending", 1)
     p.set("s.clear", 0)
     p.branch("e.op", "!=", Op.SLEEP, "off")
-    p.clear("s.session", "s.switch_seq")
+    p.clear("s.session", "s.switch_seq", "s.available")
     p.jump("off")
     p.label("photo")
     p.clear("s.mode_pending", "s.clear")
@@ -102,7 +102,10 @@ def dispatch(p):
     p.branch("e.op", "!=", Op.ATTACH, "check_session")
     p.set("s.session", "e.seq")
     p.set("s.switch_seq", "e.seq")
-    p.set("s.clear", 0)
+    p.clear("s.clear", "s.available")
+    p.branch("e.value", ">", 127, "attached")
+    p.set("s.available", "e.value")
+    p.label("attached")
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("off")
 
@@ -110,7 +113,7 @@ def dispatch(p):
     p.branch("e.session", "!=", "s.session", "clock_only")
     p.branch("e.op", "!=", Op.LOST, "switch")
     p.label("lost")
-    p.clear("s.session", "s.clear", "s.switch_seq")
+    p.clear("s.session", "s.clear", "s.switch_seq", "s.available")
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("off")
 
@@ -165,15 +168,17 @@ def request(p):
     p.branch("e.tolerance", ">", 65535, "unavailable")
     p.branch("e.deadline", "<=", "e.now", "unavailable")
     # Only the SPEC presets. No truncation or arbitrary diagnostic values.
-    for mm in (300, 500, 1000, 2000, 3000, 5000, INFINITY):
+    for index, mm in enumerate((300, 500, 1000, 2000, 3000, 5000, INFINITY)):
         skip = f"skip_{mm}"
         p.branch("e.mm", "!=", mm, skip)
         p.set("s.field", 0xFFFF if mm == INFINITY else mm // 5)
+        p.load(1 << index, 1)
         p.jump("submit")
         p.label(skip)
     p.jump("unavailable")
 
     p.label("submit")
+    p.require_available()
     p.set("s.clear_at_selection", "s.switch_seq")
     for name in ("target", "tolerance", "deadline", "now"):
         p.set("s." + name, "e." + name)

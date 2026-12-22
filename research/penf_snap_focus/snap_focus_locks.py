@@ -338,12 +338,52 @@ class Draft:
             self.assigned = not self.assigned
 
 
+@dataclass
+class DistancePicker:
+    kind: str
+    distance: int | None
+
+
 class LockInputs:
     """One bounded press table and input clock for both host adapters."""
 
     def __init__(self):
         self.locks = Locks()
-        self.draft = None
+        self.lens = None
+        self.profiles = {}
+        self.live_strip = False  # Historical replay cycles on each Fn2 down.
+        self.close_editors()
+
+    def close_editors(self):
+        self.draft = self.picker = None
+
+    @property
+    def availability(self):
+        return tuple(mm in self.profiles for mm in PRESETS_MM)
+
+    def open_distance_menu(self):
+        """Virtual stock AF/MF row. Only a confirmed edit can apply a value."""
+        if self.lock_eligible and not self.locks.fault:
+            self.locks.notice.cancel()
+            self.picker = DistancePicker("menu", self.distance)
+
+    def _picker_action(self, key, delta):
+        """Return a distance to apply, or consume navigation without applying it."""
+        picker = self.picker
+        if key in (MENU, OK):
+            self.picker = None
+            return picker if key == OK and picker.kind == "menu" else True
+        step = delta if key in DIALS else (-1 if key in (UP, LEFT) else 1)
+        if type(step) is int and step in (-1, 1):
+            index = PRESETS_MM.index(picker.distance) + step
+            if 0 <= index < len(PRESETS_MM):
+                picker.distance = PRESETS_MM[index]
+                if picker.kind == "strip":
+                    return picker
+        return True
+
+    def _picker_key(self, key):
+        return self.picker is not None and (key in MENU_KEYS or key == DIALS[0])
 
     @property
     def held(self):
@@ -418,12 +458,13 @@ class LockInputs:
 
     @property
     def setup_open(self):
-        return self.draft is not None
+        return self.draft is not None or (self.picker is not None and self.picker.kind == "menu")
 
     def open_setup(self):
         """Only explicit entry opens the virtual submenu."""
         if self.lock_eligible and not self.locks.fault:
             self.locks.notice.cancel()
+            self.picker = None
             self.draft = Draft(self.active, self.distance, self.assigned)
 
     def _button_edge(self, key, edge, sequence, generation, delta, focus_neutral, binding):
@@ -435,16 +476,28 @@ class LockInputs:
                 del self.locks.held[key]
             return press.consumed
 
+        if key in SHUTTER:
+            self.picker = None
         if key in SHUTTER and focus_neutral is not True and self.photo_available:
             self.focus_takeover()
         if key == MENU:
             self.locks.notice.cancel()
-        reserved = self.setup_open and key in SETUP_KEYS
+        reserved = (self.draft is not None and key in SETUP_KEYS) or self._picker_key(key)
         shortcut = (key in SHORTCUTS and self.assigned and self.lock_eligible
                     and not self.locks.fault)
         self.locks.held[key] = Press(generation, None, reserved or shortcut)
+        if shortcut and key == SHORTCUTS[0]:
+            self.picker = None
+        if shortcut and key == SHORTCUTS[1] and self.live_strip:
+            if self.picker is not None:
+                self.picker = None
+            elif self.active:
+                self.picker = DistancePicker("strip", self.distance)
+            return True
         if not reserved:
             return None if shortcut else False
+        if self.picker is not None:
+            return self._picker_action(key, delta)
         if key in ARROWS or key in DIALS:
             self.draft.edit(key, delta)
         elif key == OK and not (self.draft.assigned and self._shortcut_busy()):
@@ -455,11 +508,13 @@ class LockInputs:
 
     def _route_control(self, event, *, edge, sequence, delta, binding, generation,
                        now, ui_ms, focus_neutral):
-        """Return ownership, or None for a conforming OK or Fn action."""
+        """Return ownership, a picker selection, or None for a setup OK or Fn action."""
         if event in RINGS or (event in DIALS and edge is None):
             if not self._atomic(self._level_stamp(sequence, generation, edge)):
                 return False
-            if self.setup_open and event in DIALS:
+            if self._picker_key(event):
+                return self._picker_action(event, delta)
+            if self.draft is not None and event in DIALS:
                 self.draft.edit(event, delta)
                 return True
             return False
@@ -482,7 +537,7 @@ class LockInputs:
                 and generation == self.locks.rec_generation):
             # A registration after REC cannot turn its continuation into a lock.
             binding = None
-        reserved = self.setup_open and key in ARROWS and edge == "down"
+        reserved = (self.setup_open or self.picker is not None) and key in ARROWS and edge == "down"
         lock = prior.binding is not None if prior and continuation else binding is not None
         if key in SOURCES and lock and not reserved:
             return self.lock_edge(key, binding, edge=edge, sequence=sequence,

@@ -189,7 +189,7 @@ class TimerTests(unittest.TestCase):
         states = Counter()
         for row in self.expiry + self.remote + self.cpu2:
             model = SnapFocusController()
-            model.observe_lens("fixture", "session")
+            model.observe_lens("fixture", "session", available=1 << 3)
             _, target = model.begin(2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                                     now=0, deadline=100, sequence=1)
             model.complete_a3(target, 0, 2, now=2)
@@ -281,7 +281,7 @@ class TimerTests(unittest.TestCase):
         outcomes = Counter()
         for row, delivered, stopped in product(self.lifecycle + self.identities, (False, True), (False, True)):
             controller = SnapFocusController()
-            controller.observe_lens("fixture", "session")
+            controller.observe_lens("fixture", "session", available=1 << 3)
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,

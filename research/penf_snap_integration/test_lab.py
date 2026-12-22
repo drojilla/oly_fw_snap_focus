@@ -80,6 +80,20 @@ class Console(unittest.TestCase):
         self.assertIsNone(row["mm"])
         self.assertIn("∞", describe(row))
 
+    def test_lens_swap_closes_strip_and_greys_menu(self):
+        lab = Lab()
+        for cmd in ("strip", "fn1", "fn2"):
+            frame = lab.step(cmd)
+        self.assertEqual((frame["picker"], frame["cursor"]), ("strip", 2000))
+        swapped = lab.step("unknown")
+        self.assertNotIn("picker", swapped)
+        self.assertEqual(swapped["status"], "Unavailable")
+        self.assertFalse(any(swapped["available"]))
+        lab.step("clear")
+        self.assertEqual(lab.step("distance")["picker"], "menu")
+        self.assertIn("grey", lab.step("right")["event"])
+        self.assertEqual(lab.step("ok")["status"], "Unavailable")
+
     def test_non_photo_inputs_pass_through(self):
         lab = Lab()
         for ctx in ("hsl", "playback", "video", "sleep"):

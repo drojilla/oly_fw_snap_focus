@@ -23,6 +23,20 @@
         for (const view of ['lcd', 'evf']) {
           if (preview.dataset.view !== view) find('view').click();
           check(preview.dataset.view === view, 'View selection');
+          check(picker.hidden === !f.picker, 'Distance controls');
+          if (f.picker) {
+            check(picker.dataset.kind === f.picker && onscreen(picker), 'Picker bounds');
+            for (const [j, item] of pickerValues.entries()) {
+              check(onscreen(item) && item.getAttribute('aria-current') === String(millimeters[j]===f.cursor),
+                    'Distance cursor');
+              const grey = !f.available[j];
+              check(item.getAttribute('aria-disabled') === String(grey), 'Lens row');
+              if (grey) {
+                const [r,g,b] = getComputedStyle(item).color.match(/\d+/g).map(Number);
+                check(Math.max(r,g,b)-Math.min(r,g,b) <= 10 && r < 190, 'Grey distance');
+              }
+            }
+          }
           check(out.hidden === (f.status === 'Off'), 'Indicator visibility');
           check(out.dataset.ready === String(f.status === 'Ready'), 'Ready flag');
           const notice = f.notice || '';

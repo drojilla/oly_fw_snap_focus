@@ -34,7 +34,24 @@ for name, changes in {
     VARIANTS[name] = Op.COPY, dict(copied=4, upper_count=4, pulse=100, reply_pulse=100) | changes
 
 
-def events(words):
+# Numeric expectations independent of the model file. The partial lens is a test fixture.
+PULSES = {300: 110, 500: 93, 1000: 104, 2000: 100, 3000: 107, 5000: 101, None: 98}
+MOUNTS = {"attach": 127, "partial": 108, "unknown": 0}
+
+
+def lens_histories():
+    for mm in PULSES:
+        for lens in MOUNTS:
+            yield "lens", (lens, "clear", "start") + PATH, mm
+        for lens in ("partial", "unknown"):
+            for prefix in ((), PATH[:-1], PATH):
+                # Fn2 opens a strip on the old mount. The next lens needs
+                # its own clearance, distance check and transport evidence.
+                yield "swap", (SETUP + prefix + ("strip", lens, "callback", "disable",
+                               "clear", "start", "previous") + PATH), mm
+
+
+def events(words, mm=2000):
     """Stamp the offered inputs without consulting any implementation.
 
     A pair overrides the next source sequence. Identity follows the
@@ -42,6 +59,8 @@ def events(words):
     """
     mount = owner = attempt = query = last = now = deadline = 0
     previous = retired = (0, 0, 0)
+    pulse = PULSES[mm]
+    distance = 0xffffffff if mm is None else mm
     for word in words:
         seq = last + 1
         if isinstance(word, tuple):
@@ -55,15 +74,24 @@ def events(words):
             now = dict(before=deadline - 1, deadline=deadline, after=deadline + 1, rollback=now - 2)[word]
             word = "tick"
         ids = dict(session=mount, attempt=attempt, query=query)
-        if word == "start":
+        if word in MOUNTS:
+            pulse = PULSES[mm] + (200 if word == "partial" else 0)
+            op, args = Op.ATTACH, dict(value=MOUNTS[word])
+        elif word == "strip":
+            op, args = Op.TICK, {}
+        elif word == "start":
             previous = retired = owner, attempt, query
             deadline = now + 100
-            op, args = Op.START, dict(mm=2000, calibration_session=mount, calibration_mm=2000,
-                                     target=100, tolerance=1, deadline=deadline)
+            op, args = Op.START, dict(mm=distance, calibration_session=mount, calibration_mm=distance,
+                                     target=pulse, tolerance=1, deadline=deadline)
         elif word == "previous":
             op, args = Op.CALLBACK, dict(zip(ids, previous))
         elif word == "retired":
             op, args = Op.CALLBACK, dict(zip(ids, retired))
+        elif word == "copy":
+            op, args = Op.COPY, dict(copied=4, upper_count=4, pulse=pulse, reply_pulse=pulse)
+        elif word == "ack":
+            op, args = Op.ACK, dict(copied=2, echo=65535 if mm is None else mm // 5)
         elif word in VARIANTS:
             op, args = VARIANTS[word]
         else:

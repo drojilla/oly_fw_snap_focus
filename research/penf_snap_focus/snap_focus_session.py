@@ -1,7 +1,8 @@
 """Opt-in interaction model for PEN-F 3101. No input, display or lens I/O."""
 
+from snap_focus_calibration import preset_mask, rows_for
 from snap_focus_controller import SnapFocusController
-from snap_focus_locks import OK, LockInputs, cycle
+from snap_focus_locks import OK, DistancePicker, LockInputs, cycle
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
 
@@ -79,14 +80,15 @@ class SnapFocusSession(LockInputs):
         return status, self.session
 
     def _withdraw_input(self):
-        self.draft = self.manual = None
+        self.close_editors()
+        self.manual = None
         self.disable()
         self.controller.manual_takeover()
         if self.locks.conflicting:
             self.focus_takeover()
 
     def focus_takeover(self, *, input_sequence=...):
-        self.draft = None
+        self.close_editors()
         self._observation(input_sequence)
         interrupted = self.active or self.notice == "unavailable"
         self.disable()
@@ -100,15 +102,18 @@ class SnapFocusSession(LockInputs):
             self.controller.focus_reconciled()
             self._manual_sequence = self._key_clock
 
-    def observe_lens(self, lens_id, *, input_sequence=..., remount=False):
+    def observe_lens(self, lens_id, profiles=..., *, input_sequence=..., remount=False):
         """Distinguish polling a stable ID from a known remount of the same lens."""
         if not self._observation(input_sequence):
             lens_id = None
-        if remount:
+        rows = rows_for(lens_id, () if profiles is ... else profiles)
+        # A plain poll preserves the mounted snapshot. Replacing the table
+        # for the same identity requires another clearance and request.
+        if remount or (profiles is not ... and lens_id == self.lens and rows != self.profiles):
             self._sessions.invalidate()
         session = self._sessions.observe(lens_id)
         if session != self.session:
-            self.draft = None
+            self.close_editors()
             interrupted = self.active
             self.disable()
             if interrupted:
@@ -116,7 +121,9 @@ class SnapFocusSession(LockInputs):
             self.session = session
             self.manual = None
             self._manual_sequence = self._key_clock if session is not None else None
-            self.controller.observe_lens(lens_id, session)
+            self.lens = lens_id
+            self.profiles = rows
+            self.controller.observe_lens(lens_id, session, available=preset_mask(self.profiles))
         return session
 
     def observe_movement(self, target, sequence, *, now, input_sequence=...):
@@ -139,7 +146,7 @@ class SnapFocusSession(LockInputs):
 
     def mode_indication(self, reason, *, input_sequence=...):
         """Accept dial, bank, Myset, movie, playback or sleep before publication."""
-        self.draft = None
+        self.close_editors()
         self._observation(input_sequence)
         self.disable()
         self.controller.mode_indication(reason)
@@ -159,7 +166,7 @@ class SnapFocusSession(LockInputs):
         self._manual_sequence = sequence
 
         if engaged is not False:
-            self.draft = None
+            self.close_editors()
         self.manual = (engaged if type(engaged) is bool and not self.controller.mode_pending
                        and not self.controller.focus_pending else None)
         if self.manual is False:
@@ -174,7 +181,7 @@ class SnapFocusSession(LockInputs):
             self.notice = "unavailable"
 
     def set_photo(self, enabled):
-        self.draft = None
+        self.close_editors()
         if enabled is not True:
             self.photo = False
             self.mode_indication("movie")
@@ -184,7 +191,7 @@ class SnapFocusSession(LockInputs):
 
     def external_mode(self, mode):
         """A new bank or an independently confirmed takeover owns the mode."""
-        self.draft = None
+        self.close_editors()
         self.disable()
         self.mode = mode
         if self.photo:
@@ -192,7 +199,7 @@ class SnapFocusSession(LockInputs):
             self.manual = None
             self._manual_sequence = self._key_clock
 
-    def key_event(self, event, *, now, deadline, sequence=None, calibration=None, tolerance=None,
+    def key_event(self, event, *, now, deadline, sequence=None, calibration=..., tolerance=None,
                   binding=None, generation=None, edge=None, ui_ms=..., focus_neutral=None, delta=None,
                   controller_sequence=...):
         """Record ownership in last_consumed and return a modeled request, if any."""
@@ -202,7 +209,7 @@ class SnapFocusSession(LockInputs):
         # Play has distinct button edges. Only a phase-free notice is modeled.
         stamp = self._level_stamp(sequence, generation, edge if event == 0x4C else None)
         if event in LENS_NOTICES:
-            self.draft = None
+            self.close_editors()
             self.observe_lens(None, input_sequence=stamp)
             return None
         if event in (0xE7, 0xE8):
@@ -217,14 +224,26 @@ class SnapFocusSession(LockInputs):
             sequence=sequence, delta=delta, binding=binding, generation=generation,
             now=now, ui_ms=ui_ms, focus_neutral=focus_neutral)
         self.last_consumed = owned is not False
-        if owned is not None:
+        if isinstance(owned, DistancePicker):
+            if owned.distance not in self.profiles:
+                self.disable()
+                self.notice = "unavailable"
+                return None
+            if owned.distance == self.distance:
+                return None
+            self.distance = owned.distance
+            if not self.active:
+                return None
+        elif owned is not None:
             return None
-        if event == OK:
+        elif event == OK:
             draft, self.draft = self.draft, None
             changed = draft.distance != self.distance
             self.assigned, self.distance = draft.assigned, draft.distance
             if not draft.enabled:
                 self.disable()
+                if changed and self.distance not in self.profiles:
+                    self.notice = "unavailable"
                 return None
             if self.active and not changed:
                 return None
@@ -234,6 +253,8 @@ class SnapFocusSession(LockInputs):
         elif event == FN2_PRESS:
             self.distance = cycle(self.distance, 1)
             if not self.active:
+                if self.distance not in self.profiles:
+                    self.notice = "unavailable"
                 return None
 
         # A failed selection invalidates the previous request, including ready.
@@ -241,9 +262,13 @@ class SnapFocusSession(LockInputs):
         if self.session is None or self.manual is not False or self.mode is None:
             self.notice = "unavailable"
             return None
+        profile = self.profiles.get(self.distance)
+        if calibration is not ... and calibration != profile:
+            self.notice = "unavailable"
+            return None
         try:
             request = self.controller.begin(
-                self.distance, calibration, tolerance=tolerance, now=now,
+                self.distance, profile, tolerance=tolerance, now=now,
                 deadline=deadline, sequence=sequence if controller_sequence is ... else controller_sequence,
             )
         except ValueError:

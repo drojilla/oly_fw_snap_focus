@@ -82,9 +82,22 @@ Never clamp to a nearby distance or inherit Ready from another lens.
 Start with the first-generation **17 mm f/1.8**, then qualify the **45 mm
 f/1.8** and **25 mm f/1.8** in order. The **Lumix G 14 mm f/2.5** awaits
 a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
-The mockup greys out all seven distances for the Lumix. On the 17 mm
-it greys out 0.3, 0.5 and 3 m and simulates success at 1, 2, 5 m and
-infinity. These examples imply no measured minimum or optical acceptance.
+The [offline model](../../../research/penf_snap_integration/CONTROLLER.md#availability-by-lens)
+uses a verified identity as its lookup key. Its only nominal profile
+represents the first-generation 17 mm and includes all seven test rows.
+The [stock ID field](../../../research/penf_snap_focus/clutch_source/README.md#from-a-lens-response-to-a-level)
+still needs a physical identity mapping and range checks. No preset
+has optical acceptance.
+
+Both displays, the Fn2 strip and the AF/MF row show seven positions.
+Choose **Synthetic test lens** in the mockup to grey out 0.3 and 0.5 m
+(below a synthetic 1 m minimum) and 3 m (missing row). The 14 mm
+preview illustrates an unidentified lens with no usable positions.
+A change of lens closes the strip, cancels pending confirmation and
+rebuilds the list. A held key keeps its owner through release. Starting
+again requires fresh evidence for the new mount. The offline adapters
+use MAIN_DIAL for the proposed rear dial in these tests. The physical
+binding and half-press handoff still need verification.
 
 ## 3. Settings in the stock menus
 
@@ -172,7 +185,7 @@ sed -n '/^<script>$/,/^<\/script>$/p' docs/focus/pen-f/prototype/snap-flow.html 
 python3 -B tools/ci_offline.py
 ```
 
-1. Open the page locally. Press **1**, **2**, then **→** before the timer
+1. Select **Synthetic test lens**. Press **1**, **2**, then **→** before the timer
    finishes. At 3 m, Unavailable must remain visible with no painted zone.
    Press **→** again. The mockup allows browsing to 5 m for the next
    attempt while the strip is still open. Focus stays inactive.
@@ -183,6 +196,9 @@ python3 -B tools/ci_offline.py
    values in the read-only preview, normal AF and no delayed Ready.
    Dismiss with Fn1. A new Fn1 attempt must still fail. Switching back
    to **17 mm** cannot dismiss the notice or restart Snap.
+4. Check that the AF/MF row now shows seven usable positions. Switch
+   to **Synthetic test lens**, choose 0.5 m in AF/MF and wait past the
+   timer. Expect Unavailable, normal AF and no painted zone.
 
 Expand the font notice at the bottom of the [page](prototype/snap-flow.html)
 for the Inconsolata source, copyright and SIL Open Font License 1.1.
