@@ -7,6 +7,11 @@ an AF success result. Neither that check nor Snap's existing key handling
 guarantees that the lens stays put. A Ready-only touch shutter remains
 plausible if focus continuity through exposure can be demonstrated.
 
+The [mechanism study](TOUCH-MECHANISM.md) compares both alternatives
+using stock code and synthetic RAM. It recommends refusing activation when
+touch release is enabled. Even Off needs an independent check for other
+release paths. The original static observations below remain separate.
+
 Olympus PEN-F E122 stock 3.1 build 3101 only. **V** means verified in
 static code, tables or the named model source. **I** means inference or
 proposal. **U** means unresolved. Addresses are hexadecimal main CPU

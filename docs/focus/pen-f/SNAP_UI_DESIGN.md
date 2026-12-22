@@ -26,11 +26,14 @@ Withdraw Ready and the painted zone if focus through exposure is uncertain.
 **Disable touch shutter while Snap is active in the first release.**
 The [static touch study](../../../research/penf_snap_focus/TOUCH-STUDY.md)
 found a possible release in MF that bypasses both shutter keys. The
-mechanism is open. Either override touch shooting temporarily and restore
-the previous setting on exit, or refuse activation with a notice if touch
-shutter is enabled. Respect any new mode's settings. Require verified
-suppression and no pending gesture, AF or release before taking over
-focus. Touch shooting with Snap is a version-two candidate.
+[mechanism study](../../../research/penf_snap_focus/TOUCH-MECHANISM.md)
+recommends leaving the user's setting untouched. If touch shutter is on,
+show **Turn off touch shutter** and keep Snap off. Withdraw Snap if it
+becomes enabled or any touch shooting or release message arrives. Even
+with touch shutter off, require verified suppression of every touch
+release path and no pending gesture, AF or release before taking over
+focus. This proposal awaits integration and physical checks. Touch
+shooting with Snap is a version-two candidate.
 
 ## 2. Physical buttons and distance strip
 
