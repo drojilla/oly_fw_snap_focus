@@ -84,7 +84,7 @@ a fresh interpreter. The modules come from
 event generator and shared support code supply the comparison. No Git
 object or checkout of that revision is needed.
 
-On the current corpus the original controller disagrees at 452 steps
+On the round nineteen corpus the original controller disagrees at 452 steps
 in 113 histories, including 66 with false Ready. The original session
 disagrees at 183 steps in 84 histories, including 60 with false Ready.
 Both direct interfaces receive every missing ID. The old record ABI
@@ -94,17 +94,34 @@ Across the other 4,567 histories the old Body disagrees twice, once
 with false Ready, and the old Python reference agrees throughout.
 This historical limitation does not affect the current five-way checks.
 
+## Round twenty comparison
+
+The generator now supplies literal zero as well as a missing ID. On
+`8e21902`, after a valid copy, the direct controller and session could
+accept a second, numbered callback following zero. The reference
+converted zero to `None`, masking the difference. It now passes the ABI
+value through. The oracle closes only the matching live query and checks
+that a fresh activation can still confirm with the next available ID.
+
+With the expanded corpus, the original `2271631` controller disagrees at
+462 steps in 123 histories, including 76 with false Ready. Its session
+disagrees at 193 steps in 94 histories, including 70 with false Ready.
+The old ABI excludes 230 histories with missing IDs or zero. The same
+4,567 compatible histories remain, with two differences on the old Body
+and none on the old reference. The current five paths accept the full corpus.
+
 ## Coverage and reproduction
 
-[4,719 histories and 44,684 event checks per implementation](coverage.json)
-include 396 histories ending Ready. The digest covers the event fields in
-ABI order, including a null for a missing ID, followed by the oracle status,
+[4,797 histories and 45,662 event checks per implementation](coverage.json)
+include 474 histories ending Ready. The digest covers the event fields in
+ABI order, including distinct null and zero inputs, followed by the oracle status,
 as consecutive compact JSON arrays. [Generation](histories.py) uses these
 bounds. Counts include deliberate overlap between groups.
 
 | Histories | Scope |
 | ---: | --- |
 | 82 | Interleave callbacks without IDs across every gap, including foreign sessions, wrong attempts, retired activations, success and error. The next actual event reuses the next number. Check a fresh query immediately after a rejection, with and without a producer. |
+| 78 | Insert a raw zero-ID callback at each of 13 gaps over paths with and without a producer. Check four identity mismatches, error and success at each gap. |
 | 3,906 | All words of lengths 0 through 5 over ACK, stop, query, copy and callback after mount, clear and start. Includes missing ACK, no stop and duplicate callbacks. |
 | 120 | All permutations of five source IDs in a fixed delivery order. |
 | 224 | Insert each of 32 observations into every gap in the six-step path with enqueue. |
@@ -152,7 +169,7 @@ and GNU engine SHA-256
 The [isolated controller](../native_controller.py) runs only the project
 routine in synthetic memory, bounded to 500 instructions. It maps no stock
 code or hardware. One run caches identical state and event pairs only
-within that run. The full corpus takes 7,339 distinct GNU calls. This
+within that run. The full corpus takes 7,387 distinct GNU calls. This
 comparison adds no static firmware findings.
 
 ## Readiness fuzz digest changes

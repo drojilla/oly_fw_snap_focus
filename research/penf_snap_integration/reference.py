@@ -222,7 +222,7 @@ class Reference:
         elif e.op == Op.CALLBACK:
             self.finished = 1
             self.engine.complete_query(self.query, e.value, self.copy,
-                                       now=e.now, stop=self.stop, sequence=e.seq or None)
+                                       now=e.now, stop=self.stop, sequence=e.seq)
         elif e.op == Op.EXPIRE:
             self.finished = 1
             self.engine.observe_timer_expiry(self.query, e.seq, now=e.now)

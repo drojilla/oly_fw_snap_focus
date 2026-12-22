@@ -113,11 +113,11 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 211 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), adapter, [lock sequences](test_lock_sequences.py), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 214 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), adapter, [lock sequences](test_lock_sequences.py), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 4,719 histories and 44,684 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 4,797 histories and 45,662 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
@@ -185,8 +185,8 @@ python3 -B tools/run_checks.py --native
   mode restoration, COLOR routing, HSL descriptors and capture tests.
   The [lock checks](CONTROLLER.md#lock-comparison-coverage) cover 1,612
   assignment cases. Both virtual adapters also run against an
-  [independent oracle](lock_oracle.py) on the host. The [lock searches](PLAN.md#round-nineteen-digest-changes)
-  cover 247,762 transitions and 4,260 recovery paths. Separate checks
+  [independent oracle](lock_oracle.py) on the host. The [lock searches](PLAN.md#round-twenty-digest-changes)
+  cover 248,002 transitions and 4,260 recovery paths. Separate checks
   cover 6,200 Fn shortcut histories.
   Two [bank tests](COEXISTENCE.md#bank-witnesses) run the stock RAM
   store routine in the simulator. The 55 synthetic controller calls

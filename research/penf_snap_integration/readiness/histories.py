@@ -92,8 +92,8 @@ def histories():
     for path in (PATH, QUEUED):
         for token in ("foreign", "wrong_attempt", "wrong_query", "retired", "error", "callback"):
             for pos in range(len(path) + 1):
-                yield "unsequenced", (SETUP + path[:pos] + ((token, None),)
-                                      + path[pos:] + PATH[2:])
+                for group, stamp in (("unsequenced", None), ("zero_callback", 0)):
+                    yield group, SETUP + path[:pos] + ((token, stamp),) + path[pos:] + PATH[2:]
         yield "unsequenced", SETUP + path[:-1] + ("missing",) + PATH[2:]
         yield "unsequenced", SETUP + path[:-1] + ("query", "copy", ("retired", None), "callback")
     for length in range(6):

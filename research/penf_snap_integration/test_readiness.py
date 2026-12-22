@@ -134,7 +134,7 @@ def replay(words, native=None, digest=None):
                 *(a.c._order.last if a.c._order else None for a in (controller, session)))
 
     for i, e in enumerate(events(words)):
-        if e.seq is None:
+        if e.seq in (None, 0):
             before = boundaries()
         oracle.update(e)
         expected = oracle.status, oracle.status == "ready"
@@ -143,7 +143,7 @@ def replay(words, native=None, digest=None):
         if native:
             state = native(state, e)
             results["GNU"] = state.name, state.name == "ready"
-        if e.seq is None and boundaries() != before:
+        if e.seq in (None, 0) and boundaries() != before:
             raise AssertionError(words[:i+1], "Missing ID moved a boundary", before, boundaries())
         if digest:
             digest.update(json.dumps([*vars(e).values(), oracle.status], separators=(",", ":")).encode())
@@ -160,8 +160,8 @@ class Readiness(unittest.TestCase):
         result = subprocess.run([sys.executable, "-B", str(replay_script)],
                                 env=dict(os.environ, PATH=""), capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Excluded 152 of 4719 histories", result.stdout)
-        self.assertIn("controller 452 mismatching steps, 113 histories", result.stdout)
+        self.assertIn("Excluded 230 of 4797 histories", result.stdout)
+        self.assertIn("controller 462 mismatching steps, 123 histories", result.stdout)
 
     def test_switch_with_a_gap_overtakes_success_and_error(self):
         for seq in (12, 13):
@@ -204,6 +204,13 @@ class Readiness(unittest.TestCase):
         for first in ("short", "copy", "under"):
             with self.subTest(first=first):
                 self.assertEqual(replay(SETUP + PATH[:3] + (first, "copy", "callback")), "pending")
+
+    def test_zero_id_callback_blocks_confirmation_until_a_new_query(self):
+        for path in (PATH, QUEUED):
+            with self.subTest(producer=path == QUEUED):
+                rejected = SETUP + path[:-1] + (("callback", 0), "callback")
+                self.assertEqual(replay(rejected), "pending")
+                self.assertEqual(replay(rejected + PATH[2:]), "ready")
 
     def test_unsequenced_callback_is_terminal(self):
         for path in (PATH, QUEUED):

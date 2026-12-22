@@ -87,12 +87,10 @@ class Event:
 
     def withdrawal(self):
         """Reserve sequence zero for revocation alone, never for positive evidence."""
-        if self.op is Op.CALLBACK and self.seq is None:
-            return replace(self, seq=0)
         if type(self.seq) is not int or not 0 < self.seq <= UINT_MAX:
             if self.op is Op.SWITCH:
                 return replace(self, seq=0, value=2)
-            if self.op in WITHDRAWALS:
+            if self.op in WITHDRAWALS or self.op is Op.CALLBACK:
                 return replace(self, seq=0)
         return self
 

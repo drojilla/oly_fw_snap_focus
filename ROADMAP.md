@@ -16,6 +16,7 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [x] SF-009: Build the [offline controller and calibration model](research/penf_snap_focus/SF-009.md) for the M.Zuiko Digital 17 mm f/1.8.
 - [x] Compare [Snap readiness and restart](research/penf_snap_integration/readiness/PLAN.md) across the desktop models and the isolated GNU controller.
 - [x] Verify [missing sequence handling and setup lock ownership](research/penf_snap_integration/PLAN.md#round-nineteen-digest-changes) offline, including immediate reuse of the next real ID.
+- [x] Check [setup dials, AFL before selection, callback ID zero and stock retries after withdrawal](research/penf_snap_integration/PLAN.md#round-twenty-digest-changes) offline.
 - [x] SF-010: Validate bounded native probes, failure paths and candidate preimages. See [offline validation](research/penf_snap_focus/SF-010.md).
 - [x] Verify [round seven offline controls](research/penf_snap_focus/ROUND-7.md) and preserve the separate SF-012 physical acceptance gate.
 - [x] Check [round eight remount and mode indications](research/penf_snap_integration/CONTROLLER.md#remount-and-mode-indications) and [round nine MF lock handling](research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) offline.
@@ -27,6 +28,7 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [ ] Identify the still-photo handler for [Fn releases after wake or restart](research/penf_snap_focus/fn_release/README.md).
 - [ ] Establish the [input sequence source](research/penf_snap_integration/CONTROLLER.md#input-counter-and-sleep), width, reset points and deferred delivery across sleep and restart on PEN-F 3101.
 - [ ] Establish [focus ownership through exposure](research/penf_snap_integration/coexistence_stock/README.md) across shutter, AEL/AFL and mode changes.
+- [ ] Establish whether [the 3101 AEL/AFL handler runs with a menu open](research/penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question), including a press held across OK and any deferred work.
 - [ ] Identify a reliable [stock focus reconciliation signal](research/penf_snap_integration/CONTROLLER.md#clearing-site-audit) on PEN-F 3101 after a missed release or sleep.
 - [ ] Check both [lock notices](research/penf_snap_integration/afl_assignments/NOTICE.md) in English, Spanish and Japanese on LCD and EVF. Verify English fallback and icon legibility. If [stock glyph reuse](research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) fails for Japanese, use English for ID 0 and keep Spanish for ID 4.
 - [ ] Check the [dedicated SNAP label](research/penf_snap_focus/RENDERING.md#open-physical-checks) on the physical LCD and EVF across panel changes, MF assist, INFO layouts and idle expiry.

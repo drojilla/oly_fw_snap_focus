@@ -192,7 +192,7 @@ These numbers are synthetic ticks with no assumed physical duration.
 | --- | --- |
 | `tick` | On every event, supply a nonnegative decimal integer from one monotonic observer clock per session. Ties are allowed. Use `sequence` for strict ordering. Extend wrapping counters before import. |
 | `deadline_tick` | On each new `submit`, supply its exclusive deadline on the same clock, strictly after `tick`. Leave blank on retries and other events. |
-| `retry_of` | Only for a verified A3 resubmission. Use a fresh `request_id` and name the immediately preceding active attempt here. It must have the same preset and no terminal A3 result. |
+| `retry_of` | Only for a verified A3 resubmission. Use a fresh `request_id` and name the preceding attempt in this transfer, even if Snap has withdrawn. It must have the same preset, no terminal A3 result and no other direct retry. |
 
 Use the initial deadline for the entire retry chain. A new D1 activation
 does not reset it. A retry already past the deadline can be recorded for
@@ -209,6 +209,15 @@ cannot establish the outcome of an outstanding request. `late_shots`
 contains only exposures at or beyond the deadline while the attempt was
 active. Later events attributed to that request contribute to
 `post_cutoff_events` and cannot repair it.
+
+Stock may retry after `afl_on`, `invalidate`, `cancel`, replacement or an
+initial submission while a focus conflict was pending. Record that retry
+even after `focus_clear`. It counts as a post-cutoff event on the named
+parent. The retry has its own row with `cutoff=post_cutoff_retry` at
+submission. Its descendants inherit the first deadline and remain inactive.
+An exposure on that branch is unavailable in replay. A separate current
+selection retains its own deadline and observations. A directly observed
+shared-slot write can still contradict its evidence.
 
 The [measurement analyzer](analyze_focus_measurements.py) accepts the same
 timed file with `--events`. Its `timed_sessions` summary includes attempts

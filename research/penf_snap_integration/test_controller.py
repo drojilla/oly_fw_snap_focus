@@ -90,6 +90,12 @@ class ABI(unittest.TestCase):
             self.assertEqual(encoded, event.pack_for_controller())
         with self.assertRaises(ValueError):
             event.pack()
+        for invalid in (-1, False, True, 8.0, "8", UINT_MAX + 1):
+            with self.subTest(sequence=invalid):
+                malformed = replace(event, seq=invalid)
+                with self.assertRaises(ValueError):
+                    malformed.pack()
+                self.assertEqual(malformed.pack_for_controller(), encoded)
 
     def test_sequence_exhaustion_does_not_wrap(self):
         tr = Trace()

@@ -123,7 +123,7 @@ or certify stock cleanup.
 | Site | Source of order and justification |
 | --- | --- |
 | [Python controller](../penf_snap_focus/snap_focus_controller.py), `begin`, `_Order.advance`, `_LiveQuery` | Submission initializes the attempt boundary. Only a supplied later integer advances it, including on an ordered foreign delivery. Request and retry increments distinguish local handles and retries only. |
-| `complete_query` | Removed the increment of `_order.last`. After the time check, a missing stamp closes only the exact unfinished query object. A foreign, retired or duplicate callback leaves the slot alone. |
+| `complete_query` | After the time check, a missing ID, zero or any value outside the positive unsigned 32-bit integer domain closes only the exact unfinished query object without advancing order. A foreign, retired or duplicate callback leaves the slot alone. A stale positive ID cannot close a query. |
 | [Session](../penf_snap_focus/snap_focus_session.py), lens, mode, switch, movement, lock and takeover inputs | Maxima retain actual supplied stamps. A snapshot of the key clock provides a lower bound for later switch clearance. Zero initializes the key clock and a proven queue drain permits reset. Lens session counters name objects only. |
 | [Both adapters](../penf_snap_focus/snap_focus_locks.py), `_route_lock`, `_button_edge`, `Locks.edge` | Removed the next-ID calculation for menu edges. Local ownership pairs an unnumbered menu down with its up. Neither edge writes a clock or per-key order without a stamp. Zero is the empty lower bound. A missing lock generation stays unknown. Selection and notice generations identify local lifetimes only. |
 | [Body](body.py), `route` | Only an omitted virtual Fn down explicitly requests the next synthetic key ID. Explicit `None` cannot start a shortcut. Dial changes and pass-through edges receive no substitute ID. Raw mode, switch and loss notices have no controller stamp and can only withdraw. |
@@ -384,15 +384,23 @@ Menu closes it without applying changes. A numbered OK is required to
 commit. With key clock 6, an unnumbered OK leaves both the clock and
 the previous OK stamp intact. Release 7 ends the hold.
 
+The raw body owns both setup dials (`0xAD` and `0xAE`). A missing,
+invalid, tied or older sequence consumes the turn without changing the
+draft or any clock. The next fresh turn can edit the draft. Outside
+setup, the same rejected turn passes through. The logical session has
+no dial editor or stock dispatch and ignores these events.
+
 An arrow reserved for navigation stays consumed even if its down is
-stale. For any press that reaches lock classification while setup and a
-selection are active, a focus, mixed, split or unknown route can affect
-focus. Both adapters withdraw the selection and record the conflict
-before passing the press to stock. The model predicts no service call
-in setup. Recovery requires a matching stock photo pair, independent
+stale. For any press that reaches lock classification during setup,
+a focus, mixed, split or unknown route can affect focus even before
+the first selection. Both adapters discard the draft, withdraw any live
+selection and record the conflict before passing the press to stock.
+Holding AFL across a numbered OK cannot start Snap. The model predicts
+no service call in setup. Recovery requires a matching stock photo pair, independent
 reconciliation and a fresh switch clear.
 Mode indications, lens loss, manual takeover and escaped focus work
-discard the draft. Physical menu dispatch and cleanup remain unknown.
+discard the draft. [Physical menu dispatch and cleanup](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+remain unknown.
 
 ### Input counter and sleep
 
@@ -586,7 +594,10 @@ alternate orphan releases, registered shortcut recovery, video and
 unsettled mode taps. The [backlog comparison](PLAN.md#backlog-digest-changes)
 adds cross-context lock presses, duplicate releases after a new press,
 menu navigation and recovery after unbinding. [Round nineteen](PLAN.md#round-nineteen-digest-changes)
-adds 36 menu histories and 72 possible focus presses in setup. The input adapter runs on the host.
+adds 36 menu histories and 72 possible focus presses in setup.
+[Round twenty](PLAN.md#round-twenty-digest-changes) extends the press
+matrix to 96 by including Snap off and checks 72 rejected dial turns.
+The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.
 

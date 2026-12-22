@@ -36,14 +36,14 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [277 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [280 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 211 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 214 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -55,6 +55,92 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty digest changes
+
+Six named regression tests reproduced four failures on
+`8e21902cd85cde1e04e4b60b9a23315b0a2292fa` for the PEN-F E122 3.1
+build 3101 models. The evidence below uses synthetic inputs and bounded
+GNU MN10300 execution. No physical tests were performed.
+
+- [Setup inputs](CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu).
+  Both dials used to pass missing and stale turns to stock. The body now
+  consumes those turns without editing or advancing order. The logical
+  session ignores dial events. The [generator](test_lock_sequences.py)
+  checks 72 turns across two dials, two directions, six rejected IDs and
+  three initial states. A fresh turn at 7 still works after clock 6.
+- Possible stock focus work in setup now blocks a numbered OK even with
+  Snap off. The matrix grows from 72 to 96 presses. Holding AFL on key
+  `0x94` reproduces the first-selection failure. The [physical plan](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+  keeps actual 3101 dispatch and cleanup open.
+- [Readiness](readiness/PLAN.md#round-twenty-comparison). A callback with
+  ID zero used to allow later confirmation on the same query in the
+  direct Python controller and session. The reference now passes zero
+  through. Missing and malformed IDs reject only the matching query
+  without moving order. The five entry points cover 4,797 histories
+  and 45,662 events each, including 78 new zero-ID histories.
+- [Timed attempts](../penf_snap_focus/OPTICAL-ANALYSIS.md#timed-event-log).
+  A retry of an inactive attempt used to reject the whole CSV. The
+  [24 generated cases](../penf_snap_focus/test_focus_timing.py) cross
+  AFL, invalidation, cancellation and submission during a pending
+  conflict with later clearance and three exposure times. The reader
+  retains both sessions. Replay keeps every retired branch unavailable
+  and preserves a separate current selection.
+
+The [lock searches](test_lock_sequences.py) check both adapters against
+the [independent oracle](lock_oracle.py). Six additional service states
+account for 240 more transitions. The recovery count is unchanged.
+
+| Search through six inputs | States expanded | Inputs per state | Transitions | Recoveries without sleep |
+| --- | ---: | ---: | ---: | ---: |
+| Arrow | 1,074 | 101 | 108,474 | 840 |
+| Arrow and movie shortcut | 1,828 | 36 | 65,808 | 2,052 |
+| Movie shortcut with service outcomes | 1,843 | 40 | 73,720 | 1,368 |
+| Total | 4,745 | | 248,002 | 4,260 |
+
+Only eight source hashes change in the [integration report](integration-evidence.json).
+Its SHA-256 changes from
+`cb10eaa43f3b1e1ffc1d3132811b81d9e182739df73f3c8306d819c91394f447` to
+`417ece11c74d7af83533e36db6b41fce12f955d0d5aa85ccd037437fcedd46c1`.
+The [space report](code_space/evidence.json) updates its integration,
+protocol and probe input hashes, changing from
+`9c1125d316dd9c814b408de3a19829b827df0a605e7801e89df43bc53afe021f` to
+`26306d28a4da117a91956482ecd227da08d10bb88fa1c33c3886e4797a390dd4`.
+The isolated 1,940-byte function, compact variants, stock evidence,
+display results and memory guard digests are unchanged.
+
+| File or stream | SHA-256 prefix before → after |
+| --- | --- |
+| `body.py` | `0056b0ea4add` → `6e2ab315dec3` |
+| `snap_focus_locks.py`, `lock_oracle.py` | `c40809adc12d` → `38a162f9a01c`, `038569b3dde2` → `16e033eef5ee` |
+| `snap_focus_controller.py` | `c4ab104decbb` → `44d69bf035f0` |
+| `protocol.py`, `reference.py` | `2d2bf278f3fb` → `d69c2242a46b`, `08b5d68c0450` → `717538ec227e` |
+| `focus_trace.py`, `focus_replay.py` | `c7966be16ec1` → `866e0f0a2a4a`, `8226312dbe7d` → `354c8530e3b2` |
+| `readiness/histories.py`, `readiness/oracle.py` | `467e05145ac0` → `01c0b751a779`, `4b199e6f0ea0` → `102288a797b3` |
+| `readiness/replay_base.py` | `ec3e9d4bda35` → `6e858878a9d0` |
+| `readiness/coverage.json`, event stream | `115e4c6e6c6e` → `6b32524391e7`, `83c3b65651fa` → `97b277095f18` |
+| `test_body.py`, `test_lock_sequences.py` | `65d942782c7f` → `378c3758d299`, `408c0a6d877d` → `5aa00a016ac0` |
+| `test_snap_focus_controller.py`, `test_controller.py` | `ecc26ec71ccc` → `de2cd8970ee6`, `54f86fa74fae` → `2e8a12c79036` |
+| `test_readiness.py`, `test_focus_timing.py` | `d4e1cb5032fd` → `ca7cb56efbf8`, `95b25b19b15a` → `9345ac011f4f` |
+| `code_space/probe.py`, `code_space/test_evidence.py` | `e47d43cfc597` → `bd4b5114e033`, `a57b0e9e46b0` → `5a4646cb950b` |
+
+After the final input hash update, the complete `verify.py --native`
+run passed all 214 tests, including 7,387 distinct GNU readiness calls.
+The newly generated integration report matched byte for byte, including
+all five `strict_memory` checks. Offline CI passed the 280 main focus
+tests, all nine evidence suites and the 739 interruption ordering cases.
+The native focus comparison reproduced all 1,105 bounded cases.
+
+Use the [reproduction commands](readiness/PLAN.md#coverage-and-reproduction)
+for the model, native and evidence checks. To compare the entire report
+byte for byte, choose a new output path and run the native step as follows.
+
+```sh
+lab=research/penf_snap_integration
+mkdir -p generated/r20
+python3 -B "$lab/verify.py" --native --report generated/r20/verified.json
+cmp "$lab/integration-evidence.json" generated/r20/verified.json
+```
 
 ## Round nineteen digest changes
 

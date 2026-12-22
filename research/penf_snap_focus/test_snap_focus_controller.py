@@ -35,6 +35,23 @@ class SnapFocusControllerTests(unittest.TestCase):
             stop=target.motion_stopped(query.activation_sequence - 1),
         )
 
+    def test_zero_and_invalid_callback_ids_close_only_the_current_query(self):
+        c = self.controller
+        for invalid in (0, -1, 2**32, True, False, 6.0, "6", None):
+            with self.subTest(invalid=invalid):
+                target = self.begin(sequence=1)
+                c.complete_a3(target, 0, 2, now=101)
+                stop = c.observe_stop(target, 3, now=102)
+                query = c.activate_query(target, 4, now=103)
+                sample = query.response_copied(5, 4, 100)
+                c.complete_query(None, 0, sample, now=103, stop=stop, sequence=invalid)
+                self.assertFalse(c._query_finished)
+                c.complete_query(query, 0, sample, now=103, stop=stop, sequence=invalid)
+                self.assertTrue(c._query_finished)
+                self.assertEqual(c._order.last, 5)
+                c.complete_query(query, 0, sample, now=104, stop=stop, sequence=6)
+                self.assertEqual((c.state(104), c.confirmation_sequence), ("pending", None))
+
     def test_unsequenced_foreign_callback_preserves_next_confirmation_id(self):
         c = self.controller
         target = self.begin(sequence=1)

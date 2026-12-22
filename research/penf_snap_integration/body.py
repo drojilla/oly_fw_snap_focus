@@ -363,7 +363,8 @@ class Body(LockInputs):
                 self.held[key] = self._press(key, delta)
             return self.held[key]
         if not valid_switch_sequence(sequence) or sequence <= self.key_clock:
-            return False
+            # A rejected turn still belongs to the open submenu.
+            return self.setup_open and logical in DIALS
         self.key_clock = sequence
         return self._press(logical, delta)
 

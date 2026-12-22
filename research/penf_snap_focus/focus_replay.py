@@ -31,6 +31,8 @@ def replay_session(session, lens_id, session_id, presets):
             active = target = stop = query_id = query = sample = None
         elif kind == "submit":
             attempt = session.requests[request]
+            if attempt["timing"].get("post_cutoff_retry"):
+                continue
             preset = attempt["preset_mm"]
             active = request
             stop = query_id = query = sample = None

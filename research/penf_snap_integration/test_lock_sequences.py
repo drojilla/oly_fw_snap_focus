@@ -6,7 +6,7 @@ from dataclasses import replace
 from itertools import product
 import unittest
 
-from controls import KEYS, MOVIE_PRESS
+from controls import CHANGES, KEYS, MOVIE_PRESS
 from lock_checks import fixtures
 from lock_oracle import Assignment, Oracle
 from protocol import Op
@@ -123,6 +123,39 @@ def confirm(body, session, now):
 
 
 class LockSequences(unittest.TestCase):
+    def test_setup_rejects_unordered_dials_without_passing_them_to_stock(self):
+        for status, triple in seeded():
+            for name, delta, stamp in product(("MAIN_DIAL", "SUB_DIAL"), (-1, 1),
+                                              (None, 0, 5, 6, True, 2**32)):
+                with self.subTest(status=status, name=name, delta=delta, stamp=stamp):
+                    body, session, _ = deepcopy(triple)
+                    for adapter in (body, session):
+                        adapter.open_setup()
+                    raw, logical = CHANGES[name]
+                    draft, trace = replace(body.draft), body.trace.record()
+                    self.assertTrue(body.route(raw, delta=delta, sequence=stamp))
+                    self.assertIsNone(session.key_event(logical, now=10, deadline=110, sequence=stamp))
+                    self.assertEqual((body.draft, body.trace.record()), (draft, trace))
+                    self.assertTrue(session.setup_open)
+                    self.assertEqual((body.key_clock, session._key_clock), (6, 6))
+                    self.assertTrue(body.route(raw, delta=delta, sequence=7))
+                    self.assertNotEqual(body.draft.enabled, draft.enabled)
+
+    def test_setup_afl_held_before_numbered_ok_blocks_first_selection(self):
+        body, session, _ = dict(seeded())["off"]
+        for adapter in (body, session):
+            adapter.open_setup()
+        tap(body, "RIGHT_KEY")
+        self.assertTrue(body.draft.enabled)
+        for adapter in (body, session):
+            adapter.lock_edge(0x94, Binding(9), sequence=9)
+        route(body, session, *KEYS["OK_KEY"], 10, 11)
+        self.assertFalse(body.active or session.active)
+        self.assertTrue(body.trace.oracle.focus_pending and session.controller.focus_pending)
+        for adapter in (body, session):
+            self.assertFalse(adapter.setup_open)
+            self.assertEqual(adapter.locks.focus_keys, {0x94})
+
     def test_unsequenced_ok_leaves_release_seven_for_both_adapters(self):
         body, session, _ = dict(seeded())["ready"]
         raw, key = KEYS["OK_KEY"]
@@ -147,8 +180,6 @@ class LockSequences(unittest.TestCase):
 
     def test_generated_setup_focus_routes_and_next_real_id(self):
         for status, triple in seeded(include_error=True):
-            if status == "off":
-                continue
             for key, name, stamp in product((0x94, MOVIE, START),
                                             ("focus", "mixed", "split", "profile"), ("fresh", None)):
                 with self.subTest(status=status, key=key, binding=name, timing=stamp):
@@ -932,7 +963,7 @@ class LockSequences(unittest.TestCase):
         return len(seen), len(inputs), len(recovered)
 
     def test_service_prefixes_through_six_inputs(self):
-        self.assertEqual(self.explore(SERVICES), (1837, 40, 1368))
+        self.assertEqual(self.explore(SERVICES), (1843, 40, 1368))
 
     def test_afl_at_deadline_keeps_mf_without_confirming_or_showing_a_notice(self):
         for initial, triple in seeded(include_error=True):

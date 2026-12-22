@@ -147,14 +147,59 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(replay(session)["s"], "pending")
         self.assertEqual(snapshot(session)[0], "incomplete_trace")
 
+    def test_stock_retries_after_snap_cutoff_remain_reviewable_and_inactive(self):
+        prefixes = {
+            "afl_on": [submit(), event("afl_on", 1, tick=41)],
+            "invalidate": [submit(), event("invalidate", 1, tick=41)],
+            "cancel": [submit(), event("cancel", 1, tick=41, request_id="r")],
+            "pending": [event("afl_on", 0, tick=39), submit(seq=1)],
+        }
+        for reason, clear, tick in product(prefixes, (False, True), (49, 50, 51)):
+            with self.subTest(reason=reason, clear=clear, tick=tick):
+                rows = list(prefixes[reason])
+                if clear:
+                    rows.append(event("focus_clear", 2, tick=42))
+                rows.extend([event("submit", 3, tick=43, request_id="next", retry_of="r", preset_mm=2000),
+                             event("submit", 4, tick=44, request_id="last", retry_of="next", preset_mm=2000),
+                             *delivery("last"), exposure(tick, request="last")])
+                other = [dict(row, session="two") for row in [submit(), *delivery(), exposure(49)]]
+                session, control = read_events(encode_events(rows + other)).values()
+                self.assertEqual(replay(control), {"s": "ready"})
+                original, retry, last = timed_attempts(session)
+                self.assertEqual(original["cutoff"], "afl_on" if reason == "pending" else reason)
+                self.assertEqual(original["post_cutoff_events"], 1)
+                for attempt in (retry, last):
+                    self.assertEqual(attempt["cutoff"], "post_cutoff_retry")
+                    self.assertEqual(attempt["deadline_tick"], 50)
+                    self.assertEqual(attempt["shots"], [])
+                self.assertEqual(last["post_cutoff_events"], 7)
+                issue, detail = snapshot(session)
+                self.assertEqual(issue, "invalidated_request")
+                self.assertEqual(detail["timing"]["retries"], 2)
+                self.assertEqual(replay(session), {"s": "unavailable"})
+
+    def test_obsolete_retry_cannot_replace_an_independent_live_selection(self):
+        stale = event("submit", 2, tick=42, request_id="stale", retry_of="r", preset_mm=2000)
+        session = parse([submit(), submit("new", 1, 41, 60), stale, *delivery("new"),
+                         event("activate", 150, tick=48, request_id="stale", query_id="old"),
+                         exposure(49, request="stale", query="old", shot="old"),
+                         exposure(51, request="new", seq=201)])
+        self.assertEqual(replay(session), {"old": "unavailable", "s": "ready"})
+        self.assertEqual(snapshot(session, "old")[0], "superseded_request")
+        self.assertIsNone(snapshot(session)[0])
+        original, current, retired = timed_attempts(session)
+        self.assertEqual((original["cutoff"], current["shots"], retired["shots"]),
+                         ("replacement", ["s"], []))
+
     def test_invalid_clocks_retry_chains_and_field_placement_fail(self):
         retry = event("submit", 2, tick=42, request_id="next", retry_of="r", preset_mm=2000)
         for events in (
             [dict(submit(), tick="")], [dict(submit(), tick="NaN")], [submit(deadline=40)],
             [dict(submit(), deadline_tick="")], [submit(), dict(retry, tick="39")],
             [submit(), dict(retry, preset_mm="1500")], [submit(), dict(retry, deadline_tick="50")],
-            [submit(), dict(retry, retry_of="absent")], [submit(), event("invalidate", 1, tick=41), retry],
-            [submit(), event("cancel", 1, tick=41, request_id="r"), retry],
+            [submit(), dict(retry, retry_of="absent")],
+            [submit(), event("invalidate", 1, tick=41), dict(retry, preset_mm="1500")],
+            [submit(), event("cancel", 1, tick=41, request_id="r"), dict(retry, deadline_tick="55")],
             [submit(), event("a3", 1, tick=41, request_id="r", status=0), retry],
             [submit(), event("stop", 1, tick=41, request_id="r", deadline_tick=52)],
             [submit(), event("stop", 1, tick=41, request_id="r", retry_of="r")],

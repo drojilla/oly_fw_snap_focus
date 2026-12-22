@@ -153,11 +153,12 @@ class SessionEvents:
                 raise ValueError("A new request needs an open deadline")
             return dict(first_request_id=row["request_id"], start_tick=tick, submit_tick=tick,
                         deadline_tick=deadline, retries=0)
-        if previous != self.active or row.get("deadline_tick"):
-            raise ValueError("A retry must inherit its active predecessor's deadline")
-        parent = self.requests[previous]
-        if "a3_seq" in parent or parent["preset_mm"] != preset:
-            raise ValueError("A retry requires the same preset and an unfinished A3 attempt")
+        parent = self.requests.get(previous)
+        if parent is None or row.get("deadline_tick"):
+            raise ValueError("A retry must inherit a recorded predecessor's deadline")
+        if "a3_seq" in parent or "retry_id" in parent or parent["preset_mm"] != preset:
+            raise ValueError("A retry requires the same preset and the last unfinished A3 attempt")
+        parent["retry_id"] = row["request_id"]
         clock = parent["timing"]
         return dict(clock, submit_tick=tick, retry_of=previous, retries=clock["retries"] + 1)
 
@@ -202,7 +203,12 @@ class SessionEvents:
             attempt = dict(preset_mm=preset, submit_seq=sequence)
             if tick is not None:
                 attempt["timing"] = self._submission_clock(row, tick, preset)
-            self.active = None if self.focus_pending else request
+            # Stock can continue a transfer after Snap has withdrawn. Keep
+            # its lineage without reopening or replacing a live selection.
+            if row.get("retry_of") and row["retry_of"] != self.active:
+                attempt["timing"]["post_cutoff_retry"] = True
+            else:
+                self.active = None if self.focus_pending else request
             self.requests[request] = attempt
             return
         if request not in self.requests:
@@ -349,35 +355,39 @@ def timed_attempts(session):
     active = None
     focus_pending = False
 
-    def close(reason, event):
-        if active is not None:
-            row = attempts[active]
+    def close(request, reason, event):
+        if request is not None:
+            row = attempts[request]
             row.update(cutoff=reason, cutoff_seq=event["sequence"], cutoff_tick=event["tick"],
                        deadline_elapsed=event["tick"] >= row["deadline_tick"])
 
     for event in session.timeline:
         kind, request = event["event"], event.get("request_id")
         if kind == "submit":
-            close("retry" if "retry_of" in event else "replacement", event)
-            active = request
             attempt = session.requests[request]
             attempts[request] = dict(request_id=request, preset_mm=attempt["preset_mm"],
                                      submit_seq=event["sequence"], **attempt["timing"],
                                      query_ids=[], shots=[], late_shots=[], post_cutoff_events=0)
+            if attempt["timing"].get("post_cutoff_retry"):
+                attempts[event["retry_of"]]["post_cutoff_events"] += 1
+                close(request, "post_cutoff_retry", event)
+                continue
+            close(active, "retry" if "retry_of" in event else "replacement", event)
+            active = request
             if focus_pending:
-                close("afl_on", event)
+                close(active, "afl_on", event)
                 active = None
         elif kind in ("invalidate", "afl_on"):
             if kind == "afl_on":
                 focus_pending = True
-            close(kind, event)
+            close(active, kind, event)
             active = None
         elif kind == "focus_clear":
             focus_pending = False
         elif request != active or (kind == "shot" and event["tick"] in session.afl_ticks):
             attempts[request]["post_cutoff_events"] += 1
         elif kind == "cancel":
-            close("cancel", event)
+            close(active, "cancel", event)
             active = None
         elif kind == "activate":
             attempts[request]["query_ids"].append(event["query_id"])
@@ -389,7 +399,7 @@ def timed_attempts(session):
             if event["tick"] >= attempt["deadline_tick"]:
                 attempt["late_shots"].append(event["shot"])
     if session.timeline:
-        close("end_of_log", session.timeline[-1])
+        close(active, "end_of_log", session.timeline[-1])
     return list(attempts.values())
 
 

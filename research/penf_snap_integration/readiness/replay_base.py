@@ -76,7 +76,7 @@ def measure(test, native):
         # The old record ABI has no representation for a missing ID.
         # Exclude an incompatible history in full rather than substituting
         # an ordered record or silently dropping a terminal event.
-        compatible = all(e.seq is not None for e in events)
+        compatible = all(e.seq not in (None, 0) for e in events)
         excluded += not compatible
         for e in events:
             oracle.update(e)

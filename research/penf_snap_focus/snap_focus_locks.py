@@ -222,7 +222,7 @@ class Locks:
         return Decision(prior.consumed, calls, withdraw=bool(prior.release_afl and failed))
 
     def edge(self, key, binding, *, edge, sequence, generation, clock, active, status,
-             session, ui_ms, conflict, eligible=True):
+             session, ui_ms, conflict, eligible=True, setup=False):
         timed = self.notice.advance(ui_ms)
         prior = self.held.get(key)
         stamp = sequence if valid_switch_sequence(sequence) else None
@@ -244,10 +244,9 @@ class Locks:
             binding = Binding(None)
         route = binding.resolve(key)
         if not eligible and not photo:
-            # Setup still has a live MF selection. Navigation is handled
-            # before this boundary. A possible stock AFL press escaping
-            # here must revoke focus without predicting a photo service.
-            if active and edge == "down" and route in POSSIBLE_FOCUS:
+            # Stock may see AFL during setup, even before the first OK.
+            # Navigation has already been claimed by the submenu.
+            if (setup or active) and edge == "down" and route in POSSIBLE_FOCUS:
                 return self._uncertain(key, prior, binding, route, edge, stamp, False, photo)
             binding, route = Binding("other"), "other"
         fresh = stamp is not None and stamp > clock
@@ -392,6 +391,7 @@ class LockInputs:
         decision = self.locks.edge(key, binding, edge=edge, sequence=sequence,
                                    generation=generation, clock=clock, active=active,
                                    status=status, session=session, ui_ms=ui_ms, eligible=eligible,
+                                   setup=self.setup_open,
                                    conflict=conflict or (eligible and self.assigned and key in SHORTCUTS))
         if valid_switch_sequence(sequence):
             self._lock_clock(sequence)

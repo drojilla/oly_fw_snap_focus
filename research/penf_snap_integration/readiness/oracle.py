@@ -62,7 +62,7 @@ class Oracle:
             return
         if (e.session, e.attempt) != (self.mount, self.attempt):
             return
-        if e.op == Op.CALLBACK and e.seq is None and self.query and e.query == self.query:
+        if e.op == Op.CALLBACK and e.seq in (None, 0) and self.query and e.query == self.query:
             self.terminal = True
             return
         if e.op == Op.MOVEMENT and e.seq >= (self.stop or self.attempt):

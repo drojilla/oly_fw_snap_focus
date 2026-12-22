@@ -272,12 +272,13 @@ class SnapFocusController:
             return
         # A missing ID can only close the matching live query. Ordered
         # deliveries still advance the boundary even for a retired query.
-        if sequence is not None and not self.observe_sequence(sequence):
+        ordered_id = valid_switch_sequence(sequence)
+        if ordered_id and not self.observe_sequence(sequence):
             return
         if query is None or query is not self._query or self._query_finished:
             return
         self._query_finished = True
-        if (sequence is None or not isinstance(observation, PositionCopy)
+        if (not ordered_id or not isinstance(observation, PositionCopy)
                 or query.slot.pulse is None or query.slot.pulse != observation.position
                 or query.slot.acquired != observation.acquired_sequence):
             return

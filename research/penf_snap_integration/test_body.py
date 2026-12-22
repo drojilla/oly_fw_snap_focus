@@ -341,7 +341,8 @@ class Interactions(unittest.TestCase):
                 body = fixture(False)
                 if raw == CHANGES["MAIN_DIAL"][0]:
                     body.open_setup()
-                self.assertFalse(body.route(raw, sequence=None, delta=1, focus_neutral=True))
+                self.assertEqual(body.route(raw, sequence=None, delta=1, focus_neutral=True),
+                                 raw == CHANGES["MAIN_DIAL"][0])
                 self.assertEqual((body.key_clock, body.last_edge, body.held), (1, {}, {}))
                 if body.setup_open:
                     self.assertTrue(body.route(raw, sequence=2, delta=1))
@@ -575,10 +576,11 @@ class Interactions(unittest.TestCase):
         self.assertFalse(body.route(dial, delta=1))
         body.open_setup()
         tap(body, "DOWN_KEY")
-        for value in (None, False, True, 0, -2, 1.0):
-            self.assertFalse(body.route(dial, delta=value))
+        for sequence, value in enumerate((None, False, True, 0, -2, 1.0), 4):
+            self.assertFalse(body.route(dial, delta=value, sequence=sequence))
+            self.assertEqual(body.draft.distance, 2000)
         self.assertTrue(body.route(dial, delta=-1, sequence=25))
-        self.assertFalse(body.route(dial, delta=1, sequence=25))
+        self.assertTrue(body.route(dial, delta=1, sequence=25))
         self.assertEqual((body.distance, body.draft.distance), (2000, 1500))
         tap(body, "OK_KEY")
         self.assertEqual(body.distance, 1500)

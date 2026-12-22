@@ -160,8 +160,11 @@ synthetic,E122,3101,L1,test,S01,7,shot,R1,Q1,,,,,S01-1000-N01,,,
 3. With a verified monotonic clock and application deadline, use the
    [timed template](../focus-timed-events.csv) instead. Record units and
    origin, `tick` on every row and `deadline_tick` on initial submission.
-   Link each retry with `retry_of` to the previous attempt. Retain the
-   original exclusive deadline. An exposure on the deadline is late.
+   Link each retry with `retry_of` to the previous attempt in that transfer.
+   Include retries after AFL, cancellation or loss of the selection.
+   Keep the original exclusive deadline. An exposure on the deadline is late.
+   Review [post-cutoff retries](../OPTICAL-ANALYSIS.md#timed-event-log)
+   separately and exclude their shots from calibration.
    Sequence numbers and timer scans cannot establish elapsed time.
    Leave timing unverified if the clock or deadline is missing.
 4. For a fresh chronological log, copy the template **before** filling
