@@ -15,6 +15,7 @@ checks lock handling and recovery in the simulation.
 - [Reproduce the C1–C5 input contract checks, including 112,048 injected anomalies](../penf_snap_integration/PLAN.md#round-twenty-three-digest-changes)
 - Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 75,708 synthetic histories and 311,516 steps each.
 - [Stock focus coexistence](../penf_snap_integration/coexistence_stock/README.md) · [Lock assignments and release behaviour](../penf_snap_integration/afl_assignments/README.md)
+- [Touch shutter, AF target placement and Snap in MF](TOUCH-STUDY.md)
 - [Lock ownership, uncertain exposure and recovery after a missed release](../penf_snap_integration/CONTROLLER.md#per-key-state-machine)
 - [Fn1 and Fn2 ownership after reassignment](../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts) · [Reassigning Fn shortcuts after a missed release](../penf_snap_integration/USER-GUIDE.md#back-to-normal)
 - [Snap controls and blocked-button notices](../penf_snap_integration/USER-GUIDE.md)
