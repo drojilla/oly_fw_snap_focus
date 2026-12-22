@@ -1,0 +1,546 @@
+"""Strict input contract, synthetic PEN-F 3101 host histories only.
+
+Run from the root with
+python3 -B -m unittest research/penf_snap_integration/test_contract_oracle.py
+"""
+
+from collections import Counter
+from itertools import product
+from pathlib import Path
+from random import Random
+import sys
+import unittest
+
+if __package__:
+    from .contract_oracle import Contract, DISTANCES, FN, KEYS, LIMIT, SETUP
+else:  # verify.py discovers tests directly in this directory.
+    from contract_oracle import Contract, DISTANCES, FN, KEYS, LIMIT, SETUP
+
+
+EDGES = ("down", "repeat", "long", "up")
+STATES = ("off", "pending", "ready")
+SEED = 310122
+
+
+class ContractRules(unittest.TestCase):
+    """Literal examples, independent of both the generator and the adapters."""
+
+    def test_c1_input_clock(self):
+        c = Contract()
+        self.assertFalse(c.edge("HALF", "down", 1, 1))
+        self.assertFalse(c.edge("FULL", "down", 2, 2))
+        self.assertEqual(c.clock, 2)
+        self.assertTrue(c.edge("FN1", "down", 3, 3))
+        self.assertTrue(c.edge("FN1", "up", LIMIT, 3))
+        self.assertFalse(c.edge("FN2", "down", 1, 1))
+        self.assertEqual((c.clock, c.state, c.cleared), (LIMIT, "off", False))
+
+    def test_c2_c3_one_owner_and_one_action(self):
+        c = Contract()
+        self.assertTrue(c.edge("FN1", "down", 1, 1))
+        self.assertEqual(c.state, "pending")
+        c.assigned = False
+        self.assertTrue(c.edge("FN1", "repeat", 2, 1))
+        self.assertTrue(c.edge("FN1", "long", 3, 1))
+        self.assertTrue(c.edge("FN1", "up", 4, 1))
+        self.assertEqual(c.state, "pending")
+        self.assertFalse(c.edge("FN2", "down", 5, 5))
+        c.assigned = True
+        self.assertFalse(c.edge("FN2", "up", 6, 5))
+        self.assertTrue(c.edge("FN2", "down", 7, 7))
+        self.assertTrue(c.edge("FN2", "repeat", 8, 7))
+        self.assertEqual((c.state, c.preset), ("pending", 3))
+        self.assertTrue(c.edge("FN1", "down", 9, 9))
+        self.assertEqual(c.state, "off")
+
+    def test_c3_menu(self):
+        for key in SETUP:
+            c = Contract()
+            self.assertFalse(c.edge(key, "down", 1, 1))
+            c.setup()
+            self.assertTrue(c.edge(key, "down", 2, 2))
+        for close, result in (("OK", ("pending", 3, True)), ("MENU", ("off", 2, False))):
+            c = Contract(assigned=False)
+            c.setup()
+            for n, key in enumerate(("RIGHT", "DOWN", "MAIN", "DOWN", "SUB"), 1):
+                self.assertTrue(c.edge(key, "down", n, n))
+            self.assertEqual(c.draft, [True, 3, True])
+            self.assertEqual((c.state, c.preset, c.assigned), ("off", 2, False))
+            self.assertTrue(c.edge(close, "down", 6, 6))
+            self.assertIsNone(c.draft)
+            self.assertEqual((c.state, c.preset, c.assigned), result)
+        c = Contract("ready")
+        c.setup()
+        self.assertTrue(c.edge("OK", "down", 1, 1))
+        self.assertEqual(c.state, "ready")
+        c.setup()
+        c.edge("DOWN", "down", 2, 2)
+        c.edge("LEFT", "down", 3, 3)
+        self.assertTrue(c.edge("OK", "down", 4, 4))
+        self.assertEqual((c.state, c.preset), ("pending", 1))
+
+    def test_c3_stock_focus_lock(self):
+        c = Contract("ready")
+        self.assertFalse(c.edge("AEL", "down", 1, 1))
+        self.assertTrue(c.edge("AFL", "down", 2, 2))
+        self.assertEqual(c.state, "ready")
+        self.assertFalse(c.edge("AFL", "down", 3, 3))  # R2, possible stock focus
+        self.assertEqual((c.state, c.cleared), ("off", False))
+        c = Contract("ready")
+        c.setup()
+        self.assertFalse(c.edge("AFL", "down", 3, 3))
+        self.assertEqual((c.state, c.draft, c.cleared), ("off", None, False))
+        c = Contract()
+        self.assertFalse(c.edge("AFL", "down", 1, 1))
+        self.assertTrue(c.edge("FN1", "down", 2, 2))
+        self.assertEqual((c.state, c.notice), ("off", True))
+        self.assertFalse(c.edge("AFL", "up", 3, 1))
+        c.manual_clear(4)
+        self.assertFalse(c.cleared)
+
+    def test_c4_bad_fields_and_orphans(self):
+        invalid = (None, True, False, 0, -1, 1 << 32, "8", 8.0)
+        cases = [("RIGHT", "repeat", s, 7) for s in (*invalid, 6, 7)]
+        cases += [("RIGHT", "long", 8, g) for g in (*invalid, 7.0, 6, 8)]
+        cases += [("LEFT", k, 8, 7) for k in ("repeat", "long", "up")]
+        cases += [("RIGHT", "down", 7, 7), ("FN2", "down", 8, 7)]
+        for event in cases:
+            with self.subTest(event=event):
+                c = Contract("ready")
+                c.setup()
+                self.assertTrue(c.edge("DOWN", "down", 6, 6))
+                self.assertTrue(c.edge("RIGHT", "down", 7, 7))
+                self.assertEqual(c.draft, [True, 3, True])
+                self.assertFalse(c.edge(*event))
+                self.assertEqual((c.state, c.cleared, c.clock), ("off", False, 7))
+                self.assertEqual((c.draft, c.preset, c.assigned, c.live), (None, 2, True, {}))
+
+    def test_c4_other_holds_and_manual_recovery(self):
+        c = Contract("ready")
+        self.assertTrue(c.edge("AFL", "down", 1, 1))
+        self.assertTrue(c.edge("FN2", "down", 2, 2))
+        self.assertFalse(c.edge("UP", "down", None, None))
+        self.assertFalse(c.edge("AFL", "long", 3, 1))
+        self.assertFalse(c.edge("FN2", "up", 4, 2))
+        self.assertFalse(c.edge("AFL", "up", 5, 1))
+        c.manual_clear(5)
+        self.assertFalse(c.cleared)
+        for n in (6, 8):
+            self.assertTrue(c.edge("FN1", "down", n, n))
+            self.assertTrue(c.edge("FN1", "up", n + 1, n))
+            self.assertEqual(c.state, "off")
+        c.manual_clear(10)
+        self.assertTrue(c.cleared)
+        self.assertTrue(c.edge("FN1", "down", 11, 11))  # dismiss
+        self.assertTrue(c.edge("FN1", "up", 12, 11))
+        self.assertTrue(c.edge("FN1", "down", 13, 13))
+        self.assertEqual(c.state, "pending")
+
+    def test_c5_retirement(self):
+        c = Contract()
+        for n in range(1, 101):
+            c.edge("UP", "down", n, n)
+            self.assertEqual(c.live, {"UP": (n, False)})
+        c.edge("UP", "up", 101, 100)
+        self.assertFalse(c.live)
+        c.edge("FN1", "down", 102, 102)
+        c.setup()
+        self.assertFalse(c.live)
+        c.edge("UP", "down", 103, 103)
+        c.edge("MENU", "down", 104, 104)
+        self.assertFalse(c.live)
+        self.assertFalse(c.edge("MENU", "up", 105, 104))
+        self.assertFalse(c.cleared)
+        c.edge("FULL", "down", 106, 106)
+        c.sleep()
+        self.assertEqual((c.live, c.clock, c.state), ({}, 106, "off"))
+
+
+# Four nominal source slots. Mutate the wire data, never the oracle state.
+BAD = {"missing": None, "bool": True, "text": "10", "float": 10.0,
+       "zero": 0, "negative": -1, "overflow": LIMIT + 1}
+
+
+def press(key, first):
+    return [(key, kind, n, first) for n, kind in enumerate(EDGES, first)]
+
+
+def injections(key, slot, first=10):
+    normal = press(key, first)
+    head, tail = normal[:slot], normal[slot + 1:]
+    _, kind, n, g = normal[slot]
+    last = 4 if n == 10 else n - 1
+    for label, bad in dict(BAD, stale=last - 1, tied=last).items():
+        yield "seq-" + label, head + [(key, kind, bad, g)] + tail
+    for label, bad in dict(BAD, mismatch=9).items():
+        yield "gen-" + label, head + [(key, kind, n, bad)] + tail
+    yield "duplicate", head + [normal[slot]] * 2 + tail
+    # Keep every position reachable without ever pressing the orphan's key.
+    prefix = [("LEFT" if key == "UP" else "UP", k, s, p) for _, k, s, p in head]
+    for orphan in ("up", "repeat", "long"):
+        yield "orphan-" + orphan, prefix + [(key, orphan, n, 7)] + tail
+
+
+def histories():
+    rng = Random(SEED)
+    symbols = tuple(product(KEYS, EDGES))
+    starts = list(product(STATES, (False, True), (False, True)))
+    for state, assigned, editing in starts:
+        base = state, assigned, editing
+        # All length-two words, including every length-one prefix. A release
+        # names the first down if one exists, otherwise a non-live generation.
+        for (a, x), (b, y) in product(symbols, repeat=2):
+            yield base, "pairs", [(a, x, 5, 5 if x == "down" else 3),
+                                  (b, y, 6, 6 if y == "down" else 5)]
+        for key in KEYS:
+            for slot in range(4):
+                for fault, events in injections(key, slot):
+                    yield base, fault, events
+            for change in ("close" if editing else "open", "sleep", "tick"):
+                yield base, change, [(key, "down", 5, 5), change, (key, "repeat", 6, 5),
+                                     (key, "long", 7, 5), (key, "up", 8, 5)]
+            yield base, "limit", [(key, "down", LIMIT, LIMIT), (key, "up", 1, LIMIT)]
+            yield base, "late-up", [(key, "down", 5, 5), (key, "up", 6, 5),
+                                    (key, "down", 7, 7), (key, "up", 8, 5), (key, "up", 9, 7)]
+        for close in ("OK", "MENU"):
+            path = [(k, "down", n, n) for n, k in
+                    enumerate(("DOWN", "MAIN", "DOWN", "RIGHT", close), 5)]
+            yield base, "commit", path
+            yield base, "rollback", path[:-1] + [(close, "down", 9, None)]
+            if editing:
+                for keys in (("RIGHT",), ("UP", "RIGHT"), ("DOWN", "MAIN")):
+                    edits = [(k, "down", n, n) for n, k in enumerate(keys, 5)]
+                    yield base, "rollback", edits + [(close, "down", 9, None)]
+                yield base, "close-held", [("DOWN", "down", 5, 5), (close, "down", 6, 6),
+                                          ("DOWN", "up", 7, 5)]
+        if not editing:
+            yield base, "stock-afl", [("AFL", "down", 5, 5), ("FN1", "down", 6, 6),
+                                      ("FN1", "up", 7, 6), ("AFL", "up", 8, 5)]
+            yield base, "two-owners", [("FN2", "down", 5, 5), ("AFL", "down", 6, 6),
+                                       ("RIGHT", "down", 6, 6), ("AFL", "repeat", 7, 6),
+                                       ("FN2", "long", 8, 5), ("AFL", "up", 9, 6),
+                                       ("FN2", "up", 10, 5)]
+            yield base, "reuse", [("UP", "down", 5, 6), ("FN2", "down", 5, 5)]
+        # The second Fn1 attempt before clearance catches a dismissed warning
+        # mistaken for permission to start. The next pair exercises recovery.
+        for key in FN:
+            path = [(key, "down", 5, 5), ("FULL", "up", 6, 3),
+                    (key, "repeat", 7, 5), (key, "up", 8, 5)]
+            for n in (9, 11, 14, 16):
+                if n == 14:
+                    path.append("clear")
+                path.extend([("FN1", "down", n, n), ("FN1", "up", n + 1, n)])
+            yield base, "recovery", path
+        for _ in range(24):
+            # Producer state is separate from delivery. Cross setup boundaries
+            # with outstanding presses and interleave a large controller ID.
+            events, held = [], {}
+            change = "close" if editing else "open"
+            for n in range(5, 37):
+                if n in (10, 23):
+                    events.append(change)
+                    change = "open" if change == "close" else "close"
+                if n == 16:
+                    events.append("tick")
+                if held and rng.randrange(2):
+                    key = rng.choice(sorted(held))
+                    kind = rng.choice(EDGES[1:])
+                    events.append((key, kind, n, held[key]))
+                    if kind == "up":
+                        del held[key]
+                else:
+                    key = rng.choice(KEYS)
+                    held[key] = n
+                    events.append((key, "down", n, n))
+            yield base, "seeded", events
+
+    # Also move each fault through all 32 positions of a seeded longer
+    # history. Keep setup open and every earlier press complete, so a
+    # closing key or lost release cannot cause a premature first failure.
+    pool = [k for k in KEYS if k not in ("MENU", "OK", "AFL")]
+    for position in range(32):
+        keys = rng.sample(pool, 8)
+        path = [e for i, key in enumerate(keys) for e in press(key, 10 + 4 * i)]
+        i, slot = divmod(position, 4)
+        start = i * 4
+        for fault, events in injections(keys[i], slot, 10 + start):
+            mutated = path[:start] + events + path[start + 4:]
+            yield starts[position % len(starts)], "long-" + fault, mutated
+
+
+class Driver:
+    """Translate wire events only. Both adapters see the same synthetic inputs."""
+
+    def __init__(self):
+        here = Path(__file__).resolve().parent
+        sys.path.insert(0, str(here))
+        try:
+            from body import Body
+            from snap_focus_session import SnapFocusSession
+            from controls import CHANGES, KEYS as codes
+            from lock_checks import cases
+            from protocol import Op
+            from workflow import PROFILES
+        finally:
+            sys.path.remove(str(here))
+        self.Body, self.Session, self.op = Body, SnapFocusSession, Op
+        self.profiles = {p.preset_mm: p for p in PROFILES}
+        self.lens = PROFILES[0].lens_id
+        self.codes = {k: codes[name] for k, name in zip(
+            ("HALF", "FULL", *SETUP[:6], *FN),
+            ("1ST_RELEASE", "2ND_RELEASE", "UP_KEY", "DOWN_KEY", "LEFT_KEY",
+             "RIGHT_KEY", "OK_KEY", "MENU_KEY", "CUSTOM_KEY", "CUSTOM2_KEY"), strict=True)}
+        self.codes.update(MAIN=CHANGES["MAIN_DIAL"], SUB=CHANGES["SUB_DIAL"])
+        # Public fixture records only. Action 7, MF profiles 0 and 2, hold.
+        self.locks = {}
+        for key, code, profile in (("AEL", "0x90", 0), ("AFL", "0x94", 2)):
+            row = dict(action=7, profile=profile, result=0)
+            entry = dict(callback=dict(logical=code), ordinary=[row], alternate=[])
+            logical, _, binding, _ = next(cases(dict(assignments=[entry])))
+            self.locks[key] = logical, binding
+
+    def start(self, state, assigned, editing):
+        b = self.body = self.Body(mode="MF", assigned=True)
+        s = self.session = self.Session("MF", assigned=True)
+        self.mount = b.attach(self.lens, tuple(self.profiles.values()))
+        s.observe_lens(self.lens)
+        self.clear(4 if state == "off" else 2)
+        if state != "off":
+            raw, logical = self.codes["FN1"]
+            b.route(raw, sequence=3, generation=3)
+            _, target = s.key_event(logical, sequence=3, generation=3, now=3, deadline=103,
+                                    calibration=self.profiles[2000], tolerance=1)
+            b.route(raw + 0x10000, sequence=4, generation=3)
+            s.key_event(logical + 1, sequence=4, generation=3, now=3, deadline=103)
+            if state == "ready":
+                b.trace.ack()
+                b.observe(self.op.STOP, value=1)
+                b.observe(self.op.QUERY)
+                b.trace.copied(100)
+                b.observe(self.op.ENQUEUE)
+                b.observe(self.op.CALLBACK)
+                engine = s.controller
+                engine.complete_a3(target, 0, 4, now=4)
+                stop = engine.observe_stop(target, 5, now=5)
+                query = engine.activate_query(target, 6, now=6)
+                copy = query.response_copied(7, 4, 100)
+                engine.observe_enqueue(query, 8, 0, now=8)
+                engine.complete_query(query, 0, copy, now=9, stop=stop, sequence=9)
+        b.assigned = s.assigned = assigned
+        if editing:
+            b.open_setup()
+            s.open_setup()
+
+    def clear(self, n):
+        self.body.manual(self.mount, False, sequence=n)
+        self.session.manual_switch(self.session.session, n, False)
+
+    def send(self, event, now):
+        b, s = self.body, self.session
+        if event == "open":
+            b.open_setup()
+            s.open_setup()
+        elif event == "close":
+            b.enter("photo")
+            s.set_photo(True)
+        elif event == "sleep":
+            b.enter("sleep")
+            s.sleep()
+        elif event == "tick":
+            b.observe(self.op.TICK, seq=1000, now=now)
+            s.controller.observe_sequence(1000)
+        elif event == "clear":
+            self.clear(13)
+        else:
+            key, kind, n, g = event
+            args = dict(sequence=n, generation=g, edge=kind, now=now)
+            if key in self.locks:
+                return tuple(a.lock_edge(*self.locks[key], **args).consumed for a in (b, s))
+            raw, logical = self.codes[key]
+            if kind == "up" and key not in ("MAIN", "SUB"):
+                raw += 0x10000
+                logical += 1
+                del args["edge"]
+            mm = s.draft.distance if s.draft is not None else s.distance
+            if key == "FN2":
+                mm = DISTANCES[(DISTANCES.index(s.distance) + 1) % len(DISTANCES)]
+            consumed = b.route(raw, focus_neutral=True, delta=1, **args)
+            s.key_event(logical, focus_neutral=True, delta=1, deadline=now + 100,
+                        calibration=self.profiles[mm], tolerance=1, **args)
+            return consumed, s.last_consumed
+        return None, None
+
+    def observe(self, routes, now):
+        b, s = self.body, self.session
+        for adapter, consumed, status, clear in (
+                (b, routes[0], b.status, b.trace.oracle.clear),
+                (s, routes[1], s.controller.state(now), s.manual is False)):
+            d = adapter.draft
+            draft = None if d is None else (d.row, d.enabled, d.distance, d.assigned)
+            yield (consumed, adapter.active, status == "ready", clear,
+                   draft, adapter.distance, adapter.assigned, adapter.key_clock)
+
+
+def expected(c, event):
+    consumed = None
+    if event == "open":
+        c.setup()
+    elif event == "close":
+        c.close()
+    elif event == "sleep":
+        c.sleep()
+    elif event == "clear":
+        c.manual_clear(13)
+    elif event not in (None, "tick"):
+        consumed = c.edge(*event)
+    d = c.draft
+    draft = None if d is None else (c.row, d[0], DISTANCES[d[1]], d[2])
+    return (consumed, c.state != "off", c.state == "ready", c.cleared, draft,
+            DISTANCES[c.preset], c.assigned, c.clock)
+
+
+FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment", "clock")
+ADAPTERS = ("Body", "SnapFocusSession")
+
+
+def compare_steps(driver, base, events):
+    """Reproduce each difference from just its initial conditions and prefix."""
+    state, assigned, editing = base
+    c = Contract(state, assigned, clock=4)
+    if editing:
+        c.setup()
+    driver.start(*base)
+    initial = expected(c, None)
+    for name, actual in zip(ADAPTERS, driver.observe((None, None), 10), strict=True):
+        if actual != initial:
+            raise AssertionError((name, "fixture", base, initial, actual))
+    for i, event in enumerate(events):
+        want = expected(c, event)
+        now = 12 + i
+        routes = driver.send(event, now)
+        yield want, tuple(driver.observe(routes, now))
+
+
+def signature(want, got):
+    """A plus means unexpectedly true/present. A minus means unexpectedly absent."""
+    fields = []
+    for key, a, b in zip(FIELDS, want, got, strict=True):
+        if a == b:
+            continue
+        if key == "draft":
+            key = "+draft" if a is None else "-draft" if b is None else "draft-edit"
+        elif key == "clock":
+            key = ("+" if b > a else "-") + key
+        elif key != "distance":
+            key = ("+" if b else "-") + key
+        fields.append(key)
+    return tuple(fields)
+
+
+def minimize(driver, base, path, predicate):
+    """Keep the triggering event. Drop context while the observation survives."""
+    i = 0
+    while i < len(path) - 1:
+        candidate = path[:i] + path[i + 1:]
+        if predicate(list(compare_steps(driver, base, candidate))):
+            path, i = candidate, 0
+        else:
+            i += 1
+    return path
+
+
+class Differential(unittest.TestCase):
+    def test_both_adapters(self):
+        try:
+            driver = Driver()
+            self.compare(driver)
+        except (ImportError, AttributeError, TypeError) as error:
+            # A change in the calling convention is distinct from a broken
+            # implementation. Never turn errors inside an adapter into skips.
+            frame = error.__traceback__
+            while frame.tb_next:
+                frame = frame.tb_next
+            if frame.tb_frame.f_code.co_filename != __file__:
+                raise
+            if not isinstance(frame.tb_frame.f_locals.get("self"), Driver):
+                raise
+            if isinstance(error, TypeError) and "argument" not in str(error):
+                raise
+            reason = f"Contract driver API mismatch at line {frame.tb_lineno}: {error}"
+            print(reason)
+            self.skipTest(reason)
+
+    def compare(self, driver):
+        coverage, mismatches, failures, behavior = Counter(), Counter(), Counter(), Counter()
+        fields = {name: Counter() for name in ADAPTERS}
+        first = Counter()
+        examples, effects = {}, {}
+        steps = disagreements = 0
+        for base, group, events in histories():
+            coverage[group] += 1
+            seen, visible = set(), set()
+            for i, (want, results) in enumerate(compare_steps(driver, base, events)):
+                steps += 1
+                disagreements += results[0] != results[1]
+                for name, got in zip(ADAPTERS, results, strict=True):
+                    if got == want:
+                        continue
+                    mismatches[name] += 1
+                    diff = signature(want, got)
+                    fields[name].update(diff)
+                    for field in diff:
+                        if (name, field) not in effects or i + 1 < len(effects[name, field][-1]):
+                            effects[name, field] = base, events[:i + 1]
+                    if got[:-1] != want[:-1]:
+                        visible.add(name)
+                    if name in seen:
+                        continue
+                    seen.add(name)
+                    failures[name, group] += 1
+                    key = (name if results[0] != results[1] else "Both", diff)
+                    if key[0] != "Both" or name == ADAPTERS[0]:
+                        first[key] += 1
+                    if key not in examples or i + 1 < len(examples[key][-1]):
+                        examples[key] = base, events[:i + 1]
+            behavior.update(visible)
+        print(f"Contract seed {SEED}, {len(KEYS)} keys, {sum(coverage.values())} histories, "
+              f"{steps} steps per adapter, {disagreements} cross-adapter differences. "
+              f"Histories by group: {dict(coverage)}")
+        self.assertEqual(coverage["pairs"], 12 * (14 * 4) ** 2)
+        for fault, _ in injections("UP", 0):
+            self.assertEqual(coverage[fault], 12 * 14 * 4, fault)
+            self.assertEqual(coverage["long-" + fault], 32, fault)
+        for name in ADAPTERS:
+            counts = {g: failures[name, g] for g in coverage if failures[name, g]}
+            print(f"{name}: {sum(counts.values())} divergent histories, "
+                  f"{behavior[name]} excluding clock-only differences, "
+                  f"{mismatches[name]} divergent steps. Differences by field: {dict(fields[name])}. "
+                  f"Histories by group: {counts}")
+        if examples:
+            lines = []
+            for (name, diff), (base, path) in examples.items():
+                indexes = (0, 1) if name == "Both" else (ADAPTERS.index(name),)
+
+                def reproduces(steps):
+                    if any(a != results[j] for a, results in steps[:-1] for j in indexes):
+                        return False
+                    want, results = steps[-1]
+                    return all(signature(want, results[j]) == diff for j in indexes)
+
+                path = minimize(driver, base, path, reproduces)
+                lines.append(f"{name} {first[name, diff]} {' '.join(diff)} from {base} {path}")
+            for (name, field), (base, path) in effects.items():
+                if any(field in d and who in (name, "Both") for who, d in examples):
+                    continue
+                j = ADAPTERS.index(name)
+
+                def subsequent(steps):
+                    want, results = steps[-1]
+                    return (any(a != r[j] for a, r in steps[:-1])
+                            and field in signature(want, results[j]))
+
+                path = minimize(driver, base, path, subsequent)
+                lines.append(f"{name} subsequent {field} from {base} {path}")
+            self.fail("Minimal examples per first difference (+ excess, - missing). "
+                      "Start (state, assigned, setup), then (key, edge, sequence, generation):\n"
+                      + "\n".join(lines))

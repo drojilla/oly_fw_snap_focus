@@ -133,6 +133,10 @@ def integration():
     python(LAB / "verify.py", "--source", UI)
 
 
+def contract_oracle():
+    python("-m", "unittest", LAB / "test_contract_oracle.py")
+
+
 def browser():
     shell = shutil.which("chrome-headless-shell")
     if not shell:
@@ -195,6 +199,7 @@ WORKFLOW = (
     exclusions, upstream, contracts, loopback, tooling, deferred_switches, fn_release,
     storage, calibration_loading, clutch_source, coexistence_stock, afl_assignments, variants,
     code_space, rendering, physical, focus, timing, interruption_order, integration, links,
+    contract_oracle,
 )
 
 
