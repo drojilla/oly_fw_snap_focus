@@ -29,12 +29,14 @@ or **Try inseparable locks**. ESP and JPN select Spanish and Japanese.
 All 32 other settings show English. The sandbox demonstrates appearance.
 The replay uses decisions from the virtual button model.
 
-The [replay](../workflow.py) takes the meaning, visibility and remaining
-time from the lock model. The [presentation catalogue](languages.py)
-selects the words. The [desktop timer](../notice.js) uses a separate
-monotonic millisecond clock. Each replay step samples the remaining
-lifetime. Changing outputs keeps that deadline. Navigation away clears
-the message.
+The [lock model](../../penf_snap_focus/snap_focus_locks.py) selects the
+text or icon once at the blocked press. Both virtual displays return
+that asset. The [replay](../workflow.py) copies the displayed asset and
+its remaining lifetime. The adapters, interactive preview and space study
+share [one catalogue](../../penf_snap_focus/snap_focus_notices.py).
+The [desktop timer](../notice.js) uses a separate monotonic millisecond
+clock. Changing outputs keeps the deadline. Navigation away clears the
+message.
 
 ## Behaviour and placement
 
@@ -66,6 +68,24 @@ orphan edge shows no notice. A request that escaped the filter follows the
   icon, HSL, refresh events and timers alone. No safe idle wakeup,
   placement rectangle, memory allocation, timer units or hardware paint
   has been established. A missed paint must never restore stale Ready.
+
+### UI clock in the model
+
+`Body.route` and `SnapFocusSession.key_event` treat an omitted `ui_ms`
+as the last simulated UI tick, initially zero. Supply elapsed milliseconds
+explicitly to advance time. An explicit `None`, a negative value or an
+invalid type cancels the transient label. A lower valid sample cancels
+the previous label and starts a new clock interval immediately. A blocked
+press at that sample can show a fresh notice for 1,000 ms. A paint from a
+retired generation cannot change the new deadline. The input sequence
+and controller deadline use separate clocks.
+
+The [differential replay](../lock_checks.py) compares both displays for
+each stock ID, an unknown ID and a mismatched tag in Focusing and Ready.
+Each of the 72 cases includes a focus press at `0xffffffff`, a simulated
+whole-button block at zero, both releases and expiry. The wrap is a test
+input. The PEN-F UI clock source, width, wrap and continuity across sleep
+and wake remain open for physical testing.
 
 ## How the camera chooses a language
 
@@ -201,12 +221,13 @@ contains U+221E. See [stock OSD constraints](../../../docs/tooling/pen-f/RESOURC
 
 ## Proposed catalogue and fallback
 
-Use setting 1509 and its validated resource tag. ID 0 (jpn) selects
-Japanese, 4 (esp) Spanish and 1 (enu) English. IDs 2, 3 and 5–33 use
-the same English strings as ID 1, with the current menu font. Neither
-menu position nor LC identifies the active text. Hide a stale notice
-during reload and reject invalid IDs, mismatched tags and incomplete
-loads. English fallback applies only to a valid pair.
+Use setting 1509 and its resource tag. Only 0 with jpn selects Japanese
+and 4 with esp selects Spanish. Every other combination, including an
+unknown ID or a mismatched tag, selects English for a new blocked press.
+Reloading cancels any old notice. The stock [resource check](languages.py)
+still requires a valid pair. Selecting English for the virtual label gives
+no assurance that a failed or partial load left a usable font on camera.
+Verify the active font and load generation before physical drawing.
 
 The [budget](../code_space/README.md#owner-language-policy-of-2026-12-22)
 counts terminated UTF-16LE. The two strings take 54 bytes in English,

@@ -8,7 +8,7 @@ from struct import pack, pack_into, unpack_from
 from coexistence_stock import probe as stock
 from check_focus_display import label
 from penf_emulator import IMAGE, Region, execute, image_region
-from snap_focus_locks import TAGS
+from snap_focus_notices import NOTICES, TAGS, notice_asset, notice_language
 from stock_inputs import require
 from stock_mode import MODE_OBJECT
 
@@ -24,27 +24,6 @@ LANGUAGE_WINDOWS = {
 }
 SETTING, GETTER, SETTER, LOAD, LOG = 1509, 0x607359EF, 0x607363B3, 0x60735E1C, 0x60D1075C
 STRINGS = 2892
-
-# Original Snap text. Keep the two meanings separate from the stock lock routes.
-NOTICES = {
-    "enu": {"focus": "AFL blocked", "button": "Button blocked"},
-    "esp": {"focus": "AFL bloqueado", "button": "Botón bloqueado"},
-    "jpn": {"focus": "AFL無効", "button": "ボタン無効"},
-}
-
-
-def notice_language(mode, tag):
-    """Select by setting 1509 after checking the active resource tag."""
-    if type(mode) is not int or not 0 <= mode < len(TAGS) or TAGS[mode] != tag:
-        return None
-    return {0: "jpn", 4: "esp"}.get(mode, "enu")
-
-
-def notice_asset(mode, tag, kind, *, fits=True):
-    language = notice_language(mode, tag)
-    if language is None or kind not in NOTICES[language]:
-        return None
-    return NOTICES[language][kind] if fits is True else "icon-" + kind
 
 
 def check_glyphs(strings, index):

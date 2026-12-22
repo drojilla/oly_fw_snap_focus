@@ -214,12 +214,14 @@ class EvidenceTests(unittest.TestCase):
                 self.assertEqual(languages.notice_asset(mode, tag, kind), text)
                 self.assertEqual(languages.notice_asset(mode, tag, kind, fits=False), "icon-" + kind)
 
-    def test_incoherent_resources_do_not_select_english(self):
+    def test_incoherent_resources_fail_validation_but_show_english(self):
         for mode, tag in ((-1, "rom"), (34, "enu"), (False, "jpn"), (True, "enu"),
-                          (4.0, "esp"), ("4", "esp"), (0, "enu"), (4, "deu"), (2, None)):
+                          (4.0, "esp"), ("4", "esp"), (0, "enu"), (4, "enu"), (4, "deu"), (2, None)):
             self.assertIsNone(languages.notice_language(mode, tag))
-            for kind in ("focus", "button"):
-                self.assertIsNone(languages.notice_asset(mode, tag, kind))
+            for kind, text in languages.NOTICES["enu"].items():
+                self.assertEqual(languages.notice_asset(mode, tag, kind), text)
+                self.assertEqual(languages.notice_asset(mode, tag, kind, fits=False), "icon-" + kind)
+            self.assertIsNone(languages.notice_asset(mode, tag, "unknown"))
         self.assertIsNone(languages.notice_asset(1, "enu", "unknown"))
 
     def test_documented_inventory_and_key_table(self):

@@ -6,12 +6,13 @@ import unittest
 
 from lab_paths import HERE
 from body import Body
+from controls import KEYS
 from lock_checks import (check_routed_case, fixtures, lock_matrix, lock_recovery, routed_cases,
                          synthetic_locks)
 from protocol import Op, STATE_WORDS
 from traces import mounted, ready_path
 from workflow import PROFILES, SUPPORTED, fixture, tap
-from snap_focus_locks import Binding, CATALOGUE, Decision, notice_asset
+from snap_focus_locks import Binding, Decision, notice_asset
 from snap_focus_session import SnapFocusSession
 
 DATA = json.loads((HERE / "afl_assignments/evidence.json").read_bytes())
@@ -181,18 +182,26 @@ class LockRouting(unittest.TestCase):
         self.edge(self.focus, 7, ui_ms=1400)
         self.body.open_setup()
         self.assertIsNone(notice.paint(1401))
+        self.body.restart()
+        self.body.manual(self.body.attach(SUPPORTED, PROFILES), False, sequence=8)
+        self.body.start()
+        self.edge(self.focus, 9, ui_ms=0)
+        self.assertEqual(self.body.display(ui_ms=999).notice, "AFL blocked")
+        self.assertIsNone(self.body.display(ui_ms=1000).notice)
 
-    def test_adapter_notice_inputs_before_localization(self):
-        rows = DATA["languages"]["rows"]
-        self.assertEqual(len(CATALOGUE), 34)
-        for row in rows:
+    def test_adapter_uses_the_measured_catalogue_and_width_fallback(self):
+        from afl_assignments import languages
+        self.assertIs(notice_asset, languages.notice_asset)
+        for row in DATA["languages"]["rows"]:
             mode, tag = row["mode"], row["tag"]
-            self.assertEqual(CATALOGUE[mode][0], tag)
-            for kind, english in (("focus", "AFL blocked"), ("button", "Button blocked")):
-                icon = "icon-" + kind
-                self.assertEqual(notice_asset(mode, tag, kind), english if mode == 1 else icon)
-                self.assertEqual(notice_asset(mode, "?", kind), icon)
-                self.assertEqual(notice_asset(mode, tag, kind, fits=False), icon)
+            notice = self.body.locks.notice
+            notice.language(mode, tag)
+            language = tag if tag in ("esp", "jpn") else "enu"
+            for kind, text in languages.NOTICES[language].items():
+                for fits in (True, False):
+                    notice.fits = fits
+                    notice.show(10, self.key, kind)
+                    self.assertEqual(self.body.display(ui_ms=10).notice, text if fits else "icon-" + kind)
 
     def test_preview_localizes_live_decisions_and_keeps_icon_controls(self):
         from workflow import lock_preview
@@ -297,7 +306,7 @@ class EdgeCases(unittest.TestCase):
         notice.language(4, "esp")
         self.assertIsNone(notice.paint(47))
         body.lock_edge(0x80, Binding("mixed"), sequence=3, ui_ms=48)
-        self.assertEqual(notice.paint(48), "icon-button")
+        self.assertEqual(notice.paint(48), "Botón bloqueado")
         body.observe(Op.MOVEMENT)
         self.assertIsNone(notice.paint(49))
         body.lock_edge(0x68, Binding(9), sequence=4, ui_ms=50)
@@ -499,10 +508,30 @@ class EdgeCases(unittest.TestCase):
         self.assertIsNone(body.display(ui_ms=1250).notice)
         self.assertEqual(body.status, "pending")
 
-    def test_adapter_retains_distinct_icon_inputs_before_localization(self):
-        for mode, (_, assets) in CATALOGUE.items():
-            if mode != 1:
-                self.assertEqual(assets, {"focus": "icon-focus", "button": "icon-button"})
+    def test_clock_reset_and_omitted_key_time_do_not_silence_a_new_press(self):
+        body, session = dict(fixtures(False))["ready"]
+        raw, key = KEYS["UP_KEY"]
+        previous = {}
+        for adapter in (body, session):
+            notice = adapter.locks.notice
+            adapter.lock_edge(0x94, Binding(9), sequence=10, ui_ms=0xFFFFFFFF)
+            previous[adapter] = notice.generation
+            self.assertIsNone(notice.paint(0))
+            self.assertIsNone(notice.owner)
+            self.assertIsNone(notice.paint(5000))
+            notice.language(4, "esp")
+        args = dict(binding=Binding("mixed"), sequence=11, now=11)
+        self.assertTrue(body.route(raw, **args))
+        session.key_event(key, deadline=103, **args)
+        for adapter in (body, session):
+            notice = adapter.locks.notice
+            self.assertEqual(adapter.locks.history[-1], Decision(True, notice="button"))
+            self.assertIsNone(notice.paint(0xFFFFFFFF, generation=previous[adapter]))
+            self.assertEqual(notice.until, 6000)
+        for ms, text in ((5999, "Botón bloqueado"), (6000, None)):
+            view = body.display(ui_ms=ms)
+            self.assertEqual(view, session.display(11, ui_ms=ms))
+            self.assertEqual((view.confirmed, view.notice), (True, text))
 
     def test_nonphoto_contexts_do_not_dispatch_photo_locks(self):
         for context in ("hsl", "sleep", "playback", "video"):

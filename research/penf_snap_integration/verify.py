@@ -18,7 +18,7 @@ from traces import scenarios
 BASELINE = HERE / "integration-evidence.json"
 STOCK_REPORT = HERE / "stock-evidence.json"
 MODEL = ("snap_focus_calibration", "snap_focus_controller", "snap_focus_model", "snap_focus_session",
-         "snap_focus_ui", "snap_focus_locks", "focus_trace", "focus_replay")
+         "snap_focus_ui", "snap_focus_locks", "snap_focus_notices", "focus_trace", "focus_replay")
 PROBES = ("a3", "callbacks", "display", "landmarks", "native", "signals", "status", "transport")
 TOOLS_USED = ("emulator", "probe", "capture_transition_probe", "color_controls_probe",
               "input_recovery_probe", "profile_context_probe")

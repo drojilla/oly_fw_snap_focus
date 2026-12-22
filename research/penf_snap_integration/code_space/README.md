@@ -16,7 +16,7 @@ Neither version is ready to build or test on a camera.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [notice language integration report](../PLAN.md#notice-languages-digest-changes).
+replay pins the [notice catalogue integration report](../PLAN.md#notice-catalogue-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -58,15 +58,18 @@ It cannot fit with its own data in section 3. The inline version fits
 section 1 alone by 22 bytes, leaving too little for the local observers.
 
 **Modeled execution.** Both final copies match the Python model across
-548 controller scenarios and 7,242 events, 2,620 routing cases and 132
+548 controller scenarios and 7,242 events, 2,692 routing cases and 132
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 31,119 event calls per copy. Identical packed state and event
+There were 31,417 event calls per copy. Identical packed state and event
 bytes reuse a result only within that copy, with 4,932 distinct inputs
 run in fresh GNU processes. The longest observed calls used 131 and 155
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The display comparisons
 include both notices in all three languages and English fallback.
+The [72 additional routing cases](../afl_assignments/NOTICE.md#ui-clock-in-the-model)
+compare the text returned by both host adapters before and after a
+simulated UI clock wrap.
 Desktop layout is checked separately in the [preview](../README.md#checks).
 
 The caller supplies a0 for state and a1 for the read-only event. d0 returns
@@ -242,17 +245,18 @@ measurements.
 
 ### Owner language policy of 2026-12-22
 
-Use [setting 1509](../afl_assignments/NOTICE.md#stock-inventory), with ID 0
-selecting Japanese and 4 Spanish. ID 1 and the other 31 menu IDs use
-English. English alone and full localization are cost comparisons only.
+Use [setting 1509](../afl_assignments/NOTICE.md#stock-inventory), with
+0/jpn selecting Japanese and 4/esp Spanish. The other 32 IDs, unknown IDs
+and mismatched tags share the English text and offsets. English alone and
+full localization are cost comparisons only.
 Check a coherent active font and resource generation before painting.
 A failed or partial load must suppress stale output. No change to menu
 languages, lookup order or stock strings is proposed.
 
 [The literal fixtures](catalogue.py) measure a shared SNAP title and
 localized Focusing, Ready, Unavailable, AFL blocked and Button blocked.
-They import the two [notice strings per language](../afl_assignments/languages.py)
-from the preview catalogue. Together the six notices occupy 138 bytes
+They use the same [notice catalogue](../../penf_snap_focus/snap_focus_notices.py)
+as both adapters and the preview. Together the six notices occupy 138 bytes
 plus 12 bytes for offsets within the 328-byte pool. The other localized
 states are sizing drafts. Store terminated UTF-16LE with five u16
 offsets per language. The title occupies 10 bytes once. Excluding it,
@@ -465,7 +469,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `418232f41ce8303ea597f3171bf0e8636f6d2e94ca29836d4ced5093fa032eb2` |
+| Integration report | `0b1f5e26d1e25b52f7a2e97583c131906146e5a2418a2af60ac2599128b9eddf` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

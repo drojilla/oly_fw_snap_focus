@@ -4,27 +4,15 @@ from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 from snap_focus_controller import valid_switch_sequence
-
-# Setting 1509 IDs, cross-checked against the saved language probe.
-TAGS = ("jpn enu deu fra esp chs cht kor ptg ita rus csy nld sve dan nor fin "
-        "hrv slv hun plk ell sky trk lvi eti lth ukr srb tha bgr ind msl rom").split()
-PENDING_TRANSLATION = {"focus": "icon-focus", "button": "icon-button"}
-CATALOGUE = {mode: (tag, PENDING_TRANSLATION.copy()) for mode, tag in enumerate(TAGS)}
-CATALOGUE[1] = ("enu", {"focus": "AFL blocked", "button": "Button blocked"})
-
-
-def notice_asset(mode, tag, kind, *, fits=True):
-    expected, messages = CATALOGUE.get(mode, (None, None)) if type(mode) is int else (None, None)
-    if fits is True and messages and expected == tag and messages.get(kind):
-        return messages[kind]
-    return PENDING_TRANSLATION[kind]
+from snap_focus_notices import notice_asset
 
 
 class Notice:
-    """One transient label on a separate monotonic millisecond clock."""
+    """One transient label on a separate UI clock in milliseconds."""
 
     def __init__(self):
         self.mode, self.tag = 1, "enu"
+        self.fits = True
         self.last = self.owner = self.asset = self.until = None
         self.generation = 0
 
@@ -38,9 +26,15 @@ class Notice:
         self.mode, self.tag = mode, tag
 
     def advance(self, ms):
-        if type(ms) is not int or ms < 0 or (self.last is not None and ms < self.last):
+        if ms is ...:
+            # An omitted key timestamp shares the most recent simulated UI tick.
+            ms = self.last or 0
+        if type(ms) is not int or ms < 0:
             self.cancel()
             return False
+        if self.last is not None and ms < self.last:
+            # A reset or wrap retires the old label. A new down can use this tick.
+            self.cancel()
         self.last = ms
         if self.until is not None and ms >= self.until:
             self.cancel()
@@ -49,8 +43,8 @@ class Notice:
     def show(self, ms, owner, kind):
         if self.advance(ms):
             self.generation += 1
-            self.owner, self.until = owner, ms + 1000
-            self.asset = notice_asset(self.mode, self.tag, kind)
+            self.owner, self.until = owner, self.last + 1000
+            self.asset = notice_asset(self.mode, self.tag, kind, fits=self.fits)
 
     def paint(self, ms, *, generation=None):
         if generation is not None and generation != self.generation:

@@ -55,6 +55,104 @@ It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
 
+## Notice catalogue digest changes
+
+For PEN-F E122 stock 3.1 build 3101, compared with
+`a39430ac03209be5408749d9ae2db4dad38b2b24`, the [integration report](integration-evidence.json)
+changes from `418232f41ce8303ea597f3171bf0e8636f6d2e94ca29836d4ced5093fa032eb2`
+to `0b1f5e26d1e25b52f7a2e97583c131906146e5a2418a2af60ac2599128b9eddf`.
+The [space study](code_space/evidence.json) changes from
+`6011e28903704fa8f98f223b9fe54ad93be302a85dcfa474365bc11dd507a871`
+to `c5b803ba5f47362d93df3e076e299acd7288013531303c3fb6e8349d760d5a49`.
+
+The original adapter returned `icon-focus` for 4/esp while the preview
+showed **AFL bloqueado**. The manual preview hid both messages for
+unknown ID 34. A UI clock step from `0xffffffff` to zero suppressed
+the next notice on both adapters. The [shared catalogue](../penf_snap_focus/snap_focus_notices.py)
+now supplies the asset at press time. The [clock rules](afl_assignments/NOTICE.md#ui-clock-in-the-model)
+retire the previous label on a backward step and accept the current tick.
+An omitted key time shares the last UI tick. An explicit invalid time
+still cancels the notice.
+
+The table uses SHA-256 prefixes.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_notices.py` | new → `7d933825901d` | Share six strings, the 34 menu tags, strict resource matching and English fallback for new notices. |
+| `snap_focus_locks.py` | `46a25a6bc41d` → `42b0655a25ab` | Select the asset in Notice, handle clock resets and reserve icons for width failure. |
+| `snap_focus_session.py` | `dd2aa484311a` → `4d36a5aa08f6` | Distinguish an omitted UI time from an explicit zero on logical keys. |
+| `body.py` | `34aab9ab1f55` → `5536db901a02` | Apply the same rule to raw keys. |
+| `afl_assignments/languages.py` | `5f169f7e29ef` → `209db6a0afd5` | Use the shared catalogue while retaining strict stock font checks. |
+| `afl_assignments/test_evidence.py` | `e35e597a1eda` → `99c5296a0f82` | Check English and icons for invalid pairs without accepting the pair as stock evidence. |
+| `preview.py` | `6c90cfcc7ddd` → `3e1db399b3e5` | Embed the shared text and menu mapping. |
+| `workflow.py` | `b662114dcf30` → `e9a0ec872671` | Record the actual display asset and remaining time. |
+| `notice.js` | `50b875413bb4` → `04c4b6957d7f` | Show English for unknown or mismatched menu selections. |
+| `dom_test.js` | `a7fffab19e84` → `4ca52153737f` | Check visible English feedback for both controls on ID 34 and 4/enu. |
+| Python HTML | `6f7fde51de5f` → `3bf28bb197fb` | Include the corrected interactive selection. |
+| GNU HTML | `3fdf3a6b27ea` → `59e6cd0de6a7` | Both GNU workflows embed the same corrected script. |
+| `lock_checks.py` | `9a237f497a70` → `0a9f1173baed` | Compare the raw and logical displays across a simulated wrap. |
+| `routing.py` | `3910a707f6a3` → `f2c9e4a27dd4` | Include the new cases in each differential replay. |
+| `localized_notices` | new → `bb598ed7b5bd` | Check both blocked actions, releases and expiry in 72 histories. |
+| `test_body.py` | `9b36315a176b` → `1fb25b62d5e5` | Require all 72 routing cases. |
+| `test_lock_routing.py` | `ea46f94c4bf8` → `f17379246e74` | Check localized assets, icons, restart, omitted time and stale paints. |
+| `verify.py` | `9ddf40a1ef5e` → `9c427740fcc0` | Pin the shared catalogue in the model sources. |
+| `code_space/probe.py` | `db141a23207d` → `32482dfc9965` | Pin the catalogue and integration report in the space study. |
+| Compact replay model and both copies | `f78dca423531` → `1282d20f5e5a` | Increase routing cases from 2,620 to 2,692 and calls per copy from 31,119 to 31,417. Each still has 4,932 distinct inputs. |
+| `code_space/test_evidence.py` | `d1c116268e7f` → `2ed476e9f657` | Check the study hash, catalogue fingerprint and routing total. |
+
+The added routing group covers Focusing and Ready for all 34 menu pairs,
+34/jpn and 4/enu. The adapters and text selection run on the host. GNU
+MN10300 executes the isolated controller. The 132 display frames retain
+digest `bf0c5c432c90`. All previous routing groups, controller traces,
+stock observations and HSL hashes are unchanged. The stock language
+probe still rejects an invalid resource pair. English feedback gives no
+evidence of a usable physical font after a failed reload.
+
+The six strings and offsets still take 150 bytes. Both compact copies
+retain their instruction maxima. The three-language estimate remains
+5,632 of 7,232 candidate bytes with a margin of 1,600. No placement is
+qualified.
+
+Repeat the [full native comparison](#reproduce-the-current-report) and
+the [space study](code_space/README.md#reproduction). Run
+`python3 -B tools/ci_offline.py` for the offline suites and
+`python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare`
+for the stock language evidence. Chrome Headless Shell checked 264 views
+at each of 320, 420 and 820 pixels. Clock continuity across sleep, glyph
+reuse and physical display delivery remain open.
+
+### Suggested index entries for the notice catalogue
+
+For `RESEARCH.md`
+
+```md
+- The [shared notice catalogue](research/penf_snap_integration/PLAN.md#notice-catalogue-digest-changes) passed 72 virtual histories across 34 menus, two invalid pairs and a simulated UI clock wrap.
+```
+
+For `ROADMAP.md`
+
+```md
+- [ ] Check the [notice clock](research/penf_snap_integration/afl_assignments/NOTICE.md#ui-clock-in-the-model) across sleep and wake on PEN-F 3101, including the first blocked press after wake.
+```
+
+For `research/penf_snap_focus/SNAP-FOCUS-STATUS.md`
+
+```md
+- Both virtual adapters show [localized lock notices](../penf_snap_integration/afl_assignments/NOTICE.md) with English fallback for unknown IDs and mismatched tags. Physical timing remains open.
+```
+
+For `research/penf_snap_focus/OFFLINE-PLAN.md`
+
+```md
+- Repeat the [notice catalogue comparison](../penf_snap_integration/PLAN.md#notice-catalogue-digest-changes) with `python3 -B research/penf_snap_integration/verify.py --native`.
+```
+
+For `research/penf_snap_focus/README.md`
+
+```md
+- [Shared notice catalogue](snap_focus_notices.py) and [UI clock checks](../penf_snap_integration/afl_assignments/NOTICE.md#ui-clock-in-the-model)
+```
+
 ## Notice languages digest changes
 
 For PEN-F E122 stock 3.1 build 3101, compared with

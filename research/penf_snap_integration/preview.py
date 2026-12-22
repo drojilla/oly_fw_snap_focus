@@ -9,7 +9,7 @@ from lab_paths import HERE, ROOT
 from protocol import Op
 from traces import mounted
 from snap_focus_calibration import PRESETS_MM
-from afl_assignments.languages import NOTICES, TAGS, notice_language
+from snap_focus_notices import NOTICES, TAGS, notice_language
 from snap_focus_ui import display_snap
 
 REVISION = "40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e"

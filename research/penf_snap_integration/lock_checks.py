@@ -12,6 +12,7 @@ from protocol import Op
 from traces import ready_path
 from workflow import PROFILES, require
 from snap_focus_locks import Binding, Decision
+from snap_focus_notices import NOTICES, TAGS
 from snap_focus_session import SnapFocusSession
 from snap_focus_ui import display_snap
 
@@ -118,6 +119,36 @@ def lock_matrix(native=False):
                 steps.append((observed[0], view))
             rows.append((key, initial, row["handler"], down.profile, up.profile, down.value,
                          steps, body.trace.record()))
+    return rows
+
+
+def localized_notices(native=False):
+    """Compare raw and logical displays across both presses and a UI clock wrap."""
+    raw, key = KEYS["UP_KEY"]
+    menus = [(mode, tag, tag if mode in (0, 4) else "enu") for mode, tag in enumerate(TAGS)]
+    menus.extend(((34, "jpn", "enu"), (4, "enu", "enu")))
+    rows = []
+    for initial, pair in fixtures(native):
+        if initial not in ("pending", "ready"):
+            continue
+        for mode, tag, expected in menus:
+            body, session = deepcopy(pair)
+            for adapter in (body, session):
+                adapter.locks.notice.language(mode, tag)
+            steps = []
+            for seq, ms, action, kind in ((10, 0xFFFFFFFF, 9, "focus"), (12, 0, "mixed", "button")):
+                for up in (False, True):
+                    now = seq + up
+                    args = dict(sequence=now, now=now, binding=Binding(action), ui_ms=ms)
+                    require(body.route(raw + (up << 16), **args), (mode, tag, action, up))
+                    session.key_event(key + up, deadline=103, **args)
+                    decision = Decision(True, notice=None if up else kind)
+                    require(body.locks.history[-1] == session.locks.history[-1] == decision,
+                            (mode, tag, decision))
+                    steps.append(check_step(body, session, initial, now, ms,
+                                            NOTICES[expected][kind], False))
+            steps.append(check_step(body, session, initial, now, 1000, None, False))
+            rows.append((initial, mode, tag, steps, body.trace.record()))
     return rows
 
 

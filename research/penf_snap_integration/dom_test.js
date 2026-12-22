@@ -64,9 +64,20 @@ for (let mode = 0; mode < 34; ++mode) {
   find('blockButton').click();
   assert.equal(lockNotice.textContent, button);
 }
-lockLanguage.value = '34';
-find('blockButton').click();
-assert(lockNotice.hidden);
+const spanish = lockMenus[4];
+lockMenus[4] = {...spanish, tag: 'enu'};
+for (const mode of ['34', '4']) {
+  lockLanguage.value = mode;
+  lockLanguage.onchange();
+  assert(lockNotice.hidden);
+  find('blockFocus').click();
+  assert(!lockNotice.hidden);
+  assert.equal(lockNotice.textContent, 'AFL blocked');
+  find('blockButton').click();
+  assert(!lockNotice.hidden);
+  assert.equal(lockNotice.textContent, 'Button blocked');
+}
+lockMenus[4] = spanish;
 lockLanguage.value = '1';
 find('blockFocus').click();
 find('next').click();

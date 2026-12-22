@@ -169,7 +169,7 @@ class SnapFocusSession(LockInputs):
             self._manual_sequence = self._key_clock
 
     def key_event(self, event, *, now, deadline, sequence, calibration=None, tolerance=None,
-                  binding=None, generation=None, ui_ms=0, focus_neutral=None):
+                  binding=None, generation=None, ui_ms=..., focus_neutral=None):
         """Consume assigned press edges and return a modeled request, if any."""
         if type(event) is int and event in LENS_NOTICES:
             self.observe_lens(None, input_sequence=sequence)

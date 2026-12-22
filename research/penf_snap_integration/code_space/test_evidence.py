@@ -14,7 +14,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "6011e28903704fa8f98f223b9fe54ad93be302a85dcfa474365bc11dd507a871":
+        if sha256(raw).hexdigest() != "c5b803ba5f47362d93df3e076e299acd7288013531303c3fb6e8349d760d5a49":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]
@@ -28,8 +28,10 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(pins["container_provenance"], manifest["source_sha256"])
         self.assertEqual(pins["engine_sha256"], probe.verify.ENGINE_SHA256)
         self.assertEqual(pins["integration_sha256"], probe.BASELINE)
+        self.assertIn("research/penf_snap_focus/snap_focus_notices.py", pins["sources"])
         for path, digest in pins["sources"].items():
-            if (probe.ROOT / path).parent == HERE or path.endswith("/afl_assignments/languages.py"):
+            if (probe.ROOT / path).parent == HERE or path.endswith(
+                    ("/afl_assignments/languages.py", "/snap_focus_notices.py")):
                 self.assertEqual(probe.digest((probe.ROOT / path).read_bytes()), digest)
         self.assertEqual(self.report["physical_tests"], 0)
         self.assertFalse(self.report["release_qualified"] or self.report["hybrid_qualified"])
@@ -98,8 +100,8 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(split["direct_extra"], 2 * split["crossings"])
         self.assertLess(split["shared_extra"], split["direct_extra"])
         replay = self.report["differential"]
-        self.assertEqual((replay["scenarios"], replay["events"], replay["display_frames"]),
-                         (548, 7242, 132))
+        self.assertEqual((replay["scenarios"], replay["events"], replay["display_frames"],
+                          replay["routing"]), (548, 7242, 132, 2692))
         self.assertEqual(set(replay["outcomes"]), {"inline", "table"})
         for row in replay["outcomes"].values():
             self.assertEqual(row["sha256"], replay["model_sha256"])

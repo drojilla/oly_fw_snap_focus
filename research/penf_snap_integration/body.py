@@ -299,7 +299,7 @@ class Body(LockInputs):
         return True
 
     def route(self, raw, *, delta=None, sequence=..., focus_neutral=None, binding=None,
-              generation=None, now=None, ui_ms=0):
+              generation=None, now=None, ui_ms=...):
         """Return ownership, including for a matching release after a mode change."""
         synthetic = sequence is ...
         if synthetic:

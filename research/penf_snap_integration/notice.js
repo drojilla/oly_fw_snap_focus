@@ -42,8 +42,9 @@ function showNotice(asset, lifetime) {
 
 function tryBlock(kind) {
   if (saved) return;
-  const language = lockMenus[lockLanguage.value]?.language;
-  showNotice(lockCatalogue[language]?.[kind], 1000);
+  const menu = lockMenus[lockLanguage.value];
+  const language = menu && menu.tag === menu.language ? menu.language : 'enu';
+  showNotice(lockCatalogue[language]?.[kind] ?? lockCatalogue.enu[kind], 1000);
 }
 lockLanguage.onchange = clearNotice;
 find('blockFocus').onclick = () => tryBlock('focus');

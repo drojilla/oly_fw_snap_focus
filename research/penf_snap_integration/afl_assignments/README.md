@@ -22,9 +22,10 @@ remains open for every row, including physical binding, active UI state,
 exposure retention and lens response. There is no Snap implementation,
 camera access or firmware output in this study.
 
-The [offline presentation](languages.py) uses the validated value of
-setting 1509. Japanese (0) and Spanish (4) select their own text. English
-(1) and IDs 2, 3 and 5–33 share English notices. The [space study](../code_space/README.md#owner-language-policy-of-2026-12-22)
+The [shared catalogue](../../penf_snap_focus/snap_focus_notices.py)
+uses setting 1509 and its tag. Japanese (0/jpn) and Spanish (4/esp)
+select their own text. All other pairs, including unknown or mismatched
+ones, use English. The [space study](../code_space/README.md#owner-language-policy-of-2026-12-22)
 checks the selected strings against the active font and budgets zero
 new font bytes. Verify reuse on both physical displays. If Japanese
 fails that check, retain Spanish and use English for ID 0.

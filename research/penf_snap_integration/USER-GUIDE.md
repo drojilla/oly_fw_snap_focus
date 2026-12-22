@@ -54,8 +54,9 @@ situation. You can still use the shortcut for its usual job elsewhere.
 Choose **Exposure and focus locks** in Controller replay, or use **Explore
 controls**, enable Snap and try the blocked buttons. In **Menu language**,
 choose **ESP** for Spanish or **JPN** for Japanese. All other menus show
-the notices in English. Switching between LCD and EVF keeps the same
-distance and status.
+the notices in English. Snap also uses English if it cannot identify the
+menu language. Switching between LCD and EVF keeps the same distance
+and status.
 
 | English | Spanish | Japanese | Meaning |
 | --- | --- | --- | --- |

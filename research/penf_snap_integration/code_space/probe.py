@@ -19,7 +19,7 @@ import compact
 import supply
 
 MANIFEST = "e5d33058884c8bb6e078fb1033256e1f7d8734a267496310f527ba401ccf91ae"
-BASELINE = "418232f41ce8303ea597f3171bf0e8636f6d2e94ca29836d4ced5093fa032eb2"
+BASELINE = "0b1f5e26d1e25b52f7a2e97583c131906146e5a2418a2af60ac2599128b9eddf"
 
 
 def measurements():
@@ -79,7 +79,8 @@ def sources():
     files += [ROOT / "tools" / f"penf_{name}.py" for name in (
         "emulator", "probe", "boot_emulator", "diagnostic_lifetime_probe", "code_space_audit",
         "code_space_load_probe")]
-    files += [FOCUS / "calibration_loading/calibration_file.py", FOCUS / "calibration_loading/evidence.json"]
+    files += [FOCUS / "snap_focus_notices.py", FOCUS / "calibration_loading/calibration_file.py",
+              FOCUS / "calibration_loading/evidence.json"]
     return verify.fingerprints(files)
 
 
