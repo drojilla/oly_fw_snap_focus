@@ -122,15 +122,15 @@ class SessionTests(unittest.TestCase):
     def test_sleep_rearms_both_keys_after_missing_releases(self):
         session = mounted()
         key(session, FN1_PRESS, 2)
-        key(session, FN2_PRESS, 3, preset=2500)
+        key(session, FN2_PRESS, 3, preset=3000)
         session.sleep()
         session.set_photo(True)
         identity = session.observe_lens("fixture")
         session.manual_switch(identity, 4, False)
-        self.assertEqual(session.distance, 2500)
-        self.assertIsNotNone(key(session, FN1_PRESS, 5, preset=2500))
-        self.assertIsNotNone(key(session, FN2_PRESS, 6, preset=3500))
-        self.assertEqual(session.distance, 3500)
+        self.assertEqual(session.distance, 3000)
+        self.assertIsNotNone(key(session, FN1_PRESS, 5, preset=3000))
+        self.assertIsNotNone(key(session, FN2_PRESS, 6, preset=5000))
+        self.assertEqual(session.distance, 5000)
 
     def test_only_assigned_press_edges_affect_snap(self):
         session = mounted(assigned=False)
@@ -154,7 +154,7 @@ class SessionTests(unittest.TestCase):
             key(session, FN2_PRESS, 3 + i * 3, edge="long", generation=2 + i * 3)
             key(session, FN2_RELEASE, 4 + i * 3, generation=2 + i * 3)
             seen.append(session.distance)
-        self.assertEqual(seen, [2500, 3500, 5000, None, 1000, 1500, 2000])
+        self.assertEqual(seen, [3000, 5000, None, 300, 500, 1000, 2000])
 
     def test_stale_down_and_orphan_up_withdraw_without_an_owner(self):
         for event, sequence in ((FN1_PRESS, 1), (FN2_RELEASE, 10)):
@@ -176,7 +176,7 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(session.notice, "unavailable")
             session.manual_switch(session.session, 31, False)
             key(session, FN2_PRESS, 32)
-            self.assertEqual(session.distance, 2500)
+            self.assertEqual(session.distance, 3000)
 
     def test_invalid_tolerance_disarms_ready_on_distance_change(self):
         session = mounted("C-AF")
@@ -184,7 +184,7 @@ class SessionTests(unittest.TestCase):
         self.assertTrue(session.display(8).confirmed)
         self.assertIsNone(session.key_event(
             FN2_PRESS, now=9, deadline=1000, sequence=9, generation=9,
-            calibration=Calibration("fixture", 2500, 100, 0), tolerance=65536))
+            calibration=Calibration("fixture", 3000, 100, 0), tolerance=65536))
         self.assertEqual((session.mode, session.active, session.display(9).status),
                          ("C-AF", False, "Unavailable"))
 
@@ -401,7 +401,7 @@ class SessionTests(unittest.TestCase):
                             session.manual_switch(identity, n - 1, False)
                             _, targets[1] = key(session, FN1_PRESS, n)
                         else:
-                            _, targets[1] = key(session, FN2_PRESS, n, preset=2500)
+                            _, targets[1] = key(session, FN2_PRESS, n, preset=3000)
                         expected = "pending"
                     elif event == "ack":
                         controller.complete_a3(target, 0, n, now=n)

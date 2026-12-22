@@ -46,6 +46,8 @@
           check(find('history').children.length === f.history.length, 'History');
           if (!find('scale').hidden) {
             check(onscreen(find('scale')), 'Scale bounds');
+            const tick = find('ticks').children[millimeters.indexOf(f.mm)];
+            check(onscreen(tick) && tick.style.left === find('pin').style.left, 'Distance mark');
             check(out.getBoundingClientRect().bottom <= find('scale').getBoundingClientRect().top,
                   'Indicator overlaps scale');
           }
@@ -72,7 +74,7 @@
     check(lockNotice.textContent === 'Button blocked', 'Button notice');
     find('next').click();
     check(lockNotice.hidden, 'Selection cancels notice');
-    check(out.textContent === 'SNAP 2.5 mFocusing', 'Fn2');
+    check(out.textContent === 'SNAP 3.0 mFocusing', 'Fn2');
     clutch.value = 'Engaged';
     clutch.onchange();
     clutch.value = 'Released';

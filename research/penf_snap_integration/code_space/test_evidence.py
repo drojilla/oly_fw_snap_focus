@@ -14,7 +14,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "82c5b470b816a79b697c1aa6b428133d1bb5b3c707717736c972f2fc269ebff0":
+        if sha256(raw).hexdigest() != "8c0a9f1ae41bc04fe2bef6213ddf3a60c6141a070f27eb2bfe2991088e3900fe":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]
@@ -92,16 +92,18 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual([hit[2] for hit in hits], [5, 9, 17, 21, 25])
 
     def test_copy_and_differential(self):
-        self.assertEqual(self.sizes["baseline"]["size"], 1940)
+        self.assertEqual(self.sizes["baseline"]["size"], 1932)
+        self.assertEqual(self.sizes["variants"]["inline"]["size"], 1382)
+        self.assertEqual(self.sizes["variants"]["table"]["ro_bytes"], 60)
         self.assertEqual(self.sizes["baseline"]["event_bytes"], 72)
         self.assertEqual(self.sizes["baseline"]["state_bytes"], 92)
         split = self.sizes["split"]
-        self.assertEqual(split["first"] + split["second"], 1940)
+        self.assertEqual(split["first"] + split["second"], 1932)
         self.assertEqual(split["direct_extra"], 2 * split["crossings"])
         self.assertLess(split["shared_extra"], split["direct_extra"])
         replay = self.report["differential"]
         self.assertEqual((replay["scenarios"], replay["events"], replay["display_frames"],
-                          replay["routing"]), (554, 7303, 132, 2692))
+                          replay["routing"]), (561, 7415, 132, 2692))
         self.assertEqual(set(replay["outcomes"]), {"inline", "table"})
         for row in replay["outcomes"].values():
             self.assertEqual(row["sha256"], replay["model_sha256"])
@@ -124,6 +126,8 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(glyphs["japanese_non_ascii"], [19, 31, 33])
         self.assertEqual(glyphs["own_glyphs_16"], [684, 1116, 1188])
         self.assertEqual(glyphs["own_glyphs_32"], [2508, 4092, 4356])
+        self.assertEqual(catalogue.DISTANCES, ("0.3", "0.5", "1", "2", "3", "5", "INF", "m"))
+        self.assertEqual(catalogue.wide(catalogue.DISTANCES), 44)
         for option, expected in (("en", 128), ("three", 328), ("all_comparison", 3614)):
             costs = catalogue.costs(option)
             self.assertEqual(sum(costs[k] for k in ("heading", "messages", "offsets")), expected)
@@ -144,7 +148,7 @@ class SpaceStudy(unittest.TestCase):
             languages.check_glyphs(strings, checked - {ord("効")})
 
     def test_budgets_fit_each_fragment_or_fail_closed(self):
-        expected = {"three": (1588, 520), "en": (2032, 1004), "all_comparison": (-4132, -5880)}
+        expected = {"three": (1592, 524), "en": (2036, 1008), "all_comparison": (-4128, -5876)}
         self.assertEqual(len(self.report["observation_windows"]), 30)
         for option, margins in expected.items():
             plan = self.report["estimates"][option]
@@ -169,7 +173,7 @@ class SpaceStudy(unittest.TestCase):
 
     def test_local_shortage_cannot_borrow_aggregate_margin(self):
         capacity = {row["section"]: row["budget"]["interior"] for row in self.rows if row["budget"]}
-        plan = budget.layout(capacity, 1940, "three", False)
+        plan = budget.layout(capacity, 1932, "three", False)
         self.assertGreater(plan["slack"], 0)
         self.assertLess(plan["sections"]["8"]["slack"], 0)
         self.assertFalse(plan["arithmetic_fit"])

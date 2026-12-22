@@ -7,7 +7,7 @@ The initial design uses MF internally. A later version could add SNAP to the exi
 ![Focus selector](assets/focus-mode.svg)
 
 ## 2. Physical buttons
-Assignable SNAP ON/OFF (suggested Fn1) restores previous focus mode when disabled. SNAP Distance (suggested Fn2) selects 1, 1.5, 2, 2.5, 3.5, 5 m or infinity. Investigate existing MF toggle as a candidate, not a confirmed hook.
+Assignable SNAP ON/OFF (suggested Fn1) restores previous focus mode when disabled. SNAP Distance (suggested Fn2) selects 0.3, 0.5, 1, 2, 3, 5 m or infinity. Investigate existing MF toggle as a candidate, not a confirmed hook.
 With Snap inactive and `Unavailable` visible, Fn1 dismisses the notice and leaves the previous focus mode in control. Release Fn1 and press again to request activation. A held key cannot dismiss and start a request on the same press.
 
 ![Buttons](assets/snap-buttons.svg)
@@ -18,7 +18,7 @@ The proposed AF/MF submenu includes a Snap Focus toggle, distance selection, but
 
 ## 4. LCD and EVF
 Display SNAP and selected distance, distinguish pending/error from confirmed focus. Optional theoretical DOF from focal length, aperture and circle of confusion; not a measurement of actual focus. Illustration uses 17 mm, f/8, CoC 0.015 mm, 2 m.
-The [pinned prototype](prototype/index.html) preserves the original design study. Its manual sandbox still shows the historical retry action. The [integrated preview](../../../research/penf_snap_integration/README.md#lcd-and-evf) applies the current dismissal behavior and label in memory. Its replay requires a successful A3 ACK, an independent stop and a fresh subsequent D1/AD reading before showing Ready.
+The [pinned prototype](prototype/index.html) uses the current presets and a 2 m default. Its manual sandbox still shows the historical retry action. The [integrated preview](../../../research/penf_snap_integration/README.md#lcd-and-evf) applies the current dismissal behavior and label in memory. Its replay requires a successful A3 ACK, an independent stop and a fresh subsequent D1/AD reading before showing Ready.
 
 ![EVF](assets/snap-evf.svg)
 
@@ -41,7 +41,7 @@ SVGs are static reconstructions of the chat UI concepts, not screenshots of a re
 
 ## Original PEN-F interface concept
 
-Original supplied SVG with graphical focus-distance and depth-of-field scale (illustrative, not calibrated).
+The original supplied SVG retains its historical scale. The interactive prototype places a 3 m tick at the former 3.5 m mark. Both scales are illustrative.
 
 ![Original Snap UI concept](assets/snap-ui-concept.svg)
 

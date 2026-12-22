@@ -98,7 +98,7 @@ class SavedEvidenceTests(unittest.TestCase):
             self.assertEqual(sha256((ROOT / path).read_bytes()).hexdigest(), engine["sha256"][path])
         report = (HERE / "focus-native-results.json").read_bytes()
         self.assertEqual(sha256(report).hexdigest(),
-                         "b68c78cf4021825215ef47a157290c65c8de58a44da69e02abc47f480b04c5ed")
+                         "f74917ec3fc8f46f9e80382ef20e7250a84fda04882b5994169cf22ef48ae79c")
         cases = json.loads(report)
         self.assertEqual(sum(map(len, cases.values())), 1105)
         self.assertEqual(cases["d1_timer_countdown"][0]["engine_sha256"],

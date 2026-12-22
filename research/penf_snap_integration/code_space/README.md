@@ -1,22 +1,22 @@
 # Snap code space on stock PEN-F 3101
 
 **The 17 mm design uses English, Spanish and Japanese notices.**
-Keep the 1,384-byte controller experiment in one piece, use stock glyphs,
+Keep the 1,382-byte controller experiment in one piece, use stock glyphs,
 keep calibration in main and leave SD loading out. English is the default
 for every other menu language. With the smaller adapter estimates this
-uses **5,644 of 7,232 candidate bytes** including alignment. The total
-margin is 1,588 bytes. Only 32 remain in the tightest group. If Japanese
+uses **5,640 of 7,232 candidate bytes** including alignment. The total
+margin is 1,592 bytes. Only 32 remain in the tightest group. If Japanese
 glyph reuse fails on the camera, drop only Japanese. Keep Spanish.
 
 **Zero bytes are qualified for use.** The larger adapter estimates exceed
-supply even with English alone. A later SD design leaves 520 bytes in the
+supply even with English alone. A later SD design leaves 524 bytes in the
 smaller three-language case before a verifier and unpriced dependencies.
 Neither version is ready to build or test on a camera.
 
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [integration report with readiness checks](../PLAN.md#round-twenty-eight-digest-changes).
+replay pins the [integration report with readiness checks](../PLAN.md#round-thirty-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -34,10 +34,15 @@ bytes. Only the two final copies below were tested against the model here.
 
 | Isolated function | Code | Additional read-only bytes | Code margin in section 3 | Code margin in section 8 |
 | --- | ---: | ---: | ---: | ---: |
-| Original | 1,940 | 0 | −644 | −52 |
-| Short forms and shared jump targets, intermediate measurement | 1,436 | 0 | −140 | 452 |
-| Inline preset tests and shared withdrawal path | 1,384 | 0 | −88 | 504 |
+| Original | 1,932 | 0 | −636 | −44 |
+| Short forms and shared jump targets, intermediate measurement | 1,434 | 0 | −138 | 454 |
+| Inline preset tests and shared withdrawal path | 1,382 | 0 | −86 | 506 |
 | Table lookup and shared withdrawal path | 1,280 | 60 | 16 | 608 |
+
+The 300 and 500 mm fields are 60 and 100. Both fit a signed byte.
+This saves eight bytes in the original emitter and two in the short
+forms. Rounding the inline copy to four bytes still takes 1,384 bytes.
+The new labels save four bytes in section 5.
 
 The short forms use register clears, small signed immediates, zero-offset
 loads and stores, immediate comparisons and reuse of a comparison operand
@@ -51,17 +56,17 @@ before considering it for concurrent users.
 The other copy replaces the exact seven comparisons with seven pairs
 of 32-bit words and a terminating zero key. It uses the
 [SF-006 units and infinity rule](../../penf_snap_focus/SF-006.md#lens-focus-diagnostic-arguments).
-The table is separate from the lens profile. It saves 44 net bytes but
+The table is separate from the lens profile. It saves 42 net bytes but
 needs an intact terminator, another read-only region and a saved a2.
 It cannot fit with its own data in section 3. The inline version fits
-section 1 alone by 8 bytes, leaving too little for the local observers.
+section 1 alone by 10 bytes before alignment, leaving too little for the local observers.
 
 **Modeled execution.** Both final copies match the Python model across
-554 controller scenarios and 7,303 events, 2,692 routing cases and 132
+561 controller scenarios and 7,415 events, 2,692 routing cases and 132
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 31,861 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 4,941 distinct inputs
+There were 31,973 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 4,948 distinct inputs
 run in fresh GNU processes. The longest observed calls used 131 and 155
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The display comparisons
@@ -217,7 +222,7 @@ using [the original emitter](../mn103.py). A store includes preparation,
 5 or 9 bytes. A far CALL is 7 bytes. Counts are proposed static code
 sites for shared, loop-based routines. Extra bytes cover arithmetic,
 indexing, loops, literal addresses, prologues and exits. The two middle
-columns give checks / stores / calls / extra bytes. Keep the 1,384-byte
+columns give checks / stores / calls / extra bytes. Keep the 1,382-byte
 measured function and local stubs separate.
 
 | Adapter and responsibility | Small | Large | Code bytes |
@@ -290,7 +295,7 @@ code point and offset record per cell, a separate 16×16 set costs
 684 / 1,116 / 1,188 bytes respectively. At 32×32 it costs
 2,508 / 4,092 / 4,356. These exclude drawing code, alignment between
 fragments and artwork qualification. Even 1,116 exceeds the largest
-remaining first-version gap of 516. These hypothetical font costs
+remaining first-version gap of 504 bytes. These hypothetical font costs
 receive no allocation. If stock Japanese rendering fails on the LCD
 or EVF, use English for ID 0 and keep Spanish for ID 4. Recheck that
 two-language layout separately. Do not add font data.
@@ -300,7 +305,7 @@ two-language layout separately. Do not add font data.
 | Item | Bytes | Basis |
 | --- | ---: | --- |
 | 17 mm immutable profile | 60 RO | [12-byte header, 16-byte identity, seven u16 pulse/tolerance pairs and 4-byte CRC](../../penf_snap_focus/calibration_loading/README.md). No calibration values supplied. |
-| Distance fragments | 48 RO | Eight terminated wide fragments including INF and the metre unit |
+| Distance fragments | 44 RO | Eight terminated wide fragments for 0.3, 0.5, 1, 2, 3, 5, INF and m |
 | Lock inputs | 72 RO | 18 logical sources × 4 bytes for compact key descriptors |
 | Notice fallback icons | 64 RO | Two proposed 16×16 one-bit shapes, subject to comprehension tests |
 | Controller and one event | 164 RAM | 92 + 72 measured. Event is read-only to the controller but assembled in private RAM. |
@@ -334,18 +339,18 @@ stack out of these interiors and out of settings and calibration storage.
 
 | Design choice | Demand versus available bytes | Risk |
 | --- | --- | --- |
-| Compact, keep the inline function intact | 1,384 / 1,888 in 8. The 1,280 + 60 alternative could exchange the section 3 and 8 groups below, with the table in 8. | Prefer inline. Only 44 bytes more in total, original stack contract, no pointer to an external preset table. Both designs require lifetime checks. |
-| Split the original before START | Direct transfers need 982 + 1,042. Sharing some jumps gives 939 + 1,042. Each part fits 3 or 8 individually before other work. | Two resident sections on the same invocation, more transfer sites and ABI review. Only the graph and sizes were measured. No split binary was executed. |
-| Separate read-only data | The three-language first case has 808 RO bytes. Putting them with 1,384 code needs 2,192 against 1,888. Distributing by consumer fits the smaller scenario. | Each data reference needs alignment, reach, stable contents and residency through last use. The 34-language RO estimate alone needs 6,534. |
+| Compact, keep the inline function intact | 1,382 / 1,888 in 8. The 1,280 + 60 alternative could exchange the section 3 and 8 groups below, with the table in 8. | Prefer inline. Only 42 bytes more in total, original stack contract, no pointer to an external preset table. Both designs require lifetime checks. |
+| Split the original before START | Direct transfers need 982 + 1,034. Sharing some jumps gives 939 + 1,034. Each part fits 3 or 8 individually before other work. | Two resident sections on the same invocation, more transfer sites and ABI review. Only the graph and sizes were measured. No split binary was executed. |
+| Separate read-only data | The three-language first case has 804 RO bytes. Putting them with 1,382 code needs 2,186 against 1,888. Distributing by consumer fits the smaller scenario. | Each data reference needs alignment, reach, stable contents and residency through last use. The 34-language RO estimate alone needs 6,530. |
 | Defer the SD reader | Three-language first case saves 1,068 aligned bytes against the proposed hybrid. | Avoids card, worker and trust dependencies. Future promotion requires a new separately reviewed release. |
 
 **Split arithmetic.** The original graph has no fall-through at offset
 898. Its first part has 42 forward jumps to 15 destinations in the
-remaining 1,042 bytes. The studied interiors are beyond signed 16-bit
+remaining 1,034 bytes. The studied interiors are beyond signed 16-bit
 jump reach. Widening each JMP16 from 3 to 5 bytes costs 84 bytes total.
 Alternatively keep short jumps to local stubs where that wins. Summing
 the smaller of 2 × incoming edges and 5 bytes per destination adds 41.
-With the smaller three-language adapters this gives 6,271 or 6,228 raw
+With the smaller three-language adapters this gives 6,259 or 6,216 raw
 bytes against 7,232 before repacking. A different cut must also count
 a 5-byte jump for each new fall-through. Keep the original CALL frame,
 pointers, live scratch and flags across jumps and return once. Extracting
@@ -356,16 +361,16 @@ Recheck every relocated branch, including inverse skip lengths.
 ### Totals across the three language options
 
 The first two columns of costs are unaligned and include all local
-trampolines. Raw code includes the measured 1,384 bytes. Site windows,
+trampolines. Raw code includes the measured 1,382 bytes. Site windows,
 RAM and stack are separate. The layouts round **each** item up to four
 bytes inside its own section. Positive margins count all seven candidate
 interiors. Neither the small nor the large estimate is a guarantee.
 
 | Language option | First code small–large | First RO | First small aligned / margin | Hybrid small aligned / margin | Large first / hybrid, raw |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| EN + ES + JA | 4,823–8,411 | 808 | 5,644 / +1,588 | 6,712 / +520 | 9,219 / 11,683 |
-| EN only | 4,731–8,182 | 456 | 5,200 / +2,032 | 6,228 / +1,004 | 8,638 / 11,064 |
-| All 34, comparison | 4,816–8,404 | 6,534 | 11,364 / −4,132 | 13,112 / −5,880 | 14,938 / 18,084 |
+| EN + ES + JA | 4,821–8,409 | 804 | 5,640 / +1,592 | 6,708 / +524 | 9,213 / 11,677 |
+| EN only | 4,729–8,180 | 452 | 5,196 / +2,036 | 6,224 / +1,008 | 8,632 / 11,058 |
+| All 34, comparison | 4,814–8,402 | 6,530 | 11,360 / −4,128 | 13,108 / −5,876 | 14,932 / 18,078 |
 
 ### First version and later SD step
 
@@ -383,13 +388,13 @@ controller revision chosen for integration.
 | 2 | 848 | Local observers, input, guards, identity | 796 / 52 | None | 796 / 52 |
 | 3 | 1,296 | Locks, notice, selector, keys, icons, five localized messages and offsets | 1,204 / 92 | None | 1,204 / 92 |
 | 4 | 272 | Local observers | 240 / 32 | None | 240 / 32 |
-| 5 | 1,248 | Local observers, display, title, errors and distances | 1,004 / 244 | Path, key allowance and Experimental | 1,120 / 128 |
+| 5 | 1,248 | Local observers, display, title, errors and distances | 1,000 / 248 | Path, key allowance and Experimental | 1,116 / 132 |
 | 6 | 288 | Unused in first version | 0 / 288 | Worker and policy | 208 / 80 |
 | 8 | 1,888 | One inline controller | 1,384 / 504 | Parser | 1,844 / 44 |
 
-Excluding the unused section 6 leaves **1,300** bytes in the first
+Excluding the unused section 6 leaves **1,304** bytes in the first
 version's six groups. Without section 8 the full remaining 5,344 bytes
-already fall short of the three-language raw 5,631. A missing section,
+already fall short of the three-language raw 5,625. A missing section,
 late load, failed ownership test or unguarded entry blocks this design.
 At 64 bytes per local site, section 4 alone overflows by 112 even with
 English only. Shrinking text elsewhere cannot fix that failure.
@@ -412,8 +417,8 @@ allowance and the Experimental label, totaling 114 RO bytes for three
 languages. This assumes existing scheduling and media notifications.
 There is **no qualified verifier**. Its code, workspace, key provisioning,
 freshness policy and any extra card-change observers are unpriced.
-The 520-byte margin is fragmented with at most 128 bytes together.
-English alone raises it to 1,004 with at most 384 together. Defer SD
+The 524-byte margin is fragmented with at most 132 bytes together.
+English alone raises it to 1,008 with at most 384 together. Defer SD
 until the complete authenticated path fits and has independent evidence.
 Built-in identities must win without reading a card. For experimental
 identities require a bounded, authenticated read, actual copy proof,
@@ -478,11 +483,11 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `543bee39a160f8b50b7d0688d3a74947fe4adab3ac298ef73458e0b4798d74ea` |
+| Integration report | `5affab0979cffdcc17b27f70947ceeb56ea2e115f5c326b8937902df1e294c6d` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |
 | GNU MN10300 engine | `12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267` |
-| Original function | `ece8f2b8e75821130a96b8a631faa7c8b6b4e32a52a8e8c9f75873eb47a1b5f5` |
-| Inline experiment | `b9eb74da9dd57a54d36a1d2e033e34f929b83d293f52c8e96f4bdd8919a2d3d6` |
+| Original function | `27b9e56a6ddcab182e98042cb544c90b52e7b3ac015ed47ae6c71de2bb82a546` |
+| Inline experiment | `7f07e0309171b280c13a46067be6d94c002bb6ede2536d3e216b48fb68557a34` |
 | Table experiment, code only | `11c68905959adc6134d0905b4b968cb138cf0bc33862bf8d771543dea0fffcf4` |

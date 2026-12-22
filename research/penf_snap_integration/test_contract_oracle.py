@@ -60,7 +60,7 @@ class ContractRules(unittest.TestCase):
         self.assertFalse(c.edge("FN2", "up", 6, 5))
         self.assertTrue(c.edge("FN2", "down", 7, 7))
         self.assertTrue(c.edge("FN2", "repeat", 8, 7))
-        self.assertEqual((c.state, c.preset), ("pending", 3))
+        self.assertEqual((c.state, c.preset), ("pending", 4))
         self.assertTrue(c.edge("FN1", "down", 9, 9))
         self.assertEqual(c.state, "off")
 
@@ -72,7 +72,7 @@ class ContractRules(unittest.TestCase):
             self.assertFalse(c.edge(key, "repeat", 2, 1))
             self.assertFalse(c.edge(key, "up", 3, 1))
             self.assertTrue(c.edge(key, "down", 4, 4))
-        for close, result in (("OK", ("pending", 3, True)), ("MENU", ("off", 2, False))):
+        for close, result in (("OK", ("pending", 4, True)), ("MENU", ("off", 3, False))):
             c = Contract(assigned=False)
             c.setup()
             self.assertTrue(c.edge("RIGHT", "down", 1, 1))
@@ -81,8 +81,8 @@ class ContractRules(unittest.TestCase):
             self.assertTrue(c.edge("DOWN", "up", 4, 2))
             self.assertTrue(c.edge("DOWN", "down", 5, 5))
             self.assertTrue(c.edge("SUB", "down", 6, 6))
-            self.assertEqual(c.draft, [True, 3, True])
-            self.assertEqual((c.state, c.preset, c.assigned), ("off", 2, False))
+            self.assertEqual(c.draft, [True, 4, True])
+            self.assertEqual((c.state, c.preset, c.assigned), ("off", 3, False))
             self.assertTrue(c.edge(close, "down", 8, 8))
             self.assertIsNone(c.draft)
             self.assertEqual((c.state, c.preset, c.assigned), result)
@@ -98,7 +98,7 @@ class ContractRules(unittest.TestCase):
         c.edge("DOWN", "down", 4, 4)
         c.edge("LEFT", "down", 5, 5)
         self.assertTrue(c.edge("OK", "down", 6, 6))
-        self.assertEqual((c.state, c.preset), ("pending", 1))
+        self.assertEqual((c.state, c.preset), ("pending", 2))
 
     def test_c3_stock_focus_lock(self):
         c = Contract("ready")
@@ -263,10 +263,10 @@ class ContractRules(unittest.TestCase):
                 c.setup()
                 self.assertTrue(c.edge("DOWN", "down", 6, 6))
                 self.assertTrue(c.edge("RIGHT", "down", 7, 7))
-                self.assertEqual(c.draft, [True, 3, True])
+                self.assertEqual(c.draft, [True, 4, True])
                 self.assertFalse(c.edge(*event))
                 self.assertEqual((c.state, c.cleared, c.clock), ("off", False, 7))
-                self.assertEqual((c.draft, c.preset, c.assigned, c.live), (None, 2, True, {}))
+                self.assertEqual((c.draft, c.preset, c.assigned, c.live), (None, 3, True, {}))
 
     def test_c4_other_holds_and_manual_recovery(self):
         c = Contract("ready")
@@ -284,7 +284,7 @@ class ContractRules(unittest.TestCase):
         self.assertFalse(c.cleared)
         self.assertFalse(c.edge("FN1", "down", 3, 3))
         self.assertFalse(c.edge("FN2", "down", 4, 4))
-        self.assertEqual((c.state, c.notice, c.preset, c.clock), ("off", True, 3, 4))
+        self.assertEqual((c.state, c.notice, c.preset, c.clock), ("off", True, 4, 4))
         c.manual_clear(5)
         self.assertEqual((c.fault, c.notice, c.cleared, c.state), (False, False, True, "off"))
         self.assertFalse(c.edge("FN1", "up", 6, 3))
@@ -301,7 +301,7 @@ class ContractRules(unittest.TestCase):
             self.assertEqual((c.clock, c.draft, c.live, c.cleared), (5, None, {}, False))
             self.assertFalse(c.edge("RIGHT", "down", 8, 8))
             self.assertFalse(c.edge("OK", "down", 9, 9))
-            self.assertEqual((c.state, c.assigned, c.preset), ("off", assigned, 2))
+            self.assertEqual((c.state, c.assigned, c.preset), ("off", assigned, 3))
 
     def test_c5_retirement(self):
         c = Contract("pending", assigned=False)
@@ -311,7 +311,7 @@ class ContractRules(unittest.TestCase):
         self.assertEqual(c.live, {"FN1": (7, False, None)})
         self.assertFalse(c.edge("FN1", "up", 10, 7))
         c.setup()
-        self.assertEqual((c.draft, c.live, c.clock), ([True, 2, False], {}, 10))
+        self.assertEqual((c.draft, c.live, c.clock), ([True, 3, False], {}, 10))
         for n in range(11, 111, 2):
             self.assertTrue(c.edge("UP", "down", n, n))
             self.assertEqual(c.live, {"UP": (n, True, None)})
@@ -760,7 +760,7 @@ def minimize(driver, base, path, predicate):
 class Differential(unittest.TestCase):
     def check_setup_with_release(self, driver):
         """Positive controls, separate from the original double-down histories."""
-        for close, result in (("OK", (2500, False)), ("MENU", (2000, True))):
+        for close, result in (("OK", (3000, False)), ("MENU", (2000, True))):
             events = [("DOWN", "down", 5, 5), ("MAIN", "down", 6, 6), ("DOWN", "up", 7, 5),
                       ("DOWN", "down", 8, 8), ("RIGHT", "down", 9, 9), (close, "down", 10, 10)]
             for want, actual in compare_steps(driver, ("ready", True, True), events):

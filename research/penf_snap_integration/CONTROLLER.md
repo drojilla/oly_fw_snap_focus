@@ -11,7 +11,7 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,940 bytes regardless of the event. The
+The output is 1,932 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
@@ -250,8 +250,31 @@ The following table concerns controller evidence.
 | MOVEMENT | Discard a stop at or before the motion and withdraw its position. A strictly later qualified stop remains usable. |
 | TICK, DISABLE | Re-evaluate the clock or explicitly clear the request and all confirmation. |
 
-The allowed millimetres are 1000, 1500, 2000, 2500, 3500, 5000 and
-infinity. Infinity uses host value `None`, event word `0xffffffff` and
+The default is Off at 2 m (index 3). Assigned Fn2 advances one row
+per press. Setup moves in either direction and wraps between infinity
+and 0.3 m. Only OK applies a draft. The order and encodings are fixed.
+
+| Distance | Millimetres | A3 field | Synthetic target pulse |
+| --- | ---: | --- | ---: |
+| 0.3 m | 300 | `003c` | 110 |
+| 0.5 m | 500 | `0064` | 93 |
+| 1 m | 1000 | `00c8` | 104 |
+| 2 m | 2000 | `0190` | 100 |
+| 3 m | 3000 | `0258` | 107 |
+| 5 m | 5000 | `03e8` | 101 |
+| Infinity | — | `ffff` | 98 |
+
+All seven presets are **nominal, pending physical calibration**.
+[Workflow pulses](workflow.py) are arbitrary inputs to the virtual
+body. No lens measurements or interpolation supplied these values.
+The [minimum focus distance reported through the first-generation
+17 mm f/1.8](../penf_snap_focus/PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
+is unverified. No physical adapter supplies a validated range. Such an
+adapter must withhold eligibility if the range is unknown or the target
+is outside it. A missing or mismatched row for the current lens session
+withdraws the selection. Neither selection nor a matching echo grants Ready.
+
+Infinity uses host value `None`, event word `0xffffffff` and
 the A3 field `0xffff`. The finite field is millimetres divided by five
 without truncation. See [SF-006](../penf_snap_focus/SF-006.md#lens-focus-diagnostic-arguments).
 The controller never interprets diagnostic text. The application must
@@ -751,7 +774,7 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 554 scenarios contain 7,303 events. The 19 `callback_checks` histories
+The 561 scenarios contain 7,415 events. The 19 `callback_checks` histories
 cover missing, late and tied deliveries with and without producer evidence. After
 QUERY 10, COPY 11 and ENQUEUE 12, CALLBACK 11 leaves the query open for
 CALLBACK 13. An ordered error, an insertion before the copy or a full queue

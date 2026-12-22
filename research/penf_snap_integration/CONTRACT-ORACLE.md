@@ -315,7 +315,7 @@ These effects do not add histories to the totals. Each is class B.
 The historical `commit` group includes two DOWN presses with no up.
 It tests rejection under C2. Two separate positive controls now insert
 the matching up. From Ready with shortcuts assigned, `DOWN 5 → MAIN 6 →
-DOWN up 7/5 → DOWN 8 → RIGHT 9` followed by `OK 10` applies 2.5 m and
+DOWN up 7/5 → DOWN 8 → RIGHT 9` followed by `OK 10` applies 3 m and
 unassigns the shortcuts. `MENU 10` keeps 2 m and the original assignment.
 
 ## Reproduction and limits
@@ -393,8 +393,8 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 222 tests, including all nineteen oracle tests, and skips the GNU
-readiness comparison offline. The model checks 554 scenarios, 7,303 events,
+discovers 224 tests, including all nineteen oracle tests, and skips the GNU
+readiness comparison offline. The model checks 561 scenarios, 7,415 events,
 132 frames and 264 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.
 

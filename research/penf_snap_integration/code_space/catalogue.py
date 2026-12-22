@@ -8,7 +8,7 @@ from afl_assignments import languages
 # A common SNAP heading, five localized messages, three additional errors
 # and a separate experimental indicator for the later SD step.
 HEADING = "SNAP"
-DISTANCES = ("1", "1.5", "2", "2.5", "3.5", "5", "INF", "m")
+DISTANCES = ("0.3", "0.5", "1", "2", "3", "5", "INF", "m")
 DRAFTS = {
     "enu": ("Focusing", "Ready", "Unavailable", *languages.NOTICES["enu"].values(),
             "Focus error", "Timed out", "Out of tolerance", "Experimental"),

@@ -13,7 +13,7 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 279 tests across 18 modules with Pillow, including nine rendering
+discovers 285 tests across 19 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
@@ -33,6 +33,12 @@ without a printer or camera.
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
 | `code_space` | 9 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [notice sizes and Japanese glyph coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) |
 
+The [menu checks](../../research/penf_snap_focus/MENU-STUDY.md#reproduce-the-overlay-checks)
+include an input-free test that rejects a changed overlay transcript.
+Both `menu_trace/probe.py --compare` and `menu_trace/overlay.py --gnu`
+require stock 3101 and GNU MN10300. The overlay's `--compare` option
+runs the same full probe.
+
 Each top-level focus test module also runs directly with `python3 -B`.
 Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with
 the pinned native inputs to exercise the `check_focus_*` helpers.
@@ -41,7 +47,7 @@ Use `python3 -B tools/ci_offline.py interruption_order` for the
 Direct execution of `interruption_order.py` or any of the 14 native
 helpers exits with a usage message and a nonzero status. The
 [tooling tests](../../tests/test_ci_offline.py) check those entry points
-and all 18 direct focus test modules without private inputs.
+and all 19 direct focus test modules without private inputs.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).
@@ -60,7 +66,7 @@ The [input sweep](../../research/penf_snap_integration/PLAN.md#round-twenty-four
 adds 101 paired host steps after each readiness history, including both
 dials inside and outside setup and a complete movie press and release.
 
-The integration step requires the pinned UI page and discovers 222 tests.
+The integration step requires the pinned UI page and discovers 224 tests.
 It runs all 19 [contract tests](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
 once, including 75,960 synthetic histories and 312,824 steps per adapter.
 Use `python3 -B tools/ci_offline.py contract_oracle` to run them separately.
@@ -76,7 +82,7 @@ The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.m
 checks 4,797 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
 with both pinned inputs to include the fifth path.
-The integration replay covers 554 scenarios and 7,303 events.
+The integration replay covers 561 scenarios and 7,415 events.
 Node.js checks 264 LCD/EVF views for 132 frames
 and both notices for every menu ID. Japanese and Spanish use their own
 text. All other menus use English.

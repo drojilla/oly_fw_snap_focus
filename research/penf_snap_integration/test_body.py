@@ -33,10 +33,10 @@ class Preferences(unittest.TestCase):
             self.assertIsNone(body.lens)
 
     def test_corrupt_records_restore_only_default(self):
-        valid = b'{"version":1,"distance_mm":1500}'
+        valid = b'{"version":1,"distance_mm":500}'
         for data in (b"", valid[:-1], b"\xff", b"[]", b"null", b"1", valid + b"{}",
                      b'{"version":1,"distance_mm":0}', b'{"version":true,"distance_mm":null}',
-                     b'{"version":2,"distance_mm":1000}', b'{"version":1,"distance_mm":1.5e3}',
+                     b'{"version":2,"distance_mm":1000}', b'{"version":1,"distance_mm":5e2}',
                      b'{"version":1,"version":1,"distance_mm":null}',
                      b'{"version":1,"distance_mm":null,"active":true}', bytes(129),
                      b'{"version":1,"distance_mm":false}', valid.decode(), bytearray(valid), None):
@@ -48,7 +48,7 @@ class Preferences(unittest.TestCase):
         body = fixture(False)
         tap(body, "CUSTOM_KEY")
         record = body.store.record
-        for distance in (0, 1005, "2", 1500.0, False, -1):
+        for distance in (0, 1005, "2", 500.0, False, -1):
             with self.assertRaises(ValueError):
                 body.select(distance)
             self.assertEqual((body.distance, body.store.record, body.status), (2000, record, "pending"))
@@ -61,10 +61,27 @@ class Preferences(unittest.TestCase):
         self.assertEqual(before, body.trace.record())
 
     def test_cycle_in_both_directions(self):
-        self.assertEqual(cycle(None, 1), 1000)
-        self.assertIsNone(cycle(1000, -1))
-        for mm in PULSES:
-            self.assertEqual(cycle(cycle(mm, -1), 1), mm)
+        order = (300, 500, 1000, 2000, 3000, 5000, None)
+        self.assertEqual(tuple(PULSES), order)
+        self.assertEqual(len(set(PULSES.values())), len(order))
+        for current, following in zip(order, order[1:] + order[:1]):
+            self.assertEqual(cycle(current, 1), following)
+            self.assertEqual(cycle(following, -1), current)
+
+    def test_distance_row_matches_fn2_and_wraps_backwards(self):
+        body = fixture(False)
+        body.open_setup()
+        tap(body, "DOWN_KEY")
+        for mm in (3000, 5000, None, 300, 500, 1000, 2000):
+            tap(body, "RIGHT_KEY")
+            self.assertEqual((body.distance, body.draft.distance), (2000, mm))
+        for mm in (1000, 500, 300, None):
+            tap(body, "LEFT_KEY")
+            self.assertEqual(body.draft.distance, mm)
+        tap(body, "OK_KEY")
+        self.assertIsNone(body.distance)
+        tap(body, "CUSTOM2_KEY")
+        self.assertEqual(body.distance, 300)
 
 
 class LensSafety(unittest.TestCase):
@@ -175,7 +192,7 @@ class LensSafety(unittest.TestCase):
                                          (11, False, mode, "unavailable")])
 
     def test_missing_unsupported_and_invalid_profiles(self):
-        base = PROFILES[2]
+        base = next(p for p in PROFILES if p.preset_mm == 2000)
         for lens, profiles in (
                 (SUPPORTED, ()), (None, PROFILES), ("unknown", PROFILES), (SUPPORTED, ("bad",)),
                 (SUPPORTED, (base, base)), (SUPPORTED, (base, replace(base, nominal_pulse=1))),
@@ -192,14 +209,18 @@ class LensSafety(unittest.TestCase):
                 self.assertEqual((body.mode, body.status, body.active), ("C-AF", "unavailable", False))
 
     def test_missing_new_calibration_clears_old_ready(self):
-        body = fixture(False, profiles=[PROFILES[2]])
-        tap(body, "CUSTOM_KEY")
-        acknowledge(body, 0, False)
-        body.observe(Op.STOP, value=1)
-        query(body)
-        self.assertEqual(body.status, "ready")
-        tap(body, "CUSTOM2_KEY")
-        self.assertEqual((body.mode, body.status, body.active), ("S-AF", "unavailable", False))
+        for mm in (300, 500, 3000):
+            with self.subTest(mm=mm):
+                body = fixture(False, profiles=[p for p in PROFILES if p.preset_mm != mm])
+                body.select(cycle(mm, -1))
+                tap(body, "CUSTOM_KEY")
+                acknowledge(body, 0, False)
+                body.observe(Op.STOP, value=1)
+                query(body)
+                self.assertEqual(body.status, "ready")
+                tap(body, "CUSTOM2_KEY")
+                self.assertEqual(body.distance, mm)
+                self.assertEqual((body.mode, body.status, body.active), ("S-AF", "unavailable", False))
 
     def test_clearance_is_session_specific(self):
         body = fixture(False)
@@ -419,9 +440,9 @@ class Interactions(unittest.TestCase):
         self.assertFalse(body.held)
         tap(body, "CUSTOM2_KEY")
         self.assertEqual(body.trace.record()["events"], request["events"] + 1)
-        self.assertEqual(body.distance, 3500)
-        tap(body, "CUSTOM2_KEY")
         self.assertEqual(body.distance, 5000)
+        tap(body, "CUSTOM2_KEY")
+        self.assertIsNone(body.distance)
 
     def test_fn1_first_dismisses_inactive_notice_without_starting_an_attempt(self):
         for clear_first in (True, False):
@@ -448,7 +469,7 @@ class Interactions(unittest.TestCase):
         body = fixture(False)
         self.assertTrue(body.route(raw, sequence=5, generation=5))
         self.assertEqual((body.active, body.distance),
-                         (True, 2000) if raw == FN1 else (False, 2500))
+                         (True, 2000) if raw == FN1 else (False, 3000))
         if transition == "sleep":
             body.enter("sleep")
             body.enter("photo")
@@ -501,7 +522,7 @@ class Interactions(unittest.TestCase):
         self.assertTrue(body.route(FN1, sequence=8, generation=8))
         self.assertTrue(body.active)
         self.assertTrue(body.route(FN2, sequence=9, generation=9))
-        self.assertEqual(body.distance, 3500)
+        self.assertEqual(body.distance, 5000)
 
     def test_key_ownership_survives_context_change(self):
         body = fixture(False)
@@ -557,9 +578,9 @@ class Interactions(unittest.TestCase):
             self.assertTrue(body.route(dial, delta=value, sequence=sequence))
             self.assertEqual(body.draft.distance, 2000)
         self.assertTrue(body.route(dial, delta=-1, sequence=25))
-        self.assertEqual((body.distance, body.draft.distance), (2000, 1500))
+        self.assertEqual((body.distance, body.draft.distance), (2000, 1000))
         tap(body, "OK_KEY")
-        self.assertEqual(body.distance, 1500)
+        self.assertEqual(body.distance, 1000)
         self.assertFalse(body.active)
 
     def test_apply_and_disable_from_setup(self):
@@ -597,7 +618,7 @@ class Interactions(unittest.TestCase):
         self.assertEqual([frame["status"] for frame in interruption[-4:]],
                          ["Unavailable", "Off", "Focusing", "Off"])
         self.assertEqual(interruption[-1]["bank"], "C3")
-        self.assertEqual((menu[-1]["status"], menu[-1]["mm"]), ("Off", 3500))
+        self.assertEqual((menu[-1]["status"], menu[-1]["mm"]), ("Off", 5000))
         self.assertEqual([f["status"] for f in stale], ["Focusing", "Focus error", "Focus error", "Off"])
 
 

@@ -17,7 +17,7 @@ Add one row per exposure. Keep the header and all columns, including trailing em
 | --- | --- |
 | `source`, `body`, `build` | `observed` or `synthetic`, then `E122` and `3101`. The operator supplies these identifiers. The analyzer cannot authenticate the camera. |
 | `lens_id`, `lens_firmware`, `session` | A stable alias for one lens, its firmware version and a new session ID after each reconnection. |
-| `preset_mm`, `distance_mm` | Requested preset and independently measured distance from the sensor plane in millimetres. Finite presets are 1000, 1500, 2000, 2500, 3500 and 5000. Use `inf` in both columns for infinity and supply a separate reference. |
+| `preset_mm`, `distance_mm` | Requested preset and independently measured distance from the sensor plane in millimetres. Finite presets are 300, 500, 1000, 2000, 3000 and 5000. Use `inf` in both columns for infinity and supply a separate reference. |
 | `aperture`, `focus_mode` | Numeric f-number such as `1.8` and the focus mode used. |
 | `shot`, `approach` | A unique exposure ID in the session and `near` or `far` for the starting side of the approach. |
 | `image`, `reference` | Paths relative to the CSV file. Use the same independently focused reference throughout a comparison. |
@@ -112,8 +112,8 @@ Replace them with independently justified values for any real review.
 python3 -B research/penf_snap_focus/analyze_focus_measurements.py photos/series.csv \
   --events photos/events.csv --roi 400 300 240 180 --repeats 3 \
   --max-pulse-deviation 2 --compare-sessions first repeat --audit-presets \
-  --pulse-tolerance 1000 1 --pulse-tolerance 1500 1 --pulse-tolerance 2000 1 \
-  --pulse-tolerance 2500 1 --pulse-tolerance 3500 1 --pulse-tolerance 5000 1 \
+  --pulse-tolerance 300 1 --pulse-tolerance 500 1 --pulse-tolerance 1000 1 \
+  --pulse-tolerance 2000 1 --pulse-tolerance 3000 1 --pulse-tolerance 5000 1 \
   --pulse-tolerance inf 1
 ```
 
@@ -240,7 +240,7 @@ motion stop or issue a command to a camera.
 
 ## Chronological event log
 
-Use the optional [event template](focus-events.csv) when an independently correlated trace is available. The [reader](focus_trace.py) follows attempts even when they produce no photograph. For example, a 2.5 m submission between confirmation of a 2 m request and the shutter event invalidates attribution to the earlier request. A row per photograph alone can miss this replacement.
+Use the optional [event template](focus-events.csv) when an independently correlated trace is available. The [reader](focus_trace.py) follows attempts even when they produce no photograph. For example, a 3 m submission between confirmation of a 2 m request and the shutter event invalidates attribution to the earlier request. A row per photograph alone can miss this replacement.
 
 Copy the template into the ignored `photos/` directory and fill it with local observations. The command below uses the same example region as above.
 

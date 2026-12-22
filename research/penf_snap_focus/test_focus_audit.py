@@ -13,7 +13,7 @@ from test_focus_trace import encode_events, event
 
 
 # Include both field boundaries and a nonmonotonic response with a separate infinity.
-CENTERS = dict(zip(PRESETS_MM, (0, 40, 20, 60, 65535, 100, 80)))
+CENTERS = dict(zip(PRESETS_MM, (0, 40, 60, 20, 65535, 100, 80)))
 
 
 def series(session, preset, pulses=None, reviews=(), **changes):

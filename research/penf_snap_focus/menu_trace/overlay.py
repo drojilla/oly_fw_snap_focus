@@ -2,10 +2,18 @@
 
 import argparse
 from collections import defaultdict
+from contextlib import redirect_stdout
+from io import StringIO
 import re
 from struct import pack, pack_into, unpack
 
-import probe as p
+if __package__:
+    from . import probe as p
+else:
+    import probe as p
+
+# Complete static scan and 76 bounded runs recorded in MENU-STUDY.md.
+GNU_SHA256 = "1f2c7c93578c612d8526ca5d4c27c4a89da8827a2f642962b6b255dfda671bbb"
 
 SUB, MAIN, HALF = 0x9031, 0x9032, 0x9000
 START, END, REFRESH = 0xF805, 0x972B, 0x971D
@@ -359,18 +367,32 @@ def presentation():
         p.check(saved[p.KEYS] == bytes([expected]), 'Display index')
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--gnu', action='store_true', help='also run the serial bounded GNU cases')
-    args = parser.parse_args()
+def run(gnu):
+    if gnu:
+        p.verify_engine()
     static()
-    if args.gnu:
+    if gnu:
         direct()
         timer(532, (REFRESH, 532))
         dual(timer(500, (END, 0)))
         single(scp_key())
         unknown_modes()
         presentation()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--gnu', action='store_true', help='also run the serial bounded GNU cases')
+    parser.add_argument('--compare', action='store_true', help='run and check the full --gnu output')
+    args = parser.parse_args(argv)
+    if not args.compare:
+        run(args.gnu)
+        return
+    with redirect_stdout(StringIO()) as output:
+        run(True)
+    actual = p.digest(output.getvalue().encode("utf-8"))
+    p.check(actual == GNU_SHA256, f"Overlay evidence mismatch: {actual}")
+    print("Overlay static scan and GNU traces matched the saved digest.")
 
 
 if __name__ == '__main__':

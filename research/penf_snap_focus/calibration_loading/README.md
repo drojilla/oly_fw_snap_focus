@@ -251,15 +251,16 @@ indirect offsets, executable content, lens commands or camera addresses.
 | Offset | Bytes | Rule |
 | --- | ---: | --- |
 | 0 | 4 | ASCII `SNAP` |
-| 4, 5 | 1 each | Version 1, count N from 1 through 4 |
+| 4, 5 | 1 each | Version 2, count N from 1 through 4 |
 | 6, 8, 10 | 2 each | Decimal model 122, build 3101, total length exactly `80 + 44*N` |
 | 12 | 44 × N | Strictly increasing, unique 16-byte binary identities, each followed by seven (u16 nominal pulse, u16 tolerance) pairs |
 | 12 + 44 × N | 4 | CRC-32 as returned by Python `zlib.crc32` over the header and records |
 | 16 + 44 × N | 64 | Proposed fixed signature over all preceding bytes including the CRC |
 
-The order is 1, 1.5, 2, 2.5, 3.5, 5 m and infinity. Each closed acceptance
-interval must fit in 0–65,535 and be disjoint from all others in that
-record. Zero tolerance is allowed. No monotone lens curve is assumed.
+The order is 0.3, 0.5, 1, 2, 3, 5 m and infinity. Reject version 1 even
+when the length and integrity checks pass. Its positional pairs refer
+to a different preset order. Each closed acceptance interval must fit in
+0–65,535 and be disjoint from all others in that record. Zero tolerance is allowed. No monotone lens curve is assumed.
 These are acceptance windows for independent D1/AD evidence. They supply
 neither motion parameters nor proof of focus. Retain all
 [SF-008](../SF-008.md) motion, completion, timing and takeover checks.
@@ -375,8 +376,8 @@ a camera test, motion, firmware generation or installation.
 uses 64-byte margins and inward 16-byte alignment. We rerun its section
 calculation with HSL ranges and measure the [current isolated controller](../../penf_snap_integration/CONTROLLER.md)
 in memory. The older 1,819-byte figure is obsolete for this tree.
-The controller is 1,940 bytes. Section 8's studied interior
-`0x6115b060..0x6115b7c0` is 1,888 bytes, already **52 bytes short**.
+The controller is 1,932 bytes. Section 8's studied interior
+`0x6115b060..0x6115b7c0` is 1,888 bytes, already **44 bytes short**.
 These intervals are not approved placements.
 
 **D.** Two planning scenarios use the [local emitter](../../penf_snap_integration/mn103.py)
@@ -391,7 +392,7 @@ prologues, exits and a small CRC routine in the parser.
 | Fixed path, gating, request, completion, invalidation | 12–24 | 10–20 | 6–12 | 60–120 | 272–744 |
 | Framing, CRC, identity, conflicts, interval validation | 22–36 | 12–24 | 4–8 | 130–270 | 452–1,082 |
 
-Allow **724–1,826 additional code bytes**, or **2,664–3,766** with the
+Allow **724–1,826 additional code bytes**, or **2,656–3,758** with the
 controller, before signature verification, trust data, task integration,
 UI, adapters, linkage and literals. A packed built-in table adds 44 bytes
 per identity before its envelope, 176 for four. The staging buffer alone
@@ -436,11 +437,8 @@ values follow.
 | Resource 0106 | `be3c04d34297eeeb1ad84d8e186d8549e131080a65889e9ebbade77b6fcc078d` |
 | GNU MN10300 engine | `12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267` |
 
-The repository runners do not discover this directory automatically.
-Run its two commands explicitly. At this base the following focus runners
-both stop at the existing `test_virtual_dial_gap` assertion. That fixture
-expects Ready with unspecified shutter neutrality, while the virtual
-body withdraws it. The fixture and shared reports are unchanged.
+Offline CI runs the saved-evidence tests separately. The current focus
+and integration checks also pass with the revised distance order.
 
 ```sh
 sh research/penf_snap_focus/run_focus_checks.sh --offline
@@ -448,7 +446,7 @@ python3 -B research/penf_snap_integration/verify.py
 sh research/penf_snap_focus/run_focus_checks.sh --compare
 ```
 
-To reproduce the comparisons after that failure without modifying a baseline,
+To check the individual native comparisons without modifying a baseline,
 run the following from the root with pipeline failure propagation enabled.
 
 ```sh

@@ -1,15 +1,33 @@
 """Check saved PEN-F 3101 menu observations without private inputs or GNU."""
 
 from hashlib import sha256
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 DIGEST = "a75634bbc2f20af30c18c29994e45a647d504770f64b0d681a28cd27df193c32"
 
 
 class MenuTrace(unittest.TestCase):
+    def test_overlay_checks_all_gnu_output_without_private_inputs(self):
+        from menu_trace import overlay
+
+        self.assertEqual(overlay.GNU_SHA256,
+                         "1f2c7c93578c612d8526ca5d4c27c4a89da8827a2f642962b6b255dfda671bbb")
+        sample = "static\nsynthetic case\n"
+        with patch.object(overlay, "GNU_SHA256", sha256(sample.encode()).hexdigest()), \
+                patch.object(overlay, "run") as run, redirect_stdout(StringIO()):
+            run.side_effect = lambda gnu: print(sample, end="")
+            overlay.main(["--compare"])
+            run.assert_called_once_with(True)
+            run.side_effect = lambda gnu: print(sample)
+            with self.assertRaisesRegex(AssertionError, "Overlay evidence mismatch"):
+                overlay.main(["--gnu", "--compare"])
+
     @classmethod
     def setUpClass(cls):
         data = (HERE / "menu_trace/evidence.json").read_bytes()

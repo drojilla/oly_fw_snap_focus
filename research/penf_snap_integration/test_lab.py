@@ -1,6 +1,8 @@
 """Exercise the file-free console, display projection and report safeguards."""
 
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -22,7 +24,7 @@ class Console(unittest.TestCase):
         self.assertEqual(set(frame["status"] for frame in lab.frames),
                          {"Off", "Focusing", "Unavailable", "Ready", "Timed out",
                           "Focus error", "Out of tolerance"})
-        self.assertEqual((lab.body.distance, lab.body.assigned, lab.body.status), (2500, False, "off"))
+        self.assertEqual((lab.body.distance, lab.body.assigned, lab.body.status), (3000, False, "off"))
         self.assertEqual(lab.replay(), {"Interactive session": lab.frames})
 
     def test_first_sample_after_stop(self):
@@ -72,7 +74,7 @@ class Console(unittest.TestCase):
 
     def test_infinity_description(self):
         lab = Lab()
-        for _ in range(4):
+        for _ in range(3):
             row = lab.step("fn2")
         self.assertIsNone(row["mm"])
         self.assertIn("∞", describe(row))
@@ -86,6 +88,13 @@ class Console(unittest.TestCase):
 
 
 class Projection(unittest.TestCase):
+    def test_embedded_session_replay(self):
+        page = verify.ROOT / SOURCE
+        if not page.exists():
+            self.skipTest("Local prototype absent")
+        subprocess.run([sys.executable, "-B", page.with_name("replay.py"), verify.FOCUS],
+                       check=True, capture_output=True)
+
     def test_all_presets_and_statuses(self):
         screens = display_checks()
         self.assertEqual(len(screens), 7)

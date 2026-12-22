@@ -140,6 +140,15 @@ def tolerance_checks(native):
 
 
 def invalid_checks(native):
+    # Exact A3 multiples outside the menu must retire even a confirmed target.
+    for mm in (295, 305, 495, 505, 1500, 2500, 3500):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        if tr.oracle.status != "ready" or tr.begin(mm) != "unavailable":
+            raise AssertionError(("Invalid replacement", mm))
+        ready_path(tr, 100)
+        yield tr.finish("unavailable")
     for bad in (dict(mm=0), dict(mm=1001), dict(mm=1005), dict(calibration_session=0),
                 dict(calibration_mm=5000), dict(target=65536), dict(tolerance=65536),
                 dict(deadline=3), dict(deadline=2)):
@@ -293,7 +302,7 @@ def replacement_checks(native):
         tr.copied()
         tr.send(Op.CALLBACK)
         tr.finish("ready")
-        tr.begin(1500)
+        tr.begin(500)
         tr.send(old, attempt=3, query=old_id, value=1, pulse=102)
         yield tr.finish("pending")
     for late in (Op.ACK, Op.STOP, Op.QUERY, Op.CALLBACK, Op.SLOT, Op.RETRY, Op.TICK):

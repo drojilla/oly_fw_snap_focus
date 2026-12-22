@@ -9,7 +9,8 @@ CHECK = Struct("<I")
 MAX_LENSES = 4
 SIGNATURE_BYTES = 64
 MAX_BYTES = HEADER.size + RECORD.size * MAX_LENSES + CHECK.size + SIGNATURE_BYTES
-PRESETS_MM = (1000, 1500, 2000, 2500, 3500, 5000, None)
+# Version 1 uses a different order with the same record length.
+PRESETS_MM = (300, 500, 1000, 2000, 3000, 5000, None)
 
 
 def select(data, identity, *, firmware_ids, verify=None):
@@ -27,7 +28,7 @@ def select(data, identity, *, firmware_ids, verify=None):
                    for k in firmware_ids)):
         return None
     magic, version, count, model, build, size = HEADER.unpack_from(data)
-    if (magic, version, model, build) != (b"SNAP", 1, 122, 3101):
+    if (magic, version, model, build) != (b"SNAP", 2, 122, 3101):
         return None
     if not 1 <= count <= MAX_LENSES:
         return None

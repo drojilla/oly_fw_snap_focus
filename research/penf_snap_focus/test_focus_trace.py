@@ -65,7 +65,7 @@ class EventTraceTests(unittest.TestCase):
                 read_events(encode_events([submit, activate, copy, bad]))
         with self.assertRaisesRegex(ValueError, "does not belong"):
             read_events(encode_events([
-                submit, activate, event("submit", 2, request_id="new", preset_mm=2500),
+                submit, activate, event("submit", 2, request_id="new", preset_mm=3000),
                 event("callback", 3, request_id="new", query_id="q", status=0),
             ]))
         for raw in (b"bad header\n", encode_events([]), encode_events([submit]) + b"bad,row\n"):

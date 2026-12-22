@@ -81,15 +81,19 @@ browser storage is required.
 ### UI source and provenance
 
 [preview.py](preview.py) reads the [vendored page](../../docs/focus/pen-f/prototype/index.html)
-from the checkout by default. This self-contained HTML file is an exact copy
-of `docs/focus/pen-f/prototype/index.html` on `research/snap-ui` at commit
-`40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e`. No other files from that
-branch are needed. Both the default page and an override supplied with
+from the checkout by default. The self-contained HTML and [session replay generator](../../docs/focus/pen-f/prototype/replay.py)
+derive from `research/snap-ui` commit `40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e`.
+Round thirty updates the distance list, scale and embedded session.
+The current Git blob is `1c89430cc685b5a3b1cabb5219f78138b5a7a22e`.
+Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`ea1ec34249a022b2f3d23bb55d672e5e638e0d5c1b83cae508461d6828c7964f`.
+`58e094bd014032d4708384178995c79acbe600a30435afffae71f16dc8dd5792`.
 No Git object lookup or network access is required.
 
-The original page preserves its historical replay and retry button.
+Check the 54 embedded frames with
+`python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus`.
+Append `--update` only when intentionally regenerating the fixture.
+The manual sandbox retains the original retry button.
 The generator replaces the replay, Fn1 action, label and help in memory.
 Use the generated preview to inspect the current controller and dismissal
 behavior. Firmware rendering and physical lens behavior remain unverified.
@@ -114,7 +118,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 222 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 224 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
@@ -167,7 +171,7 @@ python3 -B tools/run_checks.py --native
   A3 and D1 observations. The stock code can report a matching old buffer
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
-  554 differential scenarios with 7,303 events. A separate
+  561 differential scenarios with 7,415 events. A separate
   [739-case comparison](CONTROLLER.md#interruption-ordering)
   varies interruption order and checks recovery after an unsequenced switch.
   [Remount and mode indications](CONTROLLER.md#remount-and-mode-indications)

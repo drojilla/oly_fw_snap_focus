@@ -165,7 +165,7 @@ def request(p):
     p.branch("e.tolerance", ">", 65535, "unavailable")
     p.branch("e.deadline", "<=", "e.now", "unavailable")
     # Only the SPEC presets. No truncation or arbitrary diagnostic values.
-    for mm in (1000, 1500, 2000, 2500, 3500, 5000, INFINITY):
+    for mm in (300, 500, 1000, 2000, 3000, 5000, INFINITY):
         skip = f"skip_{mm}"
         p.branch("e.mm", "!=", mm, skip)
         p.set("s.field", 0xFFFF if mm == INFINITY else mm // 5)

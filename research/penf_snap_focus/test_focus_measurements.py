@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 from analyze_focus_measurements import COLUMNS, TRACE, analyze
+from snap_focus_calibration import PRESETS_MM
 from test_focus_trace import encode_events, event
 
 
@@ -149,7 +150,7 @@ class MeasurementTests(unittest.TestCase):
         self.assertEqual((first["manifest_only"], first["log_only"]), ([], []))
         self.assertEqual((second["manifest_only"], second["log_only"]), (["2"], ["unreviewed"]))
         series, = report["session_comparison"]["series"]
-        row = series["presets"][2]
+        row = series["presets"][PRESETS_MM.index(2000)]
         self.assertEqual(row["blockers"], ["unqualified_repeat"])
         self.assertIsNone(row["within_tolerance"])
         self.assertEqual(row["controller_replay"][0]["state"], "ready")
@@ -167,7 +168,7 @@ class MeasurementTests(unittest.TestCase):
         events = self.event_series()
         options = dict(session_pair=("one", "two"), tolerances={2000: 2})
         legacy = self.report(events=events, **options)
-        first = legacy["session_comparison"]["series"][0]["presets"][2]
+        first = legacy["session_comparison"]["series"][0]["presets"][PRESETS_MM.index(2000)]
         self.assertTrue(first["within_tolerance"])
         self.assertNotIn("controller_replay", first)
         for row in events:
@@ -180,7 +181,7 @@ class MeasurementTests(unittest.TestCase):
         first_frame["two"]["tick"] += 1
         self.rows[7]["pulse"] = 321
         report = self.report(events=events, **options)
-        item = report["session_comparison"]["series"][0]["presets"][2]
+        item = report["session_comparison"]["series"][0]["presets"][PRESETS_MM.index(2000)]
         self.assertEqual(item["blockers"], ["unqualified_repeat"])
         self.assertIsNone(item["within_tolerance"])
         self.assertEqual([r["state"] for r in item["controller_replay"]],
@@ -196,14 +197,14 @@ class MeasurementTests(unittest.TestCase):
         # The repeat must never be its own baseline.
         first_frame["one"]["tick"] += 1
         blocked = self.report(events=events, **options)
-        item = blocked["session_comparison"]["series"][0]["presets"][2]
+        item = blocked["session_comparison"]["series"][0]["presets"][PRESETS_MM.index(2000)]
         self.assertIn("unqualified_baseline", item["blockers"])
         self.assertNotIn("controller_replay", item)
 
     def test_unphotographed_replacements_and_interruptions_block_a_shot(self):
         events = self.event_series()
         for interruption, reason in (
-                (event("submit", 55, request_id="other", preset_mm=2500), "superseded_request"),
+                (event("submit", 55, request_id="other", preset_mm=3000), "superseded_request"),
                 (event("submit", 55, request_id="retry", preset_mm=2000), "superseded_request"),
                 (event("activate", 55, request_id="r0", query_id="new"), "superseded_query"),
                 (event("cancel", 55, request_id="r0"), "invalidated_request"),
@@ -579,7 +580,7 @@ class MeasurementTests(unittest.TestCase):
         self.assertIsNotNone(self.report(events=events)["groups"][0]["candidate"])
         for changed, expected in (
                 (events[7:], "missing_shot_event"),
-                ([dict(events[0], preset_mm="2500")] + events[1:], "trace_preset_mismatch"),
+                ([dict(events[0], preset_mm="3000")] + events[1:], "trace_preset_mismatch"),
                 (events[:4] + [dict(events[4], pulse="100")] + events[5:], "trace_conflict"),
                 (events[:2] + events[3:], "trace_conflict"),
                 (events[:5] + [events[6], dict(events[5], sequence="61")] + events[7:], "trace_conflict")):
@@ -769,7 +770,7 @@ class MeasurementTests(unittest.TestCase):
         self.assertIn("distance_mismatch", self.report()["groups"][0]["blockers"])
 
     def test_overlapping_attempts_are_ambiguous_even_across_presets(self):
-        self.rows[0].update(shot_seq=10, preset_mm="1500")
+        self.rows[0].update(shot_seq=10, preset_mm="500")
         for group in self.report()["groups"]:
             self.assertIn("overlapping_request", group["blockers"])
             self.assertIsNone(group["candidate"])
@@ -777,7 +778,7 @@ class MeasurementTests(unittest.TestCase):
     def test_partial_trace_can_still_block_a_complete_series(self):
         chart(self.root / "partial.pgm", 90)
         row = dict(self.rows[0], **dict.fromkeys(TRACE, ""))
-        row.update(shot="extra", image="partial.pgm", preset_mm="2500", submit_seq=5)
+        row.update(shot="extra", image="partial.pgm", preset_mm="3000", submit_seq=5)
         self.rows.insert(0, row)
         partial, complete = self.report()["groups"]
         self.assertIn("incomplete_trace", partial["blockers"])

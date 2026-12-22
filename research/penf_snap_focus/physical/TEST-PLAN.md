@@ -29,8 +29,8 @@ cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
 ```
 
 3. Keep the hashes in your notes. The eight files in `generated/penf-focus/`
-   are `focus-1000.svg`, `focus-1500.svg`, `focus-2000.svg`, `focus-2500.svg`,
-   `focus-3500.svg`, `focus-5000.svg`, `focus-inf.svg` and `focus-ruler.svg`.
+   are `focus-300.svg`, `focus-500.svg`, `focus-1000.svg`, `focus-2000.svg`,
+   `focus-3000.svg`, `focus-5000.svg`, `focus-inf.svg` and `focus-ruler.svg`.
    Append `--page 1000` to the generator for just the first target.
    These new SVGs are separate from the local planning PDF in [SF-012](../SF-012.md).
 4. Print A4 portrait, one page per sheet, **actual size / 100%**.
@@ -78,9 +78,12 @@ cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
    the ring. Six consecutive shots without refocusing give only one approach.
 7. Use the [review guide](READING-RESULTS.md) before moving anything.
    If the reference and six frames are comparable, repeat at **2 m**,
-   then 1.5, 2.5, 3.5 and 5 m. Remeasure and make a new reference at
-   each distance. If the target is too small to resolve, keep the result
-   pending. Record failures as well as successes.
+   then 3 and 5 m. The minimum focus distance reported through the
+   17 mm f/1.8 is unverified. Keep 0.5 and 0.3 m pending until safe
+   travel and a near-side approach are established for each. See the
+   [close-distance study](../PERSISTENCE-AND-PRESETS.md#optical-work-required).
+   Remeasure and make a new reference at each distance. If the target
+   is too small to resolve, keep the result pending. Record failures as well as successes.
 8. For **infinity**, use a stable, very distant detailed subject and
    a separate magnified reference. Log the subject, estimated distance
    and visibility. The infinity sheet identifies the series. A nearby

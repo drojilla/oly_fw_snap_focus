@@ -34,6 +34,19 @@ for (const name of names) {
 }
 find('run').click();
 assert(!saved && !find('manual').hidden && find('replay').hidden);
+assert.deepEqual(millimeters, [300, 500, 1000, 2000, 3000, 5000, null]);
+assert.deepEqual(buttons.map(b => b.textContent), ['0.3 m','0.5 m','1.0 m','2.0 m','3.0 m','5.0 m','∞']);
+assert.equal(millimeters[distance], 2000);
+for (const mm of [3000, 5000, null, 300, 500, 1000, 2000]) {
+  find('next').click();
+  find('restart').click();
+  assert.equal(state.value, 'Off');
+  assert.equal(millimeters[distance], mm);
+}
+for (const mm of [1500, 2500, 3500]) {
+  restore({version: 1, distance_mm: mm});
+  assert.equal(millimeters[distance], 2000);
+}
 find('toggle').click();
 assert.equal(state.value, 'Focusing');
 assert.equal(lockLanguage.options.length, 34);
@@ -82,7 +95,7 @@ lockLanguage.value = '1';
 find('blockFocus').click();
 find('next').click();
 assert(lockNotice.hidden);
-assert.equal(out.textContent, 'SNAP 2.5 mFocusing');
+assert.equal(out.textContent, 'SNAP 3.0 mFocusing');
 clutch.value = 'Engaged';
 clutch.onchange();
 clutch.value = 'Released';

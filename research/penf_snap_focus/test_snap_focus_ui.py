@@ -22,7 +22,7 @@ class SnapFocusUITests(unittest.TestCase):
         self.assertIsNone(display_snap(2000, "off"))
 
     def test_restored_preference_does_not_activate_snap(self):
-        for distance in (1500, None):
+        for distance in (300, 500, 1000, 2000, 3000, 5000, None):
             with self.subTest(distance=distance):
                 record = encode_preference(distance)
                 self.assertEqual({"version", "distance_mm"}, set(record))
@@ -32,17 +32,19 @@ class SnapFocusUITests(unittest.TestCase):
 
     def test_missing_or_incompatible_records_restore_default(self):
         for record in (
-            None, {}, {"version": 2, "distance_mm": 1500},
-            {"version": True, "distance_mm": 1500},
+            None, {}, {"version": 2, "distance_mm": 300},
+            {"version": True, "distance_mm": 300},
             {"version": 1, "distance_mm": 0},
-            {"version": 1, "distance_mm": 1500.0},
-            {"version": 1, "distance_mm": 1500, "ready": True},
+            {"version": 1, "distance_mm": 300.0},
+            {"version": 1, "distance_mm": 300, "ready": True},
             {"version": 1},
         ):
             with self.subTest(record=record):
                 self.assertEqual(DEFAULT_DISTANCE_MM, restore_distance(record))
-        with self.assertRaises(ValueError):
-            encode_preference(1004)
+        for invalid in (295, 305, 495, 505, 1004, 1500, 2500, 3500):
+            self.assertEqual(restore_distance({"version": 1, "distance_mm": invalid}), 2000)
+            with self.assertRaises(ValueError):
+                encode_preference(invalid)
 
     def test_in_flight_sample_never_turns_the_indicator_green(self):
         controller = SnapFocusController()

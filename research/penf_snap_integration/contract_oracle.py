@@ -7,7 +7,7 @@ live presses retain their owners until up, sleep or an input fault.
 """
 
 LIMIT = 0xffffffff
-DISTANCES = (1000, 1500, 2000, 2500, 3500, 5000, None)
+DISTANCES = (300, 500, 1000, 2000, 3000, 5000, None)
 ARROWS = ("UP", "DOWN", "LEFT", "RIGHT")
 SETUP = (*ARROWS, "OK", "MENU", "MAIN", "SUB")
 FN = ("FN1", "FN2")
@@ -24,7 +24,7 @@ def valid(value):
 class Contract:
     def __init__(self, state="off", assigned=True, clock=0):
         self.state, self.assigned, self.clock = state, assigned, clock
-        self.preset, self.draft = 2, None
+        self.preset, self.draft = DISTANCES.index(2000), None
         self.cleared, self.notice, self.needs_witness = True, False, False
         self.fault, self.photo = False, True
         self.live = {}  # key -> (down sequence, Snap owns press, service)

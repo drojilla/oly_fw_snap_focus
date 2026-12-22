@@ -101,6 +101,15 @@ class ProbeRecords(unittest.TestCase):
     def setUpClass(cls):
         cls.rows = json.loads((HERE / "focus-native-results.json").read_bytes())
 
+    def test_preset_fields_and_both_packet_prefixes(self):
+        fields = [(300, 0x003C), (500, 0x0064), (1000, 0x00C8), (2000, 0x0190),
+                  (3000, 0x0258), (5000, 0x03E8), (None, 0xFFFF)]
+        self.assertEqual([(r["value"], r["encoded"]) for r in self.rows["encoding"][:7]],
+                         fields[:-1] + [(-1, 0xFFFF)])
+        self.assertEqual([(r["mm"], r["register_bytes"]) for r in self.rows["a3_presets"]],
+                         [(mm, prefix + "a3" + field.to_bytes(2, "little").hex())
+                          for mm, field in fields for prefix in ("b0", "b1")])
+
     def test_display_selectors_and_diagnostic_order(self):
         selectors = self.rows["display_selection"]
         self.assertEqual([(r["selector"], r["destination"]) for r in selectors],

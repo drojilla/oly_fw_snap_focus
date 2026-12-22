@@ -7,12 +7,12 @@ from snap_focus_calibration import Observation, qualify
 class CalibrationTests(unittest.TestCase):
     def setUp(self):
         self.samples = [
-            Observation("fixture", 1500, direction, pulse, True)
+            Observation("fixture", 500, direction, pulse, True)
             for direction, pulse in (("near", 98), ("near", 100),
                                      ("far", 100), ("far", 102))
         ]
 
-    def qualify(self, samples, preset=1500, limit=2):
+    def qualify(self, samples, preset=500, limit=2):
         return qualify(samples, "fixture", preset, repeats_per_direction=2,
                        max_pulse_deviation=limit)
 
@@ -24,11 +24,11 @@ class CalibrationTests(unittest.TestCase):
         for identity in ("", "  ", None, True, 17):
             samples = [replace(s, lens_id=identity) for s in self.samples]
             with self.subTest(identity=identity), self.assertRaisesRegex(ValueError, "identity"):
-                qualify(samples, identity, 1500, repeats_per_direction=2, max_pulse_deviation=2)
+                qualify(samples, identity, 500, repeats_per_direction=2, max_pulse_deviation=2)
         with self.assertRaisesRegex(ValueError, "preset"):
-            self.qualify(self.samples, preset=1500.0)
+            self.qualify(self.samples, preset=500.0)
         with self.assertRaisesRegex(ValueError, "preset"):
-            self.qualify(self.samples[:3] + [replace(self.samples[3], preset_mm=1500.0)])
+            self.qualify(self.samples[:3] + [replace(self.samples[3], preset_mm=500.0)])
 
     def test_does_not_borrow_samples_from_another_lens(self):
         with self.assertRaisesRegex(ValueError, "Insufficient"):
@@ -41,7 +41,7 @@ class CalibrationTests(unittest.TestCase):
     def test_invalid_criteria_cannot_bypass_repeats_or_deviation(self):
         for invalid in (float("nan"), float("inf"), True, 2.0, "2", None, -1):
             with self.subTest(repeats=invalid), self.assertRaisesRegex(ValueError, "criteria"):
-                qualify(self.samples[:2], "fixture", 1500, repeats_per_direction=invalid,
+                qualify(self.samples[:2], "fixture", 500, repeats_per_direction=invalid,
                         max_pulse_deviation=2)
             with self.subTest(limit=invalid), self.assertRaisesRegex(ValueError, "criteria"):
                 self.qualify(self.samples, limit=invalid)

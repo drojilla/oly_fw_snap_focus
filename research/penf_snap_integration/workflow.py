@@ -10,7 +10,7 @@ from protocol import Op
 from snap_focus_model import encode_a3_distance
 
 # Deliberately non-monotone, arbitrary fixtures. No optical meaning.
-PULSES = dict(zip(PRESETS_MM, (104, 96, 100, 102, 99, 101, 98), strict=True))
+PULSES = {300: 110, 500: 93, 1000: 104, 2000: 100, 3000: 107, 5000: 101, None: 98}
 PROFILES = tuple(Calibration(SUPPORTED, mm, target, 0) for mm, target in PULSES.items())
 BINDINGS = {
     "CUSTOM_KEY": (1, 2), "CUSTOM2_KEY": (1, 1),
@@ -184,15 +184,15 @@ def setup_scenario(native=False, stock=False):
     tap(body, "RIGHT_KEY", stock)
     require(body.distance == 2000 and not body.assigned and body.status == "off", "Draft leaked")
     tap(body, "OK_KEY", stock)
-    require(body.assigned and body.distance == 3500 and body.active, "Setup commit")
-    frames.append(record(body, "OK applies 3.5 m, enables Fn1 and Fn2 and starts Snap."))
+    require(body.assigned and body.distance == 5000 and body.active, "Setup commit")
+    frames.append(record(body, "OK applies 5 m, enables Fn1 and Fn2 and starts Snap."))
     body.open_setup()
     tap(body, "RIGHT_KEY", stock)
     tap(body, "MENU_KEY", stock)
     require(body.active, "Cancel affected the request")
     frames.append(record(body, "Menu cancels a draft change without replacing the request."))
     body.restart()
-    require(not body.assigned and not body.active and body.distance == 3500, "Restart contract")
+    require(not body.assigned and not body.active and body.distance == 5000, "Restart contract")
     frames.append(record(body, "Simulated restart. Only the distance preference survives."))
     return frames
 

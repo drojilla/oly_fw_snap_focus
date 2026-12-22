@@ -67,7 +67,7 @@ The independently focused reference appears in `reference` only.
 | --- | --- |
 | `source,body,build` | `observed,E122,3101` for identified real stock measurements. Keep synthetic exercises separate. The tool cannot authenticate a body or firmware. |
 | `lens_id,lens_firmware,session` | Stable lens alias, actual displayed lens version and a new ID after restart, remount or reconnection. Record why the session changed. |
-| `preset_mm,distance_mm` | Requested distance and actual measured sensor-to-chart distance in whole mm. Keep a mismatch. Finite presets are 1000, 1500, 2000, 2500, 3500, 5000. Use `inf,inf` only for the separate infinity comparison. |
+| `preset_mm,distance_mm` | Requested distance and actual measured sensor-to-chart distance in whole mm. Keep a mismatch. Finite presets are 300, 500, 1000, 2000, 3000, 5000. Use `inf,inf` only for the separate infinity comparison. |
 | `aperture,focus_mode` | Numeric f-number and actual mode, for example `1.8,MF`. |
 | `shot,approach` | Unique ID within the session and starting side `near` or `far`. A ring turning direction alone does not establish a side. |
 | `image,reference,optical` | Paths relative to the CSV and the human decision. Keep one fixed reference per comparison and a distinct one per distance. |

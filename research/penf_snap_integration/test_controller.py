@@ -194,7 +194,7 @@ class Decisions(unittest.TestCase):
         self.assertEqual(len(rows["order_checks"]), 120)
         self.assertEqual(sum(r["final"] == "ready" for r in rows["order_checks"]), 1)
         self.assertEqual(len(rows["preset_checks"]), 49)
-        self.assertEqual(len(rows["invalid_checks"]), 71)
+        self.assertEqual(len(rows["invalid_checks"]), 78)
         self.assertEqual(len(rows["remount_checks"]), 6)
         self.assertEqual(len(rows["mode_checks"]), 36)
 
@@ -443,7 +443,7 @@ class Decisions(unittest.TestCase):
         tr = mounted()
         tr.begin()
         old = tr.oracle.attempt
-        tr.begin(1500)
+        tr.begin(500)
         tr.send(Op.ACK, value=1, attempt=old)
         ready_path(tr, 100)
         tr.finish("ready")

@@ -175,7 +175,8 @@ class PositionQueryTests(unittest.TestCase):
 
 class A3DistanceTests(unittest.TestCase):
     def test_encodes_presets_and_largest_finite_value(self):
-        for distance, expected in ((1000, 200), (2000, 400), (327670, 0xFFFE), (None, 0xFFFF)):
+        for distance, expected in ((300, 0x003C), (500, 0x0064), (1000, 0x00C8), (2000, 0x0190),
+                                   (3000, 0x0258), (5000, 0x03E8), (327670, 0xFFFE), (None, 0xFFFF)):
             with self.subTest(distance=distance):
                 self.assertEqual(expected, encode_a3_distance(distance))
 
@@ -188,13 +189,13 @@ class A3DistanceTests(unittest.TestCase):
 class A3PreparationTests(unittest.TestCase):
     def prepare(self, calibration, **overrides):
         arguments = dict(lens_id="fixture", lens_session="session-1", request_id=4,
-                         distance_mm=1500, tolerance=3, now=100, deadline=200,
+                         distance_mm=300, tolerance=3, now=100, deadline=200,
                          submitted_sequence=10)
         arguments.update(overrides)
         return prepare_a3(calibration=calibration, **arguments)
 
     def test_tolerance_is_an_unsigned_16_bit_pulse_count(self):
-        calibration = Calibration("fixture", 1500, 120, 1)
+        calibration = Calibration("fixture", 300, 120, 1)
         for value in (0, 65535):
             _, target = self.prepare(calibration, tolerance=value)
             self.assertEqual(target.tolerance, value)
@@ -206,8 +207,8 @@ class A3PreparationTests(unittest.TestCase):
                     replace(target, tolerance=value)
 
     def test_uses_calibrated_pulses_and_explicit_tolerance(self):
-        encoded, target = self.prepare(Calibration("fixture", 1500, 120, 1))
-        self.assertEqual(300, encoded)
+        encoded, target = self.prepare(Calibration("fixture", 300, 120, 1))
+        self.assertEqual(0x003C, encoded)
         self.assertEqual(Target("session-1", 4, 120, 3, 200, 10), target)
         transfer = target.transfer_completed(0, 11)
         query = target.bind_query(transfer, 13)
@@ -221,12 +222,12 @@ class A3PreparationTests(unittest.TestCase):
         self.assertEqual(0xFFFF, encoded)
 
     def test_rejects_missing_or_mismatched_calibration_and_expired_requests(self):
-        calibration = Calibration("fixture", 1500, 120, 1)
+        calibration = Calibration("fixture", 300, 120, 1)
         cases = (
             (None, {}), (calibration, {"lens_id": "other"}),
             (replace(calibration, lens_id=" "), {"lens_id": " "}),
             (calibration, {"lens_session": "\t"}),
-            (replace(calibration, preset_mm=1500.0), {}),
+            (replace(calibration, preset_mm=300.0), {}),
             (replace(calibration, observed_deviation=float("nan")), {}),
             (replace(calibration, observed_deviation=-1), {}),
             (replace(calibration, observed_deviation=True), {}),

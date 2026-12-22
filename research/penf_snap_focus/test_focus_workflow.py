@@ -40,7 +40,7 @@ class RepeatabilityTests(unittest.TestCase):
         base = self.series("one")
         repeat = self.series("two", (99, 100, 100, 102))
         series, = self.compare([repeat, base], {2000: 1})
-        row = series["presets"][2]
+        row = series["presets"][PRESETS_MM.index(2000)]
         self.assertEqual((row["baseline_groups"], row["repeat_groups"]), ([1], [0]))
         self.assertEqual((row["baseline_pulse"], row["nominal_shift"]), (100, 0))
         self.assertEqual(row["directions"]["near"]["signed_error_range"], [-1, 0])
@@ -71,7 +71,7 @@ class RepeatabilityTests(unittest.TestCase):
         ):
             with self.subTest(issue=issue):
                 series, = self.compare(groups, {2000: 65535})
-                row = series["presets"][2]
+                row = series["presets"][PRESETS_MM.index(2000)]
                 self.assertEqual(row["blockers"], [issue])
                 self.assertIsNone(row["within_tolerance"])
                 self.assertNotIn("max_absolute_error", row)
@@ -81,7 +81,7 @@ class RepeatabilityTests(unittest.TestCase):
                              ("aperture", 2.8), ("focus_mode", "S-AF")):
             with self.subTest(field=field):
                 rows = self.compare([self.series("one"), self.series("two", **{field: value})], {2000: 1})
-                self.assertCountEqual([item["presets"][2]["blockers"] for item in rows],
+                self.assertCountEqual([item["presets"][PRESETS_MM.index(2000)]["blockers"] for item in rows],
                                       [["missing_baseline"], ["missing_repeat"]])
 
     def test_invalid_comparisons_and_tolerances_are_rejected(self):
@@ -89,7 +89,7 @@ class RepeatabilityTests(unittest.TestCase):
         for pair in (("one", "one"), ("one", "unknown"), ("", "two"), ("one",), "ab"):
             with self.subTest(pair=pair), self.assertRaises(ValueError):
                 compare_sessions(groups, pair, {})
-        for values in ({2000: True}, {2000: -1}, {2000: 65536}, {1500.0: 1}, {1250: 1}):
+        for values in ({2000: True}, {2000: -1}, {2000: 65536}, {500.0: 1}, {1250: 1}):
             with self.subTest(values=values), self.assertRaises(ValueError):
                 self.compare(groups, values)
 
@@ -148,7 +148,7 @@ class PresetWorkflowTests(unittest.TestCase):
         self.assertIsNone(session.display(13))
 
     def test_bidirectional_calibration_to_display_for_every_preset(self):
-        self.assertEqual(PRESETS_MM, (1000, 1500, 2000, 2500, 3500, 5000, None))
+        self.assertEqual(PRESETS_MM, (300, 500, 1000, 2000, 3000, 5000, None))
         for preset in PRESETS_MM:
             with self.subTest(preset=preset):
                 samples = [Observation("fixture", preset, direction, self.pulse + delta, True)
@@ -248,7 +248,9 @@ class PresetWorkflowTests(unittest.TestCase):
 
         # All seven artificial calibrations share one nominal pulse.
         command.append("--audit-presets")
-        for preset in PRESETS_MM[1:-1]:
+        for preset in PRESETS_MM:
+            if preset in (1000, None):
+                continue
             command.extend(("--pulse-tolerance", str(preset), "1"))
         reviewed = json.loads(subprocess.check_output(command))
         self.assertEqual(reviewed["groups"], result["groups"])

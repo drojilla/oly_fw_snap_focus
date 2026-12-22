@@ -31,8 +31,9 @@ def exclusions():
     for probe in ("deferred_switches/probe.py", "fn_release/probe.py", "storage/probe.py",
                   "calibration_loading/probe.py", "clutch_source/probe.py", "coexistence_stock/probe.py",
                   "afl_assignments/probe.py", "afl_assignments/sleep.py", "afl_assignments/two_keys.py",
-                  "code_space/probe.py", "check_focus_rendering.py"):
+                  "code_space/probe.py", "check_focus_rendering.py", "menu_trace/probe.py"):
         print(f"SKIP {probe} --compare (stock 3101 and GNU MN10300 required)")
+    print("SKIP menu_trace/overlay.py --gnu and --compare (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --native (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --controller-only (GNU MN10300 required even without stock)")
     print("SKIP test_records.py --native (GNU MN10300 required even without stock)")

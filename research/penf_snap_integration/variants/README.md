@@ -58,7 +58,7 @@ editor and the three COLOR profiles intact. Here HSL means the separate
   audit hook before importing the lab. It rejects attempts to open files
   under `patches/hsl` or read `hsl-reproduction.json` and blocks
   `subprocess.Popen`. The
-  controller function hash, Python decisions (554 scenarios, 7,303 events),
+  controller function hash, Python decisions (561 scenarios, 7,415 events),
   routing, demo and 132 frame records match the respective
   [offline digests](../integration-evidence.json). For each preset a synthetic
   confirmation precedes a restart with the same record and a comparison with
@@ -151,8 +151,8 @@ They establish no safety distance.
 | 7 | `0x61100000` | 0 | Empty extent in this map | 0 |
 | 8 | `0x6115b800` | 2,028 | `0x6115b060..0x6115b7c0` | 1,888 |
 
-**None of these interiors fits the current 1,940-byte isolated function.**
-The largest, section 8, falls short by 52 bytes before any adapter.
+**None of these interiors fits the current 1,932-byte isolated function.**
+The largest, section 8, falls short by 44 bytes before any adapter.
 The [integration report](../integration-evidence.json) records the function
 size, 72-byte event and 92-byte state under `offline.controller`. The
 [original test](test_evidence.py) checks the historical 1,819-byte function
@@ -263,7 +263,7 @@ observations separate from the optical measurements.
 | Area | Evidence required for A |
 | --- | --- |
 | Identity and boot | Record the original components and settings, exact A file and restore identities. Verify installation, clean boot, restart and wake. Snap defaults off. Check ordinary use before activating it. |
-| Repeatable focus | Test 1, 1.5, 2, 2.5, 3.5 and 5 m from both directions with measured references. Qualify infinity separately. Repeat across power cycles and remounts. Correlate each exposure with the same attempt, stop and live reply. Check optical tolerance, repeatability, no AF search and no query-induced movement. Exclude unqualified distances. |
+| Repeatable focus | Test 0.3, 0.5, 1, 2, 3 and 5 m from both directions with measured references. Qualify infinity separately. Repeat across power cycles and remounts. Correlate each exposure with the same attempt, stop and live reply. Check optical tolerance, repeatability, no AF search and no query-induced movement. Exclude unqualified distances. |
 | Invalid evidence | Check unsupported lens, uncertain clutch, ring takeover, removal, same-lens remount, movement after confirmation, failed query, timeout and reselection. Include stale, partial and late replies in bounded negative tests. Require loss of Ready and fresh acquisition before it returns. Record any cases that could only be modeled. |
 | Shooting and ownership | Compare all five starting focus modes with Snap off, active and disabled. Check both shutter stages, AEL hold/toggle, AFL, target-AF remaps, held and orphan releases and conflicting Fn assignments against the [proposed rules](../afl_assignments/SPEC.md). Keep genuine exposure lock and stock shutter actions. A possible AF start or escaped AFL revokes confirmation. |
 | Context and display | Test LCD and EVF changes, MF assist, INFO layouts, distance, pending, timeout, error and clear states. Verify supported languages and infinity display. Exercise menus, editor entry, mode dial, C1–C4, Myset, movie, playback and sleep. Check early withdrawal and no automatic reactivation. |

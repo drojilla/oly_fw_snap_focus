@@ -6,7 +6,7 @@ verify stock COLOR, AF/MF, banks and restoration. No combined HSL variant
 is planned. [Physical acceptance](research/penf_snap_focus/physical/TEST-PLAN.md)
 remains open for every preset.
 
-Target PEN-F E122 build 3101 and the first-generation M.Zuiko Digital 17 mm f/1.8. Provide an opt-in fixed-distance focus mode with presets 1, 1.5, 2, 2.5, 3.5, 5 m and infinity.
+Target PEN-F E122 build 3101 and the first-generation M.Zuiko Digital 17 mm f/1.8. Provide an opt-in fixed-distance focus mode with presets 0.3, 0.5, 1, 2, 3, 5 m and infinity. Start off at 2 m. All seven distances are nominal and pending physical calibration. The minimum focus distance reported through this lens remains unverified.
 
 On selection, request native lens positioning without AF search and verify completion before reporting ready. On unsupported lens, timeout, lens removal or unknown position, show unavailable/error and do not claim focus readiness. Disable restores ordinary focus behavior. Default off. Physical UI bindings remain open. No changes to normal AF, HSL, boot or updater intended.
 

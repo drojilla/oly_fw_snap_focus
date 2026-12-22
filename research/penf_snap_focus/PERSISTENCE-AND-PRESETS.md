@@ -3,6 +3,12 @@
 Olympus PEN-F E122, stock 3.1 build 3101, first-generation M.Zuiko Digital
 17 mm f/1.8. Source snapshot `cda5b3fb44b6a2e519f721a9ac68e28b2eb29334`.
 
+The [round thirty decision](../penf_snap_integration/PLAN.md#round-thirty-digest-changes)
+supersedes the nine-preset proposal below. The study and its hashes
+refer to the original snapshot. The current model uses seven nominal
+presets at 0.3, 0.5, 1, 2, 3, 5 m and infinity. Physical acceptance
+remains open for every preset.
+
 **Keep the last confirmed distance in private RAM for the first design.**
 Start off, unassigned, displaying 2 m. No persistent slot passed the
 ownership check. **300 and 500 mm are exact A3 requests.** Keep both

@@ -10,7 +10,7 @@ from lab_paths import FOCUS
 from protocol import Op
 from traces import mounted
 
-RECORD_HASH = "b68c78cf4021825215ef47a157290c65c8de58a44da69e02abc47f480b04c5ed"
+RECORD_HASH = "f74917ec3fc8f46f9e80382ef20e7250a84fda04882b5994169cf22ef48ae79c"
 
 
 class RecordedInputs(unittest.TestCase):

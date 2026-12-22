@@ -10,7 +10,7 @@ from zlib import crc32
 from calibration_file import MAX_BYTES, PRESETS_MM, RECORD, select
 
 HERE = Path(__file__).resolve().parent
-DIGEST = "b38d872df2871994b9384c3c0ee26822ada7981c6cc7c9bfeb9f178fed603ed0"
+DIGEST = "bf7cd34144a4637881b0c5783dd456c447de98029223cf45ff0c4ab946c7a11a"
 EMPTY = frozenset()
 IDS = tuple(i.to_bytes(16, "big") for i in range(1, 6))
 PAIRS = ((300, 1), (100, 0), (200, 2), (400, 3), (500, 4), (600, 5), (700, 6))
@@ -20,7 +20,7 @@ def record(identity, pairs=PAIRS):
     return identity + b"".join(pack("<HH", *pair) for pair in pairs)
 
 
-def fixture(*rows, magic=b"SNAP", version=1, model=122, build=3101, count=None, size=None):
+def fixture(*rows, magic=b"SNAP", version=2, model=122, build=3101, count=None, size=None):
     raw = b"".join(rows)
     header = pack("<4sBBHHH", magic, version, len(rows) if count is None else count,
                   model, build, 80 + len(raw) if size is None else size)
@@ -36,7 +36,7 @@ def candidate(data, identity=IDS[0], builtins=EMPTY):
 
 class FileTests(unittest.TestCase):
     def test_sizes_and_order(self):
-        self.assertEqual(PRESETS_MM, (1000, 1500, 2000, 2500, 3500, 5000, None))
+        self.assertEqual(PRESETS_MM, (300, 500, 1000, 2000, 3000, 5000, None))
         self.assertEqual((RECORD.size, MAX_BYTES), (44, 256))
         for count in range(1, 5):
             data = fixture(*(record(i) for i in IDS[:count]))
@@ -55,7 +55,7 @@ class FileTests(unittest.TestCase):
             self.assertIsNone(candidate(bytes(changed)))
         for bad in (None, bytearray(data), data + b"x", fixture(), fixture(*map(record, IDS))):
             self.assertIsNone(candidate(bad))
-        for fields in (dict(version=2), dict(magic=b"snap"), dict(model=121),
+        for fields in (dict(version=1), dict(version=3), dict(magic=b"snap"), dict(model=121),
                        dict(build=3100), dict(count=2), dict(size=125)):
             self.assertIsNone(candidate(fixture(record(IDS[0]), **fields)))
 
@@ -134,7 +134,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.data["free_bytes_proven"], 0)
         budget = self.data["budget"]
         self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
-        self.assertEqual(budget["controller"] - budget["largest_interior"], 52)
+        self.assertEqual(budget["controller"] - budget["largest_interior"], 44)
         for i in range(2):
             self.assertEqual(budget["subtotal"][i], budget["controller"]
                              + budget["reader_estimate"][i] + budget["parser_estimate"][i])

@@ -3,27 +3,27 @@
   "controller": {
     "baseline": {
       "event_bytes": 72,
-      "sha256": "ece8f2b8e75821130a96b8a631faa7c8b6b4e32a52a8e8c9f75873eb47a1b5f5",
-      "size": 1940,
+      "sha256": "27b9e56a6ddcab182e98042cb544c90b52e7b3ac015ed47ae6c71de2bb82a546",
+      "size": 1932,
       "state_bytes": 92
     },
-    "short_only_bytes": 1436,
+    "short_only_bytes": 1434,
     "split": {
       "crossings": 42,
       "cut": "start",
       "destinations": 15,
       "direct_extra": 84,
       "first": 898,
-      "second": 1042,
+      "second": 1034,
       "shared_extra": 41
     },
-    "table_sha256": "ffc2506b9f528189afe990f3e338f1cee17b538db17c6d1f147eed51b60898ee",
+    "table_sha256": "832aedb07cfb369ecb423578a0ee2fe80154c8e6a139dc1bdb6b7de0a48b7ba0",
     "variants": {
       "inline": {
         "ro_bytes": 0,
-        "sha256": "b9eb74da9dd57a54d36a1d2e033e34f929b83d293f52c8e96f4bdd8919a2d3d6",
+        "sha256": "7f07e0309171b280c13a46067be6d94c002bb6ede2536d3e216b48fb68557a34",
         "short": 86,
-        "size": 1384,
+        "size": 1382,
         "stack_mapping": 8,
         "via_shared_jump": 52
       },
@@ -39,30 +39,30 @@
   },
   "differential": {
     "display_frames": 132,
-    "events": 7303,
-    "model_sha256": "7d525d1d2d7373512fc5e1dc00ed52692ee3795d5720ab9c58d6434dd7784d99",
+    "events": 7415,
+    "model_sha256": "ea13c4eb16391a11bb53b117f6de1ea213afbda5c37debefa5687bc1496b14bf",
     "outcomes": {
       "inline": {
-        "distinct_inputs": 4941,
-        "events": 31861,
+        "distinct_inputs": 4948,
+        "events": 31973,
         "max_steps": 131,
-        "sha256": "7d525d1d2d7373512fc5e1dc00ed52692ee3795d5720ab9c58d6434dd7784d99"
+        "sha256": "ea13c4eb16391a11bb53b117f6de1ea213afbda5c37debefa5687bc1496b14bf"
       },
       "table": {
-        "distinct_inputs": 4941,
-        "events": 31861,
+        "distinct_inputs": 4948,
+        "events": 31973,
         "max_steps": 155,
-        "sha256": "7d525d1d2d7373512fc5e1dc00ed52692ee3795d5720ab9c58d6434dd7784d99"
+        "sha256": "ea13c4eb16391a11bb53b117f6de1ea213afbda5c37debefa5687bc1496b14bf"
       }
     },
     "routing": 2692,
-    "scenarios": 554
+    "scenarios": 561
   },
   "estimates": {
     "all_comparison": {
       "first": {
         "arithmetic_fit": false,
-        "bytes": 11364,
+        "bytes": 11360,
         "qualified": false,
         "sections": {
           "1": {
@@ -105,7 +105,7 @@
             "slack": 32
           },
           "5": {
-            "bytes": 3444,
+            "bytes": 3440,
             "items": [
               "local_5",
               "display",
@@ -113,7 +113,7 @@
               "other_states",
               "labels"
             ],
-            "slack": -2196
+            "slack": -2192
           },
           "6": {
             "bytes": 0,
@@ -128,7 +128,7 @@
             "slack": 504
           }
         },
-        "slack": -4132
+        "slack": -4128
       },
       "high": {
         "code": {
@@ -145,14 +145,14 @@
           "notice": 427,
           "selector": 222
         },
-        "first_margin": -7706,
-        "first_raw": 14938,
-        "hybrid_margin": -10852,
-        "hybrid_raw": 18084,
+        "first_margin": -7700,
+        "first_raw": 14932,
+        "hybrid_margin": -10846,
+        "hybrid_raw": 18078,
         "ro": {
           "calibration": 60,
           "heading": 10,
-          "labels": 48,
+          "labels": 44,
           "lock_keys": 72,
           "messages": 3264,
           "notice_icons": 64,
@@ -173,7 +173,7 @@
       },
       "hybrid": {
         "arithmetic_fit": false,
-        "bytes": 13112,
+        "bytes": 13108,
         "qualified": false,
         "sections": {
           "1": {
@@ -217,7 +217,7 @@
             "slack": 32
           },
           "5": {
-            "bytes": 4240,
+            "bytes": 4236,
             "items": [
               "local_5",
               "display",
@@ -228,7 +228,7 @@
               "key",
               "experimental"
             ],
-            "slack": -2992
+            "slack": -2988
           },
           "6": {
             "bytes": 208,
@@ -246,7 +246,7 @@
             "slack": 44
           }
         },
-        "slack": -5880
+        "slack": -5876
       },
       "low": {
         "code": {
@@ -263,14 +263,14 @@
           "notice": 189,
           "selector": 85
         },
-        "first_margin": -4118,
-        "first_raw": 11350,
-        "hybrid_margin": -5864,
-        "hybrid_raw": 13096,
+        "first_margin": -4112,
+        "first_raw": 11344,
+        "hybrid_margin": -5858,
+        "hybrid_raw": 13090,
         "ro": {
           "calibration": 60,
           "heading": 10,
-          "labels": 48,
+          "labels": 44,
           "lock_keys": 72,
           "messages": 3264,
           "notice_icons": 64,
@@ -293,7 +293,7 @@
     "en": {
       "first": {
         "arithmetic_fit": true,
-        "bytes": 5200,
+        "bytes": 5196,
         "qualified": false,
         "sections": {
           "1": {
@@ -336,7 +336,7 @@
             "slack": 32
           },
           "5": {
-            "bytes": 852,
+            "bytes": 848,
             "items": [
               "local_5",
               "display",
@@ -344,7 +344,7 @@
               "other_states",
               "labels"
             ],
-            "slack": 396
+            "slack": 400
           },
           "6": {
             "bytes": 0,
@@ -359,7 +359,7 @@
             "slack": 504
           }
         },
-        "slack": 2032
+        "slack": 2036
       },
       "high": {
         "code": {
@@ -376,14 +376,14 @@
           "notice": 427,
           "selector": 0
         },
-        "first_margin": -1406,
-        "first_raw": 8638,
-        "hybrid_margin": -3832,
-        "hybrid_raw": 11064,
+        "first_margin": -1400,
+        "first_raw": 8632,
+        "hybrid_margin": -3826,
+        "hybrid_raw": 11058,
         "ro": {
           "calibration": 60,
           "heading": 10,
-          "labels": 48,
+          "labels": 44,
           "lock_keys": 72,
           "messages": 108,
           "notice_icons": 64,
@@ -404,7 +404,7 @@
       },
       "hybrid": {
         "arithmetic_fit": true,
-        "bytes": 6228,
+        "bytes": 6224,
         "qualified": false,
         "sections": {
           "1": {
@@ -448,7 +448,7 @@
             "slack": 32
           },
           "5": {
-            "bytes": 928,
+            "bytes": 924,
             "items": [
               "local_5",
               "display",
@@ -459,7 +459,7 @@
               "key",
               "experimental"
             ],
-            "slack": 320
+            "slack": 324
           },
           "6": {
             "bytes": 208,
@@ -477,7 +477,7 @@
             "slack": 44
           }
         },
-        "slack": 1004
+        "slack": 1008
       },
       "low": {
         "code": {
@@ -494,14 +494,14 @@
           "notice": 189,
           "selector": 0
         },
-        "first_margin": 2045,
-        "first_raw": 5187,
-        "hybrid_margin": 1019,
-        "hybrid_raw": 6213,
+        "first_margin": 2051,
+        "first_raw": 5181,
+        "hybrid_margin": 1025,
+        "hybrid_raw": 6207,
         "ro": {
           "calibration": 60,
           "heading": 10,
-          "labels": 48,
+          "labels": 44,
           "lock_keys": 72,
           "messages": 108,
           "notice_icons": 64,
@@ -524,7 +524,7 @@
     "three": {
       "first": {
         "arithmetic_fit": true,
-        "bytes": 5644,
+        "bytes": 5640,
         "qualified": false,
         "sections": {
           "1": {
@@ -567,7 +567,7 @@
             "slack": 32
           },
           "5": {
-            "bytes": 1004,
+            "bytes": 1000,
             "items": [
               "local_5",
               "display",
@@ -575,7 +575,7 @@
               "other_states",
               "labels"
             ],
-            "slack": 244
+            "slack": 248
           },
           "6": {
             "bytes": 0,
@@ -590,7 +590,7 @@
             "slack": 504
           }
         },
-        "slack": 1588
+        "slack": 1592
       },
       "high": {
         "code": {
@@ -607,14 +607,14 @@
           "notice": 427,
           "selector": 229
         },
-        "first_margin": -1987,
-        "first_raw": 9219,
-        "hybrid_margin": -4451,
-        "hybrid_raw": 11683,
+        "first_margin": -1981,
+        "first_raw": 9213,
+        "hybrid_margin": -4445,
+        "hybrid_raw": 11677,
         "ro": {
           "calibration": 60,
           "heading": 10,
-          "labels": 48,
+          "labels": 44,
           "lock_keys": 72,
           "messages": 288,
           "notice_icons": 64,
@@ -635,7 +635,7 @@
       },
       "hybrid": {
         "arithmetic_fit": true,
-        "bytes": 6712,
+        "bytes": 6708,
         "qualified": false,
         "sections": {
           "1": {
@@ -679,7 +679,7 @@
             "slack": 32
           },
           "5": {
-            "bytes": 1120,
+            "bytes": 1116,
             "items": [
               "local_5",
               "display",
@@ -690,7 +690,7 @@
               "key",
               "experimental"
             ],
-            "slack": 128
+            "slack": 132
           },
           "6": {
             "bytes": 208,
@@ -708,7 +708,7 @@
             "slack": 44
           }
         },
-        "slack": 520
+        "slack": 524
       },
       "low": {
         "code": {
@@ -725,14 +725,14 @@
           "notice": 189,
           "selector": 92
         },
-        "first_margin": 1601,
-        "first_raw": 5631,
-        "hybrid_margin": 537,
-        "hybrid_raw": 6695,
+        "first_margin": 1607,
+        "first_raw": 5625,
+        "hybrid_margin": 543,
+        "hybrid_raw": 6689,
         "ro": {
           "calibration": 60,
           "heading": 10,
-          "labels": 48,
+          "labels": 44,
           "lock_keys": 72,
           "messages": 288,
           "notice_icons": 64,
@@ -883,22 +883,22 @@
       "cases": 19,
       "sha256": "4cb675864331350d766a03e3cadf18044a11207aa5d5da77daddc6cb46d26ace"
     },
-    "integration_sha256": "543bee39a160f8b50b7d0688d3a74947fe4adab3ac298ef73458e0b4798d74ea",
+    "integration_sha256": "5affab0979cffdcc17b27f70947ceeb56ea2e115f5c326b8937902df1e294c6d",
     "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
     "sources": {
-      "research/penf_snap_focus/calibration_loading/calibration_file.py": "648efba8975e14a9d4a0f4ba4e6a42ce36d4387576074e5d43f3f7fda1d9870b",
-      "research/penf_snap_focus/calibration_loading/evidence.json": "b38d872df2871994b9384c3c0ee26822ada7981c6cc7c9bfeb9f178fed603ed0",
+      "research/penf_snap_focus/calibration_loading/calibration_file.py": "07bfa0b2fbc84056e71bcb0ace50e9fd2da2b86792d62ab5f8dd4ab4c5ffacd5",
+      "research/penf_snap_focus/calibration_loading/evidence.json": "bf7cd34144a4637881b0c5783dd456c447de98029223cf45ff0c4ab946c7a11a",
       "research/penf_snap_focus/snap_focus_notices.py": "7d933825901d7e3240df6165d46249c3371729806187bf89bfe67595ff7e4efe",
       "research/penf_snap_integration/afl_assignments/languages.py": "209db6a0afd5bff395e12ee3b3c9cdba4d7dc5fd1fff4449803e2d8f97bcb913",
       "research/penf_snap_integration/code_space/budget.py": "25c3ad1e0adeeac2be487b929b62ded24117e09e7a70783aa2df2700bd9eca4d",
-      "research/penf_snap_integration/code_space/catalogue.py": "e34cd62ff0a69e9da5e7b373dbb2dd41a9aacdec0c839b7b3a6290cb58df20ab",
+      "research/penf_snap_integration/code_space/catalogue.py": "5e5c1bdffccb70a4634a41a53adc188cbe21730ede3d88c31ef671f2eaa116c4",
       "research/penf_snap_integration/code_space/compact.py": "d74d1334366571445c056c9b5dfecf2199177d4b205e049fa7bde9f7e1e62e2c",
-      "research/penf_snap_integration/code_space/probe.py": "2e6b44f495294d59225cc1264df99540e22eeb239fadbf7b7d748ccda4898798",
+      "research/penf_snap_integration/code_space/probe.py": "303a852b4698e28505637f22e1f54d29e37400279a90eca359394e4975b24eed",
       "research/penf_snap_integration/code_space/supply.py": "fffdef19e9ffc1a68596872eb212955c1e164d0d2d54e9415faf6a7780069a4e",
       "research/penf_snap_integration/mn103.py": "da37773ea38d488c3b68d715f20d14cc7c8b8176b31b9bce926a1698cdbbd0d7",
-      "research/penf_snap_integration/native_controller.py": "cb40301c0a744568325449359d1f4537be1e168ac3c84c96b202a9344b642ce1",
+      "research/penf_snap_integration/native_controller.py": "1d9341a9f23792cde94080e5aa1864ad5bc00b2f0f7625067550625aa247b3ab",
       "research/penf_snap_integration/protocol.py": "d69c2242a46b17a31f9303731f993adca5f437d4b67f423f650f1e6e35560add",
-      "research/penf_snap_integration/traces.py": "0862b11517d8adbb5102d4fa435eabf3e64cb16b923be9a9ae2aa9389c16ec48",
+      "research/penf_snap_integration/traces.py": "b5a774adc742923eff5cfe1fb6ca550fe746b892abbde623513ca7e89ea18ca4",
       "research/penf_snap_integration/variants/audit.py": "2ad0096a57e342dc1237861a692ea4dd9a72436b90910b387c36f1d6e71155dd",
       "tools/penf_boot_emulator.py": "cd79af8b516079ea7b5ba92c58fa6ea1041128ae9e08fbf14feec524476404d6",
       "tools/penf_code_space_audit.py": "57682fe125b52ace5ab16fe4c51a0ecd8bb5cd032f2620b9973121dc55e09f64",

@@ -196,9 +196,9 @@ class TimingTests(unittest.TestCase):
         for events in (
             [dict(submit(), tick="")], [dict(submit(), tick="NaN")], [submit(deadline=40)],
             [dict(submit(), deadline_tick="")], [submit(), dict(retry, tick="39")],
-            [submit(), dict(retry, preset_mm="1500")], [submit(), dict(retry, deadline_tick="50")],
+            [submit(), dict(retry, preset_mm="500")], [submit(), dict(retry, deadline_tick="50")],
             [submit(), dict(retry, retry_of="absent")],
-            [submit(), event("invalidate", 1, tick=41), dict(retry, preset_mm="1500")],
+            [submit(), event("invalidate", 1, tick=41), dict(retry, preset_mm="500")],
             [submit(), event("cancel", 1, tick=41, request_id="r"), dict(retry, deadline_tick="55")],
             [submit(), event("a3", 1, tick=41, request_id="r", status=0), retry],
             [submit(), event("stop", 1, tick=41, request_id="r", deadline_tick=52)],

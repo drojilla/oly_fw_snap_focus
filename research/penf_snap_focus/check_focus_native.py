@@ -1169,7 +1169,7 @@ def run_d1_stop_history(prior, pulse):
 
 
 if __name__ == "__main__":
-    cases = [(3, mm, mm // 5) for mm in (1000, 1500, 2000, 2500, 3500, 5000)]
+    cases = [(3, mm, mm // 5) for mm in PRESETS_MM if mm is not None]
     cases += [(3, -1, 65535), (3, 1004, 200), (3, -6, 65535),
               (3, 327674, 65534), (3, 327675, 65535),
               (3, 327680, 0), (2, 1000, 1000)]

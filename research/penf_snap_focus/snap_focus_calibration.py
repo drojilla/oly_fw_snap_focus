@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from statistics import median
 
-PRESETS_MM = (1000, 1500, 2000, 2500, 3500, 5000, None)
+PRESETS_MM = (300, 500, 1000, 2000, 3000, 5000, None)
 
 
 def valid_preset(value):

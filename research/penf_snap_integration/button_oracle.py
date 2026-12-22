@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 
-DISTANCES = (1000, 1500, 2000, 2500, 3500, 5000, None)
+DISTANCES = (300, 500, 1000, 2000, 3000, 5000, None)
 NAVIGATION = {"UP_KEY", "DOWN_KEY", "LEFT_KEY", "RIGHT_KEY", "OK_KEY", "MENU_KEY"}
 SHORTCUTS = {"CUSTOM_KEY", "CUSTOM2_KEY"}
 

@@ -28,9 +28,9 @@ Snap is always off. A fresh simulation starts at 2 m with no shortcuts
 assigned. With the [preview shortcuts](../../../research/penf_snap_focus/SF-011.md#logical-key-and-switch-events)
 assigned, each key acts once per press. Release it before pressing again.
 
-- **Fn2** cycles through 1, 1.5, 2, 2.5, 3.5 and 5 m, then infinity
-  (**SNAP ∞**) and back to 1 m. You can choose a preset before enabling
-  Snap. While active, Snap drops the old confirmation and checks the new preset.
+- **Fn2** cycles through 0.3, 0.5, 1, 2, 3 and 5 m, then infinity
+  (**SNAP ∞**) and back to 0.3 m. You can choose a preset before
+  enabling Snap. While active, Snap drops the old confirmation and checks the new preset.
 - **Fn1** starts Snap if the checks pass. Snap remembers your focus mode
   and uses manual focus (MF). Press Fn1 again to turn Snap off and
   restore your mode.

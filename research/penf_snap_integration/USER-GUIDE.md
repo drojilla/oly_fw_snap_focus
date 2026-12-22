@@ -9,6 +9,18 @@ lens has confirmed that distance for this attempt. If Ready disappears, you
 can still take a picture. Check focus yourself or start Snap again and wait
 for a fresh confirmation.
 
+## Choosing a distance
+
+A fresh simulation starts with Snap off at **2 m**. With the shortcuts
+assigned, press **Fn2** to step through **0.3, 0.5, 1, 2, 3, 5 m and ∞**.
+The next press after infinity returns to 0.3 m. The Distance row in setup
+uses the same order in both directions. OK applies the choice and Menu
+discards it. A change while Snap is active clears the old confirmation.
+
+All seven distances are nominal and pending physical calibration. The
+first-generation 17 mm f/1.8 lens's minimum focus distance remains
+unverified. A missing calibration leaves Snap unavailable.
+
 ## Using exposure lock
 
 Check what your button does in manual focus (MF). The **AEL/AFL** label can

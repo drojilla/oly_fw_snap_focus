@@ -348,8 +348,8 @@ and help above resolve through that index. **U.** No unused string IDs
 or layout space have been established. A stock row still needs readable
 values and help across languages, LCD and EVF.
 
-**I.** A pair of seven-value lists could represent 1, 1.5, 2, 2.5,
-3.5, 5 m and infinity with a stock list editor. A separate two-choice
+**I.** A pair of seven-value lists could represent 0.3, 0.5, 1, 2,
+3, 5 m and infinity with a stock list editor. A separate two-choice
 row could express enable/disable, or an assigned shortcut could toggle
 the live state. **U.** A seven-choice edit in A, its visibility, a safe
 setting binding and a commit notification are all unproven. Never move
@@ -530,7 +530,7 @@ approved implementation would need these checks as well.
 ## 6. Overlay option
 
 **I. Best fit for one-button operation.** Assign Fn1 to a single direct
-control with **OFF · 1 m · 1.5 m · 2 m · 2.5 m · 3.5 m · 5 m · ∞**.
+control with **OFF · 0.3 m · 0.5 m · 1 m · 2 m · 3 m · 5 m · ∞**.
 Keep Fn2 available for its existing function. The closest reusable
 control is the one inside each half of ISO/WB. Use a private RAM
 binding, including readback. Keep the AF representation at stock MF
@@ -939,11 +939,14 @@ AFL and sleep. Retain the [physical acceptance checks](#distance-lifetime-for-op
 
 Run from the root with the pinned main and GNU engine below. The
 [overlay probe](menu_trace/overlay.py) defaults to static checks.
-Use the second command only when a serial native run is appropriate.
+The last two commands both run the bounded GNU cases serially.
+Use `--gnu` for the transcript or `--compare` to check all of it
+against the digest below, including the static scan.
 
 ```sh
 python3 -B -S research/penf_snap_focus/menu_trace/overlay.py
 python3 -B -S research/penf_snap_focus/menu_trace/overlay.py --gnu
+python3 -B -S research/penf_snap_focus/menu_trace/overlay.py --compare
 ```
 
 **V.** The static scan reads the five groups and all 275 rule

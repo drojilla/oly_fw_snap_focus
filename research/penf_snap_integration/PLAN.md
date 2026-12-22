@@ -9,7 +9,7 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 554 scenarios (7,303 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 561 scenarios (7,415 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
 | 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 264 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) includes both blocked-button notices in English, Spanish and Japanese. |
 | 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 17 lock frames and 70 preset frames. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
@@ -38,18 +38,18 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [279 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [285 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
-63 default tests and 87 with `--native`. The full integration report reproduced
-byte for byte.
+63 default tests and 87 with `--native`. The current integration record
+comes from the [round thirty native run](#round-thirty-digest-changes).
 
-The [runner](verify.py) discovers 222 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 224 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
-A separate controller-only run reproduced the same decisions with the
-stock image path unavailable. The [full report](integration-evidence.json)
+The isolated controller replay uses synthetic memory only.
+The [full report](integration-evidence.json)
 and [stock report](stock-evidence.json) contain hashes and counts.
 
 The full view counts require the pinned UI. If the vendored file is
@@ -57,6 +57,89 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round thirty digest changes
+
+The owner selected **0.3, 0.5, 1, 2, 3, 5 m and infinity** on 2026-12-22.
+A fresh body starts off at 2 m. The [distance table](CONTROLLER.md#identity-time-and-decisions)
+gives the A3 fields and arbitrary test pulses. Existing distances retain
+their pulses. Assigned Fn2 wraps from infinity to 0.3 m. The menu row
+also wraps backwards. The host-only distance record still stores
+millimetres, so retired choices restore 2 m. The separate [calibration
+file proposal](../penf_snap_focus/calibration_loading/README.md#file-proposal-and-failure-policy)
+rejects version 1 because its seven positional pairs have different meanings.
+
+All seven distances are nominal, pending physical calibration. The
+[minimum reported by the 17 mm f/1.8](../penf_snap_focus/PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
+remains unverified. These experiments have no physical lens adapter.
+The [missing-row tests](test_body.py) withdraw Ready on a switch to
+300, 500 or 3000 mm without matching calibration. Seven negative
+histories replace a confirmed selection with 295, 305, 495, 505,
+1500, 2500 or 3500 mm and replay completion. Each stays Unavailable.
+
+**Bounded execution on PEN-F E122 stock 3101 and synthetic state.**
+The [focus sweep](../penf_snap_focus/SF-006.md#a3-preset-coverage) checks
+14 B0/B1 packets. Only `encoding` and `a3_presets` changed in the
+1,105-case report. Of the 215 [stock observations](BOUNDARIES.md),
+only the 28-case synchronous A3 group changed. The 40 D1 controls
+retain their previous digest. In the 786 integration regressions only
+the 55-event guarded preference trace changed. All bank snapshots
+and 24 HSL source hashes matched. No camera tests ran.
+
+**Model and isolated GNU comparison.** The 49 preset cases and 78
+invalid cases contribute to 561 histories and 7,415 events. The seeded
+mixed cases and replacement histories also changed. Of 2,692 routing
+cases, only the model session and preference groups changed digest.
+All 132 frames matched on the model, isolated controller and stock
+workflow. Chromium checked 264 LCD/EVF views at each of 320, 420 and
+820 px. The [standalone prototype](README.md#ui-source-and-provenance)
+replays 54 synthetic session frames separately.
+
+The [readiness replay](readiness/PLAN.md) covers 4,797 histories,
+45,662 events and 484,497 paired inputs with 7,387 distinct GNU calls.
+The [input contract](CONTRACT-ORACLE.md) covers 75,960 histories
+and 312,824 steps per adapter. C1–C5, B4 and R1–R4 remain in force.
+The independent button and lock tests cover 112,048 anomalies and
+129,760 subsequent releases per adapter. No oracle differences remain.
+
+The [space study](code_space/README.md) measures 1,932 bytes for the
+isolated function, 1,382 inline and 1,280 plus 60 data bytes for table
+lookup. Both copies match model digest `ea13c4eb1639` over 31,973
+calls with 4,948 distinct inputs per copy. The smaller three-language
+plan uses 5,640 of 7,232 candidate
+bytes after alignment. No placement is qualified.
+
+| SHA-256 prefix | At `304fcd0` | Round thirty |
+| --- | --- | --- |
+| Focus report | `b68c78cf4021` | `f74917ec3fc8` |
+| Stock integration | `4acfb40e5cf3` | `8afb6acf6279` |
+| Isolated function | `ece8f2b8e758` | `27b9e56a6ddc` |
+| Calibration loading | `b38d872df287` | `bf7cd34144a4` |
+| UI source | `ea1ec34249a0` | `58e094bd0140` |
+| Display scenarios | `bf0c5c432c90` | `28fe52d50e16` |
+| Integration report | `543bee39a160` | `5affab0979cf` |
+| Code space | `82c5b470b816` | `8c0a9f1ae41b` |
+
+Use the [native report procedure](#reproduce-the-current-report)
+and the following commands at the repository root with the pinned
+inputs. The [menu checks](../penf_snap_focus/MENU-STUDY.md#reproduce-the-overlay-checks)
+run separately from offline CI. The overlay comparison checks the
+static output and all 76 GNU case lines against the original digest.
+
+```sh
+f=research/penf_snap_focus
+lab=research/penf_snap_integration
+python3 -B docs/focus/pen-f/prototype/replay.py "$f"
+sh "$f/run_focus_checks.sh" --compare
+python3 -B -S "$f/menu_trace/probe.py" --compare
+python3 -B -S "$f/menu_trace/overlay.py" --compare
+python3 -B "$f/calibration_loading/probe.py" --compare
+python3 -B "$lab/test_readiness.py" --native Readiness.test_generated_gnu
+python3 -B "$lab/test_records.py" --native
+python3 -B "$lab/variants/check_model.py"
+python3 -B -S "$lab/code_space/probe.py" --compare
+python3 -B tools/ci_offline.py
+```
 
 ## Round twenty-nine digest changes
 
