@@ -30,6 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks live owners and Unavailable through setup changes, input faults and recovery.
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -44,7 +45,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 184 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 194 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the

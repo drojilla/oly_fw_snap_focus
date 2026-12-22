@@ -60,7 +60,10 @@ The [input sweep](../../research/penf_snap_integration/readiness/PLAN.md#round-t
 adds 100 paired host steps after each readiness history, including both
 dials inside and outside setup.
 
-The integration step requires the pinned UI page and discovers 184 tests.
+The integration step requires the pinned UI page and discovers 194 tests.
+The `contract_oracle` step repeats ten of them, including the
+[C1–C5 comparison](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
+across 53,682 synthetic histories per adapter.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
 checks 4,797 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`

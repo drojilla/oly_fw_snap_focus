@@ -26,6 +26,7 @@ MN10300 execution and virtual controls leave physical focus unverified.
 - [Round twenty-one](research/penf_snap_integration/PLAN.md#round-twenty-one-digest-changes) checks a shared input clock, setup ownership of both dials, MF indications and possible AFL during loss of photo context.
 - [Round twenty-two](research/penf_snap_integration/PLAN.md#round-twenty-two-digest-changes) compared button ownership in 4,710 histories. Round twenty-three supersedes its rules for ambiguous deliveries.
 - [Round twenty-three](research/penf_snap_integration/PLAN.md#round-twenty-three-digest-changes) applies [C1–C5](research/penf_snap_integration/CONTROLLER.md#shared-input-clock) to both input adapters. The oracles check 112,048 anomalies and 129,760 later releases. Recovery requires fresh manual clearance.
+- The [round twenty-three triage](research/penf_snap_integration/CONTRACT-ORACLE.md) resolved 5,333 differences per adapter by correcting the independent oracle.
 - [PEN-F lock ownership](research/penf_snap_integration/CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu) distinguishes menu navigation from stock lock cleanup. Physical routing remains open.
 - [Live View overlays and refresh](research/penf_snap_focus/RENDERING.md) cover panel selection, the focus icon and magnification text in bounded emulation.
 - The [storage survey](research/penf_snap_focus/STORAGE.md) could not establish exclusive use of Mode key `0x83b4`.

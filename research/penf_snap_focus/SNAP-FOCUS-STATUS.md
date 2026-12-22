@@ -78,6 +78,7 @@ Calibrate each offered preset from both directions against an optical reference.
 ## Proposed interface and persistence
 
 - Snap Focus starts off. Show distance and status while active. A failed activation or an interrupted session can also show [`Unavailable`](SF-011.md#interaction-and-states).
+- Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 53,682 synthetic histories each.
 - The [storage survey](STORAGE.md) found no qualified persistent preference outside HSL storage. Keep Snap off at restart.
 - [Lens calibration loading](calibration_loading/README.md) keeps the first 17 mm table in firmware. SD staging remains experimental.
 - The [stock code space study](../penf_snap_integration/code_space/README.md) estimates a 1,588-byte margin with smaller adapters, built-in 17 mm calibration and the three-language budget. No placement is qualified.

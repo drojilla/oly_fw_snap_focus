@@ -19,6 +19,7 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [x] Check [setup dials, AFL before selection, callback ID zero and stock retries after withdrawal](research/penf_snap_integration/PLAN.md#round-twenty-digest-changes) offline.
 - [x] Compare [all translated inputs and dial ownership](research/penf_snap_integration/PLAN.md#round-twenty-one-digest-changes) on both adapters and check terminal rejection of zero-ID callbacks on GNU MN10300.
 - [x] Apply [one strict input contract](research/penf_snap_integration/PLAN.md#round-twenty-three-digest-changes) to both adapters. Compare button and lock ownership against independent oracles at every step.
+- [x] Compare [round twenty-three input handling](research/penf_snap_integration/CONTRACT-ORACLE.md) with the independent oracle across 168,458 steps per host adapter.
 - [ ] Verify physical input order, press identifiers and stock handling of a release whose down was consumed by Snap.
 - [x] SF-010: Validate bounded native probes, failure paths and candidate preimages. See [offline validation](research/penf_snap_focus/SF-010.md).
 - [x] Verify [round seven offline controls](research/penf_snap_focus/ROUND-7.md) and preserve the separate SF-012 physical acceptance gate.

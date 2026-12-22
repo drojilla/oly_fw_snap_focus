@@ -108,6 +108,7 @@ HSL verification here checks the saved reproduction record and source hashes.
 
 - Reproduce [round nine lock and notice checks](../penf_snap_integration/PLAN.md#round-nine-digest-changes) with Python and isolated GNU MN10300 using the two integration commands above.
 - Run `python3 -B tools/ci_offline.py lock_sequences` for the [bounded lock comparisons](../penf_snap_integration/PLAN.md#round-twenty-digest-changes), [Fn shortcuts](../penf_snap_integration/PLAN.md#shortcut-and-lock-coverage) and [stock release and deadline checks](../penf_snap_integration/PLAN.md#stock-release-and-deadline-coverage) on the host.
+- Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 53,682 synthetic histories each.
 - Check [notice language selection and glyph coverage](../penf_snap_integration/PLAN.md#notice-languages-digest-changes) with `python3 -B tools/ci_offline.py afl_assignments` and `python3 -B tools/ci_offline.py code_space`.
 - Check [interruption ordering](../penf_snap_integration/CONTROLLER.md#interruption-ordering) with `python3 -B tools/ci_offline.py interruption_order`.
 - Run `python3 -B tools/ci_offline.py` for all nine evidence suites including [variants](../penf_snap_integration/variants/README.md#reproduction) and [code space](../penf_snap_integration/code_space/README.md#reproduction), plus the printable charts. Run `python3 -B -S research/penf_snap_integration/variants/check_model.py` separately to test the model with HSL reads blocked.

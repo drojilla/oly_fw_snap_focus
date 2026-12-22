@@ -194,60 +194,22 @@ of a release without a down remain open.
 
 ## Offline verification
 
-The standalone command passed all ten tests. In `python3 -B tools/ci_offline.py`
-the focus runner passed 279 tests and the saved evidence checks. Integration
-ran 194 tests with one GNU check skipped and no test failures. The model
-checked 554 scenarios, 7,303 events, 132 frames and 264 LCD/EVF views.
-CI then stopped on the saved source inventory. The original oracle commit
-added `contract_oracle.py` after the round twenty-three report was pinned.
-The [saved report](integration-evidence.json) remains unchanged at SHA-256
-`86a53bf8055c9e0fe089cc9e22a83f75310f74a9f1be42c40d9a0a9d50c807b3`.
+At `b20ca0d`, CI stopped because the [integration report](integration-evidence.json)
+omitted `contract_oracle.py`. The [verifier](verify.py) now finds 31 sources.
+The oracle is the only addition. All 30 earlier hashes, controller results,
+routing cases and display frames are unchanged. The [code space study](code_space/README.md#reproduction)
+records the updated report and probe hashes. Its measurements are unchanged.
 
-The following read-only comparison checks the rest of the report. All
-30 existing source pins and every other offline section matched. The
-coordinator still needs to include the new source in the integration report.
+Run `python3 -B tools/ci_offline.py` from the repository root. Integration
+discovers 194 tests, including all ten oracle tests, and skips the GNU
+readiness comparison offline. The model checks 554 scenarios, 7,303 events,
+132 frames and 264 LCD/EVF views. The final `contract_oracle` step repeats
+the ten tests separately.
+
+To inspect the changes to both reports or repeat just the oracle tests, run
 
 ```sh
-python3 -B - <<'PY'
-from pathlib import Path
-import json, sys
-sys.path.insert(0, "research/penf_snap_integration")
-import verify
-saved = json.loads(verify.BASELINE.read_text())["offline"]
-actual = verify.run(source=Path("docs/focus/pen-f/prototype/index.html"))["offline"]
-assert {k for k in saved.keys() | actual.keys() if saved.get(k) != actual.get(k)} == {"integration_sources"}
-before, after = saved["integration_sources"], actual["integration_sources"]
-assert before.items() < after.items()
-assert after.items() - before.items() == {
-    ("research/penf_snap_integration/contract_oracle.py",
-     "ffb2a59066edcc591438343a1ae45bd89b79d2235a9412758573c0becde79c04")
-}
-PY
-```
-
-## Proposed index entries
-
-For `SNAP-FOCUS-STATUS.md`, `OFFLINE-PLAN.md` and `README.md` under
-`research/penf_snap_focus/`, use the same line in each file.
-
-```md
-- Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 53,682 synthetic histories each.
-```
-
-For `RESEARCH.md`
-
-```md
-- The [round twenty-three triage](research/penf_snap_integration/CONTRACT-ORACLE.md) resolved 5,333 differences per adapter by correcting the independent oracle.
-```
-
-For `ROADMAP.md`
-
-```md
-- [x] Compare [round twenty-three input handling](research/penf_snap_integration/CONTRACT-ORACLE.md) with the independent oracle across 168,458 steps per host adapter.
-```
-
-For `research/penf_snap_integration/PLAN.md`
-
-```md
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks live owners and Unavailable through setup changes, input faults and recovery.
+lab=research/penf_snap_integration
+git diff b20ca0d -- "$lab/integration-evidence.json" "$lab/code_space/evidence.json"
+python3 -B tools/ci_offline.py contract_oracle
 ```
