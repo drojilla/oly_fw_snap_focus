@@ -321,14 +321,23 @@ class LockSequences(unittest.TestCase):
                     self.assertEqual(adapter.lock_edge(0x68, Binding(8), sequence=12, generation=12), Decision())
                 check_adapters(*pair)
 
-    def test_registered_movie_down_wins_but_changed_release_cannot_clear(self):
-        body, session = pair = next(fixtures(False, bindings=((MOVIE, Binding(9)),)))[1]
-        self.assertFalse(movie(pair, 10, "down", BINDINGS["hold"]))
-        self.assertEqual(body.locks.last_decision, Decision(False, ("AFL1",), withdraw=True))
-        self.assertFalse(movie(pair, 11, "up", BINDINGS["hold"]))
-        self.assertEqual(body.locks.last_decision, Decision(withdraw=True))
-        self.assertTrue(session.controller.focus_pending and body.locks.conflicting)
-        self.assertFalse(body.held or body.locks.fault)
+    def test_movie_release_uses_current_registration_over_stale_caller(self):
+        for changed in (False, True):
+            with self.subTest(changed=changed):
+                focus, hold = BINDINGS["afl"], BINDINGS["hold"]
+                body, session = pair = next(fixtures(False, bindings=((MOVIE, focus),)))[1]
+                self.assertFalse(movie(pair, 10, "down", hold))
+                for adapter in pair:
+                    self.assertEqual(adapter.locks.last_decision, Decision(False, ("AFL1",), withdraw=True))
+                    if changed:
+                        adapter.bind_lock(MOVIE, hold)
+                self.assertFalse(movie(pair, 11, "up", focus if changed else hold))
+                expected = Decision(withdraw=True) if changed else Decision(False, ("AFL0",))
+                for adapter in pair:
+                    self.assertEqual(adapter.locks.last_decision, expected)
+                    self.assertEqual(adapter.locks.conflicting, changed)
+                    self.assertFalse(adapter.held or adapter.locks.fault)
+                self.assertTrue(session.controller.focus_pending)
 
     def test_plain_movie_down_cannot_replace_a_live_shortcut(self):
         body, session = pair = dict(fixtures(False))["ready"]

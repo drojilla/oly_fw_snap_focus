@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 75,456 histories per adapter, including [Movie shortcuts and shared exposure lock](#round-twenty-six-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 75,576 histories per adapter, including [Movie assignments on every edge](#round-twenty-seven-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -57,6 +57,68 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty-seven digest changes
+
+At `e6e0a310a4090d2142409f5087e36c3ffbc1cb92` a stale caller lookup
+could override a registered Movie shortcut after down. Both hosts now
+prefer the current registration on down, repeat, long and up. With
+AFL registered and an old AEL lookup at release, both predict AFL(0)
+and retire the key warning. If the registration actually changes to
+AEL during the press, a stale AFL lookup cannot certify cleanup.
+[The paired test](test_lock_sequences.py) checks both outcomes. Both
+still require an independent focus witness and fresh MF clearance.
+C1–C5, B4 and R1–R4 are unchanged.
+
+The [independent oracle](CONTRACT-ORACLE.md#round-twenty-seven) adds
+96 histories with a stale lookup and 24 controls without registration.
+The old routing differed in 54 histories and 108 steps per adapter.
+Both hosts now match each other and the oracle in 75,576 histories and
+311,084 steps each. The [button and lock checks](#host-oracle-coverage)
+still match on 112,048 anomalies and 129,760 subsequent releases per
+adapter. [Readiness](readiness/PLAN.md) matches over 4,797 histories,
+45,662 events and 484,497 paired inputs, including 7,387 distinct
+GNU MN10300 calls. All 140 [transport records](test_records.py) match.
+
+The [guide](USER-GUIDE.md#back-to-normal) explains why an unknown
+assignment leaves a warning until sleep. Delivery of Movie release to
+the photo application after video entry remains a [physical question](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question).
+Without it the stop press triggers C4 in the model. No camera tests ran.
+
+Only two source hashes change in the [integration report](integration-evidence.json).
+The [space study](code_space/evidence.json) changes only the integration
+pin and its probe hash. Both compact copies retain replay digest
+`7d525d1d2d73` across 554 scenarios, 2,692 routing cases and 132 frames.
+The isolated controller, stock evidence, display and HSL results are unchanged.
+
+| File | SHA-256 prefix at `e6e0a31` | Round twenty-seven |
+| --- | --- | --- |
+| `../penf_snap_focus/snap_focus_locks.py` | `e83ce05bc56c` | `3106bf814b29` |
+| `contract_oracle.py` | `bcf04e83a9e9` | `930bb90e5c09` |
+| `test_contract_oracle.py` | `c218b6e9b711` | `74b95651af18` |
+| `test_lock_sequences.py` | `60d0f4d60977` | `0bc502231727` |
+| `integration-evidence.json` | `b2d44bae29a0` | `c34821dfb46c` |
+| `code_space/evidence.json` | `7224bcc0fbdd` | `27efa97cc60f` |
+| `code_space/probe.py` | `a8322459c36b` | `a2eeab1eb46f` |
+| `code_space/test_evidence.py` | `3cdf55c476f8` | `4d8acb7562e9` |
+
+Full SHA-256 for integration is
+`c34821dfb46ce3a5fc5b17b16adc8d76ff7626f18e23fd0a7147eeb77632c661`
+and for the space study it is
+`27efa97cc60ff14ea9526a1464135550100e0761c9d4c8a02f490cc246ebe579`.
+
+Run from the repository root with the [pinned inputs](readiness/PLAN.md#coverage-and-reproduction).
+The [full native report procedure](#reproduce-the-current-report)
+checks the integration manifest byte for byte.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B "$lab/test_readiness.py" --native Readiness.test_generated_gnu
+python3 -B "$lab/test_records.py" --native
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B -S "$lab/code_space/probe.py" --compare
+python3 -B tools/ci_offline.py
+```
 
 ## Round twenty-six digest changes
 

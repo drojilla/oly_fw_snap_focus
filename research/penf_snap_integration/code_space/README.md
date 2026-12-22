@@ -16,7 +16,7 @@ Neither version is ready to build or test on a camera.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [integration report with readiness checks](../PLAN.md#round-twenty-six-digest-changes).
+replay pins the [integration report with readiness checks](../PLAN.md#round-twenty-seven-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -475,7 +475,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `b2d44bae29a0af12d47f3b9c932672ea6551174642ce184372e2e368671d1cf8` |
+| Integration report | `c34821dfb46ce3a5fc5b17b16adc8d76ff7626f18e23fd0a7147eeb77632c661` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

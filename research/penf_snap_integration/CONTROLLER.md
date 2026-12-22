@@ -353,8 +353,11 @@ show a momentary AEL slot and a separate toggle that reads the current
 level and clears that slot. These are service requests in supplied
 application frames. They establish no movie entry or photo-mode notice.
 
-On movie down `0x0200120a`, both hosts use the registered assignment
-first and fall back to the caller's lookup. Every assigned press uses
+On Movie down `0x0200120a`, repeat, long press and release `0x0201120a`,
+both hosts use the current registered assignment first and fall back to
+the caller's lookup. A stale caller value cannot override the registration.
+A real change to the registration during a hold still invokes R2 if the
+new assignment conflicts with the down. Every assigned press uses
 the same lock path as the other keys, including C4 rejection. A verified
 focus shortcut assigned before selection can be suppressed while Snap
 is active. Registering it during a selection withdraws Snap and marks
@@ -384,11 +387,16 @@ does not establish which physical assignment will be active.
 For keys with no verified physical edge use
 `lock_edge` with the logical ID, never an inferred hardware event.
 
-**Open physical questions on 3101.** With Movie assigned to AEL in
-P/A/S/M, does a hold or toggle run AEL in still photo mode or enter
-movie mode? Does a photo-mode notice follow either action? Check
-[the physical sequence](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
-before relying on the modeled choice.
+**Open physical questions on 3101.** Check both cases at the
+[receiving application](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question).
+
+- After entering video mode, does the photo application receive Movie
+  release `0x0201120a`? Without that release, pressing Movie to stop
+  recording is a second down under B4. C4 shows **Unavailable** and drops
+  all live presses, including a half-pressed shutter.
+- With Movie assigned to AEL in P/A/S/M, does a hold or toggle run AEL
+  in still photo mode or enter movie mode? Does a photo-mode notice
+  follow either action?
 
 ### Per-key state machine
 
@@ -431,9 +439,10 @@ requested stock AFL and its up had no sequence, the preview shows
 during an input fault. A separate focus warning during a conforming
 Snap hold leaves the release with Snap.
 
-To recover, return the key to stock and deliver an ordered press and
-matching release in settled photo mode, or use sleep and re-establish
-photo mode and the mount. A tap in video or during a mode change belongs
+To recover, return the key to stock. With a [known assignment](#focus-conflicts-and-exposure-uncertainty),
+deliver an ordered press and matching release in settled photo mode.
+Otherwise use sleep and re-establish photo mode and the mount.
+A tap in video or during a mode change belongs
 to that context. Its release cannot resolve an earlier photo warning.
 A matching release for an existing photo lock still follows its owner
 across the change. Both recovery paths need independent focus
@@ -498,8 +507,8 @@ a focus, mixed, split or unknown route can affect focus even before
 the first selection. Both adapters discard the draft, withdraw any live
 selection and record the conflict before passing the press to stock.
 Holding AFL across a numbered OK cannot start Snap. The model predicts
-no service call in setup. Recovery requires a matching stock photo pair,
-independent reconciliation and a fresh switch clear.
+no service call in setup. Recovery requires a matching, observed stock
+photo pair or sleep, then independent reconciliation and a fresh switch clear.
 Mode indications, lens loss, manual takeover and escaped focus work
 discard the draft. [Physical menu dispatch and cleanup](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
 remain unknown.
@@ -577,6 +586,14 @@ assignment and a replacement have the same effect. This applies to
 AFL, mixed, split and unknown routes. Registration alone neither
 creates a press nor advances the input clock. A verified exposure-only
 or unrelated assignment introduces no focus conflict.
+
+For a newly assigned `focus`, `mixed` or `split` action, one observed
+stock press and matching release in settled photo mode clears that
+key's warning. If `Binding.resolve` returns `unknown` (for example,
+`mf=False`, `current=False` or an unrecognised context), `_uncertain`
+records the press with `observed=False`. Its release retires the press
+but leaves the key in `focus_keys`. While the assignment remains
+unknown, only sleep clears that warning.
 
 Possible stock AFL withdraws the selection and marks the key as
 conflicting. This includes unknown assignments and unverified overrides.

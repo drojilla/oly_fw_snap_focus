@@ -89,15 +89,18 @@ mode. Release it and press again to retry.
   **Unavailable**. Let go of the button and check the lock settings. A release
   or a late focus result cannot bring Ready back.
 - If you give **any button** a function that might lock focus while
-  Snap is on, the preview shows **Unavailable**. Even if you never used
-  the button, press and release it once in still photo mode or let the
-  camera sleep. See [how to recover](#back-to-normal).
+  Snap is on, the preview shows **Unavailable** even if you never press
+  the button. If the preview cannot tell what the button does, the
+  warning stays until sleep. See [how to recover](#back-to-normal).
 - Changing shooting mode, selecting C1–C4 or recalling Myset clears Ready
   immediately, even when the new settings also use MF. The new settings win.
-- Pressing the movie button to record turns Snap off. Holding or
-  releasing it leaves other controls alone, including a half-pressed
-  shutter. Playback and sleep also end Snap. Returning to still photos
-  or waking the camera does not bring Ready back.
+- Pressing **Movie** to record turns Snap off. In the model, assuming
+  the camera reports the release, holding or releasing Movie leaves
+  other controls alone, including a half-pressed shutter. If the preview
+  misses that release, pressing Movie to stop recording shows **Unavailable**
+  and the preview loses track of all held buttons. Playback and sleep
+  also end Snap. Returning to still photos or waking the camera does
+  not bring Ready back.
 - Movement clears Ready. Taking manual control, an uncertain clutch position
   or losing the lens stops Snap. Check the lens before starting again.
 - Switching between screen and viewfinder alone keeps Ready while Snap can
@@ -114,11 +117,14 @@ If you changed a button to a function that might lock focus while Snap
 was on, or the preview missed a focus lock release, choose one of these
 ways to recover. This applies to every affected button, including Movie.
 
-- Let go of the button. If Snap uses it as a shortcut, return it to
-  camera control first. In still photo mode, close the menu and press
-  and release that same button once. Repeat for each affected button.
-  A release alone or a tap in video cannot clear the warning.
-- Let the camera sleep. After waking, return to still photos and wait
+- If the preview recognises the button's function as focus lock, alone or
+  combined with exposure lock, let go of the button. Return it to camera
+  control if Snap uses it as a shortcut. In still photo mode, close the
+  menu and press and release that same button once. Repeat for each
+  affected button. A release alone or a tap in video cannot clear the warning.
+- Let the camera sleep. Use this option if the preview cannot identify
+  the function. Pressing and releasing the button cannot clear the
+  warning in that case. After waking, return to still photos and wait
   for the preview to identify the lens again.
 
 Sleep keeps your button assignments. Changing an assignment alone cannot

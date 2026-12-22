@@ -158,7 +158,7 @@ class ContractRules(unittest.TestCase):
         c.reconcile()
         c.manual_clear(2)
         self.assertFalse(c.cleared)
-        self.assertFalse(c.edge("MOVIE", "up", 3, 1))
+        self.assertFalse(c.edge("MOVIE", "up", 3, 1, caller="ael"))
         self.assertFalse(c.warnings)
         c.manual_clear(4)
         self.assertFalse(c.cleared)
@@ -340,6 +340,15 @@ def histories():
     for state, assigned, editing in starts:
         base = state, assigned, editing
         yield from movie_exposure_histories(base)
+        for action, stale in (("afl", "ael"), ("ael", "afl")):
+            for slot in range(4):
+                path = press("MOVIE", 5)
+                path[slot] += (stale,)
+                yield base, "movie-stale", ["bind-movie-" + action, *path]
+            # Without registration the caller supplies the action at down.
+            path = press("MOVIE", 5)
+            path[0] += (action,)
+            yield base, "movie-caller", path
         # All length-two words, including every length-one prefix. A release
         # names the first down if one exists, otherwise a non-live generation.
         for (a, x), (b, y) in product(symbols, repeat=2):
@@ -543,8 +552,10 @@ class Driver:
             for adapter in (b, s):
                 adapter.bind_lock(key, self.bindings[event.rsplit("-", 1)[1]])
         else:
-            key, kind, n, g = event
+            key, kind, n, g, *caller = event
             args = dict(sequence=n, generation=g, edge=kind, now=now)
+            if caller:
+                args["binding"] = self.bindings[caller[0]]
             if key in self.locks:
                 return tuple(a.lock_edge(*self.locks[key], **args).consumed for a in (b, s))
             raw, logical = self.codes[key]
@@ -738,7 +749,9 @@ class Differential(unittest.TestCase):
         self.assertEqual(coverage["movie-latch-fault"], 12 * 4 * 2 * 4 * 21)
         self.assertEqual(coverage["movie-slot"], 12 * 4 * 2 * 6)
         self.assertEqual(coverage["movie-sleep"], 12 * 4 * 2)
-        self.assertEqual((sum(coverage.values()), steps), (75456, 310508))
+        self.assertEqual(coverage["movie-stale"], 12 * 2 * 4)
+        self.assertEqual(coverage["movie-caller"], 12 * 2)
+        self.assertEqual((sum(coverage.values()), steps), (75576, 311084))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

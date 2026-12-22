@@ -463,8 +463,8 @@ class LockInputs:
             return False
         prior = self.locks.held.get(key)
         movie_press = event == MOVIE and edge not in ("repeat", "long", "up")
-        # A registered Movie shortcut takes precedence at down only.
-        if binding is None or movie_press:
+        # Use the current Movie registration on every edge, including release (0x51).
+        if binding is None or key == MOVIE:
             binding = self.locks.bindings.get(key, binding)
         if event != key:
             if edge not in (None, "up"):

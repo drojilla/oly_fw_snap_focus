@@ -134,12 +134,15 @@ class Contract:
         else:
             self.draft[self.row] = not self.draft[self.row]
 
-    def edge(self, key, kind, sequence, generation):
+    def edge(self, key, kind, sequence, generation, caller=None):
         """Return True only for an edge consumed by Snap."""
         self.ael_calls = ()
         down = kind == "down"
         held, owner = self.live.get(key, (None, False))
-        action = self.movie if key == "MOVIE" else LOCKS.get(key)
+        action = LOCKS.get(key)
+        if key == "MOVIE":
+            # A caller lookup is authoritative only without a registered assignment.
+            action = self.movie if self.movie is not None else caller
         focus = action in FOCUS
         if down and key == "MOVIE" and action is None:
             # Stock mode entry is a warning even if the press fails C1 or C2.

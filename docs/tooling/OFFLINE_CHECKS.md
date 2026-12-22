@@ -62,10 +62,11 @@ dials inside and outside setup and a complete movie press and release.
 
 The integration step requires the pinned UI page and discovers 212 tests.
 It runs all 16 [contract tests](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
-once, including 75,456 synthetic histories and 310,508 steps per adapter.
+once, including 75,576 synthetic histories and 311,084 steps per adapter.
 Use `python3 -B tools/ci_offline.py contract_oracle` to run them separately.
 The [Movie assignment tests](../../research/penf_snap_integration/PLAN.md#round-twenty-six-digest-changes)
-check the shared AEL level, exposure requests, focus warnings and recovery.
+check the shared AEL level, exposure requests, focus warnings, recovery
+and [stale lookups on all four edges](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-twenty-seven).
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
 checks 4,797 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`

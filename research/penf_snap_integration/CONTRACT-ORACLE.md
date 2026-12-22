@@ -1,11 +1,30 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **75,456 histories and 310,508 steps per adapter**. The oracle derives
+in **75,576 histories and 311,084 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round twenty-seven
+
+The [Movie rule](CONTROLLER.md#movie-button-assignments) gives the
+current registration priority on every edge. The oracle accepts an
+optional caller action as the fifth field of a button event. The driver
+passes it to both hosts even when it conflicts with the registration.
+
+The [generator](test_contract_oracle.py) keeps all 75,456 previous
+histories. Across 12 starts, `movie-stale` registers AFL or AEL hold
+and supplies the other action on just one of down, repeat, long or up
+(96 histories, 480 steps). In `movie-caller` the down supplies the only
+lookup, with no registration (24 histories, 96 steps).
+
+At `e6e0a31`, each host differed from the oracle in 54 of the 96 stale
+histories and 108 steps. All 24 controls matched. [Both hosts now match](PLAN.md#round-twenty-seven-digest-changes)
+throughout. A [separate test](test_lock_sequences.py) changes the
+registration during a hold. R2 still prevents a stale caller from
+certifying focus cleanup in that case.
 
 ## Round twenty-six
 
@@ -261,6 +280,7 @@ git hash-object research/penf_snap_integration/contract_oracle.py research/penf_
 | Round twenty-four | `cf4d5a6396e4eff9f2f5dde9d86e685750c67ca4` | `676b5ffadc5760a0cc8e5d36c1da2745ccd524f7` |
 | Round twenty-five | `cb78aeb66b5cd81323029f6340c25633c7d90f4c` | `5d6483dfdcb3dbbc6587f5eb191d28b0c3b847bd` |
 | Round twenty-six | `4746efd5ef38cd4bafc1fc867caec3e4cf3b710e` | `800176c919d674fbd153fc53a959b3c91450e55c` |
+| Round twenty-seven | `bab56a4499d0a321027fd8c4e46bbb4e67cb3280` | `fa08623d40e1a0be8c2956044bb82ae0443c01fe` |
 
 The same unittest command at `d4278cb` prints the original 33 groups.
 To reproduce the split and distinguish clock-only histories, use this
