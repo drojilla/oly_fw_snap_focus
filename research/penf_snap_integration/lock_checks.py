@@ -11,7 +11,7 @@ from lab_paths import HERE
 from protocol import Op
 from traces import ready_path
 from workflow import PROFILES, require
-from snap_focus_locks import Binding, Decision
+from snap_focus_locks import MOVIE, Binding, Decision
 from snap_focus_notices import NOTICES, TAGS
 from snap_focus_session import SnapFocusSession
 from snap_focus_ui import display_snap
@@ -241,12 +241,12 @@ def lock_recovery(native=False):
 
 def routed_cases():
     """Raw and logical edge pairs with independent ownership and call expectations."""
-    held = Decision(False, ("AEL1",))
-    released = Decision(False, ("AEL0",))
     bad = Decision(withdraw=True)
-    for source in (KEYS["UP_KEY"], (MOVIE_PRESS, 0x50)):
-        down = ("down", 5, 5, held)
-        up = ("up", 6, 5, released)
+    for source in (KEYS["UP_KEY"], (MOVIE_PRESS, MOVIE)):
+        # A hypothetical split on Movie preserves AEL while Snap blocks AFL.
+        split = source[1] == MOVIE
+        down = ("down", 5, 5, Decision(split, ("AEL1",), "focus" if split else None))
+        up = ("up", 6, 5, Decision(split, ("AEL0",)))
         yield source, (down, up)
         yield source, (down, ("up", 5, 5, bad))
         yield source, (down, ("up", 6, None, bad))
@@ -258,7 +258,7 @@ def routed_cases():
 def check_routed_case(initial, pair, source, edges):
     body, session = deepcopy(pair)
     raw, key = source
-    hold = Binding(7, profile=1)
+    hold = Binding("split") if key == MOVIE else Binding(7, profile=1)
     steps = []
     clock = 4
     for index, (edge, sequence, generation, expected) in enumerate(edges):
@@ -271,11 +271,13 @@ def check_routed_case(initial, pair, source, edges):
             clock = sequence
         require(body.key_clock == session.key_clock == clock, (source, edge, sequence, clock))
         require(consumed == session.last_consumed == expected.consumed, (source, edge, sequence))
+        conflict = key == MOVIE and not up and expected.withdraw
         for adapter in (body, session):
             require(adapter.locks.last_decision == expected, (source, edge, expected))
-            require(not adapter.locks.conflicting, (source, edge, sequence))
+            require(adapter.locks.conflicting == conflict, (source, edge, sequence))
         status = "unavailable" if expected.withdraw else initial
-        view = check_step(body, session, status, now, 0, None, False)
+        notice = "AFL blocked" if expected.consumed else None
+        view = check_step(body, session, status, now, 0, notice, conflict)
         steps.append((edge, sequence, generation, expected, clock, view))
     require(not body.held and not session.held, (source, edges))
     return initial, source, steps, body.trace.record()
@@ -290,27 +292,34 @@ def inactive_locks(native=False):
     """Compare stock work and attempted selection with the controller initially off."""
     _, pair = next(fixtures(native))
     rows = []
-    for raw, key in (KEYS["UP_KEY"], KEYS["CUSTOM_KEY"], (MOVIE_PRESS, 0x50)):
+    for raw, key in (KEYS["UP_KEY"], KEYS["CUSTOM_KEY"], (MOVIE_PRESS, MOVIE)):
         for sequence in (None, 0, 1, 2, 5):
             for binding, service in ((Binding(7, profile=0), "AEL"), (Binding(9), "AFL")):
                 body, session = deepcopy(pair)
                 focus = service == "AFL"
-                if key == 0x5C:
+                mode = key == MOVIE and not focus
+                registered = key in (0x5C, MOVIE)
+                if registered:
                     for adapter in (body, session):
                         adapter.bind_lock(key, binding)
-                # Only Fn1 has a registered assignment. The other lookups
-                # disappear before release, including the movie shortcut.
+                # Only the arrow needs a lookup at down. Its release can
+                # fall back to the observed press.
                 decisions = []
                 for up, stamp in ((False, sequence), (True, 6)):
-                    supplied = None if (up and sequence == 5) or key == 0x5C else binding
+                    supplied = None if registered or (up and sequence == 5) else binding
                     args = dict(sequence=stamp, generation=sequence, binding=supplied, now=10 + up)
                     require(not body.route(raw + (up << 16), **args), (key, stamp))
                     session.key_event(key + up, deadline=103, **args)
+                    require(not session.last_consumed, (key, stamp))
                     calls = (service + ("0" if up else "1"),) if sequence == 5 else ()
                     expected = Decision(False, calls, withdraw=sequence != 5 or (focus and not up))
+                    if mode and (not up or sequence == 5):
+                        expected = None  # Stock mode indication, no lock prediction.
                     decisions.append(expected)
                     for adapter in (body, session):
                         require(adapter.locks.last_decision == expected, (key, stamp, expected))
+                        require(adapter.photo_available == (not mode), (key, stamp, mode))
+                        require(adapter.locks.fault == (sequence != 5), (key, stamp))
                         require((key in adapter.locks.held) == (not up and sequence == 5), (key, stamp))
                     if not up and focus:
                         body.reconcile_focus()

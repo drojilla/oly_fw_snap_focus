@@ -21,7 +21,8 @@ A button set to focus lock will not lock exposure for you.
 | Exposure lock | A hold lasts until you let go. A toggle stays on until you press it again. |
 | AEL/AFL set to lock focus in MF, or a focus lock button | Snap blocks focus lock. In the paths tested, that press has no separate exposure lock to keep. |
 | A button offering both locks | If the actions can be separated, only exposure lock runs. Otherwise Snap blocks the whole press. Both examples are simulated. No combined press has been confirmed on the PEN-F. |
-| Fn1, Fn2, another custom button, the movie button used as a shortcut, or a lens button | The same rule follows the function of the button when pressed. A button already assigned to Snap cannot also be assigned to a stock lock. |
+| Fn1, Fn2, another custom button or a lens button | The same rule follows the function of the button when pressed. A button already assigned to Snap cannot also be assigned to a stock lock. |
+| Movie button | A [focus shortcut](CONTROLLER.md#movie-button-assignments) follows the focus lock rules. With no assignment or an exposure-only function, the preview treats the press as possible movie entry and turns Snap off. The actual camera behaviour still needs checking. |
 | Arrows, dials, menus and colour controls | Keep their usual jobs outside Snap setup. A simulated arrow assigned to focus lock follows the lock rule. |
 
 In Snap setup, turn either dial one click at a time. Multiple clicks

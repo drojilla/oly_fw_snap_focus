@@ -1,10 +1,41 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **60,498 histories and 184,802 steps per adapter**. The oracle derives
-its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock).
+in **66,624 histories and 221,996 steps per adapter**. The oracle derives
+its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
+and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round twenty-five
+
+The [generator](test_contract_oracle.py) retains all 60,498 round
+twenty-four histories. The new `bind-movie-*` events register AFL,
+mixed, split, unknown, AEL or an unrelated action on the idle movie key.
+The [movie contract](CONTROLLER.md#movie-button-assignments) treats AEL
+and unrelated functions as stock mode indications. A known focus action
+already assigned when Snap starts can be blocked. Changing to that
+assignment while active immediately withdraws the selection. An
+unknown effect requires reconciliation and cannot certify cleanup.
+
+The oracle now compares photo availability, the set of keys with focus
+warnings and the outstanding focus witness after every step. The driver
+represents closing setup by returning to photo mode. This also settles
+any previous movie indication. A valid stock photo release retires its
+key warning. Only an independent witness followed by fresh manual
+clearance can permit a new selection.
+
+| Additional histories | Cases | Purpose |
+| --- | ---: | --- |
+| `movie-recovery` | 72 | All 12 starts and six assignments. Attempt reconciliation during a hold, repeat, hold longer, release, reconcile again and supply fresh clearance. |
+| `movie-fault` | 6,048 | At every start and assignment, inject 21 mutations at each of four positions and try reconciliation. C4 cannot stand in for a stock release. |
+| `movie-preassigned` | 6 | Register each function before Fn1 starts Snap, then deliver all four phases. |
+
+Against `e46a840` the new comparison found 3,508 differing histories
+and 17,824 differing steps per adapter. These comprise 48 recovery,
+3,456 fault and four preassigned histories. Both adapters agreed on
+the defect. The [updated routing](PLAN.md#round-twenty-five-digest-changes)
+leaves zero differing steps against the oracle and between adapters.
 
 ## Round twenty-four
 
@@ -161,7 +192,7 @@ unassigns the shortcuts. `MENU 10` keeps 2 m and the original assignment.
 ## Reproduction and limits
 
 Run from the repository root. The [test](test_contract_oracle.py) runs
-eleven independent hand-written tests and one differential test including
+thirteen independent hand-written tests and one differential test including
 the two additional six-step controls outside the fixed corpus.
 
 ```sh
@@ -174,6 +205,7 @@ git hash-object research/penf_snap_integration/contract_oracle.py research/penf_
 | Original at `d4278cb` | `c2ed23850a1732bf2f3bda3dabd7cca177304bf8` | `4870e2ed7e2fc23c977a471f4d8552dbd9646c97` |
 | Corrected | `8091683becf14481f687a8de75222bcf184a6903` | `ad708abd778c006fc71869ca359a683513ba5762` |
 | Round twenty-four | `cf4d5a6396e4eff9f2f5dde9d86e685750c67ca4` | `676b5ffadc5760a0cc8e5d36c1da2745ccd524f7` |
+| Round twenty-five | `cb78aeb66b5cd81323029f6340c25633c7d90f4c` | `5d6483dfdcb3dbbc6587f5eb191d28b0c3b847bd` |
 
 The same unittest command at `d4278cb` prints the original 33 groups.
 To reproduce the split and distinguish clock-only histories, use this
@@ -216,6 +248,7 @@ This is synthetic Python execution for Olympus PEN-F E122 3.1 build 3101.
 Both shutter stages assume focus continuity. Explicit dial edges model
 one positive step on down. Actual turns are atomic under C2. AEL and
 AFL use synthetic hold bindings with action 7 and MF profiles 0 and 2.
+The movie AFL fixture uses action 9. Mixed and split are hypothetical.
 The experiment uses no firmware bytes, GNU execution, camera or optical
 measurements. Physical input ordering, generation tags and stock handling
 of a release without a down remain open.
@@ -228,10 +261,10 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 202 tests, including all twelve oracle tests, and skips the GNU
+discovers 208 tests, including all fourteen oracle tests, and skips the GNU
 readiness comparison offline. The model checks 554 scenarios, 7,303 events,
 132 frames and 264 LCD/EVF views. The final `contract_oracle` step repeats
-the twelve tests separately.
+the fourteen tests separately.
 
 To inspect the changes to both reports or repeat just the oracle tests, run
 

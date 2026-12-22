@@ -463,21 +463,25 @@ class LockInputs:
             edge = "up"
         elif edge is None:
             edge = "down"
-        if key == MOVIE and binding is None and edge not in ("repeat", "long", "up"):
-            # Only an explicit application decision can turn a movie down
-            # into a shortcut. Order the press once, then warn even on C4.
-            self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
-            self._movie_indication()
-            return False
         prior = self.locks.held.get(key)
-        if binding is None:
-            binding = self.locks.bindings.get(key)
-        if key in SOURCES and ((prior and prior.binding is not None) or
-                               (not prior and binding is not None and
-                                not (self.setup_open and key in ARROWS and edge == "down"))):
-            return self.lock_edge(key, binding, edge=edge, sequence=sequence,
-                                  generation=generation, now=now, ui_ms=ui_ms).consumed
-        return self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
+        if key == MOVIE and edge not in ("repeat", "long", "up"):
+            # A registered shortcut takes precedence at down. Unknown effects
+            # need lock reconciliation just like a possible stock AFL press.
+            binding = self.locks.bindings.get(MOVIE, binding)
+            route = binding.resolve(key) if isinstance(binding, Binding) else "unknown"
+            if binding is None or route not in POSSIBLE_FOCUS:
+                self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
+                self._movie_indication()  # Warn once, even on C4.
+                return False
+        else:
+            if binding is None:
+                binding = self.locks.bindings.get(key)
+            reserved = self.setup_open and key in ARROWS and edge == "down"
+            lock = prior.binding is not None if prior else binding is not None and not reserved
+            if key not in SOURCES or not lock:
+                return self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
+        return self.lock_edge(key, binding, edge=edge, sequence=sequence,
+                              generation=generation, now=now, ui_ms=ui_ms).consumed
 
     def lock_edge(self, key, binding, *, sequence=None, edge="down", generation=None,
                   now=None, ui_ms=...):

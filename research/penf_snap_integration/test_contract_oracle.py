@@ -149,6 +149,37 @@ class ContractRules(unittest.TestCase):
         c.manual_clear(5)
         self.assertFalse(c.cleared)
 
+    def test_registered_movie_focus_requires_a_stock_pair_and_two_witnesses(self):
+        c = Contract("ready")
+        c.bind("afl", "MOVIE")
+        self.assertEqual((c.state, c.warnings, c.photo), ("off", {"MOVIE"}, True))
+        self.assertFalse(c.edge("MOVIE", "down", 1, 1))
+        c.reconcile()
+        c.manual_clear(2)
+        self.assertFalse(c.cleared)
+        self.assertFalse(c.edge("MOVIE", "up", 3, 1))
+        self.assertFalse(c.warnings)
+        c.manual_clear(4)
+        self.assertFalse(c.cleared)
+        c.reconcile()
+        self.assertFalse(c.cleared)
+        c.manual_clear(5)
+        self.assertTrue(c.cleared)
+        self.assertEqual(c.state, "off")
+
+    def test_movie_assignment_before_selection(self):
+        for action in ASSIGNMENTS:
+            c = Contract()
+            c.bind(action, "MOVIE")
+            self.assertTrue(c.edge("FN1", "down", 1, 1))
+            self.assertEqual(c.state, "pending")
+            suppressed = action in ("afl", "mixed", "split")
+            for n, phase in enumerate(EDGES, 2):
+                self.assertEqual(c.edge("MOVIE", phase, n, 2), suppressed)
+            self.assertEqual(c.photo, action not in ("other", "ael"))
+            self.assertEqual(c.warnings, {"MOVIE"} if action == "unknown" else set())
+            self.assertEqual(c.state, "pending" if suppressed else "off")
+
     def test_c4_bad_fields_and_orphans(self):
         invalid = (None, True, False, 0, -1, 1 << 32, "8", 8.0)
         cases = [("RIGHT", "repeat", s, 7) for s in (*invalid, 6, 7)]
@@ -272,6 +303,17 @@ def histories():
         for held in ("HALF", "FN2", "UP"):
             yield base, "movie-held", [(held, "down", 5, 5), *press("MOVIE", 6),
                                        (held, "up", 10, 5)]
+        for action in ASSIGNMENTS:
+            bind = "bind-movie-" + action
+            yield base, "movie-recovery", [
+                bind, ("MOVIE", "down", 5, 5), "reconcile", ("MOVIE", "repeat", 6, 5),
+                ("MOVIE", "long", 7, 5), ("MOVIE", "up", 8, 5), "reconcile", "clear"]
+            for slot in range(4):
+                for _, events in injections("MOVIE", slot):
+                    yield base, "movie-fault", [bind, *events, "reconcile"]
+            if base == ("off", True, False):
+                yield base, "movie-preassigned", [
+                    bind, ("FN1", "down", 5, 5), ("FN1", "up", 6, 5), *press("MOVIE", 7)]
         for prior, action in product((False, True), ASSIGNMENTS):
             prefix = ["bind-other"] if prior else []
             yield base, "rebind" if prior else "first-binding", [
@@ -380,6 +422,7 @@ class Driver:
             self.locks[key] = logical, binding
         self.names = {logical: key for key, (_, logical) in self.codes.items()}
         self.names.update({logical: key for key, (logical, _) in self.locks.items()})
+        self.names[0x8C] = "GRIP"
 
     def start(self, state, assigned, editing):
         b = self.body = self.Body(mode="MF", assigned=True)
@@ -433,9 +476,13 @@ class Driver:
             s.controller.observe_sequence(1000)
         elif event == "clear":
             self.clear(13)
+        elif event == "reconcile":
+            b.reconcile_focus()
+            s.reconcile_focus()
         elif isinstance(event, str) and event.startswith("bind-"):
+            key = 0x50 if event.startswith("bind-movie-") else 0x8C
             for adapter in (b, s):
-                adapter.bind_lock(0x8C, self.bindings[event[5:]])
+                adapter.bind_lock(key, self.bindings[event.rsplit("-", 1)[1]])
         else:
             key, kind, n, g = event
             args = dict(sequence=n, generation=g, edge=kind, now=now)
@@ -463,9 +510,12 @@ class Driver:
             d = adapter.draft
             draft = None if d is None else (d.row, d.enabled, d.distance, d.assigned)
             owners = {self.names[k]: v for k, v in adapter.held.items()}
+            warnings = {self.names[k] for k in adapter.locks.focus_keys}
+            pending = b.trace.oracle.focus_pending if adapter is b else s.controller.focus_pending
             yield (consumed, adapter.active, status == "ready", clear,
                    draft, adapter.distance, adapter.assigned, notice == "unavailable",
-                   owners, adapter.locks.fault, adapter.key_clock)
+                   owners, adapter.locks.fault, adapter.photo_available, warnings,
+                   pending, adapter.key_clock)
 
 
 def expected(c, event):
@@ -473,11 +523,15 @@ def expected(c, event):
     if event == "open":
         c.setup()
     elif event == "close":
-        c.close()
+        c.return_to_photo()
     elif event == "sleep":
         c.sleep()
     elif event == "clear":
         c.manual_clear(13)
+    elif event == "reconcile":
+        c.reconcile()
+    elif isinstance(event, str) and event.startswith("bind-movie-"):
+        c.bind(event.removeprefix("bind-movie-"), "MOVIE")
     elif isinstance(event, str) and event.startswith("bind-"):
         c.bind(event[5:])
     elif event not in (None, "tick"):
@@ -486,11 +540,12 @@ def expected(c, event):
     draft = None if d is None else (c.row, d[0], DISTANCES[d[1]], d[2])
     owners = {key: owner for key, (_, owner) in c.live.items()}
     return (consumed, c.state != "off", c.state == "ready", c.cleared, draft,
-            DISTANCES[c.preset], c.assigned, c.notice, owners, c.fault, c.clock)
+            DISTANCES[c.preset], c.assigned, c.notice, owners, c.fault, c.photo,
+            c.warnings.copy(), c.needs_witness, c.clock)
 
 
 FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment",
-          "unavailable", "owners", "fault", "clock")
+          "unavailable", "owners", "fault", "photo", "warnings", "focus-pending", "clock")
 ADAPTERS = ("Body", "SnapFocusSession")
 
 
@@ -522,7 +577,7 @@ def signature(want, got):
             key = "+draft" if a is None else "-draft" if b is None else "draft-edit"
         elif key == "clock":
             key = ("+" if b > a else "-") + key
-        elif key not in ("distance", "owners"):
+        elif key not in ("distance", "owners", "warnings"):
             key = ("+" if b else "-") + key
         fields.append(key)
     return tuple(fields)
@@ -609,8 +664,11 @@ class Differential(unittest.TestCase):
               f"Histories by group: {dict(coverage)}")
         self.assertEqual(coverage["pairs"], 12 * (15 * 4) ** 2)
         self.assertEqual(coverage["movie-held"], 36)
+        self.assertEqual(coverage["movie-fault"], 12 * 6 * 4 * 21)
+        self.assertEqual(coverage["movie-recovery"], 12 * 6)
+        self.assertEqual(coverage["movie-preassigned"], 6)
         self.assertEqual((coverage["first-binding"], coverage["rebind"]), (72, 72))
-        self.assertEqual((sum(coverage.values()), steps), (60498, 184802))
+        self.assertEqual((sum(coverage.values()), steps), (66624, 221996))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

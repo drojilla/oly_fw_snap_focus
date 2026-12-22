@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 60,498 histories per adapter, including [movie presses and new lock assignments](#round-twenty-four-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 66,624 histories per adapter, including [registered movie shortcuts and recovery](#round-twenty-five-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -45,7 +45,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 202 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 208 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -57,6 +57,87 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty-five digest changes
+
+At `e46a840776cac8edc758f5bdf1fa8828a2959681`, both hosts treated a
+registered movie shortcut as a mode change unless the caller supplied a
+binding. This left a warning on key `0x50` after release when the assignment
+interrupted Snap. From Off it missed a possible stock focus lock. The
+[3101 stock evidence](afl_assignments/README.md#per-assignment-result)
+supports retaining the assignment. Setting 48 can select AEL/AFL and
+the modeled MF composite 2 requests AFL. Its [report](afl_assignments/evidence.json)
+has SHA-256 `088bb47afc30343aaa9e70914644a71f949b313eb3adbbcfdf11b2149b60c070`.
+
+Both adapters now check the [movie assignment](CONTROLLER.md#movie-button-assignments)
+at down before issuing a mode indication. A matching stock photo release
+can retire the warning. A separate focus witness and later fresh manual
+clearance remain mandatory. C1–C5 and B4 are unchanged.
+
+| Comparison | Result |
+| --- | --- |
+| [Independent contract](CONTRACT-ORACLE.md#round-twenty-five) | The additional 6,126 histories found 3,508 divergent histories and 17,824 divergent steps per adapter at `e46a840`. Both hosts now agree with the oracle on all 221,996 steps each. |
+| [Movie matrix](test_lock_sequences.py) | 189 histories cross three starting states with short, repeat and long presses. Each combination covers unbound movie entry and four assignments (AFL, AEL, mixed and split) from five sources or timings. |
+| [Stock recovery](test_lock_sequences.py) | Nine histories reject reconciliation and a new start during stock focus ownership. An MF clear before the witness is insufficient. A later clear permits a fresh selection. A contradictory up cannot remove the warning. |
+| [Button and lock oracles](#host-oracle-coverage) | 112,048 anomalies and 129,760 releases after withdrawal. The independent oracles still agree with both hosts. |
+| [Readiness](readiness/PLAN.md) | The 4,797 histories retain all 45,662 controller events and 484,497 paired host inputs. |
+
+These are synthetic host decisions. The GNU controller receives their
+effects. The [physical checks](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+remain open for actual shortcuts, Play and sleep phases, and delivery
+of lens, MF and mode dial codes as possible button edges.
+
+### Round twenty-five fingerprints
+
+The [integration report](integration-evidence.json) changes three source
+hashes and two routing groups. In both Python and GNU, `routed_locks`
+changes from `38ba3e4e6e5b` to `51ce403287e0`. The active movie fixture
+uses a synthetic split to exercise AEL cleanup while Snap blocks AFL.
+The `inactive_locks` digest changes from `74687e345f6e` to `7f2a1fb4e556`.
+These movie cases use registered AFL or exposure-only assignments.
+Controller scenarios, display, stock and HSL hashes are unchanged.
+
+The [space study](code_space/evidence.json) replay digest changes from
+`12166730da44` to `2497d0d0444c` for the model and both compact copies.
+The five exposure-only movie downs deliver mode warnings. Two rejected
+split downs now report possible stock focus. This adds seven calls per
+copy, giving 31,866 calls and 4,944 distinct inputs across the same
+2,692 routing cases, 554 controller scenarios and 132 display frames.
+Code sizes and memory estimates remain unchanged.
+
+| File | SHA-256 prefix at `e46a840` | Round twenty-five |
+| --- | --- | --- |
+| `../penf_snap_focus/snap_focus_locks.py` | `7e3737bc13b2` | `d7898df19408` |
+| `code_space/evidence.json` | `44d6a0f880fc` | `663e0c627a4d` |
+| `code_space/probe.py` | `b06a5152a192` | `a60ec4e0bbd3` |
+| `code_space/test_evidence.py` | `36a4eb60651d` | `3fba50221fb7` |
+| `contract_oracle.py` | `6b304e42fd6c` | `9ce84b709a37` |
+| `integration-evidence.json` | `e5e183973087` | `4cbbbae36779` |
+| `lock_checks.py` | `eee077a98aa8` | `6181afab6607` |
+| `test_contract_oracle.py` | `2a32cb02a8c7` | `ecac30b2bf7c` |
+| `test_lock_routing.py` | `b34d210bb3e0` | `83d93d091245` |
+| `test_lock_sequences.py` | `d63eb8e22a35` | `ab93b6d600a5` |
+
+Full SHA-256 for integration is
+`4cbbbae36779e039719c62bc0605fc69b40e823fbddcfdd297f49c51a680291d`
+and for the space study it is
+`663e0c627a4d945f83f4bd3c5dfa936fd5bdbbfb6ab1ebea923bf13f2e3adb53`.
+
+Run from the root with the [pinned inputs](readiness/PLAN.md#coverage-and-reproduction).
+The offline workflow includes the focus, integration, button, lock and
+contract checks. The native report command requires an unused output path.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B tools/ci_offline.py
+python3 -B "$lab/test_readiness.py" --native Readiness.test_generated_gnu
+python3 -B "$lab/test_records.py" --native
+python3 -B -S "$lab/afl_assignments/probe.py" --compare
+python3 -B -S "$lab/code_space/probe.py" --compare
+mkdir -p "$lab/generated"
+python3 -B "$lab/verify.py" --native --report "$lab/generated/round-25.json"
+cmp "$lab/generated/round-25.json" "$lab/integration-evidence.json"
+```
 
 ## Round twenty-four digest changes
 

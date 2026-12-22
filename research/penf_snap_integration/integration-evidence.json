@@ -25,7 +25,7 @@
       },
       "inactive_locks": {
         "cases": 30,
-        "sha256": "74687e345f6ea0e63d5aa902057dc5379174573a90c32b2d4441826561847cd5"
+        "sha256": "7f2a1fb4e556ad26328d0711fdf9d7bde7630571cc9f0026a9d82161c6804f11"
       },
       "interruption_order": {
         "cases": 739,
@@ -57,7 +57,7 @@
       },
       "routed_locks": {
         "cases": 24,
-        "sha256": "38ba3e4e6e5b35034636cb37e88faed62922392b25f4f8b79dc1fe49d3bb9bbf"
+        "sha256": "51ce403287e035a42c1107f2b10d3ce1953e70293b7f5b94225bd0aa1f78ee9e"
       },
       "synthetic_locks": {
         "cases": 12,
@@ -281,7 +281,7 @@
       "research/penf_snap_integration/browser.py": "a7740d3781550e032f13713021f7a403ac100aafcc345a0b90d13b1ad28f6d7e",
       "research/penf_snap_integration/button_oracle.py": "e6d67dac2d177555dad3f0ad82426adab2022f1569fc302d1d21925e7babdf0b",
       "research/penf_snap_integration/coexist.py": "b52aa11e755c217ade75a2153115ffd82a4602fd84d7755e1611846ede9049aa",
-      "research/penf_snap_integration/contract_oracle.py": "6b304e42fd6cc9b40057e4c32f590fb0ba5b9af4f7e89b8bc66072b0d590c2b6",
+      "research/penf_snap_integration/contract_oracle.py": "9ce84b709a37c726e2f693992113d1c1d5364d6787187dd914b9f4f1b19a01e4",
       "research/penf_snap_integration/controls.py": "3055e111e2a28e5f902fde8f764ae776330fefdddae0d23915195cf941944eab",
       "research/penf_snap_integration/dom.js": "08099e678477733ba31392615da2928c66dffecbf0a083350ba9930f1b2de633",
       "research/penf_snap_integration/dom_test.js": "4ca52153737f1d8d4ca01eb24770ed7839efaa9355d1e730e008a014014b1cd3",
@@ -290,7 +290,7 @@
       "research/penf_snap_integration/isolation.py": "601e60c3e4e34fc5d95bd075dd13cd27dae676c85ed7a7c5c89368dbdfb68562",
       "research/penf_snap_integration/lab.py": "e2f7cbd1fd336d7c799b4df04c11ebf5f0bbfd1d6b7db012f24878ac05faf6a7",
       "research/penf_snap_integration/lab_paths.py": "e6597dd6c431e0faaa0cc1a099b9a515592324b7e69f3668f7cb70da088bdbb2",
-      "research/penf_snap_integration/lock_checks.py": "eee077a98aa820dd6a5dd35d399c416a7d0062b2a8c5351b12a53e84af9c6b45",
+      "research/penf_snap_integration/lock_checks.py": "6181afab660777814cbaf831dea8c9aafb6d962cf0a52e04f3ab49cc37d1956a",
       "research/penf_snap_integration/lock_oracle.py": "cb6e1aed9d3a7d9e53b45931824dbe49a4d32691de6a0979510ccab5060175a8",
       "research/penf_snap_integration/mn103.py": "da37773ea38d488c3b68d715f20d14cc7c8b8176b31b9bce926a1698cdbbd0d7",
       "research/penf_snap_integration/native_controller.py": "cb40301c0a744568325449359d1f4537be1e168ac3c84c96b202a9344b642ce1",
@@ -312,7 +312,7 @@
       "research/penf_snap_focus/focus_trace.py": "866e0f0a2a4a73149e8b2616a45d808080988139078db30b0d77017246e2887a",
       "research/penf_snap_focus/snap_focus_calibration.py": "55fcdd94de838b911f4691f5b846894198b1faadca8253eb920962873b591550",
       "research/penf_snap_focus/snap_focus_controller.py": "44d69bf035f0543281296260cc33f86455da03e0df0e3ebc5503d90ac1292ab9",
-      "research/penf_snap_focus/snap_focus_locks.py": "7e3737bc13b2123c3f41cc162acc0c8f086d3fd66f4326f56f45c3ab09129708",
+      "research/penf_snap_focus/snap_focus_locks.py": "d7898df194084f1af0884fe097295452e346a56327982b15b90e556911626c13",
       "research/penf_snap_focus/snap_focus_model.py": "1c2292fcea874db39eebe43e550ae92197a94a6182c32eba0a5ec2b5d3b080bf",
       "research/penf_snap_focus/snap_focus_notices.py": "7d933825901d7e3240df6165d46249c3371729806187bf89bfe67595ff7e4efe",
       "research/penf_snap_focus/snap_focus_session.py": "ddcd19edf77dc099d236c0e4f2cee3d464204c9173fe387102f6ab2afd9b4852",
@@ -333,7 +333,7 @@
       },
       "inactive_locks": {
         "cases": 30,
-        "sha256": "74687e345f6ea0e63d5aa902057dc5379174573a90c32b2d4441826561847cd5"
+        "sha256": "7f2a1fb4e556ad26328d0711fdf9d7bde7630571cc9f0026a9d82161c6804f11"
       },
       "interruption_order": {
         "cases": 739,
@@ -365,7 +365,7 @@
       },
       "routed_locks": {
         "cases": 24,
-        "sha256": "38ba3e4e6e5b35034636cb37e88faed62922392b25f4f8b79dc1fe49d3bb9bbf"
+        "sha256": "51ce403287e035a42c1107f2b10d3ce1953e70293b7f5b94225bd0aa1f78ee9e"
       },
       "synthetic_locks": {
         "cases": 12,

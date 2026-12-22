@@ -7,9 +7,10 @@ import unittest
 from controls import KEYS, MOVIE_PRESS, MOVIE_RELEASE
 from lock_checks import fixtures
 from lock_oracle import Oracle
+from protocol import Op
 from readiness.adapter_inputs import check_adapters
 from test_button_ownership import clear, compare, mutations, seeds, send
-from snap_focus_locks import Binding, CONTROLS, Press, SOURCES
+from snap_focus_locks import Binding, CONTROLS, Decision, MOVIE, Press, SOURCES
 
 BINDINGS = {
     "hold": Binding(7, profile=1),
@@ -23,6 +24,19 @@ BINDINGS = {
 }
 KEYS_BY_ID = {key: name for name, (_, key) in KEYS.items()}
 KEY, FIXED = 0x94, 0xFC
+
+
+def movie(pair, sequence, phase, binding=None, generation=10):
+    body, session = pair
+    up = phase == "up"
+    args = dict(sequence=sequence, generation=generation, edge=None if up else phase,
+                now=sequence, binding=binding)
+    consumed = body.route(MOVIE_RELEASE if up else MOVIE_PRESS, **args)
+    session.key_event(MOVIE + up, deadline=103, **args)
+    check_adapters(*pair)
+    if consumed != session.last_consumed:
+        raise AssertionError((sequence, phase, binding))
+    return consumed
 
 
 class LockSequences(unittest.TestCase):
@@ -156,6 +170,111 @@ class LockSequences(unittest.TestCase):
                 check_adapters(*pair)
                 self.assertEqual((body.key_clock, body.status), (seq, initial))
                 self.assertEqual(body.held, {} if release else {0x50: owner})
+
+    def test_movie_assignment_matrix(self):
+        # A registered function may predate selection or interrupt it. A lookup
+        # supplied only at the edge cannot have interrupted an earlier selection.
+        sources = (("before", False), ("before", True), ("after", False),
+                   ("after", True), ("caller", True))
+        cases = [(None, "unbound", False)]
+        cases.extend((route, when, explicit) for route in ("afl", "hold", "mixed", "split")
+                     for when, explicit in sources)
+        paths = (("down", "up"), ("down", "repeat", "up"), ("down", "long", "up"))
+        for state, (route, when, explicit), phases in product(("off", "pending", "ready"), cases, paths):
+            with self.subTest(state=state, route=route, when=when, explicit=explicit, phases=phases):
+                binding = BINDINGS.get(route)
+                preset = ((MOVIE, binding),) if when == "before" else ()
+                body, session = pair = dict(fixtures(False, bindings=preset))[state]
+                if when == "after":
+                    for adapter in pair:
+                        adapter.bind_lock(MOVIE, binding)
+                focus = route in ("afl", "mixed", "split")
+                owner = focus and state != "off" and when != "after"
+                stock_focus = focus and not owner
+                notice = ("button" if route == "mixed" else "focus") if owner else None
+                for seq, phase in enumerate(phases, 10):
+                    up = phase == "up"
+                    self.assertEqual(movie(pair, seq, phase, binding if explicit else None), owner)
+                    self.assertEqual((body.key_clock, body.locks.fault), (seq, False))
+                    self.assertEqual(body.held, {} if up else {MOVIE: owner})
+                    self.assertEqual(body.photo_available, focus)
+                    self.assertEqual(body.active, owner)
+                    self.assertEqual(body.status == "ready", owner and state == "ready")
+                    self.assertEqual(body.locks.focus_keys, {MOVIE} if stock_focus and not up else set())
+                    self.assertEqual(session.controller.focus_pending, stock_focus)
+                    expected = None
+                    if focus:
+                        calls = ()
+                        if phase in ("down", "up"):
+                            if route == "split":
+                                calls += ("AEL0" if up else "AEL1",)
+                            if stock_focus:
+                                calls += ("AFL0" if up else "AFL1",)
+                        expected = Decision(owner, calls, notice if phase == "down" else None,
+                                            stock_focus and phase == "down")
+                    for adapter in pair:
+                        self.assertEqual(adapter.locks.last_decision, expected)
+
+    def test_stock_movie_focus_blocks_start_until_release_witness_and_fresh_clear(self):
+        for state, route in product(("off", "pending", "ready"), ("afl", "mixed", "split")):
+            with self.subTest(state=state, route=route):
+                body, session = pair = dict(fixtures(False))[state]
+                for adapter in pair:
+                    adapter.assigned = True
+                    adapter.bind_lock(MOVIE, BINDINGS[route])
+                self.assertFalse(movie(pair, 10, "down"))
+                body.observe(Op.FOCUS_CLEAR)
+                for adapter in pair:
+                    adapter.reconcile_focus()
+                clear(pair, 11)
+                self.assertTrue(session.controller.focus_pending)
+                self.assertFalse(body.trace.oracle.clear)
+                if state != "off":
+                    # The first Fn1 dismisses the assignment change warning.
+                    self.assertTrue(send(pair, "CUSTOM_KEY", 12, 12))
+                    self.assertTrue(send(pair, "CUSTOM_KEY", 13, 12, "up"))
+                self.assertEqual(body.status, "off")
+                self.assertTrue(send(pair, "CUSTOM_KEY", 14, 14))
+                self.assertTrue(send(pair, "CUSTOM_KEY", 15, 14, "up"))
+                self.assertEqual((body.active, body.status), (False, "unavailable"))
+                self.assertFalse(movie(pair, 16, "up"))
+                self.assertFalse(body.locks.conflicting)
+                clear(pair, 17)
+                self.assertFalse(body.trace.oracle.clear)
+                for adapter in pair:
+                    adapter.reconcile_focus()
+                check_adapters(*pair)
+                self.assertFalse(session.controller.focus_pending or body.trace.oracle.clear)
+                clear(pair, 18)
+                self.assertTrue(body.trace.oracle.clear)
+                self.assertFalse(body.active)
+                # Dismiss the failed start and make a new selection.
+                self.assertTrue(send(pair, "CUSTOM_KEY", 19, 19))
+                self.assertTrue(send(pair, "CUSTOM_KEY", 20, 19, "up"))
+                self.assertEqual(body.status, "off")
+                self.assertTrue(send(pair, "CUSTOM_KEY", 21, 21))
+                self.assertEqual(body.status, "pending")
+
+    def test_movie_uses_effective_profile_guard_and_target_remap(self):
+        for binding, suppressed in ((Binding(7, profile=2), True),
+                                    (Binding("other", context="target", value=2000), True),
+                                    (BINDINGS["denied"], False), (BINDINGS["toggle"], False)):
+            with self.subTest(binding=binding):
+                body, session = pair = dict(fixtures(False, bindings=((MOVIE, binding),)))["ready"]
+                self.assertEqual(movie(pair, 10, "down"), suppressed)
+                self.assertEqual(movie(pair, 11, "up"), suppressed)
+                self.assertEqual(body.status, "ready" if suppressed else "off")
+                self.assertEqual(session.controller.mode_pending, not suppressed)
+                self.assertFalse(body.locks.conflicting or body.locks.fault or body.held)
+
+    def test_registered_movie_down_wins_but_changed_release_cannot_clear(self):
+        body, session = pair = next(fixtures(False, bindings=((MOVIE, Binding(9)),)))[1]
+        self.assertFalse(movie(pair, 10, "down", BINDINGS["hold"]))
+        self.assertEqual(body.locks.last_decision, Decision(False, ("AFL1",), withdraw=True))
+        self.assertFalse(movie(pair, 11, "up", BINDINGS["hold"]))
+        self.assertEqual(body.locks.last_decision, Decision(withdraw=True))
+        self.assertTrue(session.controller.focus_pending and body.locks.conflicting)
+        self.assertFalse(body.held or body.locks.fault)
 
     def test_plain_movie_down_cannot_replace_a_live_shortcut(self):
         body, session = pair = dict(fixtures(False))["ready"]

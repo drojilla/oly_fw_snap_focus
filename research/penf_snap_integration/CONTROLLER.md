@@ -278,7 +278,7 @@ handling. Names in the last column are isolated controller operations.
 | --- | --- | --- |
 | Mode dial `0x02021901` | Logical `0xac` | MODE_DIAL |
 | Bank or Myset recall begins | `Body.observe(Op.BANK)` or `Body.observe(Op.MYSET)`, session reason `bank` or `myset` | BANK, MYSET |
-| Movie press `0x0200120a` | Logical `0x50` | MOVIE |
+| Movie press `0x0200120a` without a possible focus assignment | Logical `0x50` | MOVIE |
 | Play press `0x02000087` | Logical `0x4c` | PLAYBACK |
 | Application sleep request `0x03000055` | Row `0x60dafc58`, session `sleep()` | SLEEP |
 
@@ -289,6 +289,16 @@ adapter observes only the entry warning. It leaves the entire Play
 button lifecycle to stock. The movie pair at `0x609b51b4` and
 `0x609b51bc` also supports a modeled shortcut, so both edges participate
 in [button ownership](#button-ownership).
+
+**Open physical questions on 3101.** Does the application receive a
+phase with Play or a sleep request? Each phased Play press invokes C4
+in the model. The raw body also rejects a phased sleep request while
+delivering the sleep warning. Can stock deliver lens, MF or mode dial
+codes as button edges with a matching release? C2 currently treats these
+as atomic notices even if a phase tag is present. The [physical test
+plan](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+requires observations at the receiving boundary.
+
 The [translator](../penf_snap_focus/check_focus_display.py) stops before
 application handling. To repeat the four translations with
 the pinned GNU engine and main image, run from the integration directory.
@@ -329,11 +339,31 @@ supplies an effective action, the context and override, MF and composite
 profile where applicable, hold or toggle behaviour, and independent
 currency and focus ownership checks. Guard and service results are
 synthetic inputs. This is separate from the proposed Fn1 and Fn2 Snap
-shortcuts. Only an explicit binding on movie press `0x0200120a` models a
-shortcut. With no explicit binding, an implicit or explicit down
-records a stock press and withdraws Snap immediately. This consumes
-one input sequence. Other held keys keep their owners, including the
-half-pressed shutter. A second down before release invokes C4.
+shortcuts.
+
+### Movie button assignments
+
+The [3101 assignment study](afl_assignments/README.md#per-assignment-result)
+maps logical `0x50` to application key `0x01000022` and setting 48 with
+535 set to zero. In bounded GNU execution, action 7 with MF composite 2
+requested AFL. Composites 0 and 1 requested AEL. The target AF context
+can remap to AFL. Physical availability and timing remain open.
+
+On movie down `0x0200120a`, both hosts use the registered assignment
+first and fall back to the caller's lookup. AFL, mixed, split and unknown
+effects follow R1–R4. A verified focus shortcut assigned before selection
+can be suppressed while Snap is active. Registering it during a selection
+instead withdraws Snap and marks `0x50` immediately. An ordinary stock
+photo press and matching up can then retire the warning. While held,
+the key blocks both `reconcile_focus()` and `Body.observe(Op.FOCUS_CLEAR)`.
+After release, supply the independent witness, then a fresh MF clear.
+Neither action starts Snap.
+
+An unbound down or a known non-focus result, including AEL alone, remains
+a stock mode indication. The hosts withdraw Snap once and predict no
+lock calls for that press. A valid down consumes one input sequence.
+Other held keys keep their owners, including the half-pressed shutter.
+A second down before release invokes C4.
 Explicit repeat and long edges and release `0x0201120a` (logical `0x51`)
 return to the owner of `0x50`. If the continuation has no explicit or
 registered assignment, the live press supplies the binding. An orphan

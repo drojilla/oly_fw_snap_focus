@@ -213,20 +213,19 @@ class EdgeCases(unittest.TestCase):
                     adapter.sleep()
                 self.assertFalse(adapter.locks.held)
 
-    def test_movie_release_uses_current_assignment_after_mode_change(self):
-        body, session = dict(fixtures(False))["pending"]
-        hold = Binding(7, profile=0)
-        for adapter in (body, session):
-            adapter.bind_lock(0x50, hold)
-        self.assertFalse(body.route(0x0200120A, binding=hold, generation=5, sequence=5))
-        session.key_event(0x50, binding=hold, generation=5, sequence=5, now=5, deadline=103)
+    def test_movie_split_releases_only_exposure_after_mode_change(self):
+        body, session = dict(fixtures(False, bindings=((0x50, Binding("split")),)))["pending"]
+        self.assertTrue(body.route(0x0200120A, generation=5, sequence=5))
+        session.key_event(0x50, generation=5, sequence=5, now=5, deadline=103)
+        self.assertTrue(session.last_consumed)
         body.enter("video")
         session.set_photo(False)
-        self.assertFalse(body.route(0x0201120A, generation=5, sequence=7))
+        self.assertTrue(body.route(0x0201120A, generation=5, sequence=7))
         session.key_event(0x51, generation=5, sequence=7, now=7, deadline=103)
+        self.assertTrue(session.last_consumed)
         for adapter in (body, session):
             self.assertFalse(adapter.active or adapter.locks.held or adapter.locks.fault)
-            self.assertEqual(adapter.locks.last_decision, Decision(False, ("AEL0",)))
+            self.assertEqual(adapter.locks.last_decision, Decision(True, ("AEL0",)))
 
     def test_notice_generation_priority_and_switch(self):
         body = fixture(False)
@@ -325,7 +324,7 @@ class EdgeCases(unittest.TestCase):
             expected = ("AFL0",) if toggle else ("AEL0", "AFL0")
             self.assertEqual(body.lock_edge(0x94, combo, sequence=3, generation=2, edge="up").calls, expected)
 
-    def test_shutter_and_movie_routing_cannot_be_shadowed(self):
+    def test_preassigned_movie_afl_is_suppressed_during_selection(self):
         session = SnapFocusSession("S-AF", assigned=True)
         lens = session.observe_lens(SUPPORTED)
         session.manual_switch(lens, 1, False)
@@ -333,8 +332,9 @@ class EdgeCases(unittest.TestCase):
         session.key_event(0x5C, now=2, deadline=100, sequence=2, generation=2, tolerance=1,
                           calibration=next(c for c in PROFILES if c.preset_mm == 2000))
         session.key_event(0x50, now=3, sequence=3, generation=3, deadline=100)
-        self.assertTrue(session.controller.mode_pending)
-        self.assertFalse(session.active)
+        self.assertFalse(session.controller.mode_pending)
+        self.assertTrue(session.active and session.last_consumed)
+        self.assertEqual(session.locks.last_decision, Decision(True, notice="focus"))
 
     def test_conflicting_generation_withdraws_snap_and_invalidates_exposure(self):
         for key in (0x94, 0x68):
@@ -444,7 +444,7 @@ class EdgeCases(unittest.TestCase):
                 result = body.lock_edge(0x94, Binding(9), sequence=body.key_clock+1, generation=2, edge=edge)
                 self.assertFalse(result.consumed or result.withdraw or result.calls)
 
-    def test_supplied_movie_shortcut_only_with_explicit_application_resolution(self):
+    def test_supplied_movie_shortcut_expires_on_release(self):
         body = fixture(False)
         body.start()
         self.assertTrue(body.route(0x0200120A, binding=Binding(9), sequence=2, generation=2))

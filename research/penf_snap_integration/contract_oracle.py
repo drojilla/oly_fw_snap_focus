@@ -12,6 +12,7 @@ ARROWS = ("UP", "DOWN", "LEFT", "RIGHT")
 SETUP = (*ARROWS, "OK", "MENU", "MAIN", "SUB")
 FN = ("FN1", "FN2")
 KEYS = (*SETUP, *FN, "HALF", "FULL", "AEL", "AFL", "MOVIE")
+FOCUS = ("afl", "mixed", "split", "unknown")
 
 
 def valid(value):
@@ -25,6 +26,9 @@ class Contract:
         self.cleared, self.notice, self.needs_witness = True, False, False
         self.fault, self.photo = False, True
         self.live = {}  # key -> (down sequence, Snap owns press)
+        self.movie = None
+        self.warnings = set()
+        self.stock_photo = set()  # Live presses eligible for R4 cleanup.
 
     def setup(self):
         if self.fault or not self.photo or self.draft is not None:
@@ -35,9 +39,15 @@ class Contract:
     def close(self):
         self.draft = None
 
+    def return_to_photo(self):
+        self.close()
+        self.photo = True
+
     def sleep(self):
         self.close()
         self.live.clear()
+        self.stock_photo.clear()
+        self.warnings.clear()
         self.state, self.cleared, self.photo = "off", False, False
         self.notice = self.fault
 
@@ -57,16 +67,29 @@ class Contract:
         if anomaly:
             self.fault = True
             self.live.clear()
+            self.stock_photo.clear()
 
     def select(self, enabled):
         self.notice = enabled and not self.cleared
         self.state = "pending" if enabled and not self.notice else "off"
 
-    def bind(self, action):
-        """Change an idle stock key. Only the new focus risk matters here."""
-        if self.state != "off" and action in ("afl", "mixed", "split", "unknown"):
-            self.needs_witness = True
-            self.withdraw(anomaly=False)
+    def stock_focus(self, key):
+        self.warnings.add(key)
+        self.needs_witness = True
+        self.withdraw(anomaly=False)
+
+    def bind(self, action, key="GRIP"):
+        """These histories change an idle key, including before the first down."""
+        assert key not in self.live
+        if key == "MOVIE":
+            self.movie = action
+        if action in FOCUS and self.state != "off":
+            self.stock_focus(key)
+
+    def reconcile(self):
+        # R4 separates a matching stock up, the witness and fresh MF clearance.
+        if not self.warnings:
+            self.needs_witness = False
 
     def edit(self, key):
         step = -1 if key in ("UP", "LEFT") else 1
@@ -88,11 +111,18 @@ class Contract:
         """Return True only for an edge consumed by Snap."""
         down = kind == "down"
         held, owner = self.live.get(key, (None, False))
+        focus = key == "AFL" or (key == "MOVIE" and self.movie in FOCUS)
+        if down and key == "MOVIE" and not focus:
+            # Stock mode entry is a warning even if the press fails C1 or C2.
+            self.close()
+            self.state, self.cleared, self.photo = "off", False, False
+            self.notice = self.fault
         if (not valid(sequence) or sequence <= self.clock or not valid(generation)
                 or kind not in ("down", "repeat", "long", "up")
                 or (down and held is not None)
                 or generation != (sequence if down else held)):
-            self.needs_witness |= key == "AFL" and down
+            if down and focus:
+                self.stock_focus(key)
             self.withdraw(anomaly=True)
             return False
 
@@ -100,22 +130,21 @@ class Contract:
         if not down:
             if kind == "up":
                 del self.live[key]
+                if key in self.stock_photo:
+                    self.stock_photo.remove(key)
+                    self.warnings.discard(key)
             return owner
 
         editing = self.draft is not None
         active = self.state != "off"
         shortcut = key in FN and self.assigned and self.photo and not self.fault
-        owner = key in SETUP if editing else shortcut or (key == "AFL" and active)
+        known = key != "MOVIE" or self.movie != "unknown"
+        owner = key in SETUP if editing else shortcut or (focus and known and active)
         self.live[key] = (sequence, owner)
-        if key == "MOVIE":
-            # Stock keeps this press and all other presses keep their owners.
-            self.close()
-            self.state, self.cleared, self.photo = "off", False, False
-            self.notice = self.fault
-        elif key == "AFL" and not owner:
-            # Release alone cannot prove focus reconciliation.
-            self.needs_witness = True
-            self.withdraw(anomaly=False)
+        if focus and not owner and self.photo:
+            if known and not editing:
+                self.stock_photo.add(key)
+            self.stock_focus(key)
         elif editing and owner:
             self.edit(key)
         elif owner and key == "FN1":
