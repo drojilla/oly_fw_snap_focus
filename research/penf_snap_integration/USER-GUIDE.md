@@ -96,14 +96,19 @@ you assigned to Snap, change its assignment back. Snap starts off after a restar
 If the preview cannot verify that you released **Fn1** or **Fn2** after
 using it for focus lock, there are two ways to recover.
 
-- Return that key to the camera, then press and release it once so the
-  preview can recognise both events in order. You can then reassign it
-  to Snap.
+- Return that key to its usual camera function. In still photo mode,
+  press and release it once so the preview can recognise both events
+  in order. A tap in video or during a mode change cannot clear the
+  warning. A release on its own from the alternate AEL/AFL function
+  also leaves the warning in place.
 - Let the camera sleep. After waking, return to still photos and wait
   for the preview to identify the lens again.
 
-In both cases, the preview must confirm that the camera has finished
-focusing and check the MF switch again. With the shortcuts assigned,
+In both cases, release both keys and remove any camera lock assignment
+from **Fn1** and **Fn2** before assigning the shortcuts to Snap again.
+Sleep keeps the camera lock assignments. Changing an assignment cannot clear a
+warning. The preview must confirm that the camera has finished focusing
+and check the MF switch again. With the shortcuts assigned,
 press **Fn1** once to dismiss **Unavailable** if it is still showing,
 then release the key. Press **Fn1** to start a new attempt and wait
 for a new **Ready** indication.

@@ -96,10 +96,13 @@ leaves focus unchanged.
 **Before starting again**, release the button. If the preview cannot
 verify that release, assigning the focus lock key to Snap leaves the
 warning in place. Trying to start Snap shows **Unavailable**. Return
-the key to the camera and press and release it once in order, or let
-the camera sleep and return to still photos after waking. Either way,
-Snap needs confirmation that the camera has finished focusing and a
-new MF switch check. Follow the [recovery steps](../../../research/penf_snap_integration/USER-GUIDE.md#back-to-normal)
+the key to the camera and press and release it once in still photo mode.
+A tap in video or during a mode change leaves the warning in place.
+You can also let the camera sleep and return to still photos after waking.
+In either case, release both keys and remove any camera lock assignment
+from Fn1 and Fn2 before assigning them to Snap. Snap needs confirmation
+that the camera has finished focusing and a new MF switch check.
+Follow the [recovery steps](../../../research/penf_snap_integration/USER-GUIDE.md#back-to-normal)
 even if the camera may have locked focus while Snap was off.
 
 **An unknown exposure level still lets you start Snap.** If the model

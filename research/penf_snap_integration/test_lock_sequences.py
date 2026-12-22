@@ -42,6 +42,7 @@ CONTROLS = (("sleep",), ("fn1",), ("confirm",), ("reconcile",), ("advance", 100)
 INPUTS = (
     *product(("down",), (KEY,), TIMES, (*BINDINGS, None)),
     *product(("up",), (KEY,), TIMES, (True, False)),
+    ("up", KEY, "fresh", "alternate-hold"),
     *product(("repeat", "long"), (KEY,), ("fresh", None), ("hold", "profile", "focus")),
     ("down", KEY, "fresh", "hold", "older"), ("down", KEY, "fresh", "focus", "newer"),
     *product(("up",), (KEY,), ("fresh", None), (False,), ("older", "newer", "current", "invalid")),
@@ -63,7 +64,8 @@ SERVICES = (
     *product(("up",), (MOVIE,), ("fresh", None), (True,), (None,), (0, 1)),
     *product(("up",), (MOVIE,), ("fresh", None), (None,)),
     *product(("repeat", "long"), (MOVIE,), ("fresh",), (True,), (None,), (1,)),
-    *product(("up",), (MOVIE,), ("fresh",), ("hold", "target-hold", "alternate-focus", "denied")),
+    *product(("up",), (MOVIE,), ("fresh",),
+             ("hold", "target-hold", "alternate-hold", "alternate-focus", "denied")),
     *CONTROLS,
 )
 
@@ -118,6 +120,85 @@ def confirm(body, session, now):
 
 
 class LockSequences(unittest.TestCase):
+    def test_alternate_up_without_press_preserves_stock_afl_warning(self):
+        for profile in (0, 1):
+            body, session = next(fixtures(False))[1]
+            for adapter in (body, session):
+                adapter.lock_edge(MOVIE, Binding(9), sequence=10)
+                adapter.lock_edge(MOVIE, None, sequence=None, edge="up")
+                self.assertFalse(adapter.locks.held)
+                alternate = Binding(7, profile=profile, context="alternate")
+                self.assertEqual(adapter.lock_edge(MOVIE, alternate, sequence=20, edge="up"),
+                                 Decision())
+                adapter.reconcile_focus()
+                self.assertEqual(adapter.locks.focus_keys, {MOVIE})
+            self.assertTrue(body.trace.oracle.focus_pending and session.controller.focus_pending)
+
+    def test_registered_fn_lock_can_be_reassigned_in_setup_after_release(self):
+        body, session = next(fixtures(False))[1]
+        for adapter in (body, session):
+            adapter.bind_lock(START, Binding(9))
+        self.assertFalse(route(body, session, FN1, START, 10, 10))
+        for adapter in (body, session):
+            with self.assertRaises(ValueError):
+                adapter.bind_lock(START, None)
+            with self.assertRaises(ValueError):
+                adapter.assigned = True
+        self.assertFalse(route(body, session, FN1 + 0x10000, START + 1, 11, 11))
+        for adapter in (body, session):
+            with self.assertRaises(ValueError):
+                adapter.assigned = True
+            adapter.bind_lock(START, None)
+            self.assertEqual([edge.calls for edge in adapter.locks.history], [("AFL1",), ("AFL0",)])
+        body.open_setup()
+        body.draft.assigned = True
+        tap(body, "OK_KEY")
+        session.assigned = True
+        self.assertTrue(body.assigned)
+        self.assertTrue(body.trace.oracle.focus_pending and session.controller.focus_pending)
+        for adapter in (body, session):
+            adapter.reconcile_focus()
+        body.manual(body.trace.oracle.session, False, sequence=20)
+        session.manual_switch(session.session, 20, False)
+        self.assertTrue(route(body, session, FN1, START, 21, 21))
+        confirm(body, session, 22)
+        self.assertEqual((body.status, session.controller.state(22)), ("ready", "ready"))
+
+    def test_generated_registered_shortcut_recovery(self):
+        for key, first_up, sleep in product(SHORTCUTS, (None, "old", "fresh"), (False, True)):
+            with self.subTest(key=key, first_up=first_up, sleep=sleep):
+                body, session, model = dict(seeded())["off"]
+                path = [("assign", False), ("bind", key, "focus"),
+                        ("down", key, "fresh", None), ("up", key, first_up, None)]
+                if sleep:
+                    path.append(("sleep",))
+                else:
+                    path += [("bind", key, None), ("assign", True), ("reconcile",),
+                             ("assign", False), ("bind", key, "focus"),
+                             ("down", key, "fresh", None), ("up", key, "fresh", None)]
+                path += [("bind", key, None), ("assign", True), ("reconcile",),
+                         ("fn1",), ("confirm",)]
+                for event in path:
+                    model = self.step(body, session, model, event)
+                self.assertEqual(body.status, "ready")
+
+    def test_generated_nonphoto_fn_tap_cannot_release_photo_warning(self):
+        for key, context, assigned in product(SHORTCUTS, ("video", "mode_pending"), (True, False)):
+            with self.subTest(key=key, context=context, assigned=assigned):
+                body, session, model = dict(seeded())["off"]
+                for event in (("assign", False), ("down", key, "fresh", "focus"),
+                              ("up", key, None, None), ("assign", assigned), (context,),
+                              ("fn", key, False, "fresh"), ("fn", key, True, "fresh"),
+                              ("photo",), ("reconcile",)):
+                    self.step(body, session, model, event)
+                self.assertEqual(model.blocked, {key})
+                self.assertTrue(model.pending)
+                for event in (("assign", False), ("down", key, "fresh", "focus"),
+                              ("up", key, "fresh", None), ("assign", True), ("reconcile",),
+                              ("fn1",), ("confirm",)):
+                    self.step(body, session, model, event)
+                self.assertEqual(body.status, "ready")
+
     def test_snap_release_after_unordered_stock_afl_up(self):
         body, session = next(fixtures(False))[1]
         for adapter in (body, session):
@@ -191,6 +272,7 @@ class LockSequences(unittest.TestCase):
                 adapter.bind_lock(KEY, BINDINGS[kind])
                 self.assertTrue(adapter.locks.conflicting)
             model.blocked.add(KEY)
+            model.bindings[KEY] = Assignment(kind)
             model.withdraw()
             self.step(body, session, model, ("up", KEY, "fresh", None))
             self.assertEqual(model.blocked, {KEY})
@@ -438,7 +520,7 @@ class LockSequences(unittest.TestCase):
             body.attach(SUPPORTED, PROFILES)
             session.observe_lens(SUPPORTED)
             stock = Oracle(clock=clock, now=now, assigned=stock.assigned, pending=stock.pending,
-                           distance=stock.distance)
+                           distance=stock.distance, bindings=stock.bindings)
         if op == "advance":
             body.observe(Op.TICK, now=now, seq=body.trace.oracle.last_seq)
             session.display(now, ui_ms=0)
@@ -452,6 +534,23 @@ class LockSequences(unittest.TestCase):
             session.manual_switch(session.session, stock.clock, False)
         elif op == "assign":
             body.assigned = session.assigned = stock.assigned = event[1]
+        elif op == "bind":
+            _, key, name = event
+            if name is None:
+                del stock.bindings[key]
+            else:
+                stock.bindings[key] = Assignment(name)
+            for adapter in (body, session):
+                adapter.bind_lock(key, BINDINGS.get(name))
+        elif op in ("video", "mode_pending", "photo"):
+            if op == "mode_pending":
+                body.observe(Op.MODE_DIAL)
+                session.mode_indication("mode_dial")
+            else:
+                body.enter(op)
+                session.set_photo(op == "photo")
+            stock.photo = op == "photo"
+            stock.status, stock.deadline = "off", None
         elif op == "disable":
             body.observe(Op.DISABLE)
             session.disable()
@@ -484,7 +583,7 @@ class LockSequences(unittest.TestCase):
             up = op == "up"
             symbol, binding = assignment(key, supplied, prior, options[1] if len(options) > 1 else 0)
             direct = op in ("repeat", "long") or key not in SOURCES
-            routed = direct or prior or binding or (up and key in stock.blocked)
+            routed = direct or prior or binding or key in stock.bindings or (up and key in stock.blocked)
             expected = (False, (), None, False)
             if routed:
                 expected = stock.edge(key, symbol, op, sequence, gen,
@@ -517,6 +616,7 @@ class LockSequences(unittest.TestCase):
                 self.assertEqual(last[key], down)
         self.assertEqual((body.key_clock, session._key_clock), (stock.clock,) * 2)
         self.assertEqual((body.assigned, session.assigned), (stock.assigned,) * 2)
+        self.assertEqual((body.photo_available, session.photo and not engine.mode_pending), (stock.photo,) * 2)
         self.assertEqual((body.distance, session.distance), (stock.distance,) * 2)
         self.assertEqual((body.status, session.notice or engine.state(now)), (stock.status,) * 2)
         self.assertEqual((body.active, session.active), (stock.active,) * 2)
@@ -528,6 +628,7 @@ class LockSequences(unittest.TestCase):
             self.assertFalse(body.active)
         for locks in (body.locks, session.locks):
             locks.history.clear()
+            self.assertEqual(locks.bindings, {k: BINDINGS[v.kind] for k, v in stock.bindings.items()})
             self.assertIs(locks.latched, stock.exposure)
             self.assertEqual(locks.slot, stock.slot)
             self.assertEqual(locks.conflicting, bool(stock.blocked))
@@ -594,7 +695,7 @@ class LockSequences(unittest.TestCase):
         return len(seen), len(inputs), len(recovered)
 
     def test_service_prefixes_through_six_inputs(self):
-        self.assertEqual(self.explore(SERVICES), (523, 33, 358))
+        self.assertEqual(self.explore(SERVICES), (523, 34, 358))
 
     def test_afl_at_deadline_keeps_mf_without_confirming_or_showing_a_notice(self):
         for initial, triple in seeded(include_error=True):
@@ -723,7 +824,7 @@ class LockSequences(unittest.TestCase):
         self.assertEqual(count, 28800)
 
     def test_all_prefixes_through_six_inputs(self):
-        self.assertEqual(self.explore(INPUTS), (481, 95, 344))
+        self.assertEqual(self.explore(INPUTS), (481, 96, 344))
 
     def test_two_key_prefixes_through_six_inputs(self):
         self.assertEqual(self.explore(TWO_KEYS), (538, 31, 477))

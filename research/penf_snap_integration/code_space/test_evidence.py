@@ -13,7 +13,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "5058ddf85a39b348d0edc22de4b5cba727173a12a958f50fd20f5ac7a898544d":
+        if sha256(raw).hexdigest() != "e609fcdb19e7df2a381eb28b59a91e07992535ac323ad19f3988d79235eb9ef2":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]
@@ -97,7 +97,7 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(split["direct_extra"], 2 * split["crossings"])
         self.assertLess(split["shared_extra"], split["direct_extra"])
         replay = self.report["differential"]
-        self.assertEqual((replay["scenarios"], replay["events"]), (535, 7113))
+        self.assertEqual((replay["scenarios"], replay["events"]), (548, 7242))
         self.assertEqual(set(replay["outcomes"]), {"inline", "table"})
         for row in replay["outcomes"].values():
             self.assertEqual(row["sha256"], replay["model_sha256"])

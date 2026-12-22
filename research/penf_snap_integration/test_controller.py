@@ -5,6 +5,7 @@ from itertools import product
 import unittest
 
 from mn103 import OFFSETS, Program
+from lock_checks import fixtures
 from native_controller import controller, inputs_for
 from protocol import EVENT_WORDS, STATE_WORDS, UINT_MAX, Event, Op, State
 from traces import Trace, mounted, ready_path, scenarios
@@ -123,6 +124,28 @@ class ABI(unittest.TestCase):
 
 
 class Decisions(unittest.TestCase):
+    def test_session_and_body_accept_ordered_callback_after_stale_delivery(self):
+        for stale in (11, 12):
+            body, session = dict(fixtures(False))["pending"]
+            engine = session.controller
+            target = engine._target
+            body.observe(Op.ACK, copied=2, echo=400)
+            engine.complete_a3(target, 0, 4, now=4)
+            body.observe(Op.STOP, value=1)
+            stop = engine.observe_stop(target, 5, now=5)
+            body.observe(Op.QUERY, seq=10, now=10)
+            query = engine.activate_query(target, 10, now=10)
+            body.observe(Op.COPY, copied=4, upper_count=4, pulse=100, reply_pulse=100)
+            sample = query.response_copied(11, 4, 100)
+            body.observe(Op.ENQUEUE)
+            engine.observe_enqueue(query, 12, 0, now=12)
+            for now, seq, expected in ((13, stale, "pending"), (14, 13, "ready")):
+                body.observe(Op.CALLBACK, seq=seq, now=now)
+                engine.complete_query(query, 0, sample, now=now, stop=stop, sequence=seq)
+                self.assertEqual((body.status, engine.state(now)), (expected, expected))
+                self.assertEqual(body.display(ui_ms=now), session.display(now, ui_ms=now))
+                self.assertEqual(engine.confirmation_sequence, body.trace.oracle.callback)
+
     def test_invalid_tolerance_cancels_ready_before_accepting_callbacks(self):
         for value in (65536, UINT_MAX, -1, UINT_MAX + 1, False, 1.0, float("inf"), None):
             with self.subTest(value=value):

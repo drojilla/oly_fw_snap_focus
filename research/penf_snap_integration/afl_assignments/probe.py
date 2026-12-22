@@ -322,6 +322,14 @@ def remapped_values():
             start, count = unpack_from("<IH", raw, pos + 56)
             choices = {unpack_from("<I", raw, enum_base + start + 56*j)[0] for j in range(count)}
             require(choices.isdisjoint({46, 69}), "Direct AEL or AFL choice")
+            if key in (47, 571):
+                # Both Fn settings share an enumeration. Its null choice can
+                # still map to AFL in the target-AF context.
+                require((start, count) == (4816, 24), "Fn assignment choices")
+                for index, value, name in ((0, 2247, b"MODE_AEL_AFL"), (23, 2000, b"MODE_INFO_NULL")):
+                    p = enum_base + start + 56 * index
+                    require(unpack_from("<I", raw, p) == (value,) and
+                            raw[p+4:p+56].split(b"\0")[0] == name, "Fn assignment option")
             result[key] = sorted(choices & remaps)
     require(set(result) == set(stock.BUTTONS.values()), "Missing assignment")
     return result
@@ -329,6 +337,12 @@ def remapped_values():
 
 def tables():
     stock.tables()
+    for key_row, selector, event, index, setting in (
+            (0x60DA2210, 0x60DA0CD8, 0x0100002E, 15, 47),
+            (0x60DA2260, 0x60DA0CE4, 0x01000032, 16, 571)):
+        require(stock.read(key_row, "2I") == (event, index), "Fn key index")
+        require(stock.read(selector, "3I") == (index, setting, 1), "Fn setting selector")
+    require(stock.read(0x60DA0DA4, "3I") == (2000, 0, 69), "Fn null action and target remap")
     for i, (setting, action, name) in enumerate(((2247, 7, "AEL_AFL"), (46, 8, "AEL"), (69, 9, "AFL"))):
         code, kind, ptr = stock.read(0x60DA08C8 + 12*i, "3I")
         require((code, kind, label(ptr)) == (action, 2, name), "Lock action name")

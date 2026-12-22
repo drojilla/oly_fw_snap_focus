@@ -13,7 +13,7 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 274 tests across 18 modules with Pillow, including nine rendering
+discovers 275 tests across 18 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (54 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
@@ -44,15 +44,15 @@ all seven entry points without private inputs.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).
-Three searches check 79,632 transitions through six inputs and 1,179
-recovery paths. The [additional cases](../../research/penf_snap_integration/PLAN.md#round-sixteen-digest-changes)
-cover 28,800 generation comparisons, 6,176 Fn shortcut histories and
+Three searches check 80,636 transitions through six inputs and 1,179
+recovery paths. The [additional cases](../../research/penf_snap_integration/PLAN.md#round-seventeen-digest-changes)
+cover 28,800 generation comparisons, 6,196 Fn shortcut histories and
 the [deadline boundary](../../research/penf_snap_integration/CONTROLLER.md#lock-handling-at-the-deadline).
 Both adapters run against an independent oracle. The default workflow
 runs these tests once through integration discovery.
 
-The integration step requires the pinned UI page and runs 171 tests, 535
-scenarios and 7,113 events. Node.js checks 246 LCD/EVF views for 123 frames.
+The integration step requires the pinned UI page and runs 176 tests, 548
+scenarios and 7,242 events. Node.js checks 246 LCD/EVF views for 123 frames.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
 in the simulation. Physical validation remains open.
 The [tooling tests](../../tests/test_ci_offline.py) compare the workflow

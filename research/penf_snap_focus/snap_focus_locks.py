@@ -252,8 +252,9 @@ class Locks:
                 and prior.binding == replace(binding, result=prior.binding.result))
         # Only a stock up can retire this key's warning. Even then the
         # controller still needs a separate witness that focus work ended.
+        navigation = prior is None and binding.context == "ordinary" and route == "other"
         released = edge == "up" and fresh and current and not conflict and (
-            (same and not prior.consumed) or (prior is None and route == "other"))
+            (same and not prior.consumed) or navigation)
         if released:
             self.focus_keys.discard(key)
         continuation = edge in ("up", "repeat", "long")
@@ -293,9 +294,17 @@ class LockInputs:
         return any(k in self.locks.bindings or k in self.locks.held for k in SHORTCUTS)
 
     def bind_lock(self, key, binding):
-        if (type(key) is not int or key not in SOURCES or not isinstance(binding, Binding)
+        """Register a stock lookup, or supply None after verified removal of an idle binding."""
+        if (type(key) is not int or key not in SOURCES
                 or (self.assigned and key in SHORTCUTS)):
             raise ValueError("Invalid or conflicting stock assignment")
+        if binding is None:
+            if key not in self.locks.bindings or key in self.locks.held:
+                raise ValueError("Expected a registered stock assignment with no held press")
+            del self.locks.bindings[key]
+            return
+        if not isinstance(binding, Binding):
+            raise ValueError("Invalid stock assignment")
         if key in self.locks.held or (self.active and key in self.locks.bindings):
             possible_focus = binding.resolve(key) in POSSIBLE_FOCUS
             if possible_focus:
@@ -357,10 +366,10 @@ class LockInputs:
         status, session, clock, conflict, eligible = self._lock_context(key, now)
         prior = self.locks.held.get(key)
         if not eligible and (prior is None or edge == "down" or prior.binding == Binding("other")):
-            # A non-photo key belongs to its application, even if a photo
-            # shortcut was configured for the same source.
+            # A non-photo key belongs to its application. Its release cannot
+            # witness cleanup of an earlier photo lock on the same source.
             binding = Binding("other")
-            conflict = False
+            conflict = edge == "up"
         # A concurrent clock failure disqualifies classification.
         conflict = conflict or (active and not self.active)
         decision = self.locks.edge(key, binding, edge=edge, sequence=sequence,

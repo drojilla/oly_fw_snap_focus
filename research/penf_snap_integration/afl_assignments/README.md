@@ -108,6 +108,39 @@ buttons. No general AF-ON mapping or exhaustive state graph is claimed.
   679 zero. A busy preview, other guards or effects inside omitted
   helpers could change the result. AEL alone cannot certify clearance.
 
+### Changing an Fn assignment
+
+**Static, stock 3101.** The current setting selects an action independently
+of the held-key array. The [probe](probe.py) checks these main CPU tables.
+
+| Source | Application key row | Index | Selector row | Decimal setting |
+| --- | --- | ---: | --- | ---: |
+| Fn1 | `0x60da2210` | 15 | `0x60da0cd8` | 47 |
+| Fn2 | `0x60da2260` | 16 | `0x60da0ce4` | 571 |
+
+Both settings point to the same 24 choices at relative offset 4816 in
+the enumeration table of the 0106 parameter resource. Its first entry
+is 2247 (`MODE_AEL_AFL`) and its last is 2000 (`MODE_INFO_NULL`). The
+ordinary action column at `0x60da0db0` maps 2247 to 7. The row at
+`0x60da0da4` maps 2000 to 0. Both rows have 69 in the alternate column.
+The [target-AF path](#other-callers-that-reach-afl) can therefore still
+request AFL even with the null choice. Check the effective context before
+giving Snap a shortcut.
+
+**Modeled execution.** The ordinary lookup receives a supplied setting
+value at the call at `0x60b96472`. The held-action array records a press
+separately. The [virtual adapters](../CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+remove a registered lock only on explicit evidence of an assignment
+change with the button up. They infer no change from an unlock or sleep.
+The menu write path, physical button identity, exclusivity across contexts
+and assignment lifetime on a real body remain unverified.
+
+Run `python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare`
+from the repository root. The [saved report](evidence.json) pins main
+SHA-256 `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4`
+and 0106 SHA-256 `be3c04d34297eeeb1ad84d8e186d8549e131080a65889e9ebbade77b6fcc078d`.
+The resource begins at decoded 0106 offset 20710368 and spans 272896 bytes.
+
 ### Press and release
 
 **N**. Through `0x60bb90f0` the shooting table `0x609a48b8` resolves

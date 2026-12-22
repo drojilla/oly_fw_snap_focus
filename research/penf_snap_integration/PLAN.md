@@ -9,7 +9,7 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 535 scenarios (7,113 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 548 scenarios (7,242 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
 | 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 246 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) includes both blocked-button notices. |
 | 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 8 lock frames and 70 preset frames. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
@@ -35,14 +35,14 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [274 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [275 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 171 local tests. The additional saved-input
+The [runner](verify.py) passes 176 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -53,6 +53,141 @@ missing, the runner still verifies the 123 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round seventeen digest changes
+
+For PEN-F E122 stock 3.1 build 3101, compared with
+`3d39c513de49f6b1785235617da20d6152f8499b`, the [integration report](integration-evidence.json)
+changes from `a2cde02c1d4cb43165bebd0d40f51465ba51eaed66ba4c7ef2269cee4eda6aea`
+to `5cb6cb6f82a251d1c4fcb420eba3159b848be4293188066878fe7a041cee4cbc`.
+The [space study](code_space/evidence.json) changes from
+`5058ddf85a39b348d0edc22de4b5cba727173a12a958f50fd20f5ac7a898544d`
+to `e609fcdb19e7df2a381eb28b59a91e07992535ac323ad19f3988d79235eb9ef2`.
+The table uses SHA-256 prefixes.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `1a572263f313` → `46a25a6bc41d` | Require ordinary navigation for an orphan release, disqualify substitute non-photo releases and allow explicit removal of an idle stock binding. |
+| `lock_oracle.py` | `8653c4f752bc` → `0765191cb84c` | Keep registered stock assignments across sleep and distinguish photo shortcuts from other contexts. |
+| `snap_focus_controller.py` | `a905c68ccc12` → `b11b50888b46` | Ignore overtaken callbacks and validate producer evidence before closing a query. |
+| `traces.py` | `422d42cf4993` → `ff6d909769fe` | Distinguish stale callbacks from terminal contradictions. |
+| `callback_checks` | new → `8e531201f381` | Add 13 histories and 129 events to both Python and GNU comparisons. |
+| `test_lock_sequences.py` | `69e3e52bc0ae` → `c6725667b00d` | Generate alternate releases, registration changes and non-photo Fn taps. Test setup OK. |
+| `test_snap_focus_controller.py` | `c1e51cc465fa` → `83243dfe227a` | Check ten old or tied deliveries and reject attempts to repair a terminal failure. |
+| `test_controller.py` | `3380d0d7173b` → `555af693ebcd` | Compare the raw body and logical session up to confirmation 13. |
+| `afl_assignments/probe.py` | `b0a3d514cb21` → `2318c8b269cc` | Check the two Fn selectors, common stock choices and null action in existing pinned inputs. The saved assignment report is unchanged. |
+| `code_space/probe.py` | `acb8f5f53e7e` → `4fff3fd37f05` | Pin the new integration report. |
+| Compact replay model and both copies | `a7d0d0176e98` → `a4f07a15693d` | Each copy receives 31,119 calls with 4,932 distinct inputs, previously 30,990 and 4,908. The measured sizes and instruction maxima are unchanged. |
+| `code_space/test_evidence.py` | `0ede0b75a92c` → `86c0d24161c8` | Check the new study hash and scenario totals. |
+
+### Regression evidence
+
+The named tests below failed with the starting adapters. For this
+comparison only, load `snap_focus_locks.py` and `snap_focus_controller.py`
+from `3d39c51` and keep the new tests and oracle. The [R1–R4 rules](CONTROLLER.md#per-key-state-machine)
+and [clearing-site audit](CONTROLLER.md#clearing-site-audit)
+keep key ownership, stock focus reconciliation and exposure evidence separate.
+
+- `test_alternate_up_without_press_preserves_stock_afl_warning` reproduced
+  an unordered AFL release on movie shortcut `0x50` followed by an
+  alternate action 7 up at sequence 20. Both expanded searches found a
+  shorter prefix from Off. An orphan focus up followed by an alternate
+  hold up incorrectly removed the warning on `0x34` and `0x50`.
+- `test_registered_fn_lock_can_be_reassigned_in_setup_after_release` and
+  `test_generated_registered_shortcut_recovery` found no way to give a
+  registered key back. The model now accepts explicit removal after
+  release. [Static assignment evidence](afl_assignments/README.md#changing-an-fn-assignment)
+  distinguishes a setting change from the held-key registry. The real
+  menu write and an independent focus witness remain open.
+- `test_generated_nonphoto_fn_tap_cannot_release_photo_warning` caught
+  both assigned and unassigned taps in video and during mode transition.
+  The conservative [recovery rule](USER-GUIDE.md#back-to-normal) requires
+  a photo release or sleep. A new focus witness, switch check and explicit
+  selection still follow.
+- `test_out_of_order_callback_leaves_query_open_for_first_ordered_result`
+  and `test_session_and_body_accept_ordered_callback_after_stale_delivery`
+  caught the controller staying pending after a valid callback 13.
+  The [reference](reference.py) and [native dispatcher](native_controller.py)
+  already reject sequences at or below their global watermark. With
+  activation 10, copy 11 and acceptance 12, the direct controller and
+  logical session now agree with the body, reference and GNU controller
+  on pending after 11 or 12 and Ready after 13. Three ordered failures
+  remain terminal. The 1,918-byte program and ABI, all 535 earlier
+  histories, routing groups, display, stock and HSL digests are unchanged.
+
+| Search | States expanded | Inputs per state | Transitions | Recoveries without sleep |
+| --- | ---: | ---: | ---: | ---: |
+| Arrow | 481 | 96 | 46,176 | 344 |
+| Arrow and movie shortcut | 538 | 31 | 16,678 | 477 |
+| Movie shortcut with service outcomes | 523 | 34 | 17,782 | 358 |
+| Total | 1,542 | | 80,636 | 1,179 |
+
+The 28,800 generation cases and 6,176 earlier Fn histories still run.
+Twelve registration histories and eight non-photo taps bring the Fn
+total to 6,196. Run `python3 -B tools/ci_offline.py lock_sequences`
+for all 25 sequence tests. To repeat the focused tests with the isolated
+GNU controller, run this from `research/penf_snap_integration`. The host
+models all inputs. There is no physical test.
+
+```sh
+python3 -B - <<'PY'
+import unittest
+from unittest.mock import patch
+import test_controller as callbacks
+import test_lock_sequences as buttons
+from evidence import verify_engine
+from lock_checks import fixtures
+verify_engine()
+suite = unittest.TestSuite(buttons.LockSequences(name) for name in (
+    "test_alternate_up_without_press_preserves_stock_afl_warning",
+    "test_registered_fn_lock_can_be_reassigned_in_setup_after_release",
+    "test_generated_registered_shortcut_recovery",
+    "test_generated_nonphoto_fn_tap_cannot_release_photo_warning",
+))
+suite.addTest(callbacks.Decisions("test_session_and_body_accept_ordered_callback_after_stale_delivery"))
+with patch.object(buttons, "fixtures", lambda _: fixtures(True)), \
+        patch.object(callbacks, "fixtures", lambda _: fixtures(True)):
+    assert unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
+PY
+```
+
+The [full comparison](#reproduce-the-current-report) checks the original
+program. Repeat the [compact comparison](code_space/README.md#reproduction)
+with `python3 -B -S research/penf_snap_integration/code_space/probe.py --compare`.
+A search with `git grep -n toolchains -- '*.py' '*.sh' '*.js' '*.yml'`
+found only root-relative directory creation in `tools/build_mn103_emulator.py`
+and `tools/prepare_mn103_sim.py`. The root ignore rule covers the worktree
+symlink as well.
+
+### Round seventeen index suggestions
+
+In `research/penf_snap_focus/SNAP-FOCUS-STATUS.md` and
+`research/penf_snap_focus/OFFLINE-PLAN.md`, update the current totals to
+275 main tests, 54 supplementary tests (11 deferred and 43 others),
+548 scenarios and 7,242 events. Add this row to each table.
+
+```md
+| SF-009 and SF-011 | [Round seventeen](../penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks out-of-order D1 callbacks and recovery after a missed Fn release. Physical focus reconciliation remains open. |
+```
+
+In `research/penf_snap_focus/README.md`, update the runner totals to
+275 main tests and 54 supplementary tests, including 12 lock tests.
+
+```md
+- [Reassigning Fn shortcuts after a missed release](../penf_snap_integration/USER-GUIDE.md#back-to-normal)
+```
+
+`RESEARCH.md`
+
+```md
+- [Round seventeen](research/penf_snap_integration/PLAN.md#round-seventeen-digest-changes) compares callback ordering and Fn recovery offline on PEN-F 3101.
+```
+
+`ROADMAP.md`
+
+```md
+- [ ] Verify [Fn assignment changes](research/penf_snap_integration/afl_assignments/README.md#changing-an-fn-assignment) and focus cleanup across photo and video modes on PEN-F 3101.
+```
 
 ## Round sixteen digest changes
 

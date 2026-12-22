@@ -121,7 +121,7 @@ A caller of `Body.manual` must supply a valid `sequence` for clearance.
 | QUERY | Require a successful A3. Each activation revokes earlier feedback and starts a fresh observation. |
 | COPY | Require a single four-byte delivery, upper count four and the same 16-bit pulse from the live observation and reply. |
 | ENQUEUE | Optional producer evidence. If present, require a successful insertion after the copy and before the callback. |
-| CALLBACK | Use the first terminal result. Require success, a valid copy and a stop strictly between the successful ACK and query activation. Compare the pulse against the inclusive tolerance interval. |
+| CALLBACK | Use the first ordered terminal result. Older or tied deliveries only check the clock. Require success, a valid copy and a stop strictly between the successful ACK and query activation. Compare the pulse against the inclusive tolerance interval. |
 | EXPIRE | Close the unfinished query. A later fresh query can qualify before the same request deadline. |
 | SLOT | A conflicting write after confirmation withdraws position evidence, even when received out of order or still inside the tolerance. A malformed post-callback pulse also revokes it. |
 | MOVEMENT | Discard a stop at or before the motion and withdraw its position. A strictly later qualified stop remains usable. |
@@ -282,9 +282,23 @@ trying again leaves the warning in place. A warning during a Snap hold
 also leaves the release with Snap.
 
 To recover, return the key to stock and deliver an ordered press and
-matching release, or use sleep and re-establish photo mode and the
-mount. Both paths still need independent focus reconciliation, a later
-clear MF switch observation and an explicit new selection.
+matching release in settled photo mode, or use sleep and re-establish
+photo mode and the mount. A tap in video or during a mode change belongs
+to that context. Its release cannot resolve an earlier photo warning.
+A matching release for an existing photo lock still follows its owner
+across the change. Both recovery paths need independent focus
+reconciliation, a later clear MF switch observation and a new selection.
+
+The adapters model a [stock assignment change](afl_assignments/README.md#changing-an-fn-assignment)
+separately from a key release. With `assigned = False`, register an
+effective lock using `bind_lock(key, Binding(9))`. The lookup survives
+release and sleep. Once the key is up and an external observer verifies
+removal of that lock assignment, call `bind_lock(key, None)`. This removes
+only the registered lookup. A missing lookup on an input edge has no such
+effect. A held key or an absent registration makes removal invalid.
+Once both shortcuts are free, use setup OK or `assigned = True`. This
+assumes a verified assignment change and exclusive control of both
+shortcuts in the current context. The simulation writes no stock setting.
 
 Both adapters use the [same button check](../penf_snap_focus/snap_focus_locks.py).
 A numbered release must follow the latest down of its own key, even
@@ -415,8 +429,8 @@ that AFL stopped.
 | Site | Rule and effect |
 | --- | --- |
 | `Locks.__init__` and `Oracle` defaults | A new fixture assumes no held keys, no warnings and AEL off. The assignment matrix in `lock_checks.lock_matrix` can seed a stock level before the press. |
-| `Locks.edge` at `released` | R1, R2 and R4. The only per-key discard requires a fresh up, matching generation if supplied, no conflict and a matching stock record, including an uncertain one. With no record, only the unrelated route (`other`, including a missing lookup) qualifies. An up owned by Snap never qualifies. |
-| `Oracle.edge` in the ordered continuation and fallback branches | R1 and R2. The first discards only for the stock owner on a matching up. The second requires an ordered, consistent stock up of an uncertain record or an unowned navigation release. Neither predicts cleanup for an uncertain record. |
+| `Locks.edge` at `released` | R1, R2 and R4. The only per-key discard requires a fresh up, matching generation if supplied, no conflict and a matching stock record, including an uncertain one. With no record, only ordinary photo navigation (`other`, including a missing lookup) qualifies. An alternate handler that skipped AFL also resolves to `other` but supplies no such witness. Snap releases and substitute non-photo releases cannot qualify. |
+| `Oracle.edge` in the ordered continuation and fallback branches | R1 and R2. The first discards only for the stock owner on a matching up. The second requires an ordered, consistent stock up of an uncertain record or an unowned ordinary navigation release. `Oracle.shortcut` disqualifies an orphan release outside settled photo mode or with a Snap assignment. Neither branch predicts cleanup for an uncertain record. |
 | `Locks.sleep` via `Body.observe(SLEEP)` or `SnapFocusSession.mode_indication("sleep")`, and the sleep branch in `LockSequences.step` | R4. Clear all warnings and holds, reset AEL to off and empty the slot. The generator constructs a new oracle carrying the pending focus block. Restart uses sleep. |
 | `Locks._down` and `Oracle.edge` on a classified press | R1 and R3. A successful toggle can turn AEL off. A successful hold or toggle supplies its level, including the exposure part of a safe split. An unsuccessful service, a stock toggle with unknown direction or an inseparable stock action invalidates the level. An active blind toggle runs no service. |
 | `Locks._release` and `Oracle.edge` on a matching release | R1 and R3. Only the key holding the exposure slot predicts AEL off. Failure leaves the level unknown. This includes a split where Snap consumed AFL but stock ran AEL. |
@@ -425,7 +439,7 @@ that AFL stopped.
 | `LockInputs.lock_edge` with an invalid source | R2. No usable key identity exists. Invalidate the exposure prediction and withdraw focus. The oracle generates known source IDs only. |
 
 `Body.route`, `SnapFocusSession.key_event`, `Oracle.shortcut`, the shared
-assignment setter, setup OK and `bind_lock` have no clearing authority.
+assignment setter, setup OK and `bind_lock` (including removal) have no clearing authority.
 A rebind can add a warning during a blocked lock press. Its matching
 Snap up ends the press and preserves the warning, even when a split
 also releases AEL. Start and disable can cancel transient
@@ -483,7 +497,9 @@ A failed AFL cleanup withdraws focus. A failed AEL cleanup leaves the
 exposure level unknown. Changing only the result preserves ownership.
 [Round sixteen](PLAN.md#round-sixteen-digest-changes) checks residual
 warnings across assignment changes, blocked releases and deadline
-expiry. The input adapter runs on the host.
+expiry. [Round seventeen](PLAN.md#round-seventeen-digest-changes) adds
+alternate orphan releases, registered shortcut recovery, video and
+unsettled mode taps. The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.
 
@@ -509,7 +525,16 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 535 scenarios contain 7,113 events. They include 58 AFL histories, six remount
+The 548 scenarios contain 7,242 events. The 13 `callback_checks` histories
+cover late and tied deliveries with and without producer evidence. After
+QUERY 10, COPY 11 and ENQUEUE 12, CALLBACK 11 leaves the query open for
+CALLBACK 13. An ordered error, an insertion before the copy or a full queue
+with no later acceptance makes the first ordered callback terminal without
+confirmation. The [direct controller test](../penf_snap_focus/test_snap_focus_controller.py)
+and [adapter comparison](test_controller.py) also exercise delivery without
+the ABI's global sequence filter on the session side.
+
+The remaining groups include 58 AFL histories, six remount
 histories, 36 mode interruptions, 22 delayed
 interruption histories, nine clearance histories and seven replacements
 of a confirmed request with an invalid tolerance. Other groups cover all seven

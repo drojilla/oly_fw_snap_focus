@@ -2,7 +2,8 @@
 
 from dataclasses import replace
 
-from snap_focus_model import Selection, check_d1_queue, prepare_a3, readiness, valid_pulse, valid_time
+from snap_focus_model import (PositionCopy, Selection, check_d1_queue, prepare_a3, readiness,
+                              valid_pulse, valid_time)
 
 
 def valid_switch_sequence(sequence):
@@ -229,20 +230,27 @@ class SnapFocusController:
             return
         if query is None or query is not self._query or self._query_finished:
             return
-        self._query_finished = True
+        # A stale delivery can advance the clock, but cannot take the terminal
+        # slot. Direct callers supply the copy here, outside the event stream.
+        if sequence is not None:
+            if type(sequence) is not int or sequence <= self._last_query_event:
+                return
+            if (isinstance(observation, PositionCopy) and observation.query is query
+                    and type(observation.acquired_sequence) is int
+                    and sequence <= observation.acquired_sequence):
+                return
         feedback = query.complete(status, observation, stop=stop)
         # A caller may still hold the immutable stop from before a movement.
         if (feedback is not None and feedback.stopped and self._last_movement is not None
                 and feedback.stop_sequence <= self._last_movement):
             feedback = None
-        if sequence is not None:
-            if (type(sequence) is not int or sequence <= self._last_query_event
-                    or (feedback is not None and sequence <= feedback.acquired_sequence)):
-                return
-            self._callback_sequence = self._last_query_event = sequence
         if feedback is not None and self._enqueues:
             if sequence is None or check_d1_queue(self._enqueues, feedback.acquired_sequence, sequence):
-                return
+                feedback = None
+        # An ordered error or contradictory producer history is terminal.
+        self._query_finished = True
+        if sequence is not None:
+            self._callback_sequence = self._last_query_event = sequence
         # Direct callers may supply a stop object without calling observe_stop.
         if feedback is not None and feedback.stopped:
             self._stop_sequence = feedback.stop_sequence

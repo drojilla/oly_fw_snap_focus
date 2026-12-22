@@ -59,11 +59,11 @@ It cannot fit with its own data in section 3. The inline version fits
 section 1 alone by 22 bytes, leaving too little for the local observers.
 
 **Modeled execution.** Both final copies match the Python model across
-535 controller scenarios and 7,113 events, 2,620 routing cases and 123
+548 controller scenarios and 7,242 events, 2,620 routing cases and 123
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 30,990 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 4,908 distinct inputs
+There were 31,119 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 4,932 distinct inputs
 run in fresh GNU processes. The longest observed calls used 131 and 155
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The existing display scenarios
@@ -459,7 +459,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `a2cde02c1d4cb43165bebd0d40f51465ba51eaed66ba4c7ef2269cee4eda6aea` |
+| Integration report | `5cb6cb6f82a251d1c4fcb420eba3159b848be4293188066878fe7a041cee4cbc` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

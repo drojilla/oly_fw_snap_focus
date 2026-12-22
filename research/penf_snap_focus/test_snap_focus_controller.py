@@ -115,11 +115,30 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.assertEqual("timeout", self.controller.state(200))
         self.assertIsNone(self.controller.activate_query(target, 15, now=200))
 
+    def test_out_of_order_callback_leaves_query_open_for_first_ordered_result(self):
+        for enqueue, stale, status in product((False, True), (10, 11, 12), (0, 1)):
+            if not enqueue and stale == 12:
+                continue
+            with self.subTest(enqueue=enqueue, sequence=stale, status=status):
+                target = self.begin(sequence=3)
+                self.controller.complete_a3(target, 0, 4, now=104)
+                stop = self.controller.observe_stop(target, 5, now=105)
+                query = self.controller.activate_query(target, 10, now=110)
+                sample = query.response_copied(11, 4, 100)
+                if enqueue:
+                    self.assertTrue(self.controller.observe_enqueue(query, 12, 0, now=112))
+                self.controller.complete_query(query, status, sample, now=113, stop=stop, sequence=stale)
+                self.assertEqual(self.controller.state(113), "pending")
+                self.assertIsNone(self.controller.confirmation_sequence)
+                self.controller.complete_query(query, 0, sample, now=114, stop=stop, sequence=13)
+                self.assertEqual(self.controller.state(114), "ready")
+                self.assertEqual(self.controller.confirmation_sequence, 13)
+                self.assertEqual(self.controller.state(200), "timeout")
+
     def test_enqueue_evidence_needs_a_callback_after_an_accepted_insertion(self):
         for attempts, terminal, expected in (
                 ([(14, 0)], 18, "pending"),
                 ([(16, 0)], None, "pending"),
-                ([(16, 0)], 16, "pending"),
                 ([(16, 1)], 18, "pending"),
                 ([(16, 1), (17, 0)], 18, "ready"),
                 ([(16, 0), (17, 1)], 18, "ready")):
@@ -133,6 +152,8 @@ class SnapFocusControllerTests(unittest.TestCase):
             self.controller.complete_query(query, 0, sample, now=135, stop=target.motion_stopped(12),
                                            sequence=terminal)
             self.assertFalse(self.controller.observe_enqueue(query, 19, 0, now=140))
+            self.controller.complete_query(query, 0, sample, now=145, stop=target.motion_stopped(12),
+                                           sequence=20)
             self.assertEqual(self.controller.state(150), expected)
             self.assertEqual(self.controller.state(200), "timeout")
 

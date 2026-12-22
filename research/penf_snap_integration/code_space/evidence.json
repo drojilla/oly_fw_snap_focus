@@ -39,24 +39,24 @@
   },
   "differential": {
     "display_frames": 123,
-    "events": 7113,
-    "model_sha256": "a7d0d0176e98c5db8940c6ae061d24df1971d5ca3e702623d8c9e7fad80baac1",
+    "events": 7242,
+    "model_sha256": "a4f07a15693d171f1d44318373fbcfee44b1ce35a2065daffe9d160be3e59e82",
     "outcomes": {
       "inline": {
-        "distinct_inputs": 4908,
-        "events": 30990,
+        "distinct_inputs": 4932,
+        "events": 31119,
         "max_steps": 131,
-        "sha256": "a7d0d0176e98c5db8940c6ae061d24df1971d5ca3e702623d8c9e7fad80baac1"
+        "sha256": "a4f07a15693d171f1d44318373fbcfee44b1ce35a2065daffe9d160be3e59e82"
       },
       "table": {
-        "distinct_inputs": 4908,
-        "events": 30990,
+        "distinct_inputs": 4932,
+        "events": 31119,
         "max_steps": 155,
-        "sha256": "a7d0d0176e98c5db8940c6ae061d24df1971d5ca3e702623d8c9e7fad80baac1"
+        "sha256": "a4f07a15693d171f1d44318373fbcfee44b1ce35a2065daffe9d160be3e59e82"
       }
     },
     "routing": 2620,
-    "scenarios": 535
+    "scenarios": 548
   },
   "estimates": {
     "all_comparison": {
@@ -797,7 +797,7 @@
       "cases": 19,
       "sha256": "4cb675864331350d766a03e3cadf18044a11207aa5d5da77daddc6cb46d26ace"
     },
-    "integration_sha256": "a2cde02c1d4cb43165bebd0d40f51465ba51eaed66ba4c7ef2269cee4eda6aea",
+    "integration_sha256": "5cb6cb6f82a251d1c4fcb420eba3159b848be4293188066878fe7a041cee4cbc",
     "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
     "sources": {
       "research/penf_snap_focus/calibration_loading/calibration_file.py": "648efba8975e14a9d4a0f4ba4e6a42ce36d4387576074e5d43f3f7fda1d9870b",
@@ -806,12 +806,12 @@
       "research/penf_snap_integration/code_space/budget.py": "7061a887bdc115eee1ca0998a0fc6dd1e83d9e99b2ec05c776849066ec489030",
       "research/penf_snap_integration/code_space/catalogue.py": "9f1e10eeee2b995fcee1831a348abb5982eb1b154c93c853851945663cecf0e6",
       "research/penf_snap_integration/code_space/compact.py": "d74d1334366571445c056c9b5dfecf2199177d4b205e049fa7bde9f7e1e62e2c",
-      "research/penf_snap_integration/code_space/probe.py": "acb8f5f53e7e84f9f897cf453d2cb4518f34dd7de66a3a6ae9a6e2fa66f48de1",
+      "research/penf_snap_integration/code_space/probe.py": "4fff3fd37f05fcb6a91eb43feb86bac5a30649a409483a9d32b086585e644364",
       "research/penf_snap_integration/code_space/supply.py": "fffdef19e9ffc1a68596872eb212955c1e164d0d2d54e9415faf6a7780069a4e",
       "research/penf_snap_integration/mn103.py": "da37773ea38d488c3b68d715f20d14cc7c8b8176b31b9bce926a1698cdbbd0d7",
       "research/penf_snap_integration/native_controller.py": "d0cbcb083cae86e3b424dacaffb2cfba4217cd034cbdf66f2b34e26e08374798",
       "research/penf_snap_integration/protocol.py": "4a256fe903d42869e489f12040368f8acc66b100113dc1c745c115bfcf7cbb25",
-      "research/penf_snap_integration/traces.py": "422d42cf499335fb9eb5028f3fc6a3f2e97e8dffcdebdc7c1d6b7e55d4ae0694",
+      "research/penf_snap_integration/traces.py": "ff6d909769fec14195a1d147fd57d8178e2d4a4111ce5c634de9069ddd915ad4",
       "research/penf_snap_integration/variants/audit.py": "2ad0096a57e342dc1237861a692ea4dd9a72436b90910b387c36f1d6e71155dd",
       "tools/penf_boot_emulator.py": "cd79af8b516079ea7b5ba92c58fa6ea1041128ae9e08fbf14feec524476404d6",
       "tools/penf_code_space_audit.py": "57682fe125b52ace5ab16fe4c51a0ecd8bb5cd032f2620b9973121dc55e09f64",

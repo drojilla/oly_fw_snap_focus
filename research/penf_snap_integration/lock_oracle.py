@@ -48,7 +48,9 @@ class Oracle:
     blocked: set = field(default_factory=set)
     keys: dict = field(default_factory=dict)  # key -> (down ID, assignment, owner)
     buttons: dict = field(default_factory=dict)  # Fn -> (latest down ID, consumed)
+    bindings: dict = field(default_factory=dict)  # persistent stock lookups by logical key
     assigned: bool = True
+    photo: bool = True
     distance: int | None = 2000
     status: str = "off"
     now: int = 0
@@ -75,7 +77,7 @@ class Oracle:
             self.status = "unavailable"
 
     def shortcut(self, key, up, seq):
-        """Return ownership and any stock decisions for one photo shortcut."""
+        """Only a settled photo context can claim a new shortcut or resolve an orphan up."""
         last, owned = self.buttons.get(key, (0, False))
         stamp = stamp_of(seq)
         if up:
@@ -83,7 +85,7 @@ class Oracle:
                 # The residual warning has no known owner. Only a fresh
                 # stock release without assignment conflict can resolve it.
                 self.buttons.pop(key, None)
-                decision = self.edge(key, None, "up", seq, None, conflict=self.assigned)
+                decision = self.edge(key, None, "up", seq, None, conflict=self.assigned or not self.photo)
                 self.clock = max(self.clock, stamp or 0)
                 return False, [decision]
             if seq is None or (stamp and stamp > last):
@@ -96,8 +98,9 @@ class Oracle:
         if last:
             self.buttons[key] = (stamp, owned)
             return owned, []
-        self.buttons[key] = (stamp, self.assigned)
-        if self.assigned:
+        claimed = self.assigned and self.photo
+        self.buttons[key] = (stamp, claimed)
+        if claimed:
             if key == FN1:
                 if self.status == "off":
                     self.status = "unavailable" if self.pending else "pending"
@@ -107,13 +110,15 @@ class Oracle:
                 self.distance = PRESETS[(PRESETS.index(self.distance) + 1) % len(PRESETS)]
                 self.status = "pending" if self.active else "off"
             self.deadline = self.now + 100 if self.active else None
-        return self.assigned, []
+        return claimed, []
 
     def edge(self, key, supplied, op, seq, gen, conflict=False):
         old = self.keys.get(key)
         start, original, owner = old or (None, Assignment("navigation"), None)
         if op == "up":
             self.keys.pop(key, None)
+        if supplied is None:
+            supplied = self.bindings.get(key)
         if supplied is None and op != "down":
             supplied = original
         current = supplied or Assignment("unknown")

@@ -203,6 +203,49 @@ def retry_checks(native):
         yield tr.finish(expected)
 
 
+def callback_checks(native):
+    """Deliver an old or tied callback before the first ordered result."""
+    for enqueue, stale in ((False, 10), (False, 11), (True, 10), (True, 11), (True, 12)):
+        for status in (0, 1):
+            tr = mounted(native)
+            tr.begin()
+            tr.ack()
+            tr.send(Op.STOP, value=1)
+            tr.send(Op.QUERY, seq=10)
+            tr.copied()
+            if enqueue:
+                tr.send(Op.ENQUEUE)
+            tr.send(Op.CALLBACK, seq=stale, value=status)
+            tr.finish("pending")
+            if tr.oracle.finished or tr.oracle.last_seq != (12 if enqueue else 11):
+                raise AssertionError("Stale callback changed query order or closed the query")
+            tr.send(Op.CALLBACK, seq=13)
+            if tr.oracle.callback != 13:
+                raise AssertionError("Ordered callback failed to confirm the query")
+            yield tr.finish("ready")
+
+    # Once an ordered callback fails, neither a new enqueue nor another
+    # callback can repair that same query.
+    for failure in ("early", "full", "error"):
+        tr = mounted(native)
+        tr.begin()
+        tr.ack()
+        tr.send(Op.STOP, value=1)
+        tr.send(Op.QUERY, seq=10)
+        if failure == "early":
+            tr.send(Op.ENQUEUE)
+        tr.copied()
+        if failure != "early":
+            tr.send(Op.ENQUEUE, value=int(failure == "full"))
+        tr.send(Op.CALLBACK, value=int(failure == "error"))
+        tr.finish("pending")
+        if not tr.oracle.finished:
+            raise AssertionError("Contradictory callback left the query open")
+        tr.send(Op.ENQUEUE)
+        tr.send(Op.CALLBACK)
+        yield tr.finish("pending")
+
+
 def replacement_checks(native):
     for old in (Op.ACK, Op.COPY, Op.CALLBACK, Op.EXPIRE, Op.SLOT, Op.ENQUEUE):
         tr = mounted(native)
@@ -533,7 +576,7 @@ def mixed_checks(native):
 
 def scenarios(native=False):
     return {f.__name__: list(f(native)) for f in (preset_checks, order_checks, invalid_checks,
-                                                 retry_checks, replacement_checks, boundary_checks,
-                                                 interruption_checks, clearance_checks,
+                                                 retry_checks, callback_checks, replacement_checks,
+                                                 boundary_checks, interruption_checks, clearance_checks,
                                                  tolerance_checks, remount_checks, mode_checks,
                                                  afl_checks, mixed_checks)}
