@@ -131,6 +131,10 @@ must supply the following evidence.
    observation on the current mount in settled photo mode releases
    the block. Existing stock focus conflicts still need independent
    reconciliation. Recovery leaves Snap off. Start again explicitly.
+   **Default REC exception.** [Unbound Movie](#movie-button-assignments)
+   delivers independent stock events. There is no Snap press to pair
+   under C2 or B4. Ignore `generation` and accept each recognized phase
+   with a fresh C1 sequence. A bad phase or sequence still invokes C4.
    **Playback** accepts only the early mode notice without an `edge`.
    The [translator](#remount-and-mode-indications) distinguishes a Play
    press and release. An explicit button phase on the notice invokes C4
@@ -286,9 +290,9 @@ Bank and Myset use explicit observations. No physical binding is assumed.
 Stock movie and playback entry are conservative warnings. Playback
 translation has two rows at `0x609b5164` and `0x609b516c`. The virtual
 adapter observes only the entry warning. It leaves the entire Play
-button lifecycle to stock. The movie pair at `0x609b51b4` and
-`0x609b51bc` also supports a modeled shortcut, so both edges participate
-in [button ownership](#button-ownership).
+button lifecycle to stock. The Movie pair at `0x609b51b4` and
+`0x609b51bc` participates in [button ownership](#button-ownership)
+when the key has a [shortcut assignment](#movie-button-assignments).
 
 **Open physical questions on 3101.** Does the application receive a
 phase with Play or a sleep request? Each phased Play press invokes C4
@@ -374,16 +378,29 @@ off, Fn3 → Movie → Fn3 predicts AEL(1), AEL(0), AEL(1). A denied AFL or
 an unrelated assignment makes no lock request. None of these assignments
 signals a mode change. R3 applies when the exposure effect is uncertain.
 
-Only an unbound down gives the stock-owned movie warning. The hosts
-withdraw Snap once and predict no lock calls for that press. An independent
-mode indication always applies. A valid down consumes one input sequence.
-Other held keys keep their owners, including the half-pressed shutter.
-A second down before release invokes C4.
-Explicit repeat and long edges and release `0x0201120a` (logical `0x51`)
-return to the owner of `0x50`. If the continuation has no explicit or
-registered assignment, the live press supplies the binding. An orphan
-invokes C4. The [translation check](#remount-and-mode-indications)
-does not establish which physical assignment will be active.
+A bound repeat, long press or release follows the owner of `0x50`.
+If both lookups are absent on a continuation, the live shortcut supplies
+the binding. An orphan with an assignment or a second down during a
+shortcut invokes C4. An independent mode indication always applies.
+
+**Adapter contract for default REC.** Leave Movie unregistered and
+supply no binding for recording. Registering `Binding("other")` selects
+an unrelated function that requires pairing and leaves Snap active in
+photo mode. The [paired test](test_lock_sequences.py) shows how that
+registration suppresses the early movie warning.
+
+With no assignment or live shortcut, each Movie event belongs to stock.
+The [C4 exception](#shared-input-clock) requires a fresh sequence but
+neither reads a generation nor stores a press. Each down (`edge=None` or
+`"down"` on `0x50`) warns of a possible mode change and withdraws Snap.
+Repeat, long press and up (including `0x0201120a`, logical `0x51`) only
+advance the input clock. Starting and stopping recording without an
+intervening up preserves every other hold, including a half-pressed
+shutter. An invalid phase triggers C4 without a mode warning. An invalid
+sequence on a recognizable down triggers C4 and still delivers the warning.
+
+The [translation check](#remount-and-mode-indications) does not establish
+which physical assignment will be active.
 For keys with no verified physical edge use
 `lock_edge` with the logical ID, never an inferred hardware event.
 
@@ -391,9 +408,8 @@ For keys with no verified physical edge use
 [receiving application](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question).
 
 - After entering video mode, does the photo application receive Movie
-  release `0x0201120a`? Without that release, pressing Movie to stop
-  recording is a second down under B4. C4 shows **Unavailable** and drops
-  all live presses, including a half-pressed shutter.
+  release `0x0201120a`? Record the recipient and timing relative to the
+  stop press. The model preserves the shutter hold with or without that release.
 - With Movie assigned to AEL in P/A/S/M, does a hold or toggle run AEL
   in still photo mode or enter movie mode? Does a photo-mode notice
   follow either action?

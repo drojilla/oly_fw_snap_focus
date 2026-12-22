@@ -1,11 +1,35 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **75,576 histories and 311,084 steps per adapter**. The oracle derives
+in **75,708 histories and 311,516 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round twenty-eight
+
+The [C4 exception for default REC](CONTROLLER.md#movie-button-assignments)
+treats Movie as independent stock events when there is no registration,
+caller assignment or live shortcut. The oracle checks phase and sequence
+without consulting a generation. Only a recognizable down signals a mode
+change. A bad phase or sequence still discards all live presses.
+
+The [generator](test_contract_oracle.py) keeps all 75,576 previous histories.
+Each new history holds the shutter halfway. The 12 starting conditions
+yield 132 additional histories and 432 steps per adapter.
+
+| Group | Histories | Steps | Expected result |
+| --- | ---: | ---: | --- |
+| `movie-stop` | 48 | 192 | Cross implicit and explicit downs for start and stop. The shutter retains its original generation through both downs and releases normally. |
+| `movie-orphan` | 36 | 108 | Up, repeat or long without a down or generation advances only the clock. |
+| `movie-edge` | 24 | 48 | `"bogus"` and `5` trigger C4 without a movie warning. |
+| `movie-other` | 24 | 84 | With an unrelated function registered or supplied, the second down still triggers C4. |
+
+With the new oracle and the adapters from `30f0448`, each host differed
+in 6,780 histories and 11,856 steps. This includes all 108 new unbound
+histories. All 24 bound controls already matched. [Both hosts now match](PLAN.md#round-twenty-eight-digest-changes)
+on every step, including the earlier C1 and generation mutations.
 
 ## Round twenty-seven
 
@@ -265,7 +289,7 @@ unassigns the shortcuts. `MENU 10` keeps 2 m and the original assignment.
 ## Reproduction and limits
 
 Run from the repository root. The [test](test_contract_oracle.py) runs
-fifteen independent hand-written tests and one differential test including
+sixteen independent hand-written tests and one differential test including
 the two additional six-step controls outside the fixed corpus.
 
 ```sh
@@ -281,6 +305,7 @@ git hash-object research/penf_snap_integration/contract_oracle.py research/penf_
 | Round twenty-five | `cb78aeb66b5cd81323029f6340c25633c7d90f4c` | `5d6483dfdcb3dbbc6587f5eb191d28b0c3b847bd` |
 | Round twenty-six | `4746efd5ef38cd4bafc1fc867caec3e4cf3b710e` | `800176c919d674fbd153fc53a959b3c91450e55c` |
 | Round twenty-seven | `bab56a4499d0a321027fd8c4e46bbb4e67cb3280` | `fa08623d40e1a0be8c2956044bb82ae0443c01fe` |
+| Round twenty-eight | `0e553a3b6d67c85eb286b5a60862e84b6abf1630` | `b01d5b54f3117cbfa2ed0196c8fa66deb2fb4e74` |
 
 The same unittest command at `d4278cb` prints the original 33 groups.
 To reproduce the split and distinguish clock-only histories, use this
@@ -336,7 +361,7 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 212 tests, including all sixteen oracle tests, and skips the GNU
+discovers 217 tests, including all seventeen oracle tests, and skips the GNU
 readiness comparison offline. The model checks 554 scenarios, 7,303 events,
 132 frames and 264 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.

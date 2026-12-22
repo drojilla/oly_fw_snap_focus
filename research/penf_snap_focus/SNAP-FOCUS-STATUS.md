@@ -42,7 +42,7 @@ that run without private inputs.
 | SF-009 and SF-014 | [Readiness ordering](../penf_snap_integration/readiness/PLAN.md) matched across five offline entry points. Physical focus remains unverified. |
 | SF-009 and SF-017 | [Round nineteen](../penf_snap_integration/PLAN.md#round-nineteen-digest-changes) preserves the next input after an unnumbered callback or menu edge and withdraws Ready on possible stock AFL during setup. |
 | SF-008, SF-009 and SF-017 | [Round twenty](../penf_snap_integration/PLAN.md#round-twenty-digest-changes) retains stock retries after withdrawal, closes the matching query on ID zero and checks setup dial direction. Possible stock AFL blocks even the first selection. [Physical menu dispatch](physical/TEST-PLAN.md#what-would-close-each-open-question) remains open. |
-| SF-009, SF-011 and SF-017 | The [readiness sweep](../penf_snap_integration/readiness/PLAN.md#round-twenty-three-input-checks) checks 100 paired inputs after each of 4,797 controller histories. |
+| SF-009, SF-011 and SF-017 | The [readiness sweep](../penf_snap_integration/PLAN.md#round-twenty-four-digest-changes) checks 101 paired inputs after each of 4,797 controller histories. |
 | SF-011 and SF-016 | [Round twenty-three](../penf_snap_integration/PLAN.md#round-twenty-three-digest-changes) checks 112,048 input anomalies. Each discards setup changes, returns all keys to stock and requires fresh MF clearance. Physical generation and orphan-release handling remain open. |
 | SF-010 | [Offline validation](SF-010.md) passed 279 main tests and [56 additional evidence checks](README.md#reproduce-the-published-checks) (11 deferred switch tests and 45 others). The 1,105 main and 291 deferred switch cases matched byte for byte. The runner also checked 192 marked queue rotations and 130 main and 15 deferred switch window hashes. A future patch must pin the instructions it changes. |
 | SF-011 | [Offline design complete](SF-011.md). [Logical keys](SF-011.md#logical-key-and-switch-events) and Live View fields were checked in emulation. Assignment, rendering and firmware storage remain open. |
@@ -78,7 +78,7 @@ Calibrate each offered preset from both directions against an optical reference.
 ## Proposed interface and persistence
 
 - Snap Focus starts off. Show distance and status while active. A failed activation or an interrupted session can also show [`Unavailable`](SF-011.md#interaction-and-states).
-- Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 53,682 synthetic histories each.
+- Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 75,708 synthetic histories and 311,516 steps each.
 - The [storage survey](STORAGE.md) found no qualified persistent preference outside HSL storage. Keep Snap off at restart.
 - [Lens calibration loading](calibration_loading/README.md) keeps the first 17 mm table in firmware. SD staging remains experimental.
 - The [stock code space study](../penf_snap_integration/code_space/README.md) estimates a 1,588-byte margin with smaller adapters, built-in 17 mm calibration and the three-language budget. No placement is qualified.

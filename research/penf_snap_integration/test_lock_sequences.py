@@ -10,7 +10,7 @@ from lock_oracle import Oracle
 from protocol import Op
 from readiness.adapter_inputs import check_adapters
 from test_button_ownership import clear, compare, mutations, seeds, send
-from snap_focus_locks import Binding, CONTROLS, Decision, MOVIE, Press, SOURCES
+from snap_focus_locks import Binding, CONTROLS, Decision, MOVIE, SOURCES
 
 BINDINGS = {
     "hold": Binding(7, profile=1),
@@ -133,7 +133,7 @@ class LockSequences(unittest.TestCase):
                     check_adapters(*pair)
                     self.assertFalse(session.last_consumed or body.locks.fault or body.photo_available)
                     self.assertEqual((body.key_clock, body.status), (seq, "off"))
-                    self.assertEqual(body.locks.held.get(0x50), None if up else Press(11, None, False))
+                    self.assertNotIn(MOVIE, body.held)
                     self.assertEqual(0x2C in body.held, shutter)
                 body.enter("photo")
                 session.set_photo(True)
@@ -141,6 +141,52 @@ class LockSequences(unittest.TestCase):
                     self.assertFalse(send(pair, "1ST_RELEASE", 15, 10, "up"))
                 check_adapters(*pair)
                 self.assertEqual((body.status, body.held, body.locks.fault), ("off", {}, False))
+
+    def test_recording_can_stop_without_movie_up_during_half_press(self):
+        body, session = pair = dict(fixtures(False))["ready"]
+        self.assertFalse(send(pair, "1ST_RELEASE", 9, 9, focus_neutral=True))
+        shutter = body.locks.held.copy()
+        self.assertEqual(body.held, {0x2C: False})
+        for seq, phase in ((10, None), (11, "down")):
+            before = len(body.trace.history)
+            self.assertFalse(movie(pair, seq, phase, generation=None))
+            self.assertEqual([row[0].op for row in body.trace.history[before:]], [Op.MOVIE])
+            self.assertEqual((body.status, body.key_clock, body.locks.held), ("off", seq, shutter))
+            self.assertFalse(body.photo_available or body.locks.fault)
+        body.enter("photo")
+        session.set_photo(True)
+        self.assertFalse(send(pair, "1ST_RELEASE", 12, 9, "up"))
+        self.assertEqual((body.key_clock, body.held, body.locks.fault), (12, {}, False))
+
+    def test_unbound_movie_continuations_only_advance_the_input_clock(self):
+        for phase in ("up", "repeat", "long"):
+            with self.subTest(phase=phase):
+                body, _ = pair = dict(fixtures(False))["ready"]
+                self.assertFalse(movie(pair, 10, phase, generation=None))
+                self.assertEqual((body.key_clock, body.status, body.held), (10, "ready", {}))
+                self.assertTrue(body.photo_available)
+                self.assertFalse(body.locks.fault)
+
+    def test_unbound_movie_still_rejects_bad_edges_and_sequences(self):
+        for phase, seq in (("bogus", 10), (5, 10), ("up", 9), ("repeat", 8), ("long", True), ("down", 9)):
+            with self.subTest(phase=phase, seq=seq):
+                body, _ = pair = dict(fixtures(False))["ready"]
+                self.assertFalse(send(pair, "1ST_RELEASE", 9, 9, focus_neutral=True))
+                self.assertFalse(movie(pair, seq, phase))
+                self.assertEqual((body.key_clock, body.status, body.held), (9, "unavailable", {}))
+                self.assertTrue(body.locks.fault)
+                self.assertEqual(body.photo_available, phase != "down")
+
+    def test_registered_other_is_not_default_rec(self):
+        for registered in (False, True):
+            bindings = ((MOVIE, BINDINGS["other"]),) if registered else ()
+            body, _ = pair = dict(fixtures(False, bindings=bindings))["ready"]
+            self.assertFalse(movie(pair, 10, "down"))
+            self.assertEqual(body.held, {MOVIE: False} if registered else {})
+            self.assertEqual(body.status, "ready" if registered else "off")
+            self.assertFalse(movie(pair, 11, "down", generation=11))
+            self.assertEqual((body.photo_available, body.locks.fault), (registered, registered))
+            self.assertEqual(body.status, "unavailable" if registered else "off")
 
     def test_first_focus_binding_matches_replacement_while_active(self):
         for state, prior, route in product(("pending", "ready"), (False, True), BINDINGS):
@@ -197,7 +243,7 @@ class LockSequences(unittest.TestCase):
                     up = phase == "up"
                     self.assertEqual(movie(pair, seq, phase, binding if explicit else None), owner)
                     self.assertEqual((body.key_clock, body.locks.fault), (seq, False))
-                    self.assertEqual(body.held, {} if up else {MOVIE: owner})
+                    self.assertEqual(body.held, {} if up or route is None else {MOVIE: owner})
                     self.assertEqual(body.photo_available, route is not None)
                     self.assertEqual(body.active, active)
                     self.assertEqual(body.status == "ready", active and state == "ready")
@@ -353,7 +399,8 @@ class LockSequences(unittest.TestCase):
         session.key_event(0x51, now=11, deadline=100, sequence=7, generation=5)
         check_adapters(*pair)
         self.assertFalse(session.last_consumed)
-        self.assertEqual(body.key_clock, 5)
+        # C4 retired the supplied shortcut. A later unbound up cannot clear the fault.
+        self.assertEqual((body.key_clock, body.locks.fault), (7, True))
 
     def test_full_table_has_only_live_keys(self):
         self.assertEqual((len(CONTROLS), len(SOURCES)), (24, 18))

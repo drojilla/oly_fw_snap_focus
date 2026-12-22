@@ -52,7 +52,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-009 and SF-014 | [Readiness ordering](../penf_snap_integration/readiness/PLAN.md) matched across five offline entry points. Physical focus remains unverified. |
 | SF-009 and SF-017 | [Missing IDs](../penf_snap_integration/CONTROLLER.md#sequence-synthesis-audit) leave the next source number available. The paired tests check stock AFL during setup and menu releases after cancellation. |
 | SF-008, SF-009 and SF-017 | [Round twenty](../penf_snap_integration/PLAN.md#round-twenty-digest-changes) adds 78 raw zero-ID histories, 72 rejected dial turns, 24 setup focus presses with Snap off and 24 retry histories after withdrawal. |
-| SF-009, SF-011 and SF-017 | The [readiness sweep](../penf_snap_integration/readiness/PLAN.md#round-twenty-three-input-checks) checks 100 paired inputs after each of 4,797 controller histories. |
+| SF-009, SF-011 and SF-017 | The [readiness sweep](../penf_snap_integration/PLAN.md#round-twenty-four-digest-changes) checks 101 paired inputs after each of 4,797 controller histories. |
 | SF-011 and SF-016 | [Round twenty-three](../penf_snap_integration/PLAN.md#round-twenty-three-digest-changes) checks 112,048 input anomalies. Each discards setup changes, returns all keys to stock and requires fresh MF clearance. Physical generation and orphan-release handling remain open. |
 | SF-011 | [Clock regression](SF-011.md#logical-key-and-switch-events) restores the saved mode and displays Unavailable. The session and virtual body agree at every step in five starting modes. |
 | SF-011 | [Storage probes](STORAGE.md) checked two RAM reloads, nine bank copies and two reset paths. Ownership and physical persistence remain open. |
@@ -108,7 +108,7 @@ HSL verification here checks the saved reproduction record and source hashes.
 
 - Reproduce [round nine lock and notice checks](../penf_snap_integration/PLAN.md#round-nine-digest-changes) with Python and isolated GNU MN10300 using the two integration commands above.
 - Run `python3 -B tools/ci_offline.py lock_sequences` for the [bounded lock comparisons](../penf_snap_integration/PLAN.md#round-twenty-digest-changes), [Fn shortcuts](../penf_snap_integration/PLAN.md#shortcut-and-lock-coverage) and [stock release and deadline checks](../penf_snap_integration/PLAN.md#stock-release-and-deadline-coverage) on the host.
-- Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 53,682 synthetic histories each.
+- Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 75,708 synthetic histories and 311,516 steps each.
 - Check [notice language selection and glyph coverage](../penf_snap_integration/PLAN.md#notice-languages-digest-changes) with `python3 -B tools/ci_offline.py afl_assignments` and `python3 -B tools/ci_offline.py code_space`.
 - Check [interruption ordering](../penf_snap_integration/CONTROLLER.md#interruption-ordering) with `python3 -B tools/ci_offline.py interruption_order`.
 - Run `python3 -B tools/ci_offline.py` for all nine evidence suites including [variants](../penf_snap_integration/variants/README.md#reproduction) and [code space](../penf_snap_integration/code_space/README.md#reproduction), plus the printable charts. Run `python3 -B -S research/penf_snap_integration/variants/check_model.py` separately to test the model with HSL reads blocked.

@@ -137,19 +137,29 @@ class Contract:
     def edge(self, key, kind, sequence, generation, caller=None):
         """Return True only for an edge consumed by Snap."""
         self.ael_calls = ()
-        down = kind == "down"
+        ordered = valid(sequence) and sequence > self.clock
         held, owner = self.live.get(key, (None, False))
         action = LOCKS.get(key)
         if key == "MOVIE":
+            if kind is None:
+                kind = "down"
             # A caller lookup is authoritative only without a registered assignment.
             action = self.movie if self.movie is not None else caller
+            if action is None and kind == "down":
+                # The mode warning survives a C1 fault on a recognizable down.
+                self.close()
+                self.state, self.cleared, self.photo = "off", False, False
+                self.notice = self.fault
+            if action is None and held is None:
+                # Default REC belongs entirely to stock. No generation or pair.
+                if ordered and kind in ("down", "repeat", "long", "up"):
+                    self.clock = sequence
+                else:
+                    self.withdraw(anomaly=True)
+                return False
+        down = kind == "down"
         focus = action in FOCUS
-        if down and key == "MOVIE" and action is None:
-            # Stock mode entry is a warning even if the press fails C1 or C2.
-            self.close()
-            self.state, self.cleared, self.photo = "off", False, False
-            self.notice = self.fault
-        if (not valid(sequence) or sequence <= self.clock or not valid(generation)
+        if (not ordered or not valid(generation)
                 or kind not in ("down", "repeat", "long", "up")
                 or (down and held is not None)
                 or generation != (sequence if down else held)):

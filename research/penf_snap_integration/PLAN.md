@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 75,576 histories per adapter, including [Movie assignments on every edge](#round-twenty-seven-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 75,708 histories per adapter, including [default REC without a release](#round-twenty-eight-digest-changes) and [Movie assignments on every edge](#round-twenty-seven-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -45,7 +45,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 212 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 217 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -57,6 +57,73 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty-eight digest changes
+
+At `30f0448df2fa14d7d772a04adf265412154ceb08` both host adapters
+recorded a live press for default REC. In the simulation, omitting the
+release after recording started made the stop press trigger C4 and
+discard a half-pressed shutter. The [paired test](test_lock_sequences.py)
+now verifies one MOVIE indication per down and a normal shutter release
+with its original generation. The [physical test plan](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+still asks which application receives `0x0201120a`. No camera tests ran.
+
+The [C4 exception](CONTROLLER.md#movie-button-assignments) covers only
+the default REC function. Both hosts check C1 and the phase without
+pairing or keeping a press. A malformed phase faults without signaling
+movie entry. A registered or supplied function, including `Binding("other")`,
+still follows the shared lock path. C1–C3, C5, B4 and R1–R4 are unchanged.
+
+The [independent oracle](CONTRACT-ORACLE.md#round-twenty-eight) adds
+132 histories and 432 steps. Against the previous hosts it found 6,780
+divergent histories and 11,856 divergent steps per adapter. Both hosts
+now match each other and the oracle in 75,708 histories and 311,516 steps
+each. [Readiness](readiness/PLAN.md) matches over 4,797 histories,
+45,662 events and 484,497 paired inputs, with 7,387 distinct GNU MN10300
+calls. All 140 [transport records](test_records.py) match.
+The [button and lock oracles](#host-oracle-coverage) check 112,048
+anomalies and 129,760 subsequent releases per adapter.
+
+In the [native integration report](integration-evidence.json) only
+the host routing and oracle source hashes changed. The isolated GNU
+controller, stock observations, HSL checks and all 264 LCD/EVF views
+match the previous report. The [focus comparison](../penf_snap_focus/README.md#reproduce-the-native-results)
+reproduced 1,105 main cases and 291 deferred switch cases byte for byte,
+plus 192 marked queue rotations.
+
+The [space study](code_space/evidence.json) changed only its integration
+and probe hashes. Both compact copies match the model digest `7d525d1d2d73`
+over 554 scenarios, 2,692 routing cases and 132 frames. Each replay uses
+31,861 calls with 4,941 distinct inputs.
+
+| File | SHA-256 prefix at `30f0448` | Round twenty-eight |
+| --- | --- | --- |
+| `../penf_snap_focus/snap_focus_locks.py` | `3106bf814b29` | `c27e43cac07c` |
+| `contract_oracle.py` | `930bb90e5c09` | `ebef948509bf` |
+| `test_contract_oracle.py` | `74b95651af18` | `c1ed589c035a` |
+| `test_lock_sequences.py` | `0bc502231727` | `0176100d53d4` |
+| `integration-evidence.json` | `c34821dfb46c` | `db2e14b8d4d3` |
+| `code_space/evidence.json` | `27efa97cc60f` | `128e8489b500` |
+| `code_space/probe.py` | `a2eeab1eb46f` | `a8e9987a2319` |
+| `code_space/test_evidence.py` | `4d8acb7562e9` | `064d6344ff2b` |
+
+Full SHA-256 for integration is
+`db2e14b8d4d377573ec3789767a72ede77a1085dc3f8a55b697d7a5506ffeed2`
+and for the space study it is
+`128e8489b5005db49b06bede66b6877ef1ccf0008ad19ae9d5db7c8e8cdc78ad`.
+
+Run from the root with the [pinned inputs](readiness/PLAN.md#coverage-and-reproduction).
+The [full report check](#reproduce-the-current-report) reproduces the
+native integration manifest. Offline CI includes the three host oracles.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B "$lab/test_readiness.py" --native Readiness.test_generated_gnu
+python3 -B "$lab/test_records.py" --native
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B -S "$lab/code_space/probe.py" --compare
+python3 -B tools/ci_offline.py
+```
 
 ## Round twenty-seven digest changes
 

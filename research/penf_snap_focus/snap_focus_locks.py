@@ -462,7 +462,6 @@ class LockInputs:
         if key not in CONTROLS:
             return False
         prior = self.locks.held.get(key)
-        movie_press = event == MOVIE and edge not in ("repeat", "long", "up")
         # Use the current Movie registration on every edge, including release (0x51).
         if binding is None or key == MOVIE:
             binding = self.locks.bindings.get(key, binding)
@@ -480,10 +479,16 @@ class LockInputs:
         if key in SOURCES and lock and not reserved:
             return self.lock_edge(key, binding, edge=edge, sequence=sequence,
                                   generation=generation, now=now, ui_ms=ui_ms).consumed
-        owned = self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
-        if movie_press:
-            self._movie_indication()  # Unbound mode warning, once even on C4.
-        return owned
+        if key == MOVIE:
+            # Stock REC has no press record. A live shortcut still bars a second down.
+            if prior is not None or edge not in ("down", "repeat", "long", "up"):
+                self._reject_input()
+            else:
+                self._atomic(sequence)
+            if edge == "down":
+                self._movie_indication()  # Keep the mode warning even on a C1 fault.
+            return False
+        return self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
 
     def lock_edge(self, key, binding, *, sequence=None, edge="down", generation=None,
                   now=None, ui_ms=...):
