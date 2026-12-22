@@ -10,6 +10,7 @@ checks lock handling and recovery in the simulation.
 - [MF sources and lens loss](clutch_source/README.md) · [Fn release delivery](fn_release/README.md)
 - [Stock focus coexistence](../penf_snap_integration/coexistence_stock/README.md) · [Lock assignments and release behaviour](../penf_snap_integration/afl_assignments/README.md)
 - [Snap controls and blocked-button notices](../penf_snap_integration/USER-GUIDE.md)
+- [Snap Focus visual guide and current user flow](../../docs/focus/pen-f/SNAP_FLOW.md)
 - [Live View output selection, focus icon and magnification text](RENDERING.md)
 - [Snap preference storage and reproduction](STORAGE.md)
 - [Per-lens calibration storage, SD loading and promotion](calibration_loading/README.md)
