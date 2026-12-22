@@ -412,3 +412,395 @@ synchronization and notification responses. The busy control returns
 2 at `0x606b6ba1`. No RTOS scheduling, concurrency, optical state,
 physical display, storage programming or camera access was modeled.
 Only hashes, addresses, counts and synthetic outcomes are retained.
+
+## Focus bracketing with 427 Off
+
+**I. Require focus bracketing Off as well.** Keep B. Check 864 directly
+even with 605 Off. Also require an idle bracket sequence, no outstanding
+lens work and continuous coverage. A late continuation can prepare a
+different lens target independently of the touch path. This is sufficient
+reason to refuse or withdraw Snap in MF. **U.** No physical exposure,
+AF start or optical movement has been demonstrated. Admission remains
+unqualified. This supplement uses baseline `f3feff49b33c4328617712188da43bd18289d8b0`.
+
+### How the two handlers get called
+
+**V.** The [contact study](TOUCH-STUDY.md#from-contact-to-an-application-event)
+traces the panel callback to `0x60bb8b91`, request 107 via `0x60bb89c1`,
+and the response translation at `0x60bb8cd1`. The following windows
+start separately at the GUI. A GUI message, a returned status, an
+application event and a shooting request each have their own format.
+
+1. **V, GNU.** `0x60d24572` builds three RAM pairs starting at
+   `0x6161ccf0`. Each first word is the direct-call sentinel −1.
+   The targets are `0x60d1e6ed` (unhandled), `0x60d2e7c7` (start)
+   and `0x60d2e81c` (end). The last two pointer sites are
+   `0x60d2465b` and `0x60d2467c`.
+2. **V.** Panel 0 is requested at `0x60cce30b` and `0x60cce31a`.
+   The switch at `0x60d1392d` records the destination in `0x6161be2c`.
+   `0x60d13af9 → 0x60d178b9 → 0x60d178d3` selects a list by the
+   common service result at +20. The 39-row list contains panel 0
+   at `0x60fb211c`, context `0x6000`, layer 31, constructor
+   `0x60d22448`. Result 5 selects four other rows.
+   **V, GNU.** Start at `0x60d13a6f` with destination 0 and service
+   result 0. The view gets table `0x60fbce8c`. `0x60d24a11` selects
+   `0x60fc3894` (31, 255). `0x60d2486c` uses `0x60fcab88` to reach
+   `0x60d2e7a9 → 0x60d2e78c`, setting `0x6161c608` to `0x6161ccf0`.
+   With 426 On, `0x60d2f9db` copies seven enabled gesture flags
+   and a zero from `0x60fc3864`. Stop before the panel service.
+3. **V, GNU.** Reuse the resulting view, layer, action and touch state.
+   Enter `0x60d121db` with GUI message `0x9100`. Key `0xfc` at
+   `0x60fb0520` selects `0x60d12349 → 0x60d1242a`. Supply a payload
+   pointer at +12, gesture byte at payload +0 and signed x,y halfwords
+   at +2,+4. Require 426 = 1 and a matching context (modeled return
+   of `0x60d153b0`). The call at `0x60d12553` uses the gesture method,
+   then view slot +28 reaches `0x60d22899`. With no window veto,
+   `0x60d24a24` uses `0x60bcb4e5` to hit region 244 in the descriptor
+   chain `0x60fc3884 → 0x60fc380c → 0x60fc37ec`. Both (0,0) and
+   (719,479) pass. Negative x, x = 720 and y = 480 miss.
+   Active index +32 must be 255 or 244 in these trials.
+4. **V.** The action vectors at `0x60fc3848` give slots 1, 1, 0,
+   2, 2, 0, 0 for gesture indices 1 through 7. Flick actually uses
+   the release method. Slide has an earlier guard at `0x60d22839`
+   and was excluded from execution. **V, GNU.** `0x60d229a4` calls
+   `0x60d1e69b` with the resulting slot. The direct branch at
+   `0x60d1e6e8` calls the paired function. **V.** The other direct
+   call candidate at `0x60d2f86e` is in `0x60d2f728` for a different
+   view (`0x60fd0bfc`, constructor `0x60d2f061`). Its identified
+   panel rows use layers 22–30. **U.** Indirect callers, shared
+   state races and other panel configurations remain open.
+
+**V, GNU.** Both current and LIVE 427 are zero. The GUI property
+reads are 305, 426 and, for slots 1 and 2, 305, 864 through
+`0x60d43678`. The table gives the status at `0x60d12672` for a centre
+hit. Each gesture starts independently. Prior is the halfword at +34
+(`+0x22`) of the object pointed to by `0x6161cd80`. A blank outcome
+in the earlier direct-call study appears here as the default 44.
+
+| Current 864 | Prior | Touch 1 / long 2 | Release 3 / flick 7 | Tap 4 / double 5 |
+| ---: | ---: | --- | --- | --- |
+| 0 | 0 | 44 | 44 | 44 |
+| 0 | 12 | 44 | 59 cleanup | 59 cleanup |
+| 1 | 0 | 44 | 44 | 59 direct |
+| 1 | 12 | 57 direct | 59 cleanup | 59 direct |
+
+**V, GNU.** The direct handlers require 864 = 1. Only start tests
+prior = 12. Both consume it and set (active, prior) to (244, 0).
+Swapping the LIVE value of 864 alone leaves the direct results
+unchanged. Unhandled endings can instead reach `0x60d1f5e8`, switch
+entry `0x60fb5390 → 0x60d1f93a`. With prior 12 this cleanup sets
+59 and (255, 0) even with 864 Off. A missed hit, active 14 or context
+mismatch also allows this cleanup on tap. With 426 Off, a null payload
+or gesture 0 the tested cases stay at 44. No panel input is generated
+by changing the settings in these runs.
+
+**V.** Initialization at `0x60d2f96b` clears prior. The six identified
+immediate-12 calls to `0x60d2fcae` include ordinary touch shooting
+(`0x60d21a01`), target AF (`0x60d21aad`), the two icon branches
+(`0x60d21e54`, `0x60d2c7d4`), a classified hit (`0x60d2c61b`)
+and the zoom path (`0x60d2c9bf`). These have their own guards.
+**V, GNU.** The switch resets active 14 to 255 and preserves a supplied
+12 on entering panel 0. **V.** Destination 203 has a special clear at
+`0x60d13ab6`. **I.** A prior gesture surviving a context change is a
+credible hazard. **U.** A cold route to prior 12 with 427 continuously
+Off, a real switch during that interval and delivery of a new contact
+before cleanup are unproven. A fresh tap can already yield 59 without
+any such history.
+
+### What reaches shooting
+
+**V.** The 54 pairs at `0x601f942c` map 57 to `0x0200000e` and
+59 to `0x02000010`. Resolve these against the state descriptors at
+`0x60db52c4`. Event `0x0b00000a` in `0x5101`, `0x5104` and `0x5106`
+selects `0x60bb0078`, identified by the focus bracket subapplication
+name at `0x60daf1e8`. **V, GNU.** With its logging call modeled, this
+handler writes `0x510c` at +96. The [saved state inventory](touch_bracket/evidence.json)
+covers `0x5100` through `0x510c`. The following trials deliver the
+measured statuses to two selected receivers separately.
+
+| Receiver | 57 start | 59 end |
+| --- | --- | --- |
+| Ordinary stills `0x5100` | `0x60baf84d` can build `0x4044` with (gesture, delay) = (0, 0) | `0x60baf908` can build `0x4044` with (1, 0) |
+| Focus bracket `0x510c` | `0x60db52b4 → 0x60bb0075` returns immediately, even when already started | `0x60db5064 → 0x60baf908` can still build (1, 0) |
+
+**V, GNU.** Use raw MF 25 = 1, 427 = 0, 426 = 1, 605 = 864 = 1,
+866 = 1195 = 5, 863 = 1, 4, 44 and 478 clear, P and normal drive.
+Vary one field at a time, with 1195 defaulting to zero when either
+bracket switch is off. Touch with prior 12 and tap with prior 0
+still give 57 and 59 in every variation below.
+
+- Exposure 24 = 3, 4, 5, 6 (P, A, S, M) and drive 0 = 0, 1, 3
+  (normal, self, continuous) allow both ordinary messages under
+  the supplied grants. The two handlers read neither mode nor drive.
+  The ordinary gesture guard reads exposure. No separate drive check
+  was observed in the executed fragments.
+- Setting 44 = 1 or exposure 115 blocks both ordinary messages
+  at `0x606da117`. **V.** `0x606dd447` also has shooting type,
+  interval and special exposure guards. Other rejected values of 24
+  include 14, 58 and 67, plus manual mode with setting 4 equal to
+  32767, 32768 or 32769.
+- **V, GNU.** Even synthetic 605 Off, unsupported lens 863 = 0 or
+  count 1195 = 0 allows the first ordinary messages with 864 On.
+  With slot 6 at `0x61600aac` already set, `0x606da040` permits a
+  repeated start with both 605 and 864 On. Either Off stops at
+  `0x606da0a4`. This last control injects 57 separately.
+  **U.** Menu-selectable combinations, simultaneous panel and
+  application states and their scheduling are unknown.
+
+**V, GNU.** Supply eligibility, end-release and recview grants.
+The MF path through `0x60ba8c0c` skips frame setup at `0x60ba9209`.
+`0x60ba8c87` or `0x60ba8cd1` then reaches `0x607382e8 → 0x606da040`.
+Stop before `0x606f11e8`. The following boundaries are separate
+experiments along the [still sequence](TOUCH-STUDY.md#touch-shutter-take-preparation-and-the-af-release-check).
+
+1. Deliver the two observed fields at `0x607ebfc0` with the shooting
+   table `0x609f7350`. Gesture 0 through `0x60818a7d` with start
+   eligibility granted, idle flags and substate 16 sets RAM
+   `0x61604838` to `0x50008000`. Dispatch at `0x608422fb` reaches
+   the **entry** of `0x608350df`. Denial stops at `0x60818b81`.
+   Gesture 1 with clear flags returns without that start. With the
+   observed flags and assumed substate 19 it reaches the key-off
+   path via `0x608423d1`, stopping at `0x60839bce`. Other release
+   substates and `0x45de` remain relevant.
+2. Carry only the observed flags into separate preparation and TRIG2
+   entries. With the lock and other modeled checks granted,
+   `0x60815498` reaches `0x6030e332` with (4095, 5).
+   `0x60840ff8` tests mask 375. The actual MF branch at
+   `0x60498460` with cached +6 = 1 and 762 = 0 passes without
+   an AF result. With 140 clear and raw 25 = 1 the separate priority
+   check also passes. Buffer denial stops at `0x60829e96`.
+   Success reaches `0x6030e332` with **(3327, 1)**. The control is
+   decimal 3327, hex `0x0cff`. This corrects the `0x3327` notation
+   in the earlier static study.
+
+**I.** Treat 57 as exposure-capable in ordinary stills. The tested
+59 branches end a gesture and could affect work already in progress.
+Neither one proves a new AF start or spontaneous release. **U.** The
+probe supplies GUI payloads and re-enters consumers. It does not show
+that a finger is physically necessary, that the GUI can fabricate
+contact, that 57 can escape the bracket receiver on the body, or
+that exposure completes. Queued work, alternate consumers, AF outside
+these MF branches and parallel `0x2e32` delivery remain unresolved.
+
+### The bracket setting and the lens
+
+**V.** The 0106 parameter schema names 605, 864, 866 and 869.
+The diagnostic references at `0x6110775e` and `0x611077ca` identify
+863 and 1195. The key table is `0x603fa158 + 4 × ID`. The probe
+derives current addresses from the packed Mode objects.
+
+| ID | Stock name | Key | Current RAM | Meaning or reset |
+| ---: | --- | --- | --- | --- |
+| 605 | MODE_BRACKET_MENU | `0x93f1` | `0x61b9614d` | General switch 0 Off, 1 On |
+| 863 | MODE_BRACKET_MF_ENABLED_LENS | `0x8d81` | `0x61b960b1` | Lens eligibility, reset 0 |
+| 864 | MODE_BRACKET_MF_ONOFF | `0x8d91` | `0x61b960b2` | Focus switch 0 Off, 1 On |
+| 866 | MODE_BRACKET_MF_LIMIT_NUMBER | `0x8db2` | `0x61b960b4` | Limit, reset 99 |
+| 869 | MODE_BRACKET_MF_STEP | `0x9731` | `0x61b961a9` | Steps 1–10, reset 5 |
+| 1195 | MODE_BRACKET_MF | `0x96e2` | `0x61b961a2` | Internal halfword count, reset 0 |
+
+**V.** 864 is a byte, default 0 at `0x60127200`, choices 0 and 1
+at `0x603e3cd0 → 0x603dfac0`, LIVE word at `0x61b9324c`.
+The 863 = 0 rule (`0x603a16c4 → 0x603992a8`) maps both choices
+to Off at `0x6037d908`. 864 callbacks at `0x603788a4` include
+`0x602c014e` and `0x602c2c5e`. Stock linkage includes `0x602bc9b7`
+and the count synchronization at `0x602bca69`.
+
+**V, GNU.** Rule lookup `0x602b9ef3` with selector 2 and context
+2000 returns 256 for 863 = 0 and 0 for 863 = 1. In a separate
+current-mode synchronization call both switches On with 866 = 5
+and 1195 = 0 prepares (1195, 5). Stop at `0x602bcab8` **before**
+the setter. Either Off or equal counts avoids that call.
+The sequence fragment `0x60818677–0x60818697` adds `0x8000` only
+with both switches On. **V.** `0x60832be7` tests that mask via
+`0x60817ded` on `0x61604860` beside the focus bracket diagnostic.
+This is separate from the touch flags at `0x61604838`.
+
+**V.** The frame path calls `0x604352f4` at `0x60478aef`. It tests
+1195 and, at initial index zero, can read 869 at `0x60435378`
+to calculate a pulse step at `0x6189f614`. The diagnostic at
+`0x605e56ac` identifies the focus compensation pulse. The task
+dispatch at `0x60486947` increments the selector before lookup.
+Key `0x604` at `0x605f017c` thus maps selector `0x603` to
+`0x60486b49`, the bracket continuation (`0x605ef78f`).
+
+**V, GNU.** With no touch payload or gesture service, supply a later
+frame, step 30 in synthetic lens coordinates and an initially empty
+request slot. Each step below retains the modeled RAM. The harness
+supplies the next entry independently.
+
+1. With index 1 at `0x6189f5fa`, 1195 = 5 gives result 2, copies
+   the step and advances to index 2. Zero gives result 0 and retains
+   index 1. The caller at `0x60478af7` checks for result 1 before
+   copying into another structure. The observed 2 alone proves no
+   continuation dispatch.
+2. At `0x60486b49 → 0x604958af` supply +8 = 0, +6 = 1 and +11 = 5
+   or 21. `0x60435014` with a present lens, inhibit clear and table
+   mode zero subtracts the signed step from lens +38 and clamps
+   to lens +20. `0x6015eac8` sets bit 0 at `0x6184d7e1` and queues
+   the result at `0x6184d7e4`, offset +2. Phase 4 or an inhibit
+   at `0x6189f616` prevents this request.
+3. At `0x60170cb1` supply type 2 and event 50 or 52. With allocation
+   and activity granted, `0x6015eb77 → 0x60173387` prepares an
+   `0xa0/0xa0` request. Stop at the [lens transport](SF-006.md)
+   boundary `0x60175f48`. Event 49 misses this
+   path. Supply success to the installed callback `0x6017343c` on
+   the ordinary branch (`0x6015f013` modeled zero). Stop again
+   before submission. The `0xa0/0xb9` request carries the computed
+   halfword at +20. From 1000 the target is **970**, from 118 it
+   clips to **100**, and step zero leaves **1000**.
+4. Force a continuation with the old step still present but 864
+   and 1195 already zero. The initial counter check returns 0.
+   The independently injected continuation still prepares **970**.
+   **I.** An Off readback alone cannot certify that queued work has
+   drained. **U.** Whether such a stale delivery occurs is unknown.
+
+**I.** Stock focus bracketing has a mechanism to move focus between
+frames without another touch or a new AF decision. This conflicts with
+Snap's fixed position even if all touch starts are ignored. **U.**
+Producer timing, first-frame step calculation on this lens, capability,
+alternate worker branches, bus acceptance, motion, direction, settling
+and any final return to the original position need physical evidence.
+The synthetic numbers are neither subject distances nor calibrated
+motor travel.
+
+### Proposed C1–C5 wording for the next round
+
+**I.** Add the following to the [shared input clock](../penf_snap_integration/CONTROLLER.md#shared-input-clock).
+These are proposed requirements for all five implementations and their
+oracles. No binding or parity is claimed here.
+
+1. **C1. Order every observation.** A separately delivered touch or
+   bracket setting, transition, pending-work indication, drain indication
+   or shooting status is an input. Require a strict integer sequence in
+   `1..0xffffffff` greater than the last accepted input on the shared
+   clock. Reject booleans. A synchronous read belongs to its triggering
+   input. Never derive order from a gesture, timer, controller sequence
+   or callback. Advance only on a complete valid input.
+2. **C2. Keep observations atomic.** These notices belong to stock.
+   They have no button phase, key owner or press record. An optional
+   generation must equal the sequence. Never turn 57, 58, 59, a bracket
+   frame or completion into a shutter edge, a key release or a clear.
+3. **C3. Check before acting and withdraw on conflict.** At assigned
+   Fn1 down, restart, retry and distance change, before focus selection
+   or motion, and again before Ready and exposure, require a coherent
+   current-mount stills snapshot and uninterrupted coverage. Check
+   successful property reads against current and LIVE. Require 427
+   in {0, 1, 2} and 605 and 864 in {0, 1}. With 427 = 1
+   refuse and show **Turn off touch shutter**. With 864 = 1 refuse
+   even if 605 = 0 and show **Turn off focus bracketing**. Give the
+   touch notice priority when both are On. With 427 = 2 retain the
+   independent AF and frame exclusion requirement. Require 864 = 0,
+   known 605, 1195 = 0, a drained bracket sequence and no pending
+   touch, AF, lens or release work. Other bracket types still require
+   independent clearance. Unknown, mixed, stale or unsupported evidence
+   means **Unavailable**. Keep Snap off on refusal.
+   While active, immediately withdraw on **any 427 or 864 change**,
+   bracket configuration or context transition, pending bracket work,
+   57, 58 or 59, escaped shooting or possible focus work, or lost
+   coverage. Apply this through teardown even on a change back to Off,
+   an ignored start or an isolated end. On status 69 invalidate the
+   sample and recheck. Show the same reason on a confirmed change to
+   On. Uncertainty or a fault takes priority over an ordinary notice.
+   Invalidate Ready and the painted
+   zone, retire the attempt and late callbacks, preserve valid key owners
+   through their ups and allow stock cleanup. Apply R3 to any possible
+   exposure. Invalidate the affected shot as Snap evidence and latch
+   any unresolved focus conflict. Never write, save or restore a setting.
+4. **C4. Reject anomalies.** Missing, malformed, repeated, stale or
+   out-of-range order, a mismatched generation or an explicit phase on
+   these notices invokes full C4 even from idle. Keep the last accepted
+   clock, route to stock, discard drafts, selection, notices, clearance
+   and live claims, and latch **Unavailable**. Preserve the hazard
+   independently of acceptance. Neither a release, a setting change
+   nor a count of zero clears a warning. Require verified drain,
+   independent `FOCUS_CLEAR` for a stock focus conflict, fresh manual
+   clearance on the current mount in settled stills, explicit restart
+   and fresh position evidence. Never auto-arm on correction or wake.
+5. **C5. Bound the state.** Retain only the latest valid levels, validity
+   and conflict flags alongside the shared clock and existing key table.
+   Keep no bracket or touch key, frame history, extra input clock or
+   deferred replay. Invalidate samples on context loss. Only a verified
+   queue drain at sleep permits input clock reset.
+
+**I.** The focus notice and precedence are proposed UI choices.
+Observe changes before dispatch, including consistency corrections,
+recall and lens eligibility transitions. A poll or post-write callback
+alone can miss Off → On → Off. Without complete coverage keep Snap
+unavailable.
+
+### Physical gates
+
+**U.** No camera was used. A separately authorized stock test on E122
+3101 with the first-generation 17 mm f/1.8 should establish the following.
+
+- Record actual lens support, selectable switches, drive and mode,
+  426, 427, EVF pad, panel and application state where observable.
+  Compare P/A/S/M and allowed single, self and continuous settings,
+  general bracket Off, general On with focus Off, and focus On.
+  Record disabled combinations explicitly. Keep panel Off and no
+  contact as controls. Separate idle observation from physical shutter
+  initiation of a bracket series.
+- With 427 Off, compare fresh touch, long hold, tap, double tap,
+  release, slide, flick and missed hits with a pending gesture across
+  panel changes, zoom, recall, interrupt and sleep. Check both ends of
+  transitions into and out of bracket shooting. Correlate ordered
+  gesture, status, receiver, AF, shutter and image evidence where
+  available. Missing internal evidence leaves that mapping open.
+- Use [manual reference frames](physical/TEST-PLAN.md), a fixed body
+  and depth targets. Compare MF focus planes frame by frame without
+  contact against a bracket-Off series. Check completed and interrupted
+  bursts, clipping, movement after Off, delayed callbacks and final
+  focus after drain. Separate focus shift from AF and subject motion.
+  Before any later Snap acceptance require evidence of exclusion before
+  motion and exposure, with lost ordering and stale arrivals covered.
+
+### Reproduce the bracket supplement
+
+**V, GNU.** Use the same three pinned inputs [listed above](#reproduce-offline).
+The [probe](touch_bracket/probe.py) reads decoded 0100 and 0106 only.
+The [saved report](touch_bracket/evidence.json) has SHA-256
+`ba855c8294657dbade57bc52bdab94f1a459844e5f6008791b2442a4a75672ec`.
+Its 146 serial runs comprise four setup calls, 70 GUI calls, 29
+application deliveries, four sequence calls, three take checks, 12
+setting checks and 24 lens calls. The cap is 15,000 instructions per
+run plus three separate registry builds capped at 100,000 each.
+Each run records its instruction count and input hash. The existing
+menu and touch fixtures supply CPU 0, stacks, warm pointers, synthetic
+Mode cells and service responses. Added windows, allocations, register
+inputs, modeled diagnostics, timing, locks, permissions and stop PCs
+are in the probe. Any unmapped access, unexpected stop, missing
+landmark or exceeded cap fails the run. There is no RTOS scheduling,
+hardware access, lens submission or physical test.
+
+```sh
+python3 -B -S research/penf_snap_focus/test_touch_bracket.py -v
+python3 -B research/penf_snap_focus/touch_bracket/probe.py --compare
+for pc in 0x60d2e7c7 0x60d2e81c 0x60d1e69b 0x60d2fcae 0x604352f4
+do
+    python3 -B tools/penf_disasm.py --refs "$pc"
+done
+sh research/penf_snap_focus/run_focus_checks.sh --offline
+python3 -B research/penf_snap_integration/verify.py
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B tools/ci_offline.py
+```
+
+### Proposed index entries
+
+**I.** The following lines are for the coordinator. Paths are relative
+to the named documents.
+
+```md
+research/penf_snap_focus/SNAP-FOCUS-STATUS.md
+- [Focus bracketing](TOUCH-MECHANISM.md#focus-bracketing-with-427-off) can change the lens target with touch shutter Off. Keep Snap unavailable pending exclusion and drain.
+research/penf_snap_focus/OFFLINE-PLAN.md
+- Model [touch and bracket exclusions](TOUCH-MECHANISM.md#proposed-c1c5-wording-for-the-next-round) across all five implementations and oracles.
+research/penf_snap_focus/README.md
+- [Touch and bracket probe](touch_bracket/probe.py) covers GUI dispatch, shooting and lens requests in 146 bounded GNU runs.
+RESEARCH.md
+- [PEN-F 3101 touch and focus bracketing](research/penf_snap_focus/TOUCH-MECHANISM.md#focus-bracketing-with-427-off) separates 57 start, 59 cleanup and independent lens work.
+ROADMAP.md
+- Qualify [bracket exclusion and drain](research/penf_snap_focus/TOUCH-MECHANISM.md#physical-gates) before Snap admission.
+research/penf_snap_integration/PLAN.md
+- Add [ordered touch and bracket observations](../penf_snap_focus/TOUCH-MECHANISM.md#proposed-c1c5-wording-for-the-next-round) with read-only admission and withdrawal.
+```

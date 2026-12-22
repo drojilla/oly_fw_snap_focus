@@ -1,0 +1,2891 @@
+{
+  "admission_qualified": false,
+  "application": [
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1267,
+        "0bab1d0633ea7aa792c2835e9717232d1d9ab4d92d03bfd9de0c9fd73666e65c"
+      ],
+      "settings": {},
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "c09215952557deb9cf31f83e2e295328e170599c51f59fabdab714353cd1e83b"
+      ],
+      "settings": {},
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1267,
+        "e78a58ecc6a2a5ff193b92cb66e227f18ff42d229fbb23221e39d4725ee8def3"
+      ],
+      "settings": {
+        "master": 0
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "3e1e9c1b067cdf87215ff7887914766c0d4c83f0f4b58812d166233a0acd9743"
+      ],
+      "settings": {
+        "master": 0
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1267,
+        "dd00c11f273996573fd8989710cb901eae206a749be666adb88345341934b802"
+      ],
+      "settings": {
+        "count": 0
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "e003e2d77b297515a435098942e95835b8744c70d08b9b278256d097f4323bb2"
+      ],
+      "settings": {
+        "count": 0
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1267,
+        "e1993cc01f00af00b7464630d79cbbbdfba340d425d7bb0cf3e834881c6ecf49"
+      ],
+      "settings": {
+        "supported": 0
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "c9d7a6708bc0f98b8336f582ae77d75b8cb4b72a41bd509fc9dfcce6f53ea6bb"
+      ],
+      "settings": {
+        "supported": 0
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1267,
+        "8fa1b944aa17a2047ad76fea04eb0533aab215f5fcc95d23a79760f430471415"
+      ],
+      "settings": {
+        "drive": 1
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "5539e5661338d68735503f53b284a3ea1870c806c734916a3d6fa7c664df2f27"
+      ],
+      "settings": {
+        "drive": 1
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1267,
+        "a8df7069a295b4ed756aea814a2cd198a53762fa553542c0bd8867dde765007e"
+      ],
+      "settings": {
+        "drive": 3
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "5526f1b4f0dc61b07660bbebe975c430d5bd959ff33af6f2d6feeea0533cdcbf"
+      ],
+      "settings": {
+        "drive": 3
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1267,
+        "419fcc6256c141f657a75449480964ec08975fb0233326d67f0967c9c374f711"
+      ],
+      "settings": {
+        "exposure": 4
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "113098c3a5344449fb4eba7a80b1306a7cde0104b352f1132a53a66b65529b07"
+      ],
+      "settings": {
+        "exposure": 4
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1267,
+        "66fe4f8af9934d7a81e0dee8dfd44a7c374816196f263ea604603f24f92a87cd"
+      ],
+      "settings": {
+        "exposure": 5
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "387fe841ade7d925e3adb4f12b3b651d8c571c4f1347961453d6f81b254c3e7d"
+      ],
+      "settings": {
+        "exposure": 5
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1278,
+        "a47539222e94d27fbff8a56dc7ff52a29474ab557465363252c229969b88820f"
+      ],
+      "settings": {
+        "exposure": 6
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        983,
+        "af26098ef5700ecbba885e47b3cd9d8730e14a1fb688ff5df09fefa5a67377dd"
+      ],
+      "settings": {
+        "exposure": 6
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf84d",
+      "message": null,
+      "run": [
+        1128,
+        "b4e74f17b808e1d56499a4ebf9bee4cdce74303449b3afca80aeaf2d190371dc"
+      ],
+      "settings": {
+        "exposure": 115
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606da117"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": null,
+      "run": [
+        893,
+        "d42415706faf60cca842ffaeeb92add1896fba0e9ea7233e5bd68cc6e4691431"
+      ],
+      "settings": {
+        "exposure": 115
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606da117"
+    },
+    {
+      "current_reads": [
+        25,
+        44
+      ],
+      "handler": "0x60baf84d",
+      "message": null,
+      "run": [
+        465,
+        "669861c3d720d5ca90c157ab5e27dbb228854ac3b5e6b241b1e837034d787cb1"
+      ],
+      "settings": {
+        "movie": 1
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606da117"
+    },
+    {
+      "current_reads": [
+        44
+      ],
+      "handler": "0x60baf908",
+      "message": null,
+      "run": [
+        230,
+        "e648a68952159e6532ae1e899f803ea15ecdb3c695523906be8f8810ab18a369"
+      ],
+      "settings": {
+        "movie": 1
+      },
+      "started": 0,
+      "state": "0x5100",
+      "status": 59,
+      "stop": "0x606da117"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4,
+        605,
+        864
+      ],
+      "handler": "0x60baf84d",
+      "message": [
+        16452,
+        0,
+        0
+      ],
+      "run": [
+        1497,
+        "451b7cff69e5c2e7b278be384dd0d5e247a072491525cc060165d880fa5d6628"
+      ],
+      "settings": {},
+      "started": 1,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4,
+        605
+      ],
+      "handler": "0x60baf84d",
+      "message": null,
+      "run": [
+        1276,
+        "83996f3de203ca5de7dca7b52a4d0fc0653279eae5174905e64b6629349302e2"
+      ],
+      "settings": {
+        "master": 0
+      },
+      "started": 1,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606da0a4"
+    },
+    {
+      "current_reads": [
+        25,
+        44,
+        478,
+        24,
+        4,
+        605,
+        864
+      ],
+      "handler": "0x60baf84d",
+      "message": null,
+      "run": [
+        1388,
+        "d332ffcbae4f1753eb29d480dcd6aa87f52aa79f8c8de4976ad0e0676ee0b1ad"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "started": 1,
+      "state": "0x5100",
+      "status": 57,
+      "stop": "0x606da0a4"
+    },
+    {
+      "current_reads": [],
+      "handler": "0x60bb0075",
+      "message": null,
+      "run": [
+        2,
+        "5e74721df3e8df988182b1fbd5dc1b3e914aa4c661ac359af1576068ae799d5d"
+      ],
+      "settings": {},
+      "started": 0,
+      "state": "0x510c",
+      "status": 57,
+      "stop": "return"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "c09215952557deb9cf31f83e2e295328e170599c51f59fabdab714353cd1e83b"
+      ],
+      "settings": {},
+      "started": 0,
+      "state": "0x510c",
+      "status": 59,
+      "stop": "0x606f11e8"
+    },
+    {
+      "current_reads": [],
+      "handler": "0x60bb0075",
+      "message": null,
+      "run": [
+        2,
+        "23929cd1ac8a133478a59b11b3f5305320daccf7d6f9918d7f386d24c65e3243"
+      ],
+      "settings": {},
+      "started": 1,
+      "state": "0x510c",
+      "status": 57,
+      "stop": "return"
+    },
+    {
+      "current_reads": [
+        44,
+        478,
+        24,
+        4
+      ],
+      "handler": "0x60baf908",
+      "message": [
+        16452,
+        1,
+        0
+      ],
+      "run": [
+        972,
+        "c021a2bbd98dbb716c48f5151ea0c7faacc3e2af8cd3ff27e45b775ddd836995"
+      ],
+      "settings": {},
+      "started": 1,
+      "state": "0x510c",
+      "status": 59,
+      "stop": "0x606f11e8"
+    }
+  ],
+  "backend_executed": false,
+  "cap": 15000,
+  "continuous_execution": false,
+  "controls": [
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": false,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        990,
+        "58baa1c9efd89e1bb858a807ead7ab583e924997f0d818ef93e2333a6e0423e4"
+      ],
+      "settings": {},
+      "status": 44
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 4,
+      "match": false,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        1542,
+        "25b75ee5c737bb0a00e8815fbb1b0bf4a94103579f2109afbffba7ed784497d6"
+      ],
+      "settings": {},
+      "status": 59
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        920,
+        "b54d5244e16d3031d9e45a9eca757a162488b15bac552f82e7aebe06f94ab12a"
+      ],
+      "settings": {
+        "panel_on": 0
+      },
+      "status": 44
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        920,
+        "ff68dbc662c1a3f06c019f52ed2e141f1e7173a01ad418d9a276165a19faef88"
+      ],
+      "settings": {
+        "panel_on": 0
+      },
+      "status": 44
+    },
+    {
+      "action": null,
+      "active": 14,
+      "after": [
+        14,
+        12
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        1871,
+        "4dfc2cd37d9ad941315072c2c67d16b160d0c496537d3f264da10d52078147d1"
+      ],
+      "settings": {},
+      "status": 44
+    },
+    {
+      "action": null,
+      "active": 14,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2163,
+        "a7945382e804927a8af9063ad8973eadc8f0efaf36c169d9b57cc23d87b5a93e"
+      ],
+      "settings": {},
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 244,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        3013,
+        "656b40764e87a239a8c63ac497da0122bec6fff7e5fe5a13d75bbb213ead5b94"
+      ],
+      "settings": {},
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 244,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2955,
+        "1843a825f21cf17288063336e00a428e0dfa8f30baa4112ccee2ea1a5ef51be6"
+      ],
+      "settings": {},
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        0,
+        0
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "eed0efc253c3fa3af652f2ddde74be81743d05c1fdec75c8caed6d7060f7ed59"
+      ],
+      "settings": {},
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        0,
+        0
+      ],
+      "prior": 12,
+      "run": [
+        2927,
+        "0fb5d5eae8dd9936eb74a69da133fec48a3fc59142291bd72c090f59bb09da65"
+      ],
+      "settings": {},
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        719,
+        479
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "69fd1e9cfb5c3d7f84b4c2e84501fde9dc3a1b7a44f57c63bc6a9e5f1a5da4d0"
+      ],
+      "settings": {},
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        719,
+        479
+      ],
+      "prior": 12,
+      "run": [
+        2927,
+        "b5566022d1ebbe174d5568581b9f566772dbaf6b0e18c8b1f1053261ad309170"
+      ],
+      "settings": {},
+      "status": 59
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        -1,
+        0
+      ],
+      "prior": 12,
+      "run": [
+        1924,
+        "7209925c2d7b1d764a315e8178918df56de324201e5e556ccaef577880fc9b13"
+      ],
+      "settings": {},
+      "status": 44
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        -1,
+        0
+      ],
+      "prior": 12,
+      "run": [
+        2216,
+        "d8d79b9a1c407e3662cf64e8ad2ab2837af148ecaf86519559d09604c74539f8"
+      ],
+      "settings": {},
+      "status": 59
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        720,
+        479
+      ],
+      "prior": 12,
+      "run": [
+        1930,
+        "8fff1a6e4c6a46672722e09b219a7a26784bb278f1b743225f1da52d57f3bb8f"
+      ],
+      "settings": {},
+      "status": 44
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        720,
+        479
+      ],
+      "prior": 12,
+      "run": [
+        2222,
+        "4a07ddfd248cf34bf178d002d32688cbd5a706ba3ed1b3e57a4f0214b9ca4b44"
+      ],
+      "settings": {},
+      "status": 59
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        0,
+        480
+      ],
+      "prior": 12,
+      "run": [
+        1944,
+        "b8c09715baf21f5e720663f8d68474ebf8ba343a7fdafdb6e106d8fcacbbb60f"
+      ],
+      "settings": {},
+      "status": 44
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        0,
+        480
+      ],
+      "prior": 12,
+      "run": [
+        2236,
+        "1d22fa2de9238d4e08070e5ca4f1037ddfe215c4ea75a86b5c00b151146ce1e8"
+      ],
+      "settings": {},
+      "status": 59
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": null,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        39,
+        "7d2bfc6bcf566c4c8eb3fe19e57d9d2e9fbc79b65a648fd4d980f90240370d4a"
+      ],
+      "settings": {},
+      "status": 44
+    },
+    {
+      "action": null,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 0,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        1267,
+        "32e108e1ab508d4a0481302e98ff157f2f73ca507f9fa23a9f104630e928775c"
+      ],
+      "settings": {},
+      "status": 44
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        3067,
+        "480f63f247a705719e5ac2fdf6674e4c23e3c53609590f28218e10b5e2a7d82e"
+      ],
+      "settings": {
+        "bracket": 0,
+        "live": 1
+      },
+      "status": 44
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        3087,
+        "94f7e37b44a2176d706fa5d09536012dbba88ac0dcad425da07147364ff1ecb1"
+      ],
+      "settings": {
+        "bracket": 0,
+        "live": 1
+      },
+      "status": 44
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "f9130a77ad4406528773fdc9881a0ee7782ab1ba63606197a54c850b89e878a8"
+      ],
+      "settings": {
+        "bracket": 1,
+        "live": 0
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "b2eb45a848fa6225fd32e14331b0d12b4904192633246d61e48ef2722318724e"
+      ],
+      "settings": {
+        "bracket": 1,
+        "live": 0
+      },
+      "status": 59
+    }
+  ],
+  "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+  "inventory": {
+    "schema_sha256": "f22535f1869062bbbd2342e89c04cdc061af5d492102210f29f6b0e873d425db",
+    "settings": {
+      "605": {
+        "current": "0x61b9614d",
+        "key": "0x93f1",
+        "live": "0x61b92e40",
+        "name": "MODE_BRACKET_MENU",
+        "reset": 0,
+        "width": 1
+      },
+      "863": {
+        "current": "0x61b960b1",
+        "key": "0x8d81",
+        "live": "0x61b93248",
+        "name": "MODE_BRACKET_MF_ENABLED_LENS",
+        "reset": 0,
+        "width": 1
+      },
+      "864": {
+        "current": "0x61b960b2",
+        "key": "0x8d91",
+        "live": "0x61b9324c",
+        "name": "MODE_BRACKET_MF_ONOFF",
+        "reset": 0,
+        "width": 1
+      },
+      "866": {
+        "current": "0x61b960b4",
+        "key": "0x8db2",
+        "live": "0x61b93254",
+        "name": "MODE_BRACKET_MF_LIMIT_NUMBER",
+        "reset": 99,
+        "width": 2
+      },
+      "869": {
+        "current": "0x61b961a9",
+        "key": "0x9731",
+        "live": "0x61b93260",
+        "name": "MODE_BRACKET_MF_STEP",
+        "reset": 5,
+        "width": 1
+      },
+      "1195": {
+        "current": "0x61b961a2",
+        "key": "0x96e2",
+        "live": "0x61b93778",
+        "name": "MODE_BRACKET_MF",
+        "reset": 0,
+        "width": 2
+      }
+    },
+    "states": {
+      "0x5100": [
+        "0x60baf84d",
+        "0x60baf908"
+      ],
+      "0x5101": [
+        "0x60bb0075",
+        "0x60baf908"
+      ],
+      "0x5102": [
+        "0x0",
+        "0x0"
+      ],
+      "0x5103": [
+        "0x60ba3a6b",
+        "0x60baf908"
+      ],
+      "0x5104": [
+        "0x0",
+        "0x0"
+      ],
+      "0x5105": [
+        "0x0",
+        "0x60baf908"
+      ],
+      "0x5106": [
+        "0x60bb0075",
+        "0x60baf908"
+      ],
+      "0x5107": [
+        "0x0",
+        "0x0"
+      ],
+      "0x5108": [
+        "0x0",
+        "0x0"
+      ],
+      "0x5109": [
+        "0x0",
+        "0x0"
+      ],
+      "0x510a": [
+        "0x0",
+        "0x60baff1c"
+      ],
+      "0x510b": [
+        "0x0",
+        "0x60baf908"
+      ],
+      "0x510c": [
+        "0x60bb0075",
+        "0x60baf908"
+      ]
+    }
+  },
+  "lens": [
+    {
+      "clipped": 0,
+      "count": 5,
+      "current": 1000,
+      "event": 50,
+      "force": false,
+      "index": 2,
+      "inhibit": false,
+      "phase": 5,
+      "request_target": 970,
+      "result": 2,
+      "runs": [
+        [
+          191,
+          "7cb974aeeb2f9e9c0501a825dc53ad12529cc61fd259c7bc3429ee05251cbb7e"
+        ],
+        [
+          148,
+          "3fcb13fc822f520e41e61a75ffc16d97ddcce5e02782feda3b3d9b0fedd98480"
+        ],
+        [
+          86,
+          "f7080e781641571c1980ee438acc7f896756a21e5569a466a9804fa8424b4247"
+        ],
+        [
+          87,
+          "2869ca6de66f58650f9af671aca252d3496ecb8808fabb45ae52e23739af24b9"
+        ]
+      ],
+      "step": 30,
+      "target": 970
+    },
+    {
+      "clipped": 1,
+      "count": 5,
+      "current": 118,
+      "event": 52,
+      "force": false,
+      "index": 2,
+      "inhibit": false,
+      "phase": 21,
+      "request_target": 100,
+      "result": 2,
+      "runs": [
+        [
+          191,
+          "7b829008c9e1d6a6f28b9fc26efc3b90c97fe3e3d7d066ad5e384cdaf1e2c36a"
+        ],
+        [
+          153,
+          "469c75e648375d412063db6e60a8bd5647218d651587ab044b2f3cbd6eff3767"
+        ],
+        [
+          84,
+          "29bca01784a34042e78fddd1a5ed3e35703bdc57a3316454814ca94f4beb71f3"
+        ],
+        [
+          83,
+          "28f4b67d22a79096d9a5d03e18be86aec42eb3ba488943a6ce71352e7d187826"
+        ]
+      ],
+      "step": 30,
+      "target": 100
+    },
+    {
+      "clipped": 0,
+      "count": 5,
+      "current": 1000,
+      "event": 50,
+      "force": false,
+      "index": 2,
+      "inhibit": false,
+      "phase": 5,
+      "request_target": 1000,
+      "result": 2,
+      "runs": [
+        [
+          191,
+          "3cd579336aaf2d071aeeacd078d3d244b95cae5ecd1a73248e050484efc9cefe"
+        ],
+        [
+          148,
+          "cbf9f833b89f2782bb4571493b6288866c6cd8592e39965ee5a2d1d43249c93c"
+        ],
+        [
+          86,
+          "ac13ab355d3e68d58029dcb69a58e91d50308d07e1abadbb97e8698fd980fb25"
+        ],
+        [
+          87,
+          "645182f071f398814a56cf3651b8250d77e945efc75b9f240a6ec47dc64eb73e"
+        ]
+      ],
+      "step": 0,
+      "target": 1000
+    },
+    {
+      "count": 0,
+      "current": 1000,
+      "event": 50,
+      "force": false,
+      "index": 1,
+      "inhibit": false,
+      "phase": 5,
+      "result": 0,
+      "runs": [
+        [
+          172,
+          "d50670caff750ff04887753016cf1cbdae2e8ce3e9d73fc8865b80360dc0bb71"
+        ]
+      ],
+      "step": 30
+    },
+    {
+      "count": 5,
+      "current": 1000,
+      "event": 50,
+      "force": false,
+      "index": 2,
+      "inhibit": false,
+      "phase": 4,
+      "result": 2,
+      "runs": [
+        [
+          191,
+          "e5c42652498a3e7fb1e5c568dfde8d31576a9b215e9428f1cfbb137d1ffef55d"
+        ],
+        [
+          35,
+          "40781b49bd33fd6f2e0472b972a60cf481f2b3cdaa50450101bc29cd0bd645ab"
+        ]
+      ],
+      "step": 30
+    },
+    {
+      "count": 5,
+      "current": 1000,
+      "event": 50,
+      "force": false,
+      "index": 2,
+      "inhibit": true,
+      "phase": 5,
+      "result": 2,
+      "runs": [
+        [
+          191,
+          "dc94af9271fd37ab103048676a5582ac501a5b4c2e6c1aa054f34395d764d944"
+        ],
+        [
+          63,
+          "9f9475ba439a63ad4f78d71f407c2de81ba9f7a96c9a4cf861e9d1671c085d21"
+        ]
+      ],
+      "step": 30
+    },
+    {
+      "clipped": 0,
+      "count": 5,
+      "current": 1000,
+      "event": 49,
+      "force": false,
+      "index": 2,
+      "inhibit": false,
+      "phase": 5,
+      "result": 2,
+      "runs": [
+        [
+          191,
+          "98a12c6bf5674902f8a360354abe5a0f34605563c98d26e56898a29a950338e1"
+        ],
+        [
+          148,
+          "d8d573623b7e937556c558c2819cd973131b29603de6ad3b90fc932f4990348e"
+        ],
+        [
+          38,
+          "46598bb5024aef27ae398a5eb2e111b3990699fc095d1b60750888fed5824ae1"
+        ]
+      ],
+      "step": 30,
+      "target": 970
+    },
+    {
+      "clipped": 0,
+      "count": 0,
+      "current": 1000,
+      "event": 50,
+      "force": true,
+      "index": 1,
+      "inhibit": false,
+      "phase": 5,
+      "request_target": 970,
+      "result": 0,
+      "runs": [
+        [
+          172,
+          "efdb9d672b9ece33ac0a669bd29cfb61b575c7df267544b97ad7091241eaf5d0"
+        ],
+        [
+          148,
+          "9c37ba06c031aaeb14afd2c9f49b8cd6b7faa1f0aba771db3508b2c70ea39893"
+        ],
+        [
+          86,
+          "ce0a95a606daa00362b7e162cb80d46bd127fe29cbca71aab020cca7dd0ac2ff"
+        ],
+        [
+          87,
+          "186239f9d6d764032abf44354deace98b0103df9447677789d946af68490e9dd"
+        ]
+      ],
+      "step": 30,
+      "target": 970
+    }
+  ],
+  "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
+  "matrix": [
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        3067,
+        "19369483d6d301136e48704e4b6842b89aec7d6571f4f5fd6cf5c5cbbf235711"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 44
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 2,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2980,
+        "8202193805938ca95232bdf00969c7dfefd543f3aace795404c8c4a0fa7107ee"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 44
+    },
+    {
+      "action": 0,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 3,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2143,
+        "d431460d5c74759f0f644f00c24dbd9225948fc219833481d307550249efaee5"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 44
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        3087,
+        "fbe6edf446516322ccf32d8efef47d0aa4ebce3291d0743f55db6db51d3015a3"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 44
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 5,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        3089,
+        "7fbc061def10e20cc09c43343bd37e796dc362218795db36c21331f03ab34848"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 44
+    },
+    {
+      "action": 0,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 7,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2141,
+        "690e1ca7ad705fb877a6ab1ba50480f2573d97a3e9d0da47d9f7e9bee1cf4eef"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 44
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        3067,
+        "37edbdaf54d7cfda4dd3539d8f0ad24fa1917547eb408fc640a153e08c95ae8f"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 44
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        255,
+        12
+      ],
+      "fallback": false,
+      "gesture": 2,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2980,
+        "5b881bec04cf05c744e97acc1281518643b1357603bdad921e8f2118d20e0b14"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 44
+    },
+    {
+      "action": 0,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 3,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2415,
+        "7219b010b63252f195336036b9cd62ec65ee48ae6eccce5e8f503aadbe1be47c"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 59
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        3359,
+        "206df73d8a58efc4e8b2a590e5806287f6aac02e65d6476e33c2dd56074ec4bf"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 59
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 5,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        3361,
+        "c8547f6fe7f4473e52bbf1081e776ca33c44516d8db94f653912c615dd564882"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 59
+    },
+    {
+      "action": 0,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 7,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2413,
+        "cdee262b26e5abf90d26821913041e6f5fe8dcc93c1eb43ec528d95379e1e2b9"
+      ],
+      "settings": {
+        "bracket": 0
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        3089,
+        "efdd0756c9abe2b3552df694cbae6620e20d24514463017f50d62d308b54fe42"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 44
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 2,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        3002,
+        "3f7ab83faa33c175501cbe7f8a6677ce48a480029096aa961e94a503398bfbc7"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 44
+    },
+    {
+      "action": 0,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 3,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2143,
+        "0d074ccb868a456cc16de1f800d828ef83ca1482df2496a4520513369341a8a8"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 44
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "c1c6b4cc4eab777c7cf8a1cf124f75c7385905ad59b79ef74c19aab2954ea1ea"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 59
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 5,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2929,
+        "876c4b7bff0a82acafbb3bdb7fbf40c20b962df8d4eb8eefa3ba8e57bf3d12a3"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 59
+    },
+    {
+      "action": 0,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": false,
+      "gesture": 7,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2141,
+        "32dce87ca82582b3dd8b54c2439fbefb1d6fb32d9826123b8be00153de1ba556"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 44
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "a8a98bd3b7c7914a59334facd67bf5c884badbbc2d5af56bbb7f4d1a4574a01d"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 57
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 2,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2898,
+        "1ea089fc32770e8c7afbe1fe5e225766dd8744b7615afed6d0fbb45899c61a4f"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 57
+    },
+    {
+      "action": 0,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 3,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2415,
+        "aaf4261b56b723e6d0d1b33a7409cd8c34c871319776a396cde690114e3ca921"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 59
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2927,
+        "82820b68454455647c255b78b4fc5da8838087578c8626d4ad3ad3fcf255b788"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 59
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 5,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2929,
+        "a3aad4d091aff3d916fd5482ae66ffda40f2316370bfc199da0681f687995987"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 59
+    },
+    {
+      "action": 0,
+      "active": 255,
+      "after": [
+        255,
+        0
+      ],
+      "fallback": true,
+      "gesture": 7,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2413,
+        "83aa6f5b4578001d3c198180cc34c57d419eac198eb248b7eb20d954549105ab"
+      ],
+      "settings": {
+        "bracket": 1
+      },
+      "status": 59
+    }
+  ],
+  "physical_tests": 0,
+  "resource_sha256": "be3c04d34297eeeb1ad84d8e186d8549e131080a65889e9ebbade77b6fcc078d",
+  "sequence": [
+    {
+      "after": "0x50008000",
+      "eligible": true,
+      "flags": "0x0",
+      "gesture": 0,
+      "run": [
+        662,
+        "9b761798dba693d99a64200717358b5417c984c96cab1f927554d25d018a9cac"
+      ],
+      "stop": "0x608350df",
+      "substate": 16
+    },
+    {
+      "after": "0x0",
+      "eligible": false,
+      "flags": "0x0",
+      "gesture": 0,
+      "run": [
+        44,
+        "488784f3c604aa1ab4bd0c573de9072a2abe1142d27941d28819ff6c4110f6b8"
+      ],
+      "stop": "0x60818b81",
+      "substate": 16
+    },
+    {
+      "after": "0x0",
+      "eligible": true,
+      "flags": "0x0",
+      "gesture": 1,
+      "run": [
+        161,
+        "6384af9b6c33a749246ad1c102e780c1eef209546a5ab18a686424471468df6b"
+      ],
+      "stop": "return",
+      "substate": 16
+    },
+    {
+      "after": "0x50008000",
+      "eligible": true,
+      "flags": "0x50008000",
+      "gesture": 1,
+      "run": [
+        229,
+        "f1edca0acd14b49d999a976e0ed35c04deceb04491a8c54cda052109c5d29f6d"
+      ],
+      "stop": "0x60839bce",
+      "substate": 19
+    }
+  ],
+  "settings": {
+    "limits": [
+      {
+        "rule": 256,
+        "run": [
+          597,
+          "653ba519d0c2b7763395b81bfd57e5c608ad771f91cc0f2d84fd7a6db1a8a501"
+        ],
+        "supported": 0
+      },
+      {
+        "rule": 0,
+        "run": [
+          560,
+          "19757a828743e83c2e3e6957c9b7bb3e28db5d48fad21ea1b86c7a4bc851098a"
+        ],
+        "supported": 1
+      }
+    ],
+    "linkage": [
+      {
+        "bracket": 0,
+        "count": 0,
+        "flag": 0,
+        "master": 0,
+        "pending": null,
+        "runs": [
+          [
+            400,
+            "3cb6587ffed4775b79fc70ccaf14a883dcbd8b77746f9fdbb637887c74334bc3"
+          ],
+          [
+            113,
+            "7c594daed4e988b7bb73fbf57ac20747f905a883f02fb0453885166d2b043ced"
+          ]
+        ]
+      },
+      {
+        "bracket": 1,
+        "count": 0,
+        "flag": 0,
+        "master": 0,
+        "pending": null,
+        "runs": [
+          [
+            400,
+            "af8c6d6a7de7b991494f109ed967f367e4a2776438858c395d6bffdd0501efef"
+          ],
+          [
+            113,
+            "2964fee4d2b226a15430871dca8580f5101ab4817a5e0ae2d6bb5b7cc6ad2137"
+          ]
+        ]
+      },
+      {
+        "bracket": 0,
+        "count": 0,
+        "flag": 0,
+        "master": 1,
+        "pending": null,
+        "runs": [
+          [
+            537,
+            "c06f7c4a706a6659546a6607cd08dea50685a572c3989a38d02ccb3b107bfe2b"
+          ],
+          [
+            225,
+            "771e8ffe436efa02238a96879b8777eb897f58f56b96224c80496412612cd19f"
+          ]
+        ]
+      },
+      {
+        "bracket": 1,
+        "count": 0,
+        "flag": 32768,
+        "master": 1,
+        "pending": [
+          1195,
+          5
+        ],
+        "runs": [
+          [
+            1367,
+            "49ca59293799cb1957932de84f7b376135f1f6168ccfa1bde2324bc0ea70f7a7"
+          ],
+          [
+            226,
+            "4b40c23a76ca9812b727dd02ebbb4f1f0aba2c289f483c9766d30c2bea618d12"
+          ]
+        ]
+      },
+      {
+        "bracket": 1,
+        "count": 5,
+        "flag": 32768,
+        "master": 1,
+        "pending": null,
+        "runs": [
+          [
+            1094,
+            "f98e61823b1eb1f841e6a06da6363c2abeacd009c7d4c809a904850fd13e2ab8"
+          ],
+          [
+            226,
+            "5f8a1ef1be078cfb4ffefdd55ea94c1856b176eaefbbb9ab87745b644e6bf3c0"
+          ]
+        ]
+      }
+    ]
+  },
+  "setup": {
+    "initializer": [
+      263,
+      "764b1d849ff41f5d21e9691d0c3f0721240fc5fedf1ff4af74e42574aa05b3c1"
+    ],
+    "subapp": [
+      15,
+      "9c936794bb9a073b84d78b4003453dc049732569b4cb89e4495e3aaf4a5184cb"
+    ],
+    "switches": [
+      {
+        "previous": 0,
+        "run": [
+          1840,
+          "597a9c9bf5ac1092eec80dfcbdf361459087a029491bdf004f0494d25af44c42"
+        ]
+      },
+      {
+        "previous": 12,
+        "run": [
+          1833,
+          "443c0db79ad7ec2b6641929b8046dc9df562543f0714dd47cbc845aff65c3f3e"
+        ]
+      }
+    ]
+  },
+  "take": [
+    {
+      "args": [
+        4095,
+        5
+      ],
+      "buffer_ready": true,
+      "prepare": true,
+      "run": [
+        266,
+        "8f3257b1bce0da041bff2556b7065ba538bfe8f1ae9a0e1f3816fb7f5ccc081b"
+      ],
+      "stop": "0x6030e332"
+    },
+    {
+      "args": [
+        3327,
+        1
+      ],
+      "buffer_ready": true,
+      "prepare": false,
+      "run": [
+        481,
+        "a3e46c64a3ac498efb9254de9c611bddb9338d56b4397b020f694a6cf6fc4dbf"
+      ],
+      "stop": "0x6030e332"
+    },
+    {
+      "args": null,
+      "buffer_ready": false,
+      "prepare": false,
+      "run": [
+        395,
+        "8a41097bff1b5f4b2f090e42a5dd4484d65aecb3f7e61f7ace212dec8623ff10"
+      ],
+      "stop": "0x60829e96"
+    }
+  ],
+  "variations": [
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "a8a98bd3b7c7914a59334facd67bf5c884badbbc2d5af56bbb7f4d1a4574a01d"
+      ],
+      "settings": {},
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "c1c6b4cc4eab777c7cf8a1cf124f75c7385905ad59b79ef74c19aab2954ea1ea"
+      ],
+      "settings": {},
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "43cf13f88d850fc0de3189e7932278a7815f66807da69f9713e88d62308edb8b"
+      ],
+      "settings": {
+        "master": 0
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "4a12124e25d21672a79b6f1a28d8d0efe82010a8a47275b8ce30a2adeee43e7a"
+      ],
+      "settings": {
+        "master": 0
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "11c4662f5bafaf4a1568bf1ee585a4c242f23ee502a6bf891ae717242c26ed2e"
+      ],
+      "settings": {
+        "count": 0
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "128a05112856076576d88f4d10ce64f31920f21b04aad58dc8f703e9c673983c"
+      ],
+      "settings": {
+        "count": 0
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "5ce902491ec454e9d9324e59bbb918eceaecfbd4ba551725b70e180be8579e36"
+      ],
+      "settings": {
+        "supported": 0
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "524631fa606c34558fa93ad12bdfed0d54aa33e4cfeb2b9f3ad0df908aeb6705"
+      ],
+      "settings": {
+        "supported": 0
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "a52e9c967f31d2ca9672ca6a18c3cd7e798b1593c7f9ead6d3de5d9949fae13b"
+      ],
+      "settings": {
+        "drive": 1
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "b7f7764a2423255fb120f932805b521015d408b4998c85a111fd332958bf242f"
+      ],
+      "settings": {
+        "drive": 1
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "fcbfef11269a11cb831edb96a4962978b340353ece1635bc9e89f502e48c10c1"
+      ],
+      "settings": {
+        "drive": 3
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "87f6eb2b4a0e65722e8b2593c69320d5d6c7d1c67a5cda3b4cd86c5a373ca24d"
+      ],
+      "settings": {
+        "drive": 3
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "03cdb19168686aae30111200f1a83c3cedc22df28a5323521796f09fbd9b354b"
+      ],
+      "settings": {
+        "exposure": 4
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "57f9766d0ff52996e6820d0a7e8df93e1d3e33642363cf01de5f2bdd599cec2b"
+      ],
+      "settings": {
+        "exposure": 4
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "438f796b02cec22bb34212d710dace33bcd078acadf84a863dbd2b57c7cdbc41"
+      ],
+      "settings": {
+        "exposure": 5
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "340023f640a89cbd00ad16b26b3bd4626b18efebb4f02d6609ace56c950c6717"
+      ],
+      "settings": {
+        "exposure": 5
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "0e5d8ce2e4e88204a4a88d8cdc3adb8218151c76171cbb117fceca07c8983049"
+      ],
+      "settings": {
+        "exposure": 6
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "ad0a568e7055b4984e6862848f509fa86a150de04ab6a29760690a05e7b40083"
+      ],
+      "settings": {
+        "exposure": 6
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "ae40239c591dd48e4bd80dde41438eedc04d6366928675a4b5f2fcab626bab00"
+      ],
+      "settings": {
+        "exposure": 115
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "343ea99cfc6e1793f5fc49baf57bab58d36c054ae19abb5aff3768c7b912e616"
+      ],
+      "settings": {
+        "exposure": 115
+      },
+      "status": 59
+    },
+    {
+      "action": 1,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 1,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 12,
+      "run": [
+        2985,
+        "cf1507de4b67042d1b7e9b778befd9efe1c25f6c08c857cc9941b4648993e151"
+      ],
+      "settings": {
+        "movie": 1
+      },
+      "status": 57
+    },
+    {
+      "action": 2,
+      "active": 255,
+      "after": [
+        244,
+        0
+      ],
+      "fallback": false,
+      "gesture": 4,
+      "match": true,
+      "point": [
+        360,
+        240
+      ],
+      "prior": 0,
+      "run": [
+        2927,
+        "57ae202d3d6c74fb5790e2b5409192b21425b9054c74e674f851a910fb0ea3a3"
+      ],
+      "settings": {
+        "movie": 1
+      },
+      "status": 59
+    }
+  ]
+}
