@@ -133,13 +133,14 @@ class Decision(NamedTuple):
 @dataclass(frozen=True)
 class Press:
     generation: int | None
-    binding: Binding
+    binding: Binding | None
     session: object
     selection: int
     consumed: bool
     release: tuple
     conflict: bool
     rejected: bool = False
+    replaced_rejection: bool = False
 
 
 class Locks:
@@ -166,7 +167,7 @@ class Locks:
 
     @property
     def conflicting(self):
-        return any(press.conflict for press in self.held.values())
+        return self.latched is None or any(press.conflict for press in self.held.values())
 
     def mark_conflict(self, key):
         if key in self.held:
@@ -184,74 +185,84 @@ class Locks:
         """Remember an ordered release even if no assignment was available."""
         self._released[key] = max(sequence, self._released.get(key, 0))
 
+    def _release(self, key, prior, binding, sequence, generation, active):
+        if valid_switch_sequence(sequence):
+            self.record_release(key, sequence)
+        if prior is None:
+            return Decision()
+        if (prior.replaced_rejection and prior.release and generation is None
+                and not valid_switch_sequence(sequence)):
+            # The missing up of the superseded press could still be in flight.
+            self.mark_conflict(key)
+            return Decision(True, withdraw=True)
+        del self.held[key]
+        original = prior.binding
+        if binding is None:
+            binding = original
+        if not prior.release:
+            changed = (isinstance(binding, Binding) and isinstance(original, Binding)
+                       and (binding.action, binding.value, binding.override) !=
+                       (original.action, original.value, original.override))
+            return Decision(prior.consumed, withdraw=active and changed)
+        # A contradictory lookup could now address the opposite service.
+        if (not isinstance(binding, Binding) or binding.resolve(key) != original.resolve(key)
+                or binding.action != original.action or binding.toggle != original.toggle
+                or binding.context != original.context):
+            return Decision(True, withdraw=True)
+        if "AEL0" in prior.release and self.latched is not None:
+            self.latched = False if binding.result == 0 else None
+        return Decision(prior.consumed, prior.release, withdraw=binding.result != 0)
+
     def edge(self, key, binding, *, edge, sequence, generation, clock, active, status,
              session, ui_ms, conflict):
         timed = self.notice.advance(ui_ms)
         prior = self.held.get(key)
         ordered = valid_switch_sequence(sequence)
         current = generation is None or (valid_switch_sequence(generation) and generation == sequence)
-        if prior and prior.rejected:
-            # Only a rejected press can be drained without an ordered release
-            # or replaced by a fresh down. No stock operation needs undoing.
-            if edge == "up" and not ordered:
-                del self.held[key]
-                return Decision(True)
-            if edge == "down" and ordered and sequence > clock and current:
-                del self.held[key]
-                prior = None
-        owned = bool(prior and prior.consumed)
-        if not ordered or edge not in ("down", "repeat", "long", "up"):
-            # A resolved navigation override has no lock to order.
-            if (not prior and not conflict and edge in ("down", "up") and generation is None
-                    and isinstance(binding, Binding) and binding.resolve(key) == "other"):
+        fresh = ordered and sequence > clock
+        replacing = bool(prior and prior.rejected and edge == "down" and fresh and current)
+        if replacing:
+            del self.held[key]
+            if binding is None:
+                # The new press has no assignment. The rejected one never ran.
                 return Decision()
-            if active and not prior and edge in ("down", "repeat", "long"):
-                return self._reject_press(key, binding, session, None)
-            self.mark_conflict(key)
-            return Decision(owned or active, withdraw=active or bool(prior))
+            prior = None
+        owned = bool(prior and prior.consumed)
         if prior and prior.generation is not None:
             if generation is not None and (not valid_switch_sequence(generation)
                                            or generation > prior.generation):
                 self.mark_conflict(key)
                 return Decision(True, withdraw=True)
-            if sequence <= prior.generation or (generation is not None and generation < prior.generation):
+            if ((ordered and sequence <= prior.generation)
+                    or (generation is not None and generation < prior.generation)):
                 # Never forward an older release to a later stock hold.
                 return Decision(owned or (edge == "up" and bool(prior.release)))
         if edge == "up":
-            self.record_release(key, sequence)
-            if not prior:
-                return Decision()
-            del self.held[key]
-            if not prior.release:
-                changed = (isinstance(binding, Binding) and isinstance(prior.binding, Binding)
-                           and (binding.action, binding.value, binding.override) !=
-                           (prior.binding.action, prior.binding.value, prior.binding.override))
-                return Decision(owned, withdraw=active and changed)
-            # A fresh stock lookup could now address the opposite service.
-            if (not isinstance(binding, Binding) or binding.resolve(key) != prior.binding.resolve(key)
-                    or binding.action != prior.binding.action or binding.toggle != prior.binding.toggle
-                    or binding.context != prior.binding.context):
-                return Decision(True, withdraw=True)
-            return Decision(owned, prior.release, withdraw=binding.result != 0)
+            return self._release(key, prior, binding, sequence, generation, active)
+        if edge not in ("down", "repeat", "long"):
+            self.mark_conflict(key)
+            return Decision(owned or active, withdraw=active or bool(prior))
         if prior:
             return Decision(owned)
         route = binding.resolve(key) if isinstance(binding, Binding) else "unknown"
-        if sequence <= clock:
-            # A delayed candidate without a proven owner cannot be passed as a fresh press.
-            if active and route != "other":
-                return self._reject_press(key, binding, session, sequence)
-            return Decision()
         if conflict or edge != "down" or not current:
             route = "unknown"
-        if active and route == "unknown":
-            return self._reject_press(key, binding, session, sequence)
+        if not fresh and route == "other":
+            return Decision()
+        stamp = sequence if ordered else None
+        toggle = route == "toggle" or (route == "split" and binding.toggle)
+        if active and (not fresh or route == "unknown" or (toggle and self.latched is None)):
+            return self._reject_press(key, binding, session, stamp)
+        # An unordered stock press can still run. Record deterministic calls,
+        # but never guess the direction of a toggle without its input level.
+        if route == "unknown" or (toggle and not fresh):
+            self.latched = None
         consumed = active and route in ("focus", "mixed", "split", "denied")
-        withdraw = route == "unknown"
+        withdraw = route == "unknown" or (toggle and self.latched is None)
         notice = None
         calls = ()
         release = ()
-        if route in ("hold", "toggle", "split"):
-            toggle = route == "toggle" or binding.toggle
+        if route in ("hold", "toggle", "split") and not withdraw:
             calls = ("AEL0" if toggle and self.latched else "AEL1",)
             if not toggle and binding.result == 0:
                 release = ("AEL0",)
@@ -263,12 +274,14 @@ class Locks:
                 release += ("AFL0",)
         if timed and active and route in ("focus", "mixed", "split") and status in ("pending", "ready"):
             notice = "button" if route == "mixed" else "focus"
-        press = Press(sequence, binding, session, self.selection, consumed, release, withdraw)
+        press = Press(stamp, binding, session, self.selection, consumed, release, withdraw,
+                      replaced_rejection=replacing)
         self.held[key] = press
         if notice:
             self.notice.show(ui_ms, (key, sequence, session, self.selection), notice)
-        if calls and calls[0].startswith("AEL") and binding.result == 0:
-            self.latched = calls[0] == "AEL1" and (route == "toggle" or binding.toggle)
+        if (calls and calls[0].startswith("AEL") and binding.result == 0
+                and self.latched is not None):
+            self.latched = calls[0] == "AEL1"
         return Decision(consumed, calls, notice, withdraw)
 
 
@@ -294,10 +307,29 @@ class LockInputs:
             self.focus_takeover()
         self.locks.bindings[key] = binding
 
-    def _unbound_release(self, key, sequence):
-        if valid_switch_sequence(sequence):
+    def _route_lock(self, key, binding, *, up, buttons, setup=False, sequence, generation, now, ui_ms):
+        """Return None only when the adapter must handle a virtual control."""
+        reserved = setup or buttons.get(key, False)
+        if binding is None:
+            binding = self.locks.bindings.get(key)
+        if key in self.locks.held or (not reserved and binding is not None):
+            # A pass-through Fn edge must not shadow a later lock assignment.
+            if buttons.get(key) is False:
+                del buttons[key]
+            return self.lock_edge(key, binding, edge="up" if up else "down", sequence=sequence,
+                                  generation=generation, now=now, ui_ms=ui_ms)
+        ordered = valid_switch_sequence(sequence)
+        if up and ordered:
             self.locks.record_release(key, sequence)
+        if reserved or (key in SHORTCUTS and (self.assigned or ordered)):
+            return None
+        # An unassigned stock key has no Snap owner. Do not invent a
+        # timestamp or let a virtual menu hold shadow a later assignment.
+        if up:
+            buttons.pop(key, None)
+        if ordered:
             self._lock_clock(sequence)
+        return Decision()
 
     def lock_edge(self, key, binding, *, sequence, edge="down", generation=None,
                   now=None, ui_ms=0):

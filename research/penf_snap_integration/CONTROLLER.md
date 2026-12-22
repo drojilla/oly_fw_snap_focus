@@ -217,9 +217,10 @@ currency and focus ownership checks. Guard and service results are
 synthetic inputs. This is separate from the proposed Fn1 and Fn2 Snap
 shortcuts. Only an explicit binding on movie press `0x0200120a` models a
 shortcut. An ordinary movie indication still withdraws immediately. Release
-`0x0201120a` (logical `0x51`) returns to the owner of `0x50`. A held AEL
-requires a matching current assignment, supplied directly or registered
-on the adapter. The [translation check](#remount-and-mode-indications)
+`0x0201120a` (logical `0x51`) returns to the owner of `0x50`. If neither
+an explicit nor a registered assignment is available on release, the
+press supplies the binding and its saved cleanup calls. A release
+without an owner passes to stock. The [translation check](#remount-and-mode-indications)
 does not establish which physical assignment will be active.
 For keys with no verified physical edge use
 `lock_edge` with the logical ID, never an inferred hardware event.
@@ -238,16 +239,29 @@ A toggle never creates a hold.
 The press sequence identifies the generation. The adapter can also pass
 it explicitly on later edges. Lock routing always receives the original
 sequence. Only the virtual Fn and menu controls can fill a missing one.
-A late or unsequenced candidate withdraws Snap without a stock call.
+A late or unsequenced candidate has different effects depending on who
+owns focus when the press arrives.
 
+- While active, Snap rejects the candidate and withdraws without calling
+  stock. While inactive, stock still receives the press. The adapters
+  record a known hold and its matching release. Possible AFL sets
+  `focus_pending` even with no timestamp and prevents a new selection.
+- The virtual AEL level follows successful hold, release and toggle calls.
+  An unordered stock toggle leaves `latched` unknown (`None`). The
+  adapters withhold the predicted AEL argument until a fresh level is
+  supplied or sleep clears it. An independent AFL component still counts
+  as a takeover. Focus reconciliation alone cannot resolve an unknown AEL.
 - Each key remembers its latest ordered release, even if the assignment
-  was unavailable. A delayed press already covered by that release leaves
-  no hold. A release on another key cannot close it.
+  was unavailable. A rejected press already covered by that release
+  leaves no hold. A release on another key cannot close it.
 - An outstanding rejected press blocks reconciliation. Its release can
   drain it even without a sequence. A fresh down beyond the input clock
   with a consistent generation replaces it if the release was lost.
-  Neither action grants focus clearance. An unsequenced edge never
-  advances the lock clock or unlocks a genuine stock hold.
+  Neither action grants focus clearance. An unsequenced release can
+  finish an unambiguous press without advancing the input clock.
+  If a new hold replaced a rejection, an unsequenced release could
+  belong to either press. Require ordering or a matching generation
+  before unlocking that hold.
 - Starting a selection preserves ownership because it supplies no evidence
   of a release. Sleep can lose releases, so it drops all held keys and
   clears the [virtual AEL latch](afl_assignments/README.md#sleep-and-the-ael-toggle).
@@ -282,6 +296,9 @@ tied, missing and zero press sequences and toggle–sleep–toggle from
 Focusing and Ready. [Round eleven](PLAN.md#round-eleven-digest-changes)
 adds 24 comparisons of raw and logical events on the up arrow and movie
 key, including a lost release and a release delivered before its press.
+[Round twelve](PLAN.md#round-twelve-digest-changes) adds 30 initially
+inactive cases and a [bounded test](test_lock_sequences.py) of both
+adapters against a separate stock model.
 The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.

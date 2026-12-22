@@ -119,6 +119,10 @@ def interruption_order():
            cwd=ROOT / LAB)
 
 
+def lock_sequences():
+    python("-m", "unittest", "-v", "test_lock_sequences", cwd=ROOT / LAB)
+
+
 def integration():
     # An explicit page makes missing UI evidence an error instead of a rendering skip.
     python(LAB / "verify.py", "--source", UI)
@@ -185,7 +189,7 @@ def links():
 WORKFLOW = (
     exclusions, upstream, contracts, loopback, tooling, deferred_switches, fn_release,
     storage, calibration_loading, clutch_source, coexistence_stock, afl_assignments, variants,
-    rendering, physical, focus, timing, interruption_order, integration, links,
+    rendering, physical, focus, timing, interruption_order, lock_sequences, integration, links,
 )
 
 

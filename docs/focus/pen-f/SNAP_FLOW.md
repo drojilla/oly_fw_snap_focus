@@ -35,7 +35,7 @@ assigned, each key acts once per press. Release it before pressing again.
   off. Release Fn1, resolve the interruption and press again to try.
   Holding Fn1 cannot do both.
 
-![Off leads through the lens, MF switch and calibration checks to Focusing. Ready requires A3 submission, successful A3 ACK, independent motion stop, D1/AD activation, full reply copy and successful callback, in that order. Failed checks lead to Unavailable.](assets/snap-flow.svg)
+![Off leads through the lens, lock, MF switch and calibration checks to Focusing. Ready requires A3 submission, successful A3 ACK, independent motion stop, D1/AD activation, full reply copy and successful callback, in that order. Failed checks lead to Unavailable.](assets/snap-flow.svg)
 
 The [six steps](../../../research/penf_snap_focus/SNAP-FOCUS-STATUS.md#provisional-contract)
 must belong to the same attempt. After the A3 acknowledgement, Snap
@@ -65,19 +65,28 @@ determines what happens. To meter a bright area and recompose, choose
 exposure lock. A hold lasts until you release the button. A toggle lasts
 until the next press.
 
-![During Focusing or Ready, exposure lock keeps its hold or toggle. Snap blocks focus lock. A simulated combined press keeps AEL only if the actions can be separated. Otherwise Snap blocks the entire press.](assets/snap-locks.svg)
+![During Focusing or Ready, Snap keeps exposure lock and blocks focus lock when the two actions can be separated. If Snap is off, a possible focus lock prevents activation and an unordered toggle leaves the exposure state unknown.](assets/snap-locks.svg)
 
 The [one-second notices](../../../research/penf_snap_integration/afl_assignments/NOTICE.md#behaviour-and-placement)
 describe what Snap blocked. Neither confirms exposure lock.
 [Sleep clears the simulated AEL toggle](../../../research/penf_snap_integration/afl_assignments/README.md#sleep-and-the-ael-toggle).
 
-An unknown assignment, a lock press without a valid sequence number or
-an AFL request that gets through makes Snap **Unavailable**.
+**When you release a button**, the model remembers which lock the press
+started. Even if the assignment is missing on release, the same hold
+ends. A conflicting assignment or a release from an older press cannot
+unlock a newer hold.
+
+**While Snap is active**, an unknown assignment, a late or unsequenced
+lock press or an AFL request that gets through makes Snap **Unavailable**.
 A [rejected press](../../../research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation)
 starts no lock. Release that key to clear it. If the release is lost, a
-fresh press in sequence can replace it. A late release cannot unlock a
-newer hold. Before restarting Snap, wait for conflicting focus operations
-to finish and for a fresh switch check.
+fresh press in sequence can replace it.
+
+**While Snap is off**, the camera's normal lock controls still apply.
+Even a late press can engage AFL. Snap cannot start until the model
+confirms that stock focus work has ended and checks the MF switch again.
+If the model loses track of an AEL toggle, it waits for a fresh reading
+or the simulated sleep reset before predicting the next toggle.
 
 ## Verified offline and still to check on camera
 

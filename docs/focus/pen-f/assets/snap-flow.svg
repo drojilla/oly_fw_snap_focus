@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1120" viewBox="0 0 1120 1120"
      role="img" aria-labelledby="title description">
   <title id="title">Snap starts off and uses manual focus while active</title>
-  <desc id="description">In photo mode, press the assigned Fn1 to check the lens, switch and preset.
+  <desc id="description">In photo mode, press the assigned Fn1 to check the lens, locks, switch and preset.
     A failed selection shows Unavailable. Fn1 dismisses it. Release and press again to try.
     A valid selection enters Focusing. Ready requires A3 submission, successful ACK,
     independent stop, D1/AD activation, full copy and successful callback in order,
@@ -36,13 +36,15 @@
   <rect class="box" x="36" y="219" width="516" height="207" rx="10"/>
   <text class="heading" x="62" y="262">Activation checks</text>
   <g fill="#555555">
-    <circle cx="70" cy="304" r="4"/>
-    <circle cx="70" cy="347" r="4"/>
-    <circle cx="70" cy="390" r="4"/>
+    <circle cx="70" cy="291" r="4"/>
+    <circle cx="70" cy="326" r="4"/>
+    <circle cx="70" cy="361" r="4"/>
+    <circle cx="70" cy="396" r="4"/>
   </g>
-  <text x="90" y="312">Supported lens present</text>
-  <text x="90" y="355">MF switch verified clear</text>
-  <text x="90" y="398">Calibration matches preset</text>
+  <text x="90" y="299">Supported lens present</text>
+  <text x="90" y="334">No unresolved lock conflict</text>
+  <text x="90" y="369">MF switch verified clear</text>
+  <text x="90" y="404">Calibration matches preset</text>
   <path class="line" d="M552 249H792V159"/>
   <path class="tip" d="M792 145l-8 16h16z"/>
   <text x="674" y="230" text-anchor="middle">A check fails</text>
@@ -53,10 +55,11 @@
   <path class="line" d="M1050 502V159"/>
   <path class="tip" d="M1050 145l-8 16h16z"/>
   <text class="heading" x="593" y="297">Interruptions</text>
-  <text x="593" y="335">Lens loss or remount</text>
-  <text x="593" y="373">MF switch engaged or unknown</text>
-  <text x="593" y="411">Half or full shutter press</text>
-  <text x="593" y="441">if focus could change</text>
+  <text x="593" y="331">Lens loss or remount</text>
+  <text x="593" y="365">MF switch engaged or unknown</text>
+  <text x="593" y="399">Stock AFL or uncertain lock</text>
+  <text x="593" y="433">Half or full shutter press</text>
+  <text x="593" y="463">if focus could change</text>
 
   <rect x="36" y="502" width="1048" height="372" rx="12" fill="#222222"/>
   <text class="heading" x="62" y="549" style="fill: #ffffff">Snap active in MF</text>

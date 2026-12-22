@@ -111,7 +111,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 146 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, locks, notices, persistence, CLI, report safety |
+| 150 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, [lock sequences](test_lock_sequences.py), notices, persistence, CLI, report safety |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |

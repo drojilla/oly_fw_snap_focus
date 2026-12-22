@@ -42,7 +42,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 146 local tests. The additional saved-input
+The [runner](verify.py) passes 150 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -53,6 +53,57 @@ missing, the runner still verifies the 123 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twelve digest changes
+
+Baseline `9d516e8f10d95f44da2f3a605536a2066846eadf`, PEN-F E122 3.1 build 3101.
+The [integration report](integration-evidence.json) changed from SHA-256
+`8aef75402630951297ce9ee6e5c03e76e5d3c92db6af7c76d376e7269d59a93d`
+to `f9520245709fb344ce55717a6c8104a854816e1f98a8c1197f9140f194285d7e`.
+The table gives SHA-256 prefixes. Both routing sections include the same
+new group.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `aa969e9eb98f` → `c93ce03adab9` | Record unordered stock presses, withhold uncertain toggle calls and use the original assignment for a missing release lookup. |
+| `snap_focus_session.py` | `795ba14932dc` → `7d62a30e71e7` | Distinguish Fn ownership from pass-through and share the lock lookup with the raw adapter. |
+| `body.py` | `93fde64ee2b0` → `f2b1f9b5ffca` | Route movie, arrow and custom key edges through the same ownership checks without assigning synthetic time to stock keys. |
+| `lock_checks.py` | `236b9e6333a6` → `8ccfabf8acf5` | Track stock hold calls, release ownership and attempted restart while AFL is held. |
+| `routing.py` | `ed6a22b53e52` → `3910a707f6a3` | Include initially inactive lock cases in both controller runs. |
+| `inactive_locks` | new → `68f0ccfec052` | Check two services on the up arrow, Fn1 and movie shortcut with missing, zero, late, tied and fresh press IDs. |
+
+With Snap off, an unsequenced Fn1 assigned to action 9 previously allowed
+START to enter Focusing. The model now records AFL1 and refuses START,
+including an attempted reconciliation during the hold. A movie shortcut
+press at 5 with action 7 and MF profile 0 followed by release 6 without
+an assignment now passes both edges to stock and reports AEL1 then AEL0.
+After an unordered stock toggle, the adapters keep the AEL level unknown
+until sleep or a supplied observation. See the [release and recovery rules](CONTROLLER.md#mf-lock-inputs-and-reconciliation).
+
+Run `python3 -B tools/ci_offline.py lock_sequences` from the repository root.
+The [Python test](test_lock_sequences.py) explores up to six inputs from
+Off, Focusing and Ready on one up-arrow key. Each press can select a
+hold, toggle, focus, split hold, split toggle, mixed action or no binding.
+Each release supplies or omits the assignment. Both edges can have a fresh
+ID, an old ID of 1, no ID or zero. The other inputs are Fn1, successful
+completion, reconciliation with a fresh MF check and sleep with remount.
+
+Breadth-first search checks 40 transitions from each of 370 states
+(14,800 comparisons). Equivalent prefixes share their shortest history.
+Only the presence of an ordered press or release matters for comparisons
+with ID 1. All fresh IDs exceed the input clock and no deadline expires.
+The state also retains selection status, pending focus, conflict, ownership,
+cleanup and the reference lock levels. A separate case delivers a release
+after its press but behind the input clock. The reference assumes successful
+setters and sleep delivery. The earlier assignment matrix still checks
+service failures and explicit profile changes.
+
+Repeat the [native comparison](#reproduce-the-current-report) and
+[supplementary checks](../penf_snap_focus/OFFLINE-PLAN.md#reproduce-from-the-repository-root).
+Only the isolated controller executes on GNU in the new routing group.
+Its 1,918 bytes, ABI, 535 scenarios and 7,113 events are unchanged.
+All earlier routing, stock, HSL and display digests match. Physical
+delivery, lock state and focus through exposure remain unverified.
 
 ## Round eleven digest changes
 

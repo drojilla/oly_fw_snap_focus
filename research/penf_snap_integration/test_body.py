@@ -369,7 +369,7 @@ class Interactions(unittest.TestCase):
             model_sessions=10, clock_failures=5, interruption_order=739,
             focus_modes=25, early_indications=6, pass_through=140,
             preference_lifecycle=7, lock_matrix=1612, synthetic_locks=12, lock_recovery=10,
-            routed_locks=24))
+            routed_locks=24, inactive_locks=30))
 
     def test_only_one_action_per_edge(self):
         body = fixture(False)

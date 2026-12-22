@@ -5,7 +5,7 @@ from itertools import product
 from body import BANKS, CONTEXTS, MODES, Body, DistanceStore, SUPPORTED, cycle
 from controls import CHANGES, EVENTS, KEYS, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
 from interruption_order import interruption_order
-from lock_checks import lock_matrix, lock_recovery, routed_locks, synthetic_locks
+from lock_checks import inactive_locks, lock_matrix, lock_recovery, routed_locks, synthetic_locks
 from protocol import MODE_INDICATIONS, Op
 from workflow import PROFILES, PULSES, acknowledge, fixture, query, require, tap
 from snap_focus_session import SnapFocusSession
@@ -234,4 +234,5 @@ def preference_lifecycle(native=False):
 def routing(native=False):
     return {f.__name__: f(native) for f in (
         model_sessions, clock_failures, interruption_order, focus_modes, early_indications, pass_through,
-        preference_lifecycle, lock_matrix, synthetic_locks, lock_recovery, routed_locks)}
+        preference_lifecycle, lock_matrix, synthetic_locks, lock_recovery, routed_locks,
+        inactive_locks)}

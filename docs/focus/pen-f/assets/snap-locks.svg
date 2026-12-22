@@ -1,17 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 400"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 594"
      role="img" aria-labelledby="title description">
   <title id="title">Snap blocks focus lock and keeps a separate exposure lock</title>
   <desc id="description">While Focusing or Ready, exposure lock retains its hold or toggle.
     Focus lock alone runs neither lock and shows AFL blocked. In simulated combined
     assignments, a separable press runs only AEL and shows AFL blocked. An inseparable
-    press runs neither lock and shows Button blocked.</desc>
+    press runs neither lock and shows Button blocked. A matching release ends the
+    original hold even if the assignment is missing. While Snap is off, possible
+    AFL prevents activation and an unordered AEL toggle leaves its state unknown.</desc>
   <style>
     text { font-family: Inconsolata, monospace; font-size: 24px; fill: #252525; }
     .header text { fill: #ffffff; font-weight: bold; }
     .group { fill: #515151; font-size: 22px; font-weight: bold; }
     .message { font-weight: bold; }
   </style>
-  <rect width="1120" height="400" fill="#ffffff"/>
+  <rect width="1120" height="594" fill="#ffffff"/>
   <rect width="1120" height="68" fill="#222222"/>
   <g class="header">
     <text x="36" y="43">Button action in MF</text>
@@ -19,7 +21,7 @@
     <text x="834" y="43">English notice</text>
   </g>
   <rect y="68" width="1120" height="50" fill="#eeeeee"/>
-  <text class="group" x="36" y="101">Single actions observed in stock code</text>
+  <text class="group" x="36" y="101">Snap active · Single actions observed in stock code</text>
   <text x="36" y="156">Exposure lock (AEL)</text>
   <text x="436" y="156">AEL as hold or toggle</text>
   <text x="834" y="156">None</text>
@@ -28,7 +30,7 @@
   <text x="436" y="214">Neither lock</text>
   <text class="message" x="834" y="214">AFL blocked</text>
   <rect y="234" width="1120" height="50" fill="#eeeeee"/>
-  <text class="group" x="36" y="267">Combined actions tested only in simulation</text>
+  <text class="group" x="36" y="267">Snap active · Combined actions tested only in simulation</text>
   <text x="36" y="322">Both locks, separable</text>
   <text x="436" y="322">AEL only</text>
   <text class="message" x="834" y="322">AFL blocked</text>
@@ -36,4 +38,12 @@
   <text x="36" y="380">Both locks, inseparable</text>
   <text x="436" y="380">Neither lock</text>
   <text class="message" x="834" y="380">Button blocked</text>
+  <rect y="400" width="1120" height="50" fill="#eeeeee"/>
+  <text class="group" x="36" y="433">Release and activation checks in the model</text>
+  <text x="36" y="488">Missing assignment on release</text>
+  <text x="490" y="488">The original hold ends.</text>
+  <text x="36" y="530">Snap off · Possible AFL</text>
+  <text x="490" y="530">Snap waits for focus clearance.</text>
+  <text x="36" y="572">Snap off · Unordered toggle</text>
+  <text x="490" y="572">AEL is unknown until checked or reset.</text>
 </svg>

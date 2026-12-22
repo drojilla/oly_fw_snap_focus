@@ -309,13 +309,8 @@ class Body(LockInputs):
         # A movie press needs explicit shortcut context. Its release can
         # still belong to an earlier shortcut after a mode change.
         if raw == MOVIE_RELEASE or (raw == MOVIE_PRESS and binding is not None):
-            if binding is None:
-                binding = self.locks.bindings.get(0x50)
-                if binding is None and 0x50 not in self.locks.held:
-                    self._unbound_release(0x50, sequence)
-                    return False
-            return self.lock_edge(0x50, binding, edge="up" if raw == MOVIE_RELEASE else "down",
-                                  sequence=sequence, generation=generation, now=now, ui_ms=ui_ms).consumed
+            return self._route_lock(0x50, binding, up=raw == MOVIE_RELEASE, buttons=self.held,
+                                    sequence=sequence, generation=generation, now=now, ui_ms=ui_ms).consumed
         if raw in MODE_NOTICES:
             # Stock retains the event. Never infer a bank, detent or new focus mode.
             self.observe(MODE_NOTICES[raw], input_sequence=sequence)
@@ -333,15 +328,12 @@ class Body(LockInputs):
         if logical == MENU:
             self.locks.notice.cancel()
         key = logical & ~1
-        if key in self.locks.held or (key not in self.held and self.draft is None
-                                     and (binding is not None or key in self.locks.bindings)
-                                     and key in SOURCES):
-            decision = self.lock_edge(key, binding if binding is not None else self.locks.bindings.get(key),
-                                      edge="up" if logical != key else "down", sequence=sequence,
-                                      generation=generation, now=now, ui_ms=ui_ms)
-            return decision.consumed
-        if logical != key and key in SOURCES:
-            self._unbound_release(key, sequence)
+        if key in SOURCES:
+            decision = self._route_lock(key, binding, up=logical != key,
+                                        buttons=self.held, setup=self.draft is not None,
+                                        sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
+            if decision is not None:
+                return decision.consumed
         # Only the virtual Fn/menu path can supply a missing input timestamp.
         if sequence is None:
             sequence = self.key_clock + 1

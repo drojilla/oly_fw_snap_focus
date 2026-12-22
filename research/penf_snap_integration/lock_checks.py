@@ -248,3 +248,38 @@ def routed_locks(native=False):
     return [check_routed_case(initial, pair, source, edges)
             for initial, pair in fixtures(native) if initial in ("pending", "ready")
             for source, edges in routed_cases()]
+
+
+def inactive_locks(native=False):
+    """Compare stock work and attempted selection with the controller initially off."""
+    _, pair = next(fixtures(native))
+    rows = []
+    for raw, key in (KEYS["UP_KEY"], KEYS["CUSTOM_KEY"], (MOVIE_PRESS, 0x50)):
+        for sequence in (None, 0, 1, 2, 5):
+            for binding, service in ((Binding(7, profile=0), "AEL"), (Binding(9), "AFL")):
+                body, session = deepcopy(pair)
+                focus = service == "AFL"
+                if key == 0x5C:
+                    for adapter in (body, session):
+                        adapter.bind_lock(key, binding)
+                # Only Fn1 has a registered assignment. The other lookups
+                # disappear before release, including the movie shortcut.
+                for up, stamp in ((False, sequence), (True, 6)):
+                    supplied = None if up or key == 0x5C else binding
+                    args = dict(sequence=stamp, binding=supplied, now=10 + up)
+                    require(not body.route(raw + (up << 16), **args), (key, stamp))
+                    session.key_event(key + up, deadline=103, **args)
+                    expected = Decision(False, (service + ("0" if up else "1"),),
+                                        withdraw=focus and not up)
+                    for adapter in (body, session):
+                        require(adapter.locks.history[-1] == expected, (key, stamp, expected))
+                        require((key in adapter.locks.held) == (not up), (key, stamp))
+                    if not up and focus:
+                        body.reconcile_focus()
+                        session.reconcile_focus()
+                        body.start()
+                        require(body.status == "unavailable", body.status)
+                    require(body.trace.oracle.focus_pending == session.controller.focus_pending
+                            == focus, (key, sequence, up))
+                rows.append((key, sequence, service, body.locks.history, body.trace.record()))
+    return rows

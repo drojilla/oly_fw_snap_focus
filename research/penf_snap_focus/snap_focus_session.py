@@ -21,7 +21,7 @@ class SnapFocusSession(LockInputs):
         self.controller = SnapFocusController()
         self.locks = Locks()
         self._sessions = LensSessions()
-        self._held = set()
+        self._held = {}
         self._key_sequences = {}
         self._key_clock = 0
         self._previous = None
@@ -183,14 +183,10 @@ class SnapFocusSession(LockInputs):
             return None
         if type(event) is int and (event & ~1) in SOURCES:
             key = event & ~1
-            if key in self.locks.held or (key not in self._held and
-                                         (binding is not None or key in self.locks.bindings)):
-                self.lock_edge(key, binding if binding is not None else self.locks.bindings.get(key),
-                               edge="up" if key != event else "down", sequence=sequence,
-                               generation=generation, now=now, ui_ms=ui_ms)
+            decision = self._route_lock(key, binding, up=key != event, buttons=self._held,
+                                        sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
+            if decision is not None:
                 return None
-            if event != key:
-                self._unbound_release(key, sequence)
         if (type(event) is not int or event not in (FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE)
                 or type(sequence) is not int):
             return None
@@ -201,15 +197,15 @@ class SnapFocusSession(LockInputs):
             if press not in self._key_sequences or sequence > self._key_sequences[press]:
                 self._key_sequences[press] = sequence
                 self._key_clock = max(self._key_clock, sequence)
-                self._held.discard(press)
+                self._held.pop(press, None)
             return None
         if sequence <= self._key_clock:
             return None
         self._key_clock = self._key_sequences[event] = sequence
         if event in self._held:
             return None
-        self._held.add(event)
-        if not self.assigned or not self.photo or self.controller.mode_pending:
+        self._held[event] = self.assigned and self.photo and not self.controller.mode_pending
+        if not self._held[event]:
             return None
         if event == FN1_PRESS and (self.active or self.notice == "unavailable"):
             self.disable()
