@@ -7,6 +7,46 @@ from snap_focus_model import (PositionCopy, PositionQuery, Selection, check_d1_q
                               valid_pulse, valid_time)
 
 
+# Ordered lab observations only. No setting setters or stock addresses.
+UNKNOWN_LEVELS = 12
+REFUSALS = ("unavailable", "unsupported", "touch_shutter", "focus_bracketing")
+
+
+@dataclass(frozen=True)
+class SafetySnapshot:
+    """A synchronous read on a known mount with independent exclusion evidence."""
+
+    session: object
+    current: tuple  # 427, 605, 864
+    live: tuple
+    count: int  # 1195
+    covered: bool
+    drained: bool  # Includes pending bracket lens requests, not inferred from count.
+    excluded: bool  # Other brackets, AF, frame, touch, release and EVF pad.
+
+    def levels(self, session):
+        if (session is None or type(self.session) is not type(session) or self.session != session
+                or self.covered is not True or self.drained is not True or self.excluded is not True
+                or type(self.count) is not int or self.count != 0
+                or any(type(row) is not tuple or len(row) != 3 or
+                       any(type(n) is not int or not 0 <= n <= limit
+                           for n, limit in zip(row, (2, 1, 1)))
+                       for row in (self.current, self.live)) or self.current != self.live):
+            return UNKNOWN_LEVELS
+        touch, master, bracket = self.current
+        return touch + 3 * master + 6 * bracket
+
+
+def refusal(levels):
+    if type(levels) is not int or not 0 <= levels < UNKNOWN_LEVELS:
+        return "unavailable"
+    if levels % 3 == 1:
+        return "touch_shutter"
+    if levels >= 6:
+        return "focus_bracketing"
+    return None
+
+
 def valid_switch_sequence(sequence):
     """Only nonzero unsigned 32-bit source IDs can order a level observation."""
     return type(sequence) is int and 0 < sequence <= 0xFFFFFFFF
@@ -61,6 +101,11 @@ class _LiveQuery(PositionQuery):
 class SnapFocusController:
     def __init__(self):
         self.available = 0
+        self.source = None
+        # The original synthetic fixtures supply continuous, drained Off
+        # readings. Once coverage is lost a fresh sample is indispensable.
+        self.levels = 0
+        self.monitored = False
         self._lens_id = None
         self._lens_session = None
         # Standalone transport fixtures start with a qualified first mount.
@@ -72,24 +117,29 @@ class SnapFocusController:
         self._request_id = 0
         self.disable()
 
-    def observe_lens(self, lens_id, lens_session, *, available=0):
+    def observe_lens(self, lens_id, lens_session, *, available=0, source="BIN"):
         """Apply the adapter's verified lens identity and session."""
         # An absent or malformed mount snapshot cannot enable any row.
         if (lens_id is None or lens_session is None
-                or type(available) is not int or not 0 <= available < 128):
+                or source not in ("BIN", "SD") or type(available) is not int or not 0 <= available < 128):
             available = 0
-        changed = (lens_id, lens_session, available) != (self._lens_id, self._lens_session, self.available)
+        source = source if available else None
+        changed = (lens_id, lens_session, available, source) != (
+            self._lens_id, self._lens_session, self.available, self.source)
         if lens_session is None or (changed and self._lens_session is not None):
             self._needs_clearance = True
         if changed:
             self.disable(unavailable=self._target is not None)
-            self.available = available
+            self.available, self.source = available, source
+            if self.monitored:
+                self.levels = UNKNOWN_LEVELS
             self._lens_id = lens_id
             self._lens_session = lens_session
 
     def manual_clearance(self, lens_session, *, sequence=None):
         """Only the adapter may attest to a fresh, independently ordered clear level."""
-        if (not self.mode_pending and not self.focus_pending and lens_session is not None
+        if (not self.mode_pending and not self.focus_pending and self.levels != UNKNOWN_LEVELS
+                and lens_session is not None
                 and lens_session == self._lens_session):
             self.observe_sequence(sequence)
             self._needs_clearance = False
@@ -107,12 +157,35 @@ class SnapFocusController:
 
     def focus_reconciled(self):
         """Independent stock cleanup still needs a subsequent switch observation."""
-        self.focus_pending = False
+        if self.levels != UNKNOWN_LEVELS:
+            self.focus_pending = False
+
+    def safety(self, levels, message=0):
+        """Apply one ordered observation. 1 denotes configuration change,
+        2 escaped work. 69 retires the read until a coherent recheck.
+        """
+        self.monitored = True
+        prior = self.levels
+        active = self._target is not None
+        if (type(message) is not int or message not in (0, 1, 69)
+                or refusal(levels) == "unavailable" or self.mode_pending or self._lens_session is None):
+            self.levels = UNKNOWN_LEVELS
+            self.focus_takeover()
+            self.disable(unavailable=True)
+            return
+        self.levels = UNKNOWN_LEVELS if message == 69 else levels
+        if message or prior != self.levels:
+            self._needs_clearance = True
+            if active or message == 69:
+                self.disable(unavailable=True)
+                self._inactive = refusal(self.levels) or "unavailable"
 
     def mode_indication(self, reason):
         """Withdraw immediately, before stock publishes any destination mode."""
         self.disable()
         self.mode_pending = self._needs_clearance = True
+        if self.monitored:
+            self.levels = UNKNOWN_LEVELS
         if reason == "sleep":
             self.observe_lens(None, None)
 
@@ -159,8 +232,20 @@ class SnapFocusController:
             boundary = self._target.submitted_sequence
         return sequence >= boundary
 
-    def begin(self, distance_mm, calibration, *, tolerance, now, deadline, sequence):
+    def refusal(self, *, fn1):
+        if self.focus_pending or self.mode_pending or self._lens_session is None:
+            return "unavailable"
+        if not self.available and fn1 and self.levels != UNKNOWN_LEVELS:
+            return "unsupported"
+        return refusal(self.levels)
+
+    def begin(self, distance_mm, calibration, *, tolerance, now, deadline, sequence, fn1=False):
         """Invalidate the prior selection and prepare a new A3 command."""
+        reason = self.refusal(fn1=fn1)
+        if reason:
+            self.disable(unavailable=True)
+            self._inactive = reason
+            raise ValueError(reason)
         blocked = (not valid_preset(distance_mm)
                    or not self.available & (1 << PRESETS_MM.index(distance_mm)))
         self.disable(unavailable=blocked or self._needs_clearance or not valid_pulse(tolerance))
@@ -182,6 +267,8 @@ class SnapFocusController:
         """A deadline or a backwards adapter clock ends the active request."""
         if self._clock_failure is not None:
             return self._clock_failure
+        if refusal(self.levels) or self.focus_pending or self.mode_pending:
+            return "unavailable"
         if not valid_time(now):
             return "unavailable"
         if now < self._last_time:

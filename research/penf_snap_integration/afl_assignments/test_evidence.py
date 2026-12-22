@@ -202,13 +202,11 @@ class EvidenceTests(unittest.TestCase):
     def test_notice_catalogue_for_every_active_pair(self):
         self.assertEqual(languages.NOTICES, {
             "enu": {"focus": "AFL blocked", "button": "Button blocked"},
-            "esp": {"focus": "AFL bloqueado", "button": "Botón bloqueado"},
-            "jpn": {"focus": "AFL無効", "button": "ボタン無効"},
         })
         self.assertEqual(languages.TAGS, [r["tag"] for r in LANGS])
         for row in LANGS:
             mode, tag = row["mode"], row["tag"]
-            expected = tag if tag in ("esp", "jpn") else "enu"
+            expected = "enu"
             self.assertEqual(languages.notice_language(mode, tag), expected)
             for kind, text in languages.NOTICES[expected].items():
                 self.assertEqual(languages.notice_asset(mode, tag, kind), text)
@@ -231,7 +229,7 @@ class EvidenceTests(unittest.TestCase):
                     yield [x.strip() for x in line.strip("|").split("|")]
 
         messages = [r[1:] for r in rows("NOTICE.md") if r[0] in ("Focus lock", "Entire assignment")]
-        self.assertEqual(messages, [[languages.NOTICES[tag][kind] for tag in ("enu", "esp", "jpn")]
+        self.assertEqual(messages, [[languages.NOTICES[tag][kind] for tag in ("enu",)]
                                     for kind in ("focus", "button")])
         inventory = [r for r in rows("NOTICE.md") if r[0].isdigit()]
         self.assertEqual(len(inventory), 34)

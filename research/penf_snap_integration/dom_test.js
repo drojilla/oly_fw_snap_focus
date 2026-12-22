@@ -11,6 +11,9 @@ for (const name of names) {
       if (preview.dataset.view !== view) find('view').click();
       assert.equal(preview.dataset.view, view);
       assert.equal(picker.hidden, !frame.picker);
+      assert.equal(pickerSource.textContent, frame.source === 'SD' ? 'TEST' : '');
+      assert.equal(find('menuSource').textContent, pickerSource.textContent);
+      assert.equal(frame.label.startsWith('SNAP·TEST '), frame.source === 'SD' && frame.status !== 'Off');
       assert.equal(frame.available.length, 7);
       assert.equal(picker.dataset.kind, frame.picker || '');
       if (frame.picker === 'strip') {
@@ -32,11 +35,11 @@ for (const name of names) {
                    (notice.startsWith('icon-') ? '' : notice));
       assert.equal(out.dataset.ready, String(frame.status === 'Ready'));
       assert.equal(find('scale').dataset.ready, out.dataset.ready);
-      assert.equal(find('scale').hidden, ['Off', 'Unavailable'].includes(frame.status));
+      assert.equal(find('scale').hidden, ['Off','Unavailable','Turn off touch shutter','Turn off focus bracketing','Lens not supported'].includes(frame.status));
       assert.equal(find('event').textContent, frame.event);
       assert.equal(find('bank').textContent, frame.bank || 'A');
       assert.equal(find('history').children.length, frame.history.length);
-      assert.equal(find('mode').textContent, out.hidden || frame.status === 'Unavailable' ? frame.mode : 'SN');
+      assert.equal(find('mode').textContent, out.hidden || warnings.includes(frame.status) ? frame.mode : 'SN');
       count++;
     }
     find('view').click();
@@ -63,7 +66,6 @@ for (const mm of [1500, 2500, 3500]) {
 }
 find('toggle').click();
 assert.equal(state.value, 'Focusing');
-assert.equal(lockLanguage.options.length, 34);
 let uiMs = 100;
 Object.defineProperty(performance, 'now', {value: () => uiMs});
 find('blockFocus').click();
@@ -78,34 +80,7 @@ assert(lockNotice.hidden);
 find('blockButton').click();
 checkNotice(old);
 assert.equal(lockNotice.textContent, 'Button blocked');
-assert.deepEqual(Object.keys(lockCatalogue).sort(), ['enu', 'esp', 'jpn']);
-for (let mode = 0; mode < 34; ++mode) {
-  lockLanguage.value = String(mode);
-  lockLanguage.onchange();
-  assert(lockNotice.hidden);
-  const [focus, button] = mode === 0 ? ['AFL無効', 'ボタン無効'] :
-                          mode === 4 ? ['AFL bloqueado', 'Botón bloqueado'] :
-                                       ['AFL blocked', 'Button blocked'];
-  find('blockFocus').click();
-  assert.equal(lockNotice.textContent, focus);
-  find('blockButton').click();
-  assert.equal(lockNotice.textContent, button);
-}
-const spanish = lockMenus[4];
-lockMenus[4] = {...spanish, tag: 'enu'};
-for (const mode of ['34', '4']) {
-  lockLanguage.value = mode;
-  lockLanguage.onchange();
-  assert(lockNotice.hidden);
-  find('blockFocus').click();
-  assert(!lockNotice.hidden);
-  assert.equal(lockNotice.textContent, 'AFL blocked');
-  find('blockButton').click();
-  assert(!lockNotice.hidden);
-  assert.equal(lockNotice.textContent, 'Button blocked');
-}
-lockMenus[4] = spanish;
-lockLanguage.value = '1';
+assert.deepEqual(lockCatalogue, {focus:'AFL blocked', button:'Button blocked'});
 find('blockFocus').click();
 find('next').click();
 assert(lockNotice.hidden);
@@ -160,6 +135,39 @@ find('next').click();
 assert.equal(state.value,'Unavailable');
 assert.equal(millimeters[distance],2000);
 assert.equal(request,noRows);
+find('toggle').click();
+lens.value='Uncalibrated';
+lens.onchange();
+find('toggle').click();
+assert.equal(state.value,'Lens not supported');
+lens.value='Synthetic partial';
+lens.onchange();
+restore({version:1,distance_mm:3000});
+assert.equal(millimeters[distance],2000);
+for (const [control,message] of [[touch,'Turn off touch shutter'], [bracket,'Turn off focus bracketing'],
+                                 [pendingLens,'Unavailable']]) {
+  control.checked=true;
+  control.onchange();
+  find('toggle').click();
+  assert.equal(out.textContent,'SNAP·TEST 2.0 m'+message);
+  assert(control.checked);
+  control.checked=false;
+  control.onchange();
+  find('toggle').click();
+  find('toggle').click();
+  assert.equal(state.value,'Focusing');
+  find('hold').click();
+  control.checked=true;
+  control.onchange();
+  find('deliver').click();
+  assert.equal(state.value,message);
+  control.checked=false;
+  control.onchange();
+  find('toggle').click();
+}
+find('toggle').click();
+find('touchEvent').click();
+assert.equal(state.value,'Unavailable');
 find('run').click();
 assert(saved && find('manual').hidden);
 console.log(JSON.stringify({count}));

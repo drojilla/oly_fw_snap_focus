@@ -11,6 +11,18 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round thirty-five
+
+The [current replay](coverage.json) covers 5,024 histories and 48,659
+steps per entry point. The 122 new histories insert a change at each
+of seven delivery points, attempt activation and retry, check drain and
+recovery, or switch between BIN and SD with the same lens identity.
+The oracle treats a missing SD slot as missing even if BIN supplies it.
+It distinguishes unsupported lenses, touch shutter and focus bracketing.
+The paired adapters also receive 507,424 later inputs each. No camera
+inputs are used. See the [integration record](../PLAN.md#round-thirty-five-digest-changes)
+for the isolated GNU comparison.
+
 ## What differed on 2271631
 
 These figures describe the original 4,637 histories before round nineteen.
@@ -139,7 +151,7 @@ The 45,662 controller events retain their original digest.
 
 ## Coverage and reproduction
 
-[4,797 histories and 45,662 event checks per implementation](coverage.json)
+The earlier 4,797 histories and 45,662 event checks per implementation
 include 474 histories ending Ready. The digest covers the event fields in
 ABI order, including distinct null and zero inputs, followed by the oracle status,
 as consecutive compact JSON arrays. [Generation](histories.py) uses these

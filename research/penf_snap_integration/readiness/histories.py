@@ -37,8 +37,27 @@ for name, changes in {
 
 # Numeric expectations independent of the model file. The partial lens is a test fixture.
 PULSES = {300: 110, 500: 93, 1000: 104, 2000: 100, 3000: 107, 5000: 101, None: 98}
-MOUNTS = {"attach": 127, "partial": 108, "unknown": 0, "gap": 5, "single": 8}
+MOUNTS = {"attach": 127, "sd": 108, "partial": 108, "unknown": 0, "gap": 5, "single": 8}
 STEPS = ("left", "right", "cycle")
+
+
+SAFETY = {
+    "off": (0, 0), "touch": (1, 0), "af_frame": (2, 0), "master": (3, 0),
+    "bracket": (6, 0), "both": (10, 0), "pending_lens": (12, 2), "config": (0, 1),
+    "touch57": (12, 57), "touch58": (12, 58), "touch59": (12, 59), "status69": (0, 69),
+}
+
+
+def protection_histories():
+    for token in SAFETY:
+        for i in range(len(QUEUED) + 1):
+            yield "withdrawal", SETUP + QUEUED[:i] + (token,) + QUEUED[i:] + ("callback",), 2000
+        yield "eligibility", ("attach", token, "disable", "clear", "start", "retry") + PATH, 2000
+        yield "drain", (SETUP + PATH + (token, "disable", "off", "focus_clear", "clear",
+                                        "start", "previous") + PATH), 2000
+    for mm in PULSES:
+        yield "override", ("sd", "clear", "start") + PATH, mm
+        yield "swap-source", SETUP + PATH + ("sd", "disable", "clear", "start", "previous") + PATH, mm
 
 
 def lens_histories():
@@ -88,15 +107,20 @@ def events(words, mm=2000):
             mm = chosen
         if word in MOUNTS:
             mask = MOUNTS[word]
-            offset = 200 if word == "partial" else 0
+            offset = 200 if word in ("partial", "sd") else 0
             op, args = Op.ATTACH, dict(value=mask)
+            if word == "sd":
+                args["sd"] = 1
+        elif word in SAFETY:
+            levels, message = SAFETY[word]
+            op, args = Op.SAFETY, dict(levels=levels, value=message)
         elif word == "strip":
             op, args = Op.TICK, {}
         elif word == "start":
             distance = 0xffffffff if mm is None else mm
             previous = retired = owner, attempt, query
             deadline = now + 100
-            op, args = Op.START, dict(mm=distance, calibration_session=mount, calibration_mm=distance,
+            op, args = Op.START, dict(mm=distance, value=1, calibration_session=mount, calibration_mm=distance,
                                      target=PULSES[mm] + offset, tolerance=1, deadline=deadline)
         elif word == "previous":
             op, args = Op.CALLBACK, dict(zip(ids, previous))

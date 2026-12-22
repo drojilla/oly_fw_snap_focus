@@ -53,8 +53,12 @@ class Console(unittest.TestCase):
         self.assertIn("Editing", lab.step("setup")["event"])
         for command in ("up", "right", "ok"):
             lab.step(command)
+        # The independent assignment survives. No distance can be confirmed
+        # on the empty mount and the next Fn1 only dismisses the notice.
         self.assertTrue(lab.body.assigned)
-        self.assertEqual(lab.step("fn1")["status"], "Unavailable")
+        self.assertFalse(lab.body.store.record)
+        self.assertEqual(lab.body.status, "unavailable")
+        self.assertEqual(lab.step("fn1")["status"], "Off")
         lab.step("attach")
         lab.step("clear")
         self.assertEqual(lab.step("fn1")["status"], "Focusing")
@@ -124,6 +128,8 @@ const clearTimeout = fn => {if (pending === fn) pending = null};
         checks = """
 byId('fn1').click();
 byId('fn2').click();
+assert.equal(byId('snap').textContent,'SNAP·TEST');
+assert(!byId('menuSource').hidden && !byId('stripSource').hidden);
 for (const [direction, expected] of [['Up',5], ['Down',2], ['Down',1]]) {
   byId('rear' + direction).click();
   assert.deepEqual([state, selected, stripOpen], ['Focusing', expected, true]);
@@ -146,6 +152,39 @@ byId('fn2').click();
 byId('rearDown').click();
 assert.deepEqual([state, selected, stripOpen, pending], ['Unavailable', 2, false, null]);
 assert(!strip.hidden && choices.every(c => c.attributes['aria-disabled'] && !c.attributes['aria-current']));
+byId('fn1').click();
+byId('fn1').click();
+assert.equal(byId('status').textContent,'Lens not supported');
+byId('fn1').click();
+byId('lens').onchange({target:{value:'17'}});
+assert(byId('menuSource').hidden && byId('stripSource').hidden);
+for(const [id, text] of [['touch','Turn off touch shutter'], ['bracket','Turn off focus bracketing'],
+                       ['pendingLens','Unavailable']]){
+  byId(id).checked=true;
+  byId('fn1').click();
+  assert.equal(byId('status').textContent,text);
+  assert(byId(id).checked && !active());
+  byId(id).checked=false;
+  byId('fn1').click();
+  byId('fn1').click();
+  pending();
+  byId(id).checked=true;
+  byId(id).onchange();
+  assert(!active() && byId('zone').hidden && byId('scale').hidden);
+  assert.equal(byId('status').textContent,text);
+  byId(id).checked=false;
+  byId('fn1').click();
+}
+for (const id of ['touchEvent', 'touchIcon', 'touchEnd']) {
+  for (const ready of [false, true]) {
+    byId('fn1').click();
+    if (ready) pending();
+    byId(id).click();
+    assert(!active() && !pending && byId('zone').hidden && byId('scale').hidden);
+    assert.equal(byId('status').textContent, 'Unavailable');
+    byId('fn1').click();
+  }
+}
 """
         code = "\n".join([(verify.HERE / "dom.js").read_text(), setup, script, checks])
         subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=20)

@@ -3,14 +3,13 @@
 Scope is Olympus PEN-F E122 stock 3.1 build 3101. [Reproduction and input
 hashes](README.md#reproduction) apply throughout. S marks static data or
 code, N a bounded run with modeled inputs. The offline preview implements
-two notices in English, Spanish and Japanese. Every other stock menu
-uses English. The camera keeps its own menu language. Physical display
-and firmware integration remain open.
+two English notices across all menu languages. Physical display and
+firmware integration remain open.
 
-| Action suppressed | English (enu) | Spanish (esp) | Japanese (jpn) |
-| --- | --- | --- | --- |
-| Focus lock | AFL blocked | AFL bloqueado | AFL無効 |
-| Entire assignment | Button blocked | Botón bloqueado | ボタン無効 |
+| Action suppressed | English |
+| --- | --- |
+| Focus lock | AFL blocked |
+| Entire assignment | Button blocked |
 
 ## Try the virtual label
 
@@ -22,12 +21,10 @@ python3 -B research/penf_snap_integration/preview.py research/penf_snap_integrat
 ```
 
 In the local page select **Exposure and focus locks · Text and icons**.
-Step through a hold, both notices in each language, a German menu using
-English, a simulated width failure and an escaped request. In **Explore
-controls**, enable Snap, select **Menu language** and use **Try focus lock**
-or **Try inseparable locks**. ESP and JPN select Spanish and Japanese.
-All 32 other settings show English. The sandbox demonstrates appearance.
-The replay uses decisions from the virtual button model.
+Step through a hold, both notices, a simulated width failure and an
+escaped request. In **Explore controls**, enable Snap and use **Try
+focus lock** or **Try inseparable locks**. The replay uses decisions
+from the virtual button model.
 
 The [lock model](../../penf_snap_focus/snap_focus_locks.py) selects the
 text or icon once at the blocked press. Both virtual displays return
@@ -142,16 +139,15 @@ ID shared by the style name and font headers. Slot identifies the primary
 candidate glyph index. All rows also have slot 4 for at least basic Latin.
 Glyphs counts unique candidate code points. Unmatched counts distinct
 code points from the stock string pool absent from the inspected slots.
-Notice gives the Snap text tag selected for each ID. Only IDs 0 and 4
-select a language other than English.
+Notice gives the Snap text tag selected for each ID. Every menu uses English.
 
 | ID | Language | Tag | A/B | LC | Text | Font | Face | Slot | Script needed | Glyphs | Unmatched | Notice |
 | ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
-| 0 | Japanese | jpn | 33/33 | 25 | 17 | 51 | 11 | 3 | Han + Kana | 682 | 30 | jpn |
+| 0 | Japanese | jpn | 33/33 | 25 | 17 | 51 | 11 | 3 | Han + Kana | 682 | 30 | enu |
 | 1 | English | enu | 0/0 | 0 | 8 | 42 | 15 | 4 | Latin | 95 | 0 | enu |
 | 2 | German | deu | 7/9 | 2 | 6 | 40 | 23 | 4 | Latin with accents | 104 | 0 | enu |
 | 3 | French | fra | 9/6 | 1 | 12 | 46 | 19 | 4 | Latin with accents | 110 | 1 | enu |
-| 4 | Spanish | esp | 15/3 | 3 | 9 | 43 | 27 | 4 | Latin with accents | 105 | 1 | esp |
+| 4 | Spanish | esp | 15/3 | 3 | 9 | 43 | 27 | 4 | Latin with accents | 105 | 1 | enu |
 | 5 | Simplified Chinese | chs | 2/27 | 26 | 2 | 36 | 31 | 1 | Han | 810 | 47 | enu |
 | 6 | Traditional Chinese | cht | 3/30 | 27 | 3 | 37 | 35 | 2 | Han | 812 | 49 | enu |
 | 7 | Korean | kor | 1/28 | 28 | 18 | 52 | 39 | 6 | Hangul | 614 | 26 | enu |
@@ -208,33 +204,24 @@ are distinguished by LC and style name. The unmatched count excludes
 NUL, CR and LF. Other resources, unused messages or additional formatting
 may account for gaps. These counts cannot establish how many labels render correctly.
 
-The probe verifies both selected notices and both English notices
-against each active font. Bank 51 (face 11, slots 3 and 4) indexes all
-eight distinct characters in the Japanese pair, including Latin AFL.
-The [space study](../code_space/evidence.json) checks all nine Japanese
-strings, including the three errors and possible later SD indicator.
-All 36 distinct characters have descriptors, including 33 outside ASCII.
-Its saved subset lists only the code points needed by our strings. The
-[input-free test](../code_space/test_evidence.py) rejects unverified
-characters and simulates a missing 効 (U+52B9). No inspected index
-contains U+221E. See [stock OSD constraints](../../../docs/tooling/pen-f/RESOURCES.md).
+The probe checks both English notices against each active font.
+See [stock OSD constraints](../../../docs/tooling/pen-f/RESOURCES.md).
+
+The [English stock font check](../code_space/README.md#owner-language-policy-of-2026-12-22)
+covers all notice letters. The separate SD status tag lacks a candidate
+for U+00B7 in every surveyed index. Its middle dot still needs a
+qualified display path.
 
 ## Proposed catalogue and fallback
 
-Use setting 1509 and its resource tag. Only 0 with jpn selects Japanese
-and 4 with esp selects Spanish. Every other combination, including an
-unknown ID or a mismatched tag, selects English for a new blocked press.
-Reloading cancels any old notice. The stock [resource check](languages.py)
-still requires a valid pair. Selecting English for the virtual label gives
-no assurance that a failed or partial load left a usable font on camera.
+A new blocked press always uses English, including after an unknown
+setting 1509 or mismatched tag. Reloading cancels any old notice.
+The [resource check](languages.py) still requires a valid pair.
 Verify the active font and load generation before physical drawing.
 
 The [budget](../code_space/README.md#owner-language-policy-of-2026-12-22)
-counts terminated UTF-16LE. The two strings take 54 bytes in English,
-60 in Spanish and 24 in Japanese. The six offsets add 12 bytes, giving
-150 bytes already included in the 328-byte title and message pool.
-Reuse stock fonts with zero additional font bytes. No stock string ID,
-placement address or writable camera storage is assigned here.
+counts 54 bytes of terminated UTF-16LE and two two-byte offsets for
+the lock notices. Physical font reuse is unverified.
 
 If the text cannot fit, the preview can show a crossed-out focus bracket
 or a crossed-out button for the corresponding action. These original CSS
@@ -243,6 +230,5 @@ transient notice and keep the actual status.
 
 **Open physical checks.** Review wording, shape, spacing, clipping, icon
 comprehension and one-second legibility on LCD and EVF after language
-and panel changes. If stock Japanese glyph reuse fails on the camera,
-drop only Japanese and use English for ID 0. Keep Spanish for ID 4.
+and panel changes.
 Recheck layout and the budget before proceeding. Do not add font data.

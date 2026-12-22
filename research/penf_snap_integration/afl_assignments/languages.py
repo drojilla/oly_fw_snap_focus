@@ -102,7 +102,7 @@ def resource(mode, strings, fonts, common_ids):
     used = set(map(ord, text[8:first-TEXT].decode("utf-16le"))) - {0, 10, 13}
     language = notice_language(mode, name)
     require(language is not None, "Unexpected setting 1509 and font tag pair")
-    check_glyphs((*NOTICES[language].values(), *NOTICES["enu"].values()), glyphs)
+    check_glyphs(NOTICES["enu"].values(), glyphs)
     ranges = {"Latin extended": (0xC0, 0x250), "Greek": (0x370, 0x400),
               "Cyrillic": (0x400, 0x500), "Thai": (0xE00, 0xE80), "Kana": (0x3040, 0x3100),
               "Han": (0x4E00, 0xA000), "Hangul": (0xAC00, 0xD7B0)}

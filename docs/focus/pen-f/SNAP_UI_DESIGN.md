@@ -23,17 +23,18 @@ and [lock assignments](../../../research/penf_snap_integration/afl_assignments/R
 show why MF alone cannot guarantee this. Keep both shutter stages available.
 Withdraw Ready and the painted zone if focus through exposure is uncertain.
 
-**Disable touch shutter while Snap is active in the first release.**
-The [static touch study](../../../research/penf_snap_focus/TOUCH-STUDY.md)
-found a possible release in MF that bypasses both shutter keys. The
-[mechanism study](../../../research/penf_snap_focus/TOUCH-MECHANISM.md)
-recommends leaving the user's setting untouched. If touch shutter is on,
-show **Turn off touch shutter** and keep Snap off. Withdraw Snap if it
-becomes enabled or any touch shooting or release message arrives. Even
-with touch shutter off, require verified suppression of every touch
-release path and no pending gesture, AF or release before taking over
-focus. This proposal awaits integration and physical checks. Touch
-shooting with Snap is a version-two candidate.
+**Leave touch shutter and focus bracketing to the photographer.**
+[Option B](../../../research/penf_snap_focus/TOUCH-MECHANISM.md#proposed-c1c5-wording-for-the-next-round)
+refuses Snap with **Turn off touch shutter** for setting 427 = 1 or
+**Turn off focus bracketing** for 864 = 1, even with 605 Off.
+Touch shutter takes priority when both are On. Snap never writes, saves
+or restores either setting. Withdraw on a change, any touch shooting
+message (57, 58 or 59), coverage loss or possible competing work.
+Clear the zone and retire the request before accepting another result.
+A zero count alone cannot rule out a pending bracket lens request.
+The model requires verified drain, independent focus reconciliation
+after a conflict and fresh manual clearance before explicit restart.
+Real observation and physical exclusion remain open.
 
 ## 2. Physical buttons and distance strip
 
@@ -83,7 +84,21 @@ request and any confirmation unchanged.
 An explicit choice in AF/MF, a restored preference or the 2 m default
 must pass the same eligibility check before use. If the requested row
 is grey, show **Unavailable**, cancel any pending confirmation, restore
-normal focus and issue no move. Never substitute a nearby distance.
+normal focus and issue no move. A rejected confirmation in either
+editor leaves both the previous distance and the stored record intact.
+Defer restoration until the mounted profile admits that exact value.
+Never substitute a nearby distance.
+
+Only a recognised profile with an eligible row permits activation.
+Fn1 on an unrecognised mounted lens shows **Lens not supported**.
+[A qualified SD record](../../../research/penf_snap_focus/calibration_loading/README.md#3-hybrid-staging-and-promotion)
+replaces BIN for its own identity, including missing rows. Show
+**SNAP·TEST** on LCD and EVF and **TEST** in AF/MF and the strip.
+Re-evaluate on every source change. All Snap messages are English,
+independent of the stock language. All 34 [surveyed font indexes](../../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22)
+lack U+00B7. The middle dot is visible in the desktop design. Its
+physical rendering still needs verification.
+
 Whenever Snap withdraws, close its editors. New arrows and dial turns
 return to stock. A held press keeps its owner through release.
 

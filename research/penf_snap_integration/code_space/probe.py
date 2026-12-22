@@ -19,7 +19,7 @@ import compact
 import supply
 
 MANIFEST = "e5d33058884c8bb6e078fb1033256e1f7d8734a267496310f527ba401ccf91ae"
-BASELINE = "0c797eeda24f6128967b0a0c9db34a94c613bf5da096e0bd34c387c7e60d9414"
+BASELINE = "98f678dece9480619cd90d31f3bf305712175de20ef9881b2271ce2c3cdbe83e"
 
 
 def measurements():
@@ -79,7 +79,7 @@ def sources():
     files += [ROOT / "tools" / f"penf_{name}.py" for name in (
         "emulator", "probe", "boot_emulator", "diagnostic_lifetime_probe", "code_space_audit",
         "code_space_load_probe")]
-    files += [FOCUS / "snap_focus_notices.py", FOCUS / "calibration_loading/calibration_file.py",
+    files += [FOCUS / "snap_focus_ui.py", FOCUS / "snap_focus_notices.py", FOCUS / "calibration_loading/calibration_file.py",
               FOCUS / "calibration_loading/evidence.json"]
     return verify.fingerprints(files)
 
@@ -102,8 +102,7 @@ def report():
     data = supply.survey(blocks)
     rows = data["sections"]
     sites = site_windows(blocks["0x100"], rows)
-    costs = {name: budget.planning(rows, measurements_now["variants"]["inline"]["size"], name)
-             for name in catalogue.COUNTS}
+    costs = {"en": budget.planning(rows, measurements_now["variants"]["inline"]["size"])}
     glyphs = catalogue.glyphs()
     comparison = differential(offline, measurements_now)
     verify.compare(sources(), fingerprints, "study inputs after run")

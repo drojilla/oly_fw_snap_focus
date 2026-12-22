@@ -280,7 +280,7 @@
       </div>
       <div class="afbox" id="target"></div>
       <div class="strip" id="strip" hidden>
-        <span>m</span><span class="arrow">◀</span><span class="arrow">▶</span>
+        <b id="stripSource" hidden>TEST</b><span>m</span><span class="arrow">◀</span><span class="arrow">▶</span>
       </div>
       <div class="bottom"><span>1/500</span><b id="aperture"></b><span><span id="ev"></span> EV</span></div>
       <div class="shot" id="shot" hidden></div>
@@ -292,12 +292,12 @@
       <label class="label" for="lens">Lens <b id="availability"></b></label>
       <select id="lens">
         <option value="17">M.Zuiko Digital 17 mm f/1.8</option>
-        <option value="partial">Synthetic test lens · partial rows</option>
+        <option value="partial">Synthetic test lens · SD override</option>
         <option value="14">Panasonic Lumix G 14 mm f/2.5</option>
       </select>
     </div>
     <div>
-      <span class="label">AF/MF · Snap distance (m)</span>
+      <span class="label">AF/MF · Snap distance (m) <b id="menuSource" hidden>TEST</b></span>
       <div id="startingDistance" role="group" aria-label="Apply a Snap distance"></div>
     </div>
     <div class="row">
@@ -325,6 +325,16 @@
       <button id="half">Half-press <kbd>H</kbd></button>
       <button id="full">Shutter <kbd>Space</kbd></button>
     </div>
+    <div>
+      <label class="label"><input type="checkbox" id="touch"> Touch shutter</label>
+      <label class="label"><input type="checkbox" id="bracket"> Focus bracketing</label>
+      <label class="label"><input type="checkbox" id="pendingLens"> Pending bracket lens request</label>
+      <div class="row" aria-label="Touch shooting messages">
+        <button id="touchEvent">Start · 57</button>
+        <button id="touchIcon">Icon · 58</button>
+        <button id="touchEnd">End · 59</button>
+      </div>
+    </div>
     <div class="readout">
       <p id="range" role="status"></p>
       <ul id="log" aria-label="Activity, newest first" aria-live="polite"></ul>
@@ -339,7 +349,8 @@
       The 14 mm preview is all grey pending a compatibility check. No strip step can change the distance.
       Choosing a grey row in AF/MF stops Snap. A menu edit cannot turn Snap on.
       Only Fn1 dismisses <b>Unavailable</b>. Release it and press again to try a usable distance.</p>
-    <p><b>Touch shutter is off during Snap.</b> With the strip closed, camera arrows keep AF target selection.
+    <p><b>Turn off touch shutter and focus bracketing before enabling Snap.</b>
+      Snap never changes these settings. A touch shooting message cancels confirmation. With the strip closed, camera arrows keep AF target selection.
       Keyboard ← and → simulate the rear dial. Front dial behaviour with the strip open is unverified.</p>
   </div>
 </main>
@@ -453,6 +464,7 @@ const syntheticMinimum = 1;
 const lenses = {
   17: { presets: new Set(distances), apertures: apertures17 },
   partial: {
+    source: "SD",
     minimum: syntheticMinimum,
     presets: new Set(distances.filter(m => m >= syntheticMinimum && m !== 3)),
     apertures: apertures17
@@ -559,10 +571,14 @@ function render() {
     `Snap ${state}${showLabel ? " at " + metres(distance) : ""}, f/${aperture}, ${ev} EV, ${remaining} shots left`);
   byId("availability").textContent = preview ? "Compatibility unknown" : `${lens.presets.size} simulated presets`;
   byId("af").textContent = on ? "MF" : "S-AF";
+  const test = lens.source === "SD";
+  byId("snap").textContent = test ? "SNAP·TEST" : "SNAP";
+  byId("menuSource").hidden = byId("stripSource").hidden = !test;
   byId("snap").hidden = !showLabel;
   byId("target").hidden = on;
   byId("distance").textContent = showLabel ? metres(distance) : "";
-  byId("status").textContent = showLabel ? state : "";
+  const refusal = ["Turn off touch shutter", "Turn off focus bracketing", "Lens not supported"].includes(notice);
+  byId("status").textContent = state === "Unavailable" && refusal ? notice : showLabel ? state : "";
   byId("aperture").textContent = "F" + (aperture < 10 ? aperture.toFixed(1) : aperture);
   byId("ev").textContent = ev;
   byId("count").textContent = remaining;
@@ -625,6 +641,22 @@ byId("lens").onchange = event => {
   render();
 };
 
+function interference() {
+  if (byId("pendingLens").checked) return "Pending bracket lens request";
+  if (byId("touch").checked) return "Turn off touch shutter";
+  if (byId("bracket").checked) return "Turn off focus bracketing";
+  return "";
+}
+
+for (const id of ["touch", "bracket", "pendingLens"]) {
+  byId(id).onchange = () => {
+    if (active()) unavailable(interference() || "Settings changed");
+  };
+}
+for (const id of ["touchEvent", "touchIcon", "touchEnd"]) {
+  byId(id).onclick = () => unavailable("Touch shooting message");
+}
+
 function requestDistance() {
   clearTimeout(focusTimer);
   const distance = distances[cursor];
@@ -634,10 +666,12 @@ function requestDistance() {
     else unavailable("No calibration at " + metres(distance));
     return;
   }
+  if (interference()) return unavailable(interference());
   selected = distance;
   state = "Focusing";
   log(`Focusing at ${metres(distance)}…`);
   focusTimer = setTimeout(() => {
+    if (interference()) return unavailable(interference());
     state = "Ready";
     log(`Ready at ${metres(distance)}. Simulated confirmation.`);
     render();
@@ -649,6 +683,8 @@ function toggleSnap() {
   stripOpen = false;
   if (state === "Off") {
     cursor = distances.indexOf(selected);
+    if (!lens.presets.size) return unavailable("Lens not supported");
+    if (interference()) return unavailable(interference());
     requestDistance();
   } else {
     clearTimeout(focusTimer);
@@ -711,6 +747,7 @@ function halfPress() {
 }
 
 function shoot() {
+  if (active() && interference()) unavailable(interference());
   closeStrip("Shutter");
   remaining = Math.max(0, remaining - 1);
   clearTimeout(shutterTimer);
@@ -740,7 +777,7 @@ bind("full", " ", shoot);
 
 document.addEventListener("keydown", event => {
   if (event.ctrlKey || event.altKey || event.metaKey) return;
-  if (event.target.matches?.("select, summary")) return;
+  if (event.target.matches?.("select, summary, input")) return;
   if (event.target.closest?.("#startingDistance") && ["Enter", " "].includes(event.key)) return;
   const key = event.key.toLowerCase();
   const action = shortcuts.get(key);

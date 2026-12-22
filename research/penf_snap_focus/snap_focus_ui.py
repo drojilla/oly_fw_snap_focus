@@ -37,6 +37,9 @@ def restore_distance(record):
 
 
 _STATUS_LABELS = {
+    "unsupported": "Lens not supported",
+    "touch_shutter": "Turn off touch shutter",
+    "focus_bracketing": "Turn off focus bracketing",
     "pending": "Focusing",
     "ready": "Ready",
     "unavailable": "Unavailable",
@@ -46,7 +49,7 @@ _STATUS_LABELS = {
 }
 
 
-def display_snap(distance_mm, controller_state, *, notice=None):
+def display_snap(distance_mm, controller_state, *, notice=None, source=None):
     """Project a controller state to the shared LCD and EVF indicator."""
     if controller_state == "off":
         return None
@@ -54,5 +57,6 @@ def display_snap(distance_mm, controller_state, *, notice=None):
         raise ValueError("Unknown Snap Focus preset")
     distance = "∞" if distance_mm is None else f"{distance_mm / 1000:.1f} m"
     status = _STATUS_LABELS.get(controller_state, "Unavailable")
-    return SnapDisplay(f"SNAP {distance}", status, controller_state == "ready",
+    tag = "SNAP·TEST" if source == "SD" else "SNAP"
+    return SnapDisplay(f"{tag} {distance}", status, controller_state == "ready",
                        notice if controller_state in ("pending", "ready") else None)

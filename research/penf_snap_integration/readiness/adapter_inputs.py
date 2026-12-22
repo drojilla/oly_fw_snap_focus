@@ -11,12 +11,12 @@ def check_adapters(body, session):
     """Compare input ownership and Snap state without advancing delivery time."""
     raw, logical = body.locks, session.locks
     ref, engine = body.trace.oracle, session.controller
-    left = (body.availability, body.picker, body.key_clock, body.held, raw.fault, raw.held, raw.focus_keys,
+    left = (body.source, ref.engine.levels, body.availability, body.picker, body.key_clock, body.held, raw.fault, raw.held, raw.focus_keys,
             raw.bindings, raw.slot, raw.latched, body.draft, body.assigned, body.distance,
             body.switch_clock if body.lens else None,
             body.active, body.mode, body.previous, body.photo_available, body.lens is not None,
             ref.clear, ref.focus_pending, ref.engine.mode_pending, body.status)
-    right = (session.availability, session.picker, session.key_clock, session.held, logical.fault, logical.held, logical.focus_keys,
+    right = (session.source, engine.levels, session.availability, session.picker, session.key_clock, session.held, logical.fault, logical.held, logical.focus_keys,
              logical.bindings, logical.slot, logical.latched, session.draft, session.assigned, session.distance,
              session._manual_sequence if session.session else None,
              session.active, session.mode, session._previous, session.photo_available, session.session is not None,

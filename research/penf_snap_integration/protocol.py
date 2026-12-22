@@ -34,11 +34,12 @@ class Op(IntEnum):
     PHOTO = 23
     AFL_ON = 24
     FOCUS_CLEAR = 25
+    SAFETY = 26
 
 
 # Synthetic body-wide notifications, separate from the stock event numbers.
 MODE_INDICATIONS = (Op.MODE_DIAL, Op.BANK, Op.MYSET, Op.MOVIE, Op.PLAYBACK, Op.SLEEP)
-WITHDRAWALS = (*MODE_INDICATIONS, Op.LOST, Op.ATTACH, Op.AFL_ON)
+WITHDRAWALS = (*MODE_INDICATIONS, Op.LOST, Op.ATTACH, Op.AFL_ON, Op.SAFETY)
 
 
 class Status(IntEnum):
@@ -49,6 +50,9 @@ class Status(IntEnum):
     TRANSFER_ERROR = 4
     TIMEOUT = 5
     OUT_OF_TOLERANCE = 6
+    UNSUPPORTED = 7
+    TOUCH_SHUTTER = 8
+    FOCUS_BRACKETING = 9
 
 
 def words(record):
@@ -75,6 +79,8 @@ class Event:
     pulse: int = 0
     reply_pulse: int = 0
     echo: int = 0
+    sd: int = 0
+    levels: int = 0
 
     def pack(self):
         values = astuple(self)
@@ -130,6 +136,9 @@ class State:
     mode_pending: int = 0
     focus_pending: int = 0
     available: int = 0
+    sd: int = 0
+    levels: int = 0
+    monitored: int = 0
 
     @property
     def name(self):

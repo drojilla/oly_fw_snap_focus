@@ -1,7 +1,7 @@
 """Opt-in interaction model for PEN-F 3101. No input, display or lens I/O."""
 
-from snap_focus_calibration import preset_mask, rows_for
-from snap_focus_controller import SnapFocusController
+from snap_focus_calibration import mount_profile, preset_mask
+from snap_focus_controller import REFUSALS, UNKNOWN_LEVELS, SnapFocusController
 from snap_focus_locks import OK, DistancePicker, LockInputs
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
@@ -29,7 +29,9 @@ class SnapFocusSession(LockInputs):
         self.mode = mode
         self.assigned = assigned is True
         self.photo = True
-        self.distance = restore_distance(preference)
+        self.distance = restore_distance(None)
+        if preference is not None:
+            self._restore = restore_distance(preference)
         self.notice = None
 
     @property
@@ -93,15 +95,33 @@ class SnapFocusSession(LockInputs):
 
     def focus_takeover(self, *, input_sequence=...):
         self._observation(input_sequence)
-        interrupted = self.active or self.notice == "unavailable"
+        interrupted = self.active or self.notice in REFUSALS
         self.disable()
         self.controller.focus_takeover()
         self.manual = None
         if interrupted:
             self.notice = "unavailable"
 
+    @property
+    def _mount_session(self):
+        return self.session
+
+    def _safety(self, levels, message, ordered):
+        c = self.controller
+        before = c.levels
+        c.safety(levels, message)
+        if message or c.levels != before or c.levels == UNKNOWN_LEVELS:
+            self.manual = None
+            self._manual_sequence = self.key_clock
+            self.close_editors()
+            self.locks.notice.cancel()
+            if self.active or c.levels == UNKNOWN_LEVELS:
+                reason = c._inactive
+                self.disable()
+                self.notice = reason if reason in REFUSALS else "unavailable"
+
     def reconcile_focus(self):
-        if not self.locks.conflicting:
+        if not self.locks.conflicting and self.controller.levels != UNKNOWN_LEVELS:
             self.controller.focus_reconciled()
             self._manual_sequence = self._key_clock
 
@@ -109,10 +129,11 @@ class SnapFocusSession(LockInputs):
         """Distinguish polling a stable ID from a known remount of the same lens."""
         if not self._observation(input_sequence):
             lens_id = None
-        rows = rows_for(lens_id, () if profiles is ... else profiles)
+        source, rows = mount_profile(lens_id, () if profiles is ... else profiles)
         # A plain poll preserves the mounted snapshot. Replacing the table
         # for the same identity requires another clearance and request.
-        if remount or (profiles is not ... and lens_id == self.lens and rows != self.profiles):
+        if remount or (profiles is not ... and lens_id == self.lens and
+                       (rows != self.profiles or (source if rows else None) != self.source)):
             self._sessions.invalidate()
         session = self._sessions.observe(lens_id)
         if session != self.session:
@@ -123,9 +144,8 @@ class SnapFocusSession(LockInputs):
             self.session = session
             self.manual = None
             self._manual_sequence = self._key_clock if session is not None else None
-            self.lens = lens_id
-            self.profiles = rows
-            self.controller.observe_lens(lens_id, session, available=preset_mask(self.profiles))
+            self._mount(lens_id, source, rows)
+            self.controller.observe_lens(lens_id, session, available=preset_mask(rows), source=source)
         return session
 
     def observe_movement(self, target, sequence, *, now, input_sequence=...):
@@ -170,7 +190,7 @@ class SnapFocusSession(LockInputs):
         if engaged is not False:
             self.close_editors()
         self.manual = (engaged if type(engaged) is bool and not self.controller.mode_pending
-                       and not self.controller.focus_pending else None)
+                       and not self.controller.focus_pending and self.controller.levels != UNKNOWN_LEVELS else None)
         if self.manual is False:
             self.controller.manual_clearance(session, sequence=controller_sequence)
             if self.locks.fault and self.photo_available:
@@ -240,34 +260,41 @@ class SnapFocusSession(LockInputs):
         elif event == OK:
             draft, self.draft = self.draft, None
             changed = draft.distance != self.distance
-            self.assigned, self.distance = draft.assigned, draft.distance
+            self.assigned = draft.assigned
+            if draft.distance not in self.profiles:
+                self.disable()
+                self.notice = "unavailable"
+                return None
+            self.distance = draft.distance
             if not draft.enabled:
                 self.disable()
-                if changed and self.distance not in self.profiles:
-                    self.notice = "unavailable"
                 return None
             if self.active and not changed:
                 return None
-        elif event == FN1_PRESS and (self.active or self.notice == "unavailable"):
+        elif event == FN1_PRESS and (self.active or self.notice in REFUSALS):
             self.disable()
             return None
 
         # A failed selection invalidates the previous request, including ready.
         self.disable()
-        if self.session is None or self.manual is not False or self.mode is None:
+        if self.session is None or self.mode is None or self.manual is not False:
+            self.notice = self.controller.refusal(fn1=event == FN1_PRESS) or "unavailable"
+            return None
+        if self.distance not in self.profiles and event != FN1_PRESS:
             self.notice = "unavailable"
             return None
         profile = self.profiles.get(self.distance)
-        if calibration is not ... and calibration != profile:
+        if profile and calibration is not ... and calibration != profile:
             self.notice = "unavailable"
             return None
         try:
             request = self.controller.begin(
-                self.distance, profile, tolerance=tolerance, now=now,
+                self.distance, profile, tolerance=tolerance, now=now, fn1=event == FN1_PRESS,
                 deadline=deadline, sequence=sequence if controller_sequence is ... else controller_sequence,
             )
         except ValueError:
-            self.notice = "unavailable"
+            reason = self.controller.state(now)
+            self.notice = reason if reason in REFUSALS else "unavailable"
             return None
         self.locks.start()
         self._previous, self.mode = self.mode, "MF"
@@ -279,4 +306,4 @@ class SnapFocusSession(LockInputs):
     def display(self, now, *, ui_ms=..., warning=False, focus_neutral=True):
         notice = self._display_notice(ui_ms, warning, focus_neutral)
         status = self._sync_status(now)
-        return display_snap(self.distance, status, notice=notice)
+        return display_snap(self.distance, status, notice=notice, source=self.source)

@@ -19,7 +19,7 @@ DATA = json.loads((HERE / "afl_assignments/evidence.json").read_bytes())
 
 class Interruptions(unittest.TestCase):
     def test_late_escaped_request_retires_selection_and_blocks_restart(self):
-        self.assertEqual(STATE_WORDS.size, 96)
+        self.assertEqual(STATE_WORDS.size, 108)
         for seq in (None, 0, -1, True, 3, 9, 10, 11, 1 << 32):
             tr = mounted()
             tr.begin()
@@ -183,21 +183,20 @@ class LockRouting(unittest.TestCase):
             mode, tag = row["mode"], row["tag"]
             notice = self.body.locks.notice
             notice.language(mode, tag)
-            language = tag if tag in ("esp", "jpn") else "enu"
+            language = "enu"
             for kind, text in languages.NOTICES[language].items():
                 for fits in (True, False):
                     notice.fits = fits
                     notice.show(10, self.key, kind)
                     self.assertEqual(self.body.display(ui_ms=10).notice, text if fits else "icon-" + kind)
 
-    def test_preview_localizes_live_decisions_and_keeps_icon_controls(self):
+    def test_preview_shows_english_decisions_and_keeps_icon_controls(self):
         from workflow import lock_preview
         frames = lock_preview()
         self.assertEqual([f.get("notice") for f in frames], [
-            None, "AFL blocked", "Button blocked", None, "AFL bloqueado", "Botón bloqueado",
-            None, "AFL無効", "ボタン無効", None, "AFL blocked", "Button blocked", None,
+            None, "AFL blocked", "Button blocked", None,
             "icon-focus", "icon-button", None, None])
-        self.assertEqual([f["remaining"] for f in frames if "notice" in f], [1000] * 10)
+        self.assertEqual([f["remaining"] for f in frames if "notice" in f], [1000] * 4)
 
 class EdgeCases(unittest.TestCase):
 
@@ -239,7 +238,7 @@ class EdgeCases(unittest.TestCase):
         notice.language(4, "esp")
         self.assertIsNone(notice.paint(47))
         body.lock_edge(0x80, Binding("mixed"), sequence=3, generation=3, ui_ms=48)
-        self.assertEqual(notice.paint(48), "Botón bloqueado")
+        self.assertEqual(notice.paint(48), "Button blocked")
         body.observe(Op.MOVEMENT)
         self.assertIsNone(notice.paint(49))
         body.lock_edge(0x68, Binding(9), sequence=4, generation=4, ui_ms=50)
@@ -281,7 +280,7 @@ class EdgeCases(unittest.TestCase):
     def test_interactive_notice_uses_local_catalogue_and_single_timer(self):
         from preview import render, all_scenarios
         page = render(all_scenarios(), False)
-        for marker in ('id="lockLanguage"', 'id="blockFocus"', 'id="blockButton"',
+        for marker in ('id="blockFocus"', 'id="blockButton"',
                        'performance.now()', 'icon-button', 'icon-focus'):
             self.assertTrue(marker in page, marker)
 
@@ -431,7 +430,7 @@ class EdgeCases(unittest.TestCase):
             self.assertEqual(adapter.locks.last_decision, Decision(True, notice="button"))
             self.assertIsNone(notice.paint(0xFFFFFFFF, generation=previous[adapter]))
             self.assertEqual(notice.until, 6000)
-        for ms, text in ((5999, "Botón bloqueado"), (6000, None)):
+        for ms, text in ((5999, "Button blocked"), (6000, None)):
             view = body.display(ui_ms=ms)
             self.assertEqual(view, session.display(11, ui_ms=ms))
             self.assertEqual((view.confirmed, view.notice), (True, text))

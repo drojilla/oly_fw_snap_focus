@@ -2,7 +2,7 @@
 
 **Keep the first release limited to a validated, built-in M.Zuiko 17 mm
 f/1.8 table. For later lenses, investigate the hybrid option first.**
-Use a read-only SD file for explicitly experimental testing of a new identity.
+Use a read-only SD file for explicitly experimental testing, including a replacement for a known identity.
 Promote validated records together at the next planned release. This avoids
 rebuilding for each adjustment and removes the card dependency for established
 lenses. Promotion still needs a new BIN and a separately approved installation.
@@ -20,7 +20,7 @@ boot, update, HSL or camera calibration changes.
 | --- | --- | --- | --- | --- |
 | Persistent settings only | Reject. The candidate holds four bytes. Stock can read, write, shadow and reset it. Zero bytes established as free. | Collisions, shared saves, loss or stale data after reset, no portable backup | Would require a new provisioning and recovery mechanism for each table change | Prove exclusive allocation, serialization, wear, recovery, migration and backup. A new approved design would be necessary. |
 | SD only for later lenses | Plausible. Main accepts supplied 8.3 paths and constructs FAT reads in emulation. No new BIN per lens once a loader exists. | Every new lens depends on media, authentication and card lifetime. A length result can exceed the requested buffer. | Put a trusted table on each card. Replace it offline when adding lenses. | Qualify a read-only worker, media and lens identity, bounds, signature verification, deadlines, cancellation and indicators. |
-| Hybrid staging and promotion | Preferred for calibration. Same SD implementation cost, plus a small growing table. Validated lenses work independently of the card. | Promotion entails a firmware release. Old staging files must fail safely. | Tune on SD, validate, batch promotions, verify installation, retire staged entries | All SD requirements during testing, plus immutable precedence, visible Experimental status, code space and a hardware report for each promoted build. |
+| Hybrid staging and promotion | Preferred for calibration. Same SD implementation cost, plus a small growing table. Validated lenses work independently of the card. | Promotion entails a firmware release. Old staging files must fail safely. | Tune on SD, validate, batch promotions, verify installation, retire staged entries | All SD requirements during testing, plus per-lens SD precedence, visible TEST status, code space and a hardware report for each promoted build. |
 
 **Evidence key.** S denotes static analysis of the pinned inputs or the linked
 repository findings. N denotes bounded native execution on GNU MN10300 with
@@ -296,7 +296,8 @@ Do not enable loading until these issues are resolved.
 
 **D.** Decode the whole file into private scratch. Any bad field,
 untrusted signature, trailing bytes, unknown version, unsafe interval,
-duplicate, missing identity or conflict rejects the whole SD selection.
+duplicate or unsorted SD identity rejects the whole SD selection.
+An absent match leaves unrelated records valid. A BIN match is allowed.
 Discard previous eligibility *before* attempting a load. No fallback to
 a previous card, nearest lens, nominal 2 m or partially parsed record.
 An accepted file still starts disarmed. Display Unavailable on any
@@ -327,25 +328,29 @@ offline work must cover filesystem error behavior as well as payloads.
 
 ## 3. Hybrid staging and promotion
 
-**D. Precedence.** For a known validated firmware identity, use its immutable
-entry and skip SD loading entirely. For an identity absent from that table,
-permit only an explicit experimental session with a qualified matching
-file. Show **Experimental** throughout preview and selection. Require a
-complete trusted set of built-in identities before considering the file.
-Reject the entire file if *any* record collides with that set, even an
-identical record or a different lens from the one requested. A conflict
-makes the staged selection Unavailable. Never merge fields or silently
-replace a firmware value. This also handles a forgotten file after
-promotion. The host tests exercise the collision rule, including a
-conflict after the requested row. Firmware lookup and visible indications
-remain proposals.
+**D. Precedence.** A qualified SD record wins over BIN for its exact
+lens identity. Use the complete SD record, including absent slots.
+Never fill gaps with BIN values. Keep other BIN entries and unrelated
+SD records eligible. A repeated identity *within* the SD file, invalid
+framing or failure of trust still rejects the complete file.
 
-If the card is absent, only built-in identities can qualify. A swap
-retires the SD session immediately. Never switch sources within an
-attempt. A built-in record remains available without the card, but any
-interruption of focus evidence still withdraws readiness. Use a fresh
-request after a camera state change. Normal capture restrictions on a
-missing or locked card continue to apply.
+The [host selector](calibration_file.py) validates every row before
+publishing a result. `sd_profile` uses the 16-byte identity in hex as
+a synthetic host key and marks the result SD. No mapping from real
+lens descriptors to those bytes has been established. The
+[mount lookup](../snap_focus_calibration.py) resolves the source for
+each identity. A matching SD table replaces BIN in either input order.
+The [tests](test_evidence.py) check missing rows, unrelated identities,
+source collisions and rejection of duplicate SD records.
+
+Show **SNAP·TEST** on both status displays and **TEST** on the AF/MF
+row and Fn2 strip while SD is in use. Without a usable profile, Fn1
+shows **Lens not supported**. A grey confirmation leaves the last
+accepted preference and its store untouched. On card or profile change,
+retire the request and its evidence. A subsequent BIN selection needs
+new clearance and an explicit request. Never switch tables mid-attempt.
+The host tests use synthetic trust decisions. No card reader, setting
+write, installation or physical calibration is authorised here.
 
 ### Owner workflow for a later lens
 
@@ -381,7 +386,7 @@ a camera test, motion, firmware generation or installation.
    regressions and limits in the required [firsthand report](../../../CONTRIBUTING.md#hardware-testing-for-firmware-patches).
    Check the promoted identity with no file and with a stale conflicting
    file. Then delete the retired file from the card on the computer, or
-   issue a new conflict-free one for the remaining experimental lenses.
+   issue a new one for the remaining experimental lenses.
 
 ### Space estimate
 
@@ -389,8 +394,8 @@ a camera test, motion, firmware generation or installation.
 uses 64-byte margins and inward 16-byte alignment. We rerun its section
 calculation with HSL ranges and measure the [current isolated controller](../../penf_snap_integration/CONTROLLER.md)
 in memory. The older 1,819-byte figure is obsolete for this tree.
-The controller is 1,982 bytes. Section 8's studied interior
-`0x6115b060..0x6115b7c0` is 1,888 bytes, already **94 bytes short**.
+The controller is 2,463 bytes. Section 8's studied interior
+`0x6115b060..0x6115b7c0` is 1,888 bytes, already **575 bytes short**.
 These intervals are not approved placements.
 
 **D.** Two planning scenarios use the [local emitter](../../penf_snap_integration/mn103.py)
@@ -405,13 +410,13 @@ prologues, exits and a small CRC routine in the parser.
 | Fixed path, gating, request, completion, invalidation | 12–24 | 10–20 | 6–12 | 60–120 | 272–744 |
 | Framing, CRC, identity, conflicts, interval validation | 22–36 | 12–24 | 4–8 | 130–270 | 452–1,082 |
 
-Allow **724–1,826 additional code bytes**, or **2,706–3,808** with the
+Allow **724–1,826 additional code bytes**, or **3,187–4,289** with the
 controller, before signature verification, trust data, task integration,
 UI, adapters, linkage and literals. A packed built-in table adds 44 bytes
 per identity before its envelope, 176 for four. The staging buffer alone
 requires at least 512 bytes of suitably aligned RAM for this path, plus
-private validated state, allocations and stack. The controller's 96-byte
-state and 72-byte event are separate. These estimates are neither hard
+private validated state, allocations and stack. The controller's 108-byte
+state and 80-byte event are separate. These estimates are neither hard
 bounds nor proof that RAM is available. Both SD designs need additional
 qualified space or substantial redesign. Check joint residency,
 relocations, DMA, aliases, load order and competing HSL use under

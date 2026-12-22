@@ -48,24 +48,16 @@ def price(components, high):
     return prices
 
 
-SELECTORS = {
-    # Retrieving the ID, selecting a row, checking the generation and indexing.
-    "en": ((0, 0, 0, 0), (0, 0, 0, 0)),
-    "three": ((5, 2, 1, 20), (9, 4, 2, 44)),
-    "all_comparison": ((4, 2, 1, 24), (8, 4, 2, 52)),
-}
-
-
-def estimates(option, high=False):
+def estimates(high=False):
     stubs = {f"local_{section}": len(sites) * (64 if high else 40)
              for section, sites in OBSERVATIONS.items()}
     hooks = sum(map(len, OBSERVATIONS.values()))
-    pool = catalogue.costs(option)
+    pool = catalogue.costs()
     sd_label = pool.pop("experimental")
     data = dict(calibration=HEADER.size + RECORD.size + CHECK.size,
                 labels=catalogue.wide(catalogue.DISTANCES), lock_keys=len(SOURCES) * 4,
                 notice_icons=2 * 32, **pool)
-    adapters = price(dict(**ADAPTERS, selector=SELECTORS[option]), high)
+    adapters = price(ADAPTERS, high)
     return dict(code={**stubs, **adapters}, ro=data,
                 site_bytes=hooks * (10 if high else 5),
                 sd_code=price(HYBRID, high), sd_ro=dict(path=16, experimental=sd_label, key=32))
@@ -75,7 +67,7 @@ def estimates(option, high=False):
 GROUPS = {
     1: "local_1 calibration lens",
     2: "local_2 input guards identity",
-    3: "locks notice lock_keys selector notice_icons messages offsets",
+    3: "locks notice lock_keys notice_icons messages offsets",
     4: "local_4",
     5: "local_5 display heading other_states labels",
     6: "",
@@ -84,8 +76,8 @@ GROUPS = {
 ADD_SD = {1: "reader", 5: "path key experimental", 6: "worker_and_policy", 8: "parser"}
 
 
-def layout(capacity, controller, option, hybrid):
-    costs = estimates(option)
+def layout(capacity, controller, hybrid):
+    costs = estimates()
     items = dict(controller=controller, **costs["code"], **costs["ro"])
     if hybrid:
         items.update(**costs["sd_code"], **costs["sd_ro"])
@@ -103,16 +95,16 @@ def layout(capacity, controller, option, hybrid):
                 arithmetic_fit=all(row["slack"] >= 0 for row in rows.values()), qualified=False)
 
 
-def planning(rows, controller, option):
+def planning(rows, controller):
     capacity = {s["section"]: s["budget"]["interior"] for s in rows if s["budget"]}
-    low, high = estimates(option), estimates(option, True)
+    low, high = estimates(), estimates(True)
     for scenario in (low, high):
         a = controller + sum(scenario["code"].values()) + sum(scenario["ro"].values())
         b = a + sum(scenario["sd_code"].values()) + sum(scenario["sd_ro"].values())
         scenario.update(first_raw=a, hybrid_raw=b, first_margin=sum(capacity.values()) - a,
                         hybrid_margin=sum(capacity.values()) - b)
-    return dict(low=low, high=high, first=layout(capacity, controller, option, False),
-                hybrid=layout(capacity, controller, option, True))
+    return dict(low=low, high=high, first=layout(capacity, controller, False),
+                hybrid=layout(capacity, controller, True))
 
 
 def ram(state, event):

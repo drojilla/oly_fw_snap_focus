@@ -9,7 +9,7 @@ from protocol import INFINITY, MODE_INDICATIONS, Op
 
 add_inputs()
 from snap_focus_calibration import Calibration, NOMINAL_ID, PRESETS_MM
-from snap_focus_controller import SnapFocusController, accepts_switch
+from snap_focus_controller import REFUSALS, UNKNOWN_LEVELS, SnapFocusController, accepts_switch
 
 LENS = NOMINAL_ID
 
@@ -17,7 +17,7 @@ LENS = NOMINAL_ID
 class Reference:
     def __init__(self):
         self.engine = SnapFocusController()
-        self.available = 0
+        self.available = self.sd = 0
         self.session = self.last_seq = self.switch_seq = 0
         self.clear = False
         self.focus_pending = False
@@ -45,19 +45,33 @@ class Reference:
     def update(self, event):
         event.pack_for_controller()
         event = event.withdrawal()
-        if event.op == Op.AFL_ON:
+        if event.op == Op.SAFETY:
+            fresh = event.seq > self.last_seq
+            self.last_seq = max(event.seq, self.last_seq)
+            before = self.engine.levels
+            levels = event.levels if fresh and event.session == self.session else UNKNOWN_LEVELS
+            self.engine.safety(levels, event.value)
+            self.focus_pending = self.engine.focus_pending
+            if event.value or before != self.engine.levels or self.engine.levels == UNKNOWN_LEVELS:
+                self.clear = False
+                if self.target or self.engine.levels == UNKNOWN_LEVELS:
+                    reason = self.engine._inactive
+                    self.reset(reason if reason in REFUSALS else "unavailable")
+            else:
+                self.review_clock(event.now)
+        elif event.op == Op.AFL_ON:
             # A possible current effect cannot be dismissed by an old mount,
             # attempt, callback watermark or an absent source sequence.
             self.last_seq = max(event.seq, self.last_seq)
             self.focus_pending, self.clear = True, False
             self.engine.focus_takeover()
-            self.reset("unavailable" if self.attempt or self.status == "unavailable" else None)
+            self.reset("unavailable" if self.attempt or self.status in REFUSALS else None)
         elif event.op in MODE_INDICATIONS:
             self.last_seq = max(event.seq, self.last_seq)
             self.engine.mode_indication(event.op.name.lower())
             self.clear = False
             if event.op == Op.SLEEP:
-                self.session = self.switch_seq = self.available = 0
+                self.session = self.switch_seq = self.available = self.sd = 0
             self.reset()
         elif event.seq > self.last_seq:
             self.last_seq = event.seq
@@ -104,7 +118,7 @@ class Reference:
         return self.status not in ("transfer_error", "timeout")
 
     def lost(self):
-        self.session = self.switch_seq = self.available = 0
+        self.session = self.switch_seq = self.available = self.sd = 0
         self.clear = False
         self.engine.observe_lens(None, None)
         self.reset("unavailable" if self.target else None)
@@ -121,10 +135,12 @@ class Reference:
         if e.op == Op.ATTACH:
             self.session = self.switch_seq = e.seq
             self.clear = False
-            self.available = e.value if e.value < 128 else 0
+            self.available = e.value if e.value < 128 and e.sd <= 1 else 0
+            self.sd = e.sd if self.available else 0
             # The ABI carries a mount generation and its verified set. Never
             # reconstruct or assume a physical model ID from that mask.
-            self.engine.observe_lens(f"mount-{e.seq}", str(e.seq), available=self.available)
+            self.engine.observe_lens(f"mount-{e.seq}", str(e.seq), available=self.available,
+                                     source="SD" if self.sd else "BIN")
             self.reset("unavailable" if self.target else None)
             return
         if e.session != self.session:
@@ -133,14 +149,14 @@ class Reference:
         if e.op == Op.LOST:
             self.lost()
             return
-        if e.op == Op.FOCUS_CLEAR:
+        if e.op == Op.FOCUS_CLEAR and self.engine.levels != UNKNOWN_LEVELS:
             self.focus_pending = False
             self.engine.focus_reconciled()
         if e.op == Op.SWITCH:
             if self.session:
                 self.switch_seq = max(self.switch_seq, e.seq)
             self.clear = (e.value == 0 and bool(self.session) and not self.engine.mode_pending
-                          and not self.focus_pending)
+                          and not self.focus_pending and self.engine.levels != UNKNOWN_LEVELS)
             if self.clear:
                 self.engine.manual_clearance(str(self.session))
             if not self.clear and self.target:
@@ -158,7 +174,13 @@ class Reference:
 
     def start(self, e):
         self.reset("unavailable")
-        if self.focus_pending or not self.clear or not self.session or e.calibration_session != self.session:
+        if e.value > 1 or self.focus_pending or self.engine.mode_pending or not self.session:
+            return
+        reason = self.engine.refusal(fn1=e.value == 1)
+        if reason:
+            self.status = reason
+            return
+        if not self.clear or e.calibration_session != self.session:
             return
         mm = None if e.mm == INFINITY else e.mm
         if mm not in PRESETS_MM or not self.available & (1 << PRESETS_MM.index(mm)):

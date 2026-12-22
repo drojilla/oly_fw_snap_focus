@@ -48,11 +48,13 @@ dial sets aperture, the rear dial changes exposure compensation and the
 camera arrows select the AF target. The mockup's **←/→** keys stand in
 for the rear dial, so they change compensation with the strip closed.
 
-**Touch shutter is disabled while Snap is active in the first release.**
-The [implementation is open](../../../research/penf_snap_focus/TOUCH-STUDY.md).
-Snap could temporarily turn touch shutter off and restore your setting
-when you switch Snap off, or refuse to start with a notice until you
-disable touch shutter. Touch shooting with Snap is a version-two candidate.
+**Turn off touch shutter and focus bracketing before pressing Fn1.**
+The [model](../../../research/penf_snap_focus/TOUCH-MECHANISM.md)
+leaves both settings alone. Try enabling either in the mockup. Fn1 shows
+**Turn off touch shutter** first if both are on. With focus bracketing
+alone it shows **Turn off focus bracketing**. A change during focusing,
+a touch shooting message or pending bracket lens work removes Ready and
+the green zone. Wait for competing work to finish and start again.
 
 ## Grey presets
 
@@ -60,7 +62,13 @@ The strip greys out distances below the lens's minimum focus distance or
 without a calibration row for that lens. Arrows and the rear dial skip
 grey entries and stop at either end. Confirming a grey entry in AF/MF
 stops Snap, closes the strip, cancels any pending check and shows
-**Unavailable**. There is no move or Ready.
+**Unavailable**. The previously accepted distance stays stored.
+The same check applies to setup and restored preferences.
+
+The matching SD profile takes priority over BIN for that lens only.
+**SNAP·TEST** marks the status and **TEST** marks both distance controls.
+Missing SD rows stay grey. On an unsupported mounted lens, pressing
+Fn1 to enable Snap shows **Lens not supported** and leaves Snap off.
 Only **Fn1** dismisses this notice. Release it and press again to retry.
 
 - **17 mm f/1.8** comes first. All seven nominal rows are simulated.
@@ -147,10 +155,8 @@ until you release it. A toggle lasts until the next press.
 The [one-second notices](../../../research/penf_snap_integration/afl_assignments/NOTICE.md#behaviour-and-placement)
 describe what Snap blocked. Neither confirms exposure lock.
 The [preview](../../../research/penf_snap_integration/USER-GUIDE.md#what-the-notices-mean)
-shows Spanish or Japanese when the matching menu is selected. All other
-menu languages use English. Both displays still need physical checks.
-If the stock Japanese font cannot show the notices, only the Japanese
-menu will switch to English notices. Spanish stays available.
+uses English for every Snap notice, whatever the stock menu language.
+Both displays still need physical checks.
 
 [Sleep clears the simulated AEL toggle](../../../research/penf_snap_integration/afl_assignments/README.md#sleep-and-the-ael-toggle).
 

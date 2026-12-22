@@ -11,14 +11,14 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 1,982 bytes regardless of the event. The
+The output is 2,463 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
 | --- | --- |
-| a0 | 96 writable bytes at synthetic `0x20000000`. Initially all zero. |
-| a1 | 72 read-only bytes at synthetic `0x21000000`. The host validates types and ranges. |
+| a0 | 108 writable bytes at synthetic `0x20000000`. Initially all zero. |
+| a1 | 80 read-only bytes at synthetic `0x21000000`. The host validates types and ranges. |
 | d0 | Returned status, checked against the first state word |
 | d1 | Scratch |
 | d2, d3, a2, a3 | Distinct canaries must survive every call |
@@ -156,6 +156,56 @@ must supply the following evidence.
    release copies or per-key clocks.
    The [RAM estimate](code_space/README.md) counts the whole key set.
 
+### Touch shutter and focus bracketing
+
+The [stock study](../penf_snap_focus/TOUCH-MECHANISM.md#focus-bracketing-with-427-off)
+motivates option B. The following additions apply to both host adapters,
+the isolated ABI after input validation and the independent expectations.
+
+* **C1.** Every separately delivered setting, transition, pending-work,
+  drain or shooting status requires a strictly increasing non-boolean
+  integer in `1..0xffffffff` on the shared input clock. Synchronous reads
+  belong to the triggering input. No timer, callback or gesture supplies
+  order. Commit the clock only for a complete ordered observation.
+* **C2.** These are atomic stock notices. No button phase is allowed.
+  An optional generation must equal the sequence. No press, release,
+  owner or stock cleanup is inferred from a frame or message.
+* **C3.** Require continuous coverage from before selection through
+  retry, distance change, Ready, exposure and teardown. Validate current
+  and LIVE 427 in 0–2, 605 and 864 in 0–1, the mount, settled photo
+  context, count 1195 zero, verified bracket drain and independent
+  exclusion of other brackets, AF, frame, EVF pad, touch, lens and release
+  work. This applies even to 427 = 2. Refuse on 427 = 1 before testing
+  864 = 1, regardless of 605. Withdraw on any change, including Off,
+  configuration or context transition, coverage loss, pending work,
+  57, 58, 59 or possible shooting. Status 69 invalidates the sample.
+  Retire Ready, its zone and all old evidence. Preserve valid owners
+  through release, leave cleanup to stock and apply R3 to any possible
+  exposure. An affected shot cannot supply Snap evidence. Uncertainty
+  outranks an ordinary notice. No setting is written, saved or restored.
+* **C4.** A malformed, missing, stale or tied stamp, wrong generation
+  or explicit phase triggers full rejection even while idle. Keep the
+  clock, clear claims and drafts, latch Unavailable and retain hazards.
+  A release, setting change or count zero cannot certify drain. After a
+  possible focus conflict require verified drain, separate FOCUS_CLEAR,
+  fresh manual clearance, explicit restart and new position evidence.
+* **C5.** Retain only the latest levels, validity and conflict flags.
+  There is no new key, frame history, clock or deferred replay. Context
+  loss invalidates observations. Only verified sleep drain permits
+  resetting input order.
+
+`LockInputs.observe_safety` supplies synthetic evidence. SAFETY carries
+`levels` at event offset 76, stored at state offset 100. Encode
+`427 + 3 × 605 + 6 × 864` using the respective values. Word 12 means
+unusable. The event value is 0 for a snapshot, 1 for a configuration
+transition, 2 for escaped work, or the observed 57, 58, 59 or 69.
+These are lab discriminators, never raw key IDs. A zero sequence only
+withdraws. The original transport fixtures supply continuous, drained
+Off conditions. After the first explicit sample, `monitored` at state
+offset 104 requires a fresh sample across context loss, even after Off.
+This is a modeled input contract. No real capture, safety observer,
+queue-drain witness or camera binding has been established.
+
 The controller has its own sequence and deadline. Commands, lens
 observations and callbacks on that stream alone never advance input
 order. An explicit `input_sequence` also places an observation on the
@@ -237,7 +287,7 @@ The following table concerns controller evidence.
 | AFL_ON (24) | Withdraw on any delivery, including ties and missing sequences. Never issue or acknowledge a lock. |
 | FOCUS_CLEAR (25) | An ordered witness for the current session that stock focus work and conflicting holds are resolved. An unlock alone cannot establish this. Require a later clear SWITCH. |
 | SWITCH | Only independent clearance for the current session permits a request. Uncertainty or engagement revokes it. |
-| START | Require a set eligibility bit and match the preset and session to the supplied profile. Check the deadline, 16-bit target and 16-bit tolerance. |
+| START | In this synthetic ABI `value` 1 identifies an Fn1 request, 0 an ordinary selection and 2 a rejected confirmation. Require a set eligibility bit and match the preset and session to the supplied profile. Check the deadline, 16-bit target and 16-bit tolerance. |
 | RETRY | Accept at most two observed A3 resubmissions before completion. Drop old stop evidence and preserve the original deadline. A third retry fails the attempt. |
 | ACK | Accept the first terminal A3 result only. Require status zero, two newly copied bytes and the selected encoded field. A failed transfer cannot be rescued by later evidence. |
 | STOP | Accept an independently qualified value 1 only after the current attempt's successful ACK. Ignore pre-ACK idle reports so a later valid stop can be recorded. |
@@ -281,7 +331,9 @@ An adapter must supply a verified identity and travel range. Their
 remains open. The lab injects symbolic identities only.
 
 At each mount [rows_for](../penf_snap_focus/snap_focus_calibration.py)
-requires a unique matching profile. It drops mismatched, invalid,
+chooses one qualified SD profile ahead of BIN for the exact identity.
+Neither another lens nor the lower-priority source may supply a missing row.
+Ambiguity within the selected source fails closed. It drops mismatched, invalid,
 duplicate and below-minimum rows. Infinity needs its own row. An
 unidentified or ambiguous lens gets none. The [partial fixture](workflow.py)
 is synthetic only. Its minimum of 1 m excludes 0.3 and 0.5 m, and it
@@ -309,7 +361,13 @@ No START or DISABLE reaches the controller for that step.
 Fn2, OK, MENU and the shutter close it. The simulated stock AF/MF row
 (`distance`) previews a cursor, applies on OK and cancels on MENU.
 Both show all seven positions. A grey selection leaves the last accepted
-preference intact and cannot start focus. A failed clock check or any
+preference and store intact and cannot start focus. This includes
+setup OK even with Snap disabled. The independent assignment can still
+change. A cold restore waits for the mounted table before adopting
+an exact match. An unrecognised mounted lens shows **Lens not supported**
+on Fn1. The source flag `sd` (event 72, state 96) identifies the
+selected table. Show **SNAP·TEST** throughout SD status and **TEST**
+in both editors. Changing the source retires the old selection. A failed clock check or any
 other withdrawal closes the strip, AF/MF editor or setup draft. New
 arrows and dial turns go to stock. A press retains its owner
 across a lens change under B4. Physical dial mapping, menu dispatch
@@ -332,7 +390,10 @@ value, so the native controller receives the cancellation. The Python
 target checks the original input. The trace hashes the actual ABI bytes.
 
 The status words 0 through 6 correspond to Off, Focusing, Ready,
-Unavailable, Focus error, Timed out and Out of tolerance. Only Ready
+Unavailable, Focus error, Timed out and Out of tolerance. Statuses 7–9
+mean **Lens not supported**, **Turn off touch shutter** and
+**Turn off focus bracketing**. Snap text is English for every menu.
+Only Ready
 renders as confirmed. The controller adds both sides of the tolerance
 comparison as unsigned 32-bit values to avoid subtraction underflow
 at zero. With validated inputs each sum uses at most 17 bits.
@@ -836,7 +897,9 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 589 scenarios contain 7,667 events. The 28 availability cases
+The 645 scenarios contain 8,174 events. The 56 safety histories cover
+all 12 combinations of 427, 605 and 864, missing evidence, grey
+confirmations, touch messages and unordered notifications. The 28 availability cases
 cross all seven distances with an invalid mask, a missing bit, a single
 eligible bit or no bits. The 19 `callback_checks` histories
 cover missing, late and tied deliveries with and without producer evidence. After

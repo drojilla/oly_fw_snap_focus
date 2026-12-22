@@ -37,24 +37,34 @@ class LensProfile:
     lens_id: str
     rows: tuple[Calibration, ...]
     minimum_mm: int | None = None
+    source: str = "BIN"
 
 
 def rows_for(identity, profiles):
+    return mount_profile(identity, profiles)[1]
+
+
+def mount_profile(identity, profiles):
     """Snapshot one mount. Ambiguous identities and duplicate distances fail closed."""
     if type(identity) is not str or not valid_identity(identity):
-        return {}
+        return None, {}
     profiles = tuple(profiles)
     # The original flat fixture is scoped exclusively to the first 17 mm.
     if profiles and all(isinstance(row, Calibration) for row in profiles):
         profiles = (LensProfile(NOMINAL_ID, profiles),)
     matches = [p for p in profiles if isinstance(p, LensProfile)
                and type(p.lens_id) is str and p.lens_id == identity]
+    # Only independently qualified SD profiles reach this model. Never
+    # fill gaps from another source, even for an identical model ID.
+    if any(type(p.source) is not str or p.source not in ("BIN", "SD") for p in matches):
+        return None, {}
+    matches = [p for p in matches if p.source == "SD"] or matches
     if len(matches) != 1:
-        return {}
+        return None, {}
     profile, = matches
     minimum = profile.minimum_mm
     if minimum is not None and (type(minimum) is not int or minimum <= 0):
-        return {}
+        return None, {}
     rows, seen = {}, set()
     for row in profile.rows:
         if (not isinstance(row, Calibration) or type(row.lens_id) is not str
@@ -70,7 +80,7 @@ def rows_for(identity, profiles):
         if all(type(n) is int and 0 <= n <= 65535
                for n in (row.nominal_pulse, row.observed_deviation)):
             rows[mm] = row
-    return rows
+    return profile.source, rows
 
 
 def preset_mask(rows):

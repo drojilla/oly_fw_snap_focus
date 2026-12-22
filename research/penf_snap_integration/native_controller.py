@@ -19,7 +19,7 @@ from penf_emulator import INITIAL_SP, WRAPPER, Region, execute
 CODE, CONTEXT, INPUT = 0x19000000, 0x20000000, 0x21000000
 SAVED_REGS = dict(d2=0x22334455, d3=0x66778899, a2=0xAABBCCDD, a3=0x11223344)
 SESSION_FIELDS = {"status", "last_seq", "session", "clear", "switch_seq", "mode_pending",
-                  "focus_pending", "available"}
+                  "focus_pending", "available", "sd", "levels", "monitored"}
 ATTEMPT_FIELDS = tuple("s." + item.name for item in fields(State) if item.name not in SESSION_FIELDS)
 QUERY_FIELDS = ("s.copy_ok", "s.pulse", "s.queued", "s.finished", "s.callback")
 
@@ -33,6 +33,40 @@ def check_clock(p):
     p.branch("e.now", ">=", "s.deadline", "timeout")
 
 
+def invalidate_sample(p, label):
+    # Only the historical continuously covered Off fixture survives.
+    p.branch("s.monitored", "==", 0, label)
+    p.set("s.levels", 12)
+    p.label(label)
+
+
+def safety(p):
+    """Atomic stock observations. No key owner or setting writes."""
+    p.label("safety")
+    p.set("s.monitored", 1)
+    p.branch("e.session", "!=", "s.session", "hazard")
+    p.branch("s.session", "==", 0, "hazard")
+    p.branch("s.mode_pending", "!=", 0, "hazard")
+    p.branch("e.levels", ">=", 12, "hazard")
+    p.branch("e.value", "==", 69, "refresh")
+    # 57, 58, 59, escaped work or any unknown notice require drain + reconciliation.
+    p.branch("e.value", ">", 1, "hazard")
+    p.branch("e.value", "==", 1, "change")
+    p.branch("e.levels", "==", "s.levels", "clock_only")
+    p.label("change")
+    p.set("s.levels", "e.levels")
+    p.set("s.clear", 0)
+    p.branch("s.attempt", "==", 0, "done")
+    p.jump("reason")
+    p.label("hazard")
+    p.set("s.monitored", 1)
+    p.set("s.focus_pending", 1)
+    p.label("refresh")
+    p.set("s.levels", 12)
+    p.set("s.clear", 0)
+    p.jump("unavailable")
+
+
 def dispatch(p):
     # Sequence values double as unique session, attempt and activation IDs.
     # Late evidence can revoke a confirmation without advancing last_seq.
@@ -41,6 +75,7 @@ def dispatch(p):
     p.branch("e.op", "<", Op.MODE_DIAL, "late")
     p.branch("e.op", "<=", Op.SLEEP, "mode_indication")
     p.branch("e.op", "==", Op.AFL_ON, "takeover")
+    p.branch("e.op", "==", Op.SAFETY, "hazard")
     p.jump("clock_only")
     p.label("late")
     # A late attachment at or after this mount can only invalidate it.
@@ -76,23 +111,28 @@ def dispatch(p):
     p.label("ordered")
     p.set("s.last_seq", "e.seq")
     p.branch("e.op", "<", Op.MODE_DIAL, "ordinary")
+    p.branch("e.op", "==", Op.SAFETY, "safety")
     p.branch("e.op", "==", Op.PHOTO, "photo")
     p.branch("e.op", "==", Op.FOCUS_CLEAR, "reconcile")
     p.branch("e.op", "!=", Op.AFL_ON, "mode_indication")
     p.label("takeover")
     p.set("s.focus_pending", 1)
     p.set("s.clear", 0)
+    p.branch("s.status", ">=", Status.UNSUPPORTED, "unavailable")
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("done")
+    safety(p)
     p.label("reconcile")
+    p.branch("s.levels", ">=", 12, "clock_only")
     p.branch("e.session", "!=", "s.session", "clock_only")
     p.set("s.focus_pending", 0)
     p.jump("clock_only")
     p.label("mode_indication")
+    invalidate_sample(p, "mode_invalidated")
     p.set("s.mode_pending", 1)
     p.set("s.clear", 0)
     p.branch("e.op", "!=", Op.SLEEP, "off")
-    p.clear("s.session", "s.switch_seq", "s.available")
+    p.clear("s.session", "s.switch_seq", "s.available", "s.sd")
     p.jump("off")
     p.label("photo")
     p.clear("s.mode_pending", "s.clear")
@@ -102,9 +142,13 @@ def dispatch(p):
     p.branch("e.op", "!=", Op.ATTACH, "check_session")
     p.set("s.session", "e.seq")
     p.set("s.switch_seq", "e.seq")
-    p.clear("s.clear", "s.available")
+    invalidate_sample(p, "mount_invalidated")
+    p.clear("s.clear", "s.available", "s.sd")
+    p.branch("e.sd", ">", 1, "attached")
+    p.branch("e.value", "==", 0, "attached")
     p.branch("e.value", ">", 127, "attached")
     p.set("s.available", "e.value")
+    p.set("s.sd", "e.sd")
     p.label("attached")
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("off")
@@ -113,7 +157,8 @@ def dispatch(p):
     p.branch("e.session", "!=", "s.session", "clock_only")
     p.branch("e.op", "!=", Op.LOST, "switch")
     p.label("lost")
-    p.clear("s.session", "s.clear", "s.switch_seq", "s.available")
+    invalidate_sample(p, "loss_invalidated")
+    p.clear("s.session", "s.clear", "s.switch_seq", "s.available", "s.sd")
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("off")
 
@@ -128,6 +173,7 @@ def dispatch(p):
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("done")
     p.label("clear")
+    p.branch("s.levels", ">=", 12, "done")
     p.branch("s.mode_pending", "!=", 0, "done")
     p.branch("s.focus_pending", "!=", 0, "done")
     p.set("s.clear", 1)
@@ -161,6 +207,15 @@ def request(p):
     p.branch("s.mode_pending", "!=", 0, "unavailable")
     p.branch("s.focus_pending", "!=", 0, "unavailable")
     p.branch("s.session", "==", 0, "unavailable")
+    p.branch("s.levels", ">=", 12, "unavailable")
+    p.branch("e.value", ">", 1, "unavailable")
+    p.branch("e.value", "!=", 1, "reason")
+    p.branch("s.available", "==", 0, "unsupported")
+    p.label("reason")
+    # levels = 427 + 3 * 605 + 6 * 864. Touch wins when both are On.
+    for level in (1, 4, 7, 10):
+        p.branch("s.levels", "==", level, "touch_shutter")
+    p.branch("s.levels", ">=", 6, "focus_bracketing")
     p.branch("s.clear", "!=", 1, "unavailable")
     p.branch("e.calibration_session", "!=", "s.session", "unavailable")
     p.branch("e.calibration_mm", "!=", "e.mm", "unavailable")
@@ -185,6 +240,7 @@ def request(p):
     p.jump("attempt")
 
     p.label("retry")
+    p.branch("s.clear", "!=", 1, "unavailable")
     p.branch("s.success", "!=", 0, "done")
     p.branch("s.retries", ">=", 2, "error")
     p.add("s.retries", "s.retries", 1)
@@ -257,7 +313,16 @@ def feedback(p):
     # Both sums fit in 17 bits. Avoid unsigned subtraction at pulse zero.
     p.sum_below("s.pulse", "s.tolerance", "s.target", "outside")
     p.sum_below("s.target", "s.tolerance", "s.pulse", "outside")
+    p.branch("s.clear", "!=", 1, "unavailable")
     p.set("s.status", Status.READY)
+    p.jump("done")
+
+    for status in (Status.UNSUPPORTED, Status.TOUCH_SHUTTER, Status.FOCUS_BRACKETING):
+        p.label(status.name.lower())
+        p.set("s.status", status)
+        p.jump("retire")
+    p.label("retire")
+    p.clear(*ATTEMPT_FIELDS)
     p.jump("done")
 
     p.label("outside")

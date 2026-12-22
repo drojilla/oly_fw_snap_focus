@@ -25,6 +25,8 @@
           check(preview.dataset.view === view, 'View selection');
           check(picker.hidden === !f.picker, 'Distance controls');
           if (f.picker) {
+            check(pickerSource.textContent === (f.source==='SD'?'TEST':''), 'Source mark');
+            check(pickerSource.hidden || onscreen(pickerSource), 'TEST bounds');
             check(picker.dataset.kind === f.picker && onscreen(picker), 'Picker bounds');
             if (f.picker === 'strip') {
               check(f.cursor === f.mm && f.available[millimeters.indexOf(f.cursor)], 'Live distance');
@@ -54,11 +56,11 @@
             }
           }
           check(out.hidden || onscreen(out), 'Label bounds');
-          check(find('scale').hidden === ['Off','Unavailable'].includes(f.status), 'Scale');
+          check(find('scale').hidden === ['Off','Unavailable','Turn off touch shutter','Turn off focus bracketing','Lens not supported'].includes(f.status), 'Scale');
           check(find('scale').dataset.ready === out.dataset.ready, 'Range confirmation');
           check(find('bank').textContent === (f.bank || 'A'), 'Bank');
           check(find('event').textContent === f.event, 'Event');
-          const expectedMode = out.hidden || f.status === 'Unavailable' ? f.mode : 'SN';
+          const expectedMode = out.hidden || warnings.includes(f.status) ? f.mode : 'SN';
           check(find('mode').textContent === expectedMode && onscreen(find('mode')), 'Mode');
           check(find('history').children.length === f.history.length, 'History');
           if (!find('scale').hidden) {

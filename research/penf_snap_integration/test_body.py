@@ -34,6 +34,27 @@ class Preferences(unittest.TestCase):
             self.assertFalse(body.active or body.assigned or body.profiles)
             self.assertIsNone(body.lens)
 
+    def test_cold_restore_checks_the_winning_profile_before_adoption(self):
+        for mm, present in product(PULSES, (False, True)):
+            with self.subTest(distance=mm, available=present):
+                store = DistanceStore()
+                store.save(mm)
+                saved = store.record
+                body = Body(store=store)
+                session = SnapFocusSession("S-AF", preference=json.loads(saved))
+                self.assertEqual((body.distance, session.distance), (2000, 2000))
+                sd = replace(LENSES[0], source="SD",
+                             rows=tuple(row for row in PROFILES if present or row.preset_mm != mm))
+                profiles = (*LENSES, sd)
+                body.attach(SUPPORTED, profiles)
+                session.observe_lens(SUPPORTED, profiles)
+                for adapter in (body, session):
+                    self.assertEqual(adapter.source, "SD")
+                    self.assertEqual(mm in adapter.profiles, present)
+                    self.assertEqual(adapter.distance, mm if present else 2000)
+                    self.assertFalse(adapter.active)
+                self.assertEqual(store.record, saved)
+
     def test_corrupt_records_restore_only_default(self):
         valid = b'{"version":1,"distance_mm":500}'
         for data in (b"", valid[:-1], b"\xff", b"[]", b"null", b"1", valid + b"{}",
@@ -273,7 +294,8 @@ class LensSafety(unittest.TestCase):
                 body = Body(mode="C-AF", assigned=True)
                 body.manual(body.attach(lens, profiles), False, sequence=1)
                 tap(body, "CUSTOM_KEY")
-                self.assertEqual((body.mode, body.status, body.active), ("C-AF", "unavailable", False))
+                reason = "unsupported" if lens is not None else "unavailable"
+                self.assertEqual((body.mode, body.status, body.active), ("C-AF", reason, False))
                 session = SnapFocusSession("C-AF", assigned=True)
                 mount = session.observe_lens(lens, profiles)
                 session.manual_switch(mount, 1, False)
@@ -283,7 +305,7 @@ class LensSafety(unittest.TestCase):
                                             now=2, deadline=100, tolerance=1, calibration=base)
                 self.assertIsNone(request)
                 self.assertEqual((session.mode, session.notice, session.active),
-                                 ("C-AF", "unavailable", False))
+                                 ("C-AF", reason, False))
 
     def test_explicit_missing_distance_clears_old_ready(self):
         for mm in (300, 500, 3000):
@@ -295,8 +317,9 @@ class LensSafety(unittest.TestCase):
                 body.observe(Op.STOP, value=1)
                 query(body)
                 self.assertEqual(body.status, "ready")
+                before = body.distance, body.store.record
                 body.select(mm)
-                self.assertEqual(body.distance, mm)
+                self.assertEqual((body.distance, body.store.record), before)
                 self.assertEqual((body.mode, body.status, body.active), ("S-AF", "unavailable", False))
 
     def test_clearance_is_session_specific(self):

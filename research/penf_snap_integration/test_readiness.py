@@ -1,6 +1,7 @@
 """Differential replay. Run directly with --native for the pinned GNU comparison."""
 
 from collections import Counter
+from dataclasses import replace
 from functools import lru_cache
 from itertools import chain
 from hashlib import sha256
@@ -15,7 +16,7 @@ from body import Body, SUPPORTED
 from controls import KEYS
 from protocol import MODE_INDICATIONS, Op, State
 from readiness.adapter_inputs import check_adapters, exercise_inputs
-from readiness.histories import PATH, QUEUED, SETUP, events, histories, lens_histories
+from readiness.histories import PATH, QUEUED, SETUP, events, histories, lens_histories, protection_histories
 from readiness.oracle import Oracle
 from reference import Reference
 from snap_focus_calibration import Calibration, preset_mask, rows_for
@@ -24,6 +25,16 @@ from snap_focus_session import SnapFocusSession
 from workflow import PROFILES, synthetic_lenses
 
 TABLE = synthetic_lenses()
+SD = (*TABLE, replace(TABLE[1], lens_id=SUPPORTED, source="SD",
+                      rows=tuple(replace(row, lens_id=SUPPORTED) for row in TABLE[1].rows)))
+
+
+def observe_safety(adapter, e, stamp):
+    from snap_focus_controller import SafetySnapshot
+    levels = (e.levels % 3, (e.levels // 3) % 2, e.levels // 6)
+    snapshot = SafetySnapshot(adapter._mount_session, levels, levels, 0, True, e.levels < 12, True)
+    adapter.observe_safety(snapshot, sequence=stamp, message=e.value)
+
 MOUNTS = {"partial": "synthetic-partial", "unknown": "unidentified",
           "gap": "synthetic-gap", "single": "synthetic-single"}
 GESTURES = {"left": KEYS["LEFT_KEY"], "right": KEYS["RIGHT_KEY"],
@@ -51,13 +62,22 @@ class Direct:
         target, query = self.targets.get(attempt), self.queries.get(key)
         if op in (Op.ATTACH, Op.LOST):
             lens = lens_id if op == Op.ATTACH else None
-            self.rows = rows_for(lens, TABLE)
+            table = SD if getattr(e, "sd", 0) else TABLE
+            self.rows = rows_for(lens, table)
             if s:
-                extra = {} if self.historical else {"profiles": TABLE}
+                extra = {} if self.historical else {"profiles": table}
                 s.observe_lens(lens, input_sequence=stamp, remount=True, **extra)
             else:
-                extra = {} if self.historical else {"available": preset_mask(self.rows)}
+                extra = {} if self.historical else {"available": preset_mask(self.rows),
+                                                   "source": "SD" if e.sd else "BIN"}
                 c.observe_lens(lens, str(seq) if lens else None, **extra)
+        elif op.name == "SAFETY":
+            if s:
+                observe_safety(s, e, stamp)
+            else:
+                c.safety(e.levels, e.value)
+        elif op.name == "FOCUS_CLEAR":
+            s.reconcile_focus() if s else c.focus_reconciled()
         elif op == Op.SWITCH:
             if s:
                 s.manual_switch(s.session, stamp, bool(e.value), controller_sequence=seq)
@@ -86,6 +106,8 @@ class Direct:
                     s.key_event(KEY + 1, now=now, deadline=e.deadline, sequence=None)
             else:
                 try:
+                    if not self.historical:
+                        args["fn1"] = True
                     result = c.begin(self.mm, self.profile, **args)
                 except ValueError:
                     result = None
@@ -133,10 +155,12 @@ def body_step(body, e, *, input_id=None, lens_id=SUPPORTED, start_raw=RAW):
     stamp = e.seq if input_id is None else input_id
     if e.op == Op.ATTACH:
         # Preserve the frozen 2 m replay. The current paired inputs also cycle presets.
-        rows = (PROFILE,) if input_id is None else TABLE
+        rows = (PROFILE,) if input_id is None else SD if e.sd else TABLE
         body.attach(lens_id, rows, input_sequence=stamp)
     elif e.op == Op.LOST:
         body.attach(None, input_sequence=stamp)
+    elif e.op.name == "SAFETY":
+        observe_safety(body, e, stamp)
     elif e.op == Op.SWITCH:
         body.manual(e.session, bool(e.value), sequence=stamp, controller_sequence=e.seq)
     elif e.op == Op.START:
@@ -196,8 +220,9 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
             if e.op == Op.ATTACH:
                 assert not body.picker and not session.session.picker
                 assert body.trace.oracle.available == ref.available == controller.c.available
+                assert oracle.sd == ref.sd == (body.source == "SD") == (controller.c.source == "SD")
                 if native:
-                    assert state.available == ref.available
+                    assert (state.available, state.sd) == (ref.available, oracle.sd)
             if e.op == Op.START:
                 assert body.distance == controller.mm
                 if words[i] in GESTURES:
@@ -386,7 +411,8 @@ def run(native=None):
     counts, results, digest = Counter(), Counter(), sha256()
     inputs = Counter()
     total = 0
-    for group, words, mm in chain(((g, w, 2000) for g, w in histories()), lens_histories()):
+    for group, words, mm in chain(((g, w, 2000) for g, w in histories()), lens_histories(),
+                                  protection_histories()):
         counts[group] += 1
         total += len(words)
         results[replay(words, native, digest, inputs, mm)] += 1

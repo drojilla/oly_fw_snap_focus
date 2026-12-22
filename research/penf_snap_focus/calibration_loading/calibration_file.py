@@ -18,7 +18,8 @@ def select(data, identity, *, firmware_ids, verify=None):
     """Return seven slots, or None if the file or identity fails validation.
 
     Each slot holds a (pulse, tolerance) pair or None for an absent preset.
-    Pass all built-in identities, or an empty frozenset for SD-only use.
+    A qualified SD record replaces the entire BIN record for this identity.
+    The built-in inventory is validated separately and cannot veto other rows.
     The caller must independently verify lens identity and session continuity.
     The verifier must authenticate the entire signed prefix under a trusted
     calibration policy. There is deliberately no built-in acceptance path.
@@ -51,7 +52,7 @@ def select(data, identity, *, firmware_ids, verify=None):
     previous = bytes(16)
     for offset in range(HEADER.size, end, RECORD.size):
         lens, *values = RECORD.unpack_from(data, offset)
-        if lens <= previous or lens == b"\xff" * 16 or lens in firmware_ids:
+        if lens <= previous or lens == b"\xff" * 16:
             return None
         previous = lens
         pairs = []
@@ -68,3 +69,20 @@ def select(data, identity, *, firmware_ids, verify=None):
         if lens == identity:
             selected = tuple(pairs)
     return selected
+
+
+def sd_profile(data, identity, *, firmware_ids, verify=None, minimum_mm=None):
+    """Build a host profile keyed by the exact verified 16-byte identity.
+
+    Use the same hex key for the host BIN fixture. The explicit minimum
+    comes from the independent lens qualification, never from the file.
+    """
+    from snap_focus_calibration import Calibration, LensProfile
+
+    slots = select(data, identity, firmware_ids=firmware_ids, verify=verify)
+    if slots is None:
+        return None
+    key = identity.hex()
+    rows = tuple(Calibration(key, mm, *pair)
+                 for mm, pair in zip(PRESETS_MM, slots, strict=True) if pair is not None)
+    return LensProfile(key, rows, minimum_mm, source="SD")

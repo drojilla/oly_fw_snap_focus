@@ -244,7 +244,9 @@ def preference_lifecycle(native=False):
         body.restart()
         require(body.status == "off" and not body.assigned and body.distance == mm, "Restart")
         fresh = Body(native=native, store=store)
-        require(fresh.distance == mm and fresh.lens is None and not fresh.active, "Fresh body")
+        require(fresh.distance == 2000 and fresh.lens is None and not fresh.active, "Fresh body")
+        fresh.attach(SUPPORTED, PROFILES)
+        require(fresh.distance == mm and not fresh.active, "Qualified restore")
         rows.append((mm, store.record.decode("ascii"), body.trace.record()))
     return rows
 

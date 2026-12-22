@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 from snap_focus_calibration import PRESETS_MM
-from snap_focus_controller import valid_switch_sequence
+from snap_focus_controller import SafetySnapshot, UNKNOWN_LEVELS, valid_switch_sequence
 from snap_focus_notices import notice_asset
 
 
@@ -360,8 +360,38 @@ class LockInputs:
         self.locks = Locks()
         self.lens = None
         self.profiles = {}
+        self.source = None
+        self._restore = ...
         self.live_strip = False  # Historical replay cycles on each Fn2 down.
         self.close_editors()
+
+    def _mount(self, lens, source, rows):
+        self.lens, self.profiles = lens, rows
+        self.source = source if rows else None
+        if lens is not None and self._restore is not ...:
+            if self._restore in rows:
+                self.distance = self._restore
+            self._restore = ...
+
+    def observe_safety(self, sample=None, *, sequence=None, generation=None, edge=None, message=0):
+        """Stock-only atomic input, separate from translated button IDs.
+
+        A complete sample attests to drain. Touch messages and escaped
+        shooting invalidate both exposure knowledge and focus clearance.
+        """
+        stamp = self._level_stamp(sequence, generation, edge)
+        ordered = self._atomic(stamp)
+        levels = (sample.levels(self._mount_session)
+                  if ordered and self.photo_available and isinstance(sample, SafetySnapshot)
+                  else UNKNOWN_LEVELS)
+        if type(message) is not int or message not in (0, 1, 2, 57, 58, 59, 69):
+            message = 2
+        if message == 69 and ordered and sample is None:
+            levels = 0  # Invalidation only. No settings supplied by status 69.
+        if levels == UNKNOWN_LEVELS or message in (2, 57, 58, 59):
+            self.locks.latched = self.locks.slot = None
+        self._safety(levels, message, ordered)
+        return False
 
     def close_editors(self):
         self.draft = self.picker = None

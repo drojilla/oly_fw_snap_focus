@@ -473,6 +473,24 @@ def setup_notice_histories(base, blocked):
 LENS_CHANGES = ("remount", "partial", "unknown", "loss")
 
 
+def protection_histories(base):
+    for levels, message in [(n, 0) for n in range(13)] + [(0, n) for n in (1, 2, 57, 58, 59, 69)]:
+        yield base, "safety", [("FN2", "down", 5, 5), ("sample", 6, levels, message),
+                                ("FN2", "up", 7, 5), *press("FN1", 8)]
+        yield base, "drain", [("sample", 5, levels, message), "reconcile", ("sample", 6, 0, 0),
+                               "reconcile", "clear", *press("FN1", 14), *press("FN1", 18)]
+    for stamp, phase, generation in ((None, None, None), (6, "up", 6), (6, None, 5),
+                                     (True, None, None), (5, None, 5), (2**32, None, None)):
+        yield base, "safety-fault", ["open", ("AEL", "down", 5, 5),
+                                     ("sample", stamp, 0, 59, phase, generation),
+                                     ("sample", 6, 0, 0), "reconcile", "clear", *press("FN1", 14)]
+    for lens in ("sd", "partial", "unknown"):
+        for edit in (["distance"], ["open", *press("DOWN", 14)]):
+            yield base, "reject-grey", [lens, "clear", *edit, *press("RIGHT", 18),
+                                         *press("OK", 22), *press("FN1", 26), *press("FN1", 30)]
+        yield base, "profile", [lens, "clear", *press("FN1", 14), *press("FN1", 18), "remount"]
+
+
 def lens_histories(base):
     state, _, _ = base
     if state != "off":
@@ -516,6 +534,7 @@ def histories():
             blocked = [("FN1", "down", 6, 6), ("FN1", "up", 7, 6)] if state == "off" else []
             yield from setup_notice_histories(base, blocked)
             yield from lens_histories(base)
+            yield from protection_histories(base)
             for recovery in ([], ["clear"]):
                 yield base, "fn2-notice", [
                     "clutch", *blocked, *press("FN2", 8), *recovery,
@@ -728,6 +747,24 @@ class Driver:
         elif event == "distance":
             b.open_distance_menu()
             s.open_distance_menu()
+        elif isinstance(event, tuple) and event[0] == "sample":
+            from snap_focus_controller import SafetySnapshot
+            _, stamp, value, message, *extra = event
+            phase, generation = extra or (None, None)
+            readings = (value % 3, (value // 3) % 2, value // 6)
+            def observe(adapter):
+                sample = SafetySnapshot(adapter._mount_session, readings, readings, 0,
+                                        True, value < 12, True)
+                return adapter.observe_safety(sample, sequence=stamp, generation=generation,
+                                              edge=phase, message=message)
+            return observe(b), observe(s)
+        elif event == "sd":
+            from dataclasses import replace
+            profile = replace(self.table[1], source="SD", lens_id=self.lens, rows=tuple(
+                replace(row, lens_id=self.lens) for row in self.table[1].rows))
+            table = (*self.table, profile)
+            self.mount = b.attach(self.lens, table)
+            s.observe_lens(self.lens, table)
         elif event in LENS_CHANGES:
             lens = {"remount": self.lens, "partial": "synthetic-partial",
                     "unknown": "unidentified", "loss": None}[event]
@@ -784,13 +821,15 @@ class Driver:
             calls = () if decision is None or decision is self.previous[adapter] else decision.calls
             mounted = b.lens is not None if adapter is b else s.session is not None
             yield (consumed, adapter.active, status == "ready", clear,
-                   draft, adapter.distance, adapter.assigned, notice == "unavailable",
+                   draft, adapter.distance, adapter.assigned,
+                   notice if notice in ("unsupported", "touch_shutter", "focus_bracketing")
+                   else notice == "unavailable",
                    owners, adapter.locks.fault, adapter.photo_available, warnings,
                    pending, lock.latched, None if lock.slot is None else self.names[lock.slot],
                    tuple(call for call in calls if call.startswith("AEL")), mounted,
                    status == "pending", adapter.availability,
                    (adapter.picker.kind, adapter.picker.distance) if adapter.picker else None,
-                   adapter.key_clock)
+                   adapter.source, adapter.key_clock)
 
 
 def expected(c, event):
@@ -807,6 +846,11 @@ def expected(c, event):
         c.distance_menu()
     elif event == "clock-failure":
         c.clock_failure()
+    elif isinstance(event, tuple) and event[0] == "sample":
+        consumed = c.safety(*event[1:])
+    elif event == "sd":
+        c.lens_change(True, (1000, 2000, 5000, None))
+        c.source = "SD"
     elif event in LENS_CHANGES:
         available = {"remount": DISTANCES, "partial": (1000, 2000, 5000, None),
                      "unknown": (), "loss": ()}
@@ -827,16 +871,16 @@ def expected(c, event):
     draft = None if d is None else (c.row, d[0], DISTANCES[d[1]], d[2])
     owners = {key: owner for key, (_, owner, _) in c.live.items()}
     return (consumed, c.state != "off", c.state == "ready", c.cleared, draft,
-            DISTANCES[c.preset], c.assigned, c.notice, owners, c.fault, c.photo,
+            DISTANCES[c.preset], c.assigned, c.reason or c.notice, owners, c.fault, c.photo,
             c.warnings.copy(), c.needs_witness, c.level, c.hold,
             c.ael_calls if consumed is not None else (), c.mounted, c.state == "pending",
             tuple(mm in c.available for mm in DISTANCES),
-            (c.picker[0], DISTANCES[c.picker[1]]) if c.picker else None, c.clock)
+            (c.picker[0], DISTANCES[c.picker[1]]) if c.picker else None, c.source, c.clock)
 
 
 FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment",
           "unavailable", "owners", "fault", "photo", "warnings", "focus-pending",
-          "level", "hold", "ael-calls", "mounted", "pending", "available", "picker", "clock")
+          "level", "hold", "ael-calls", "mounted", "pending", "available", "picker", "source", "clock")
 ADAPTERS = ("Body", "SnapFocusSession")
 
 
@@ -979,7 +1023,9 @@ class Differential(unittest.TestCase):
         for group in ("lens-strip", "lens-menu"):
             self.assertEqual(coverage[group], 144)
         self.assertEqual(coverage["withdraw-editor"], 2 * 3 * 2)
-        self.assertEqual((sum(coverage.values()), steps), (76518, 321817))
+        self.assertEqual((coverage["safety"], coverage["drain"], coverage["safety-fault"],
+                          coverage["reject-grey"], coverage["profile"]), (57, 57, 18, 18, 9))
+        self.assertEqual((sum(coverage.values()), steps), (76677, 323614))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

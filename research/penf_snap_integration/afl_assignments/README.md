@@ -12,7 +12,7 @@ must revoke Snap confirmation.
 
 * [Decision rules and test requirements](SPEC.md)
 * [Draft user guide](../USER-GUIDE.md)
-* [English, Spanish and Japanese notices](NOTICE.md) and [mapping for every stock menu ID](NOTICE.md#stock-inventory)
+* [English notices](NOTICE.md) and [mapping for every stock menu ID](NOTICE.md#stock-inventory)
 * [Bounded observations](evidence.json) and [input-free tests](test_evidence.py)
 
 Scope is Olympus PEN-F E122 stock 3.1 build 3101. Addresses below are main
@@ -23,12 +23,8 @@ exposure retention and lens response. There is no Snap implementation,
 camera access or firmware output in this study.
 
 The [shared catalogue](../../penf_snap_focus/snap_focus_notices.py)
-uses setting 1509 and its tag. Japanese (0/jpn) and Spanish (4/esp)
-select their own text. All other pairs, including unknown or mismatched
-ones, use English. The [space study](../code_space/README.md#owner-language-policy-of-2026-12-22)
-checks the selected strings against the active font and budgets zero
-new font bytes. Verify reuse on both physical displays. If Japanese
-fails that check, retain Spanish and use English for ID 0.
+uses English for every menu. The [space study](../code_space/README.md#owner-language-policy-of-2026-12-22)
+checks the English strings against the active font. Physical rendering remains open.
 
 ## Per-assignment result
 
@@ -357,7 +353,7 @@ changed-profile releases, 158 alternate handler cases, two invalid
 classifications, four service cases and [105 language cases](NOTICE.md).
 The stock report retains both menu orders and every font pair. The
 [separate measurements](../code_space/evidence.json) record the notice
-mapping, byte counts and verified Japanese code points. Reproducing
+mapping and byte counts. Reproducing
 that study also requires decoded component 0102.
 The [settings schema](../coexistence_stock/probe.py) starts at decoded
 0106 offset 20710368 and spans 272896 bytes. For static inspection use

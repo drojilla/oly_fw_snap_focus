@@ -20,6 +20,7 @@ def hashes():
 
 sources = hashes()
 sys.path.insert(0, str(engine))
+from snap_focus_controller import SafetySnapshot
 from snap_focus_calibration import Calibration, LensProfile, PRESETS_MM
 from snap_focus_session import FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE, SnapFocusSession
 
@@ -38,7 +39,7 @@ def frame(now, event, expected, bank=None):
         raise ValueError(f"Unexpected result at {event}: {view}")
     frames.append(dict(tick=now, event=event, mode=session.mode, mm=session.distance,
                        status=status, label=view.label if view else "", bank=bank,
-                       available=session.availability))
+                       available=session.availability, source=session.source))
 
 
 def key(code, now, distance):
@@ -215,6 +216,36 @@ for name, attempts, callback, accepted in (
     if not accepted:
         frame(1000, "The deadline expires without a verified position.", "Timed out")
         frames[-1]["history"] = history.copy()
+
+frames = []
+session = SnapFocusSession("S-AF", assigned=True)
+sd = LensProfile("fixture", tuple(row for row in FIXTURE[0].rows if row.preset_mm != 3000), source="SD")
+identity = session.observe_lens("fixture", (*FIXTURE, sd))
+session.manual_switch(identity, 1, False)
+key(FN1_PRESS, 2, 2000)
+key(FN1_RELEASE, 3, 2000)
+frame(3, "The SD profile replaces the 17 mm table. The missing 3 m slot stays grey.", "Focusing")
+session.live_strip = True
+key(FN2_PRESS, 4, 2000)
+key(FN2_RELEASE, 5, 2000)
+frame(5, "The TEST mark follows the active SD profile into the strip.", "Focusing")
+frames[-1].update(picker="strip", cursor=session.picker.distance)
+levels = (1, 0, 0)
+session.observe_safety(SafetySnapshot(identity, levels, levels, 0, True, True, True), sequence=6)
+frame(6, "Touch shutter became active. Snap withdraws without changing that setting.", "Turn off touch shutter")
+key(FN1_PRESS, 7, 2000)
+key(FN1_RELEASE, 8, 2000)
+levels = (0, 0, 1)
+session.observe_safety(SafetySnapshot(identity, levels, levels, 0, True, True, True), sequence=9)
+key(FN1_PRESS, 10, 2000)
+key(FN1_RELEASE, 11, 2000)
+frame(11, "Focus bracketing blocks a fresh request even with its master off.", "Turn off focus bracketing")
+session.observe_lens("unknown", FIXTURE)
+levels = (0, 0, 0)
+session.observe_safety(SafetySnapshot(session.session, levels, levels, 0, True, True, True), sequence=12)
+key(FN1_PRESS, 13, 2000)
+frame(13, "No profile matches the new lens.", "Lens not supported")
+scenarios["SD profile and shooting settings"] = frames
 
 if sources != hashes():
     raise SystemExit("Engine sources changed during replay")

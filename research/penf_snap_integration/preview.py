@@ -9,12 +9,12 @@ from lab_paths import HERE, ROOT
 from protocol import Op
 from traces import mounted
 from snap_focus_calibration import PRESETS_MM
-from snap_focus_notices import NOTICES, TAGS, notice_language
+from snap_focus_notices import NOTICES
 from snap_focus_ui import display_snap
 
-REVISION = "blob c206a5e3c6d539c7e8e4fda1b1eeba597fb3ba31"
+REVISION = "blob 7851d9ab39cf3681297e33b540361ea90ce04440"
 SOURCE = "docs/focus/pen-f/prototype/index.html"
-UI_HASH = "07260c50738fde0dcbc6e468f0e945d2f2dbd7fabbb918c4d1ce87fe299f0258"
+UI_HASH = "43e0964ffbddf094b6afa56376c60459c1b13c1d6638ce3af0fa9eb6858f5d16"
 
 
 class MissingUI(ValueError):
@@ -37,8 +37,10 @@ def original(source=None):
 
 def frame(tr, mm, mode, description, bank=None):
     state = tr.state.name if tr.native else tr.oracle.status
-    display = display_snap(mm, state)
-    return dict(tick=tr.now, event=description, mode=mode, mm=mm, bank=bank,
+    sd = tr.state.sd if tr.native else tr.oracle.sd
+    source = ("SD" if sd else "BIN") if tr.oracle.available else None
+    display = display_snap(mm, state, source=source)
+    return dict(source=source, tick=tr.now, event=description, mode=mode, mm=mm, bank=bank,
                 available=tuple(bool(tr.oracle.available & (1 << i)) for i in range(len(PRESETS_MM))),
                 label=display.label if display else "",
                 status=display.status if display else "Off",
@@ -84,11 +86,12 @@ def display_checks(native=False):
 
 
 def all_scenarios(native=False, *, stock=None):
-    from workflow import lens_preview, lock_preview, workflows
+    from workflow import lens_preview, lock_preview, safety_preview, workflows
     stock = native if stock is None else stock
     return {**workflows(native=native, stock=stock),
             "Exposure and focus locks · Text and icons": lock_preview(native, stock),
             "Lens availability · Fn2 and AF/MF": lens_preview(native, stock),
+            "SD profiles · Touch shutter and focus bracketing": safety_preview(native, stock),
             **display_checks(native)}
 
 
@@ -97,10 +100,8 @@ NOTICE_CONTROLS = """<fieldset>
  <div class="controls">
   <button id="blockFocus">Try focus lock</button>
   <button id="blockButton">Try inseparable locks</button>
-  <label>Menu language <select id="lockLanguage"></select></label>
  </div>
- <p>Enable Snap to try a blocked press. ESP and JPN show Spanish and Japanese
- notices. All other menus show English.</p>
+ <p>Enable Snap to try a blocked press. Snap notices always use English.</p>
 </fieldset>"""
 
 # The shapes and slash are drawn independently of stock fonts and icons.
@@ -133,10 +134,8 @@ def render(scenarios, native, *, source=None):
     payload = payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     line = next(s for s in page.splitlines() if s.startswith("const replayData="))
     page = replace_once(page, line, "const replayData=" + payload + ";")
-    menus = {mode: dict(tag=tag, language=notice_language(mode, tag))
-             for mode, tag in enumerate(TAGS)}
-    script = ("const lockMenus=" + json.dumps(menus) + ";\n"
-              "const lockCatalogue=" + json.dumps(NOTICES) + ";\n" + (HERE / "notice.js").read_text())
+    script = ("const lockCatalogue=" + json.dumps(NOTICES["enu"]) + ";\n"
+              + (HERE / "notice.js").read_text())
     for old, new in (
         ("</style>", NOTICE_STYLE + "</style>"),
         ('<aside id="shortcuts">', NOTICE_CONTROLS + '\n<aside id="shortcuts">'),

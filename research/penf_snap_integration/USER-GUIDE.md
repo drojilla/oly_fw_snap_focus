@@ -40,12 +40,21 @@ are proposed. The mockup assumes the two assignments.
   (AEL) and suppressing focus lock (AFL). [Focus through exposure](coexistence_stock/README.md#evidence-and-recommended-policy)
   remains unverified.
 
-**Use the physical shutter.** The first release disables
-[touch shutter](../penf_snap_focus/TOUCH-STUDY.md) while Snap is active.
-The method is still open. Snap may temporarily turn touch shutter off
-and restore your setting on exit, or show a notice and refuse to start
-until you turn touch shutter off. Touch shooting with Snap is a candidate
-for version two.
+**Use the physical shutter.** Leave touch shutter and focus bracketing
+off. Snap never changes either setting. If both are on, Fn1 shows
+**Turn off touch shutter** first. After turning it off, check for
+**Turn off focus bracketing**. Changing either during Snap or receiving
+a touch shooting message removes Ready. Pending bracket lens work
+also prevents confirmation, even after the setting is off.
+
+**Check the profile.** Fn1 shows **Lens not supported** if the mounted
+lens has no recognised profile. A qualified card profile replaces the
+built-in table for that lens alone. **SNAP·TEST** on LCD and EVF and
+**TEST** in AF/MF and the strip identify the SD source. A missing SD
+distance stays grey. Setup, AF/MF, Fn2 and restart never adopt or save
+a grey distance. Confirming one stops Snap with **Unavailable** and
+keeps the previous distance. Changing lenses or switching sources
+requires a new check and a fresh request.
 
 **Try the lens selector.** The first-generation 17 mm f/1.8 has seven
 [simulated rows](nominal-presets.json). No distance has passed optical
@@ -143,23 +152,19 @@ situation. You can still use the shortcut for its usual job elsewhere.
 ## What the notices mean
 
 Choose **Exposure and focus locks** in Controller replay, or use **Explore
-controls**, enable Snap and try the blocked buttons. In **Menu language**,
-choose **ESP** for Spanish or **JPN** for Japanese. All other menus show
-the notices in English. Snap also uses English if it cannot identify the
-menu language. Switching between LCD and EVF keeps the same distance
-and status.
+controls**, enable Snap and try the blocked buttons. Snap uses English
+with every menu language. LCD and EVF share the distance and status.
 
-| English | Spanish | Japanese | Meaning |
-| --- | --- | --- | --- |
-| **AFL blocked** | **AFL bloqueado** | **AFL無効** | Snap stopped focus lock. |
-| **Button blocked** | **Botón bloqueado** | **ボタン無効** | Snap stopped the entire action. |
+| Notice | Meaning |
+| --- | --- |
+| **AFL blocked** | Snap stopped focus lock. |
+| **Button blocked** | Snap stopped the entire action. |
 
 Neither notice confirms an exposure lock. The message lasts one second.
 Holding the button or switching displays does not extend it. Warnings and
 errors take priority. The replay also shows crossed-out focus brackets
 and a crossed-out button for a simulated lack of space. Text and icons
-still need checks on both physical displays. If the stock Japanese font
-cannot display the notices, only Japanese will switch to English.
+still need checks on both physical displays.
 
 When **Timed out** appears, any earlier **Ready** has expired. Snap still
 uses MF and blocks focus lock. Pressing the lock button leaves the timeout

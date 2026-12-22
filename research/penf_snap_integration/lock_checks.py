@@ -130,7 +130,7 @@ def lock_matrix(native=False):
 def localized_notices(native=False):
     """Compare raw and logical displays across both presses and a UI clock wrap."""
     raw, key = KEYS["UP_KEY"]
-    menus = [(mode, tag, tag if mode in (0, 4) else "enu") for mode, tag in enumerate(TAGS)]
+    menus = [(mode, tag, "enu") for mode, tag in enumerate(TAGS)]
     menus.extend(((34, "jpn", "enu"), (4, "enu", "enu")))
     rows = []
     for initial, pair in fixtures(native):

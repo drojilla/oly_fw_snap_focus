@@ -8,13 +8,13 @@ import sys
 import unittest
 from zlib import crc32
 
-from calibration_file import MAX_BYTES, PRESETS_MM, RECORD, select
+from calibration_file import MAX_BYTES, PRESETS_MM, RECORD, sd_profile, select
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from snap_focus_calibration import Calibration, LensProfile, preset_mask, rows_for
+from snap_focus_calibration import Calibration, LensProfile, mount_profile, preset_mask, rows_for
 
-DIGEST = "c1c418450ebe111b6c99f630d32dbbb97c690fc077423af77d173321e36b3feb"
+DIGEST = "672b3b71475575f7fa60bd21c78bb2e8e11c89a6063e6351bfcb687fb37ae325"
 EMPTY = frozenset()
 IDS = tuple(i.to_bytes(16, "big") for i in range(1, 6))
 PAIRS = ((300, 1), (100, 0), (200, 2), (400, 3), (500, 4), (600, 5), (700, 6))
@@ -72,7 +72,7 @@ class FileTests(unittest.TestCase):
             self.assertEqual(slots, tuple(None if i in missing else p for i, p in enumerate(PAIRS)))
             rows = tuple(Calibration(lens, mm, *pair)
                          for mm, pair in zip(PRESETS_MM, slots, strict=True) if pair is not None)
-            mounted = rows_for(lens, (LensProfile(lens, rows),))
+            mounted = rows_for(lens, (LensProfile(lens, rows, source="SD"),))
             self.assertEqual(preset_mask(mounted), mask)
             self.assertTrue(all(row.nominal_pulse for row in mounted.values()))
 
@@ -85,18 +85,34 @@ class FileTests(unittest.TestCase):
             rows = record(IDS[1], partial[:2] + (bad,) + partial[3:])
             self.assertIsNone(candidate(fixture(record(IDS[0]), rows)))
 
-    def test_identity_conflict_rejects_complete_file(self):
+    def test_sd_overrides_bin_but_duplicate_sd_identities_fail(self):
         a, b = map(record, IDS[:2])
         for rows in ((a, a), (b, a), (record(bytes(16)), a), (a, record(b"\xff" * 16))):
             self.assertIsNone(candidate(fixture(*rows)))
         data = fixture(a, b)
-        self.assertIsNone(candidate(data, IDS[0], frozenset([IDS[0]])))
-        self.assertIsNone(candidate(data, IDS[0], frozenset([IDS[1]])))
+        for identity in IDS[:2]:
+            self.assertEqual(candidate(data, identity, frozenset([IDS[0]])), PAIRS)
+            self.assertEqual(candidate(data, identity, frozenset(IDS[:2])), PAIRS)
         self.assertEqual(candidate(data, IDS[1], frozenset([IDS[2]])), PAIRS)
         for invalid in (None, b"", IDS[0][1:], b"\0" * 16, b"\xff" * 16):
             self.assertIsNone(candidate(data, invalid))
             self.assertIsNone(candidate(data, IDS[0], frozenset([invalid])))
         self.assertIsNone(candidate(data, IDS[0], None))
+
+    def test_qualified_sd_replaces_only_one_whole_profile(self):
+        first, other = (key.hex() for key in IDS[:2])
+        builtins = (LensProfile(first, (Calibration(first, 300, 1, 0),)),
+                    LensProfile(other, (Calibration(other, 300, 2, 0),)))
+        data = fixture(record(IDS[0], ((0, 0), *PAIRS[1:])))
+        ids = frozenset(IDS[:2])
+        self.assertIsNone(sd_profile(data, IDS[0], firmware_ids=ids))
+        sd = sd_profile(data, IDS[0], firmware_ids=ids, verify=lambda *_: True)
+        for table in ((*builtins, sd), (sd, *builtins)):
+            source, rows = mount_profile(first, table)
+            self.assertEqual((source, preset_mask(rows), rows[2000].nominal_pulse), ("SD", 126, 400))
+            self.assertEqual(mount_profile(other, table), ("BIN", {300: builtins[1].rows[0]}))
+        self.assertEqual(mount_profile(first, (*builtins, sd, sd)), (None, {}))
+        self.assertEqual(mount_profile(first, builtins), ("BIN", {300: builtins[0].rows[0]}))
 
     def test_all_seven_windows_and_every_record(self):
         for bad_pair in ((0, 1), (65535, 1), (200, 0), (203, 1), (101, 1), (500, 65535)):
@@ -164,7 +180,7 @@ class EvidenceTests(unittest.TestCase):
         controller = json.loads(integration.read_bytes())["offline"]["controller"]
         self.assertEqual((budget["controller"], budget["controller_sha256"]),
                          (controller["size"], controller["sha256"]))
-        self.assertEqual(budget["controller"] - budget["largest_interior"], 94)
+        self.assertEqual(budget["controller"] - budget["largest_interior"], 575)
         for i in range(2):
             self.assertEqual(budget["subtotal"][i], budget["controller"]
                              + budget["reader_estimate"][i] + budget["parser_estimate"][i])

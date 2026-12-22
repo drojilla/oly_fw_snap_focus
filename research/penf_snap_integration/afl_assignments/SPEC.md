@@ -49,19 +49,15 @@ playback or sleep events. A separate stock takeover always wins.
 
 ### Notice selection
 
-Localize a live focus or whole-button decision once in `Notice.show`.
-Both displays return the selected asset. Use Japanese for setting 1509
-pair 0/jpn and Spanish for 4/esp. Show English for every other pair,
-including an unknown ID or mismatched tag. A reload cancels the old
+Choose the English label once in `Notice.show`. Both displays return
+the same asset for every menu language. A reload cancels the old
 notice. Check the physical font and load generation separately against
 the [stock inventory](NOTICE.md#stock-inventory). Use a qualified icon
 only if text cannot fit. Keep the [one-second lifetime](NOTICE.md#ui-clock-in-the-model)
 and warning priority on both displays. Never change lock ownership,
 exposure or focus status to accommodate the notice.
 
-Reuse stock glyphs. Verify the [six strings](NOTICE.md) on the LCD and
-EVF in the physical phase. If Japanese rendering fails, drop only
-Japanese and route ID 0 to English. Keep Spanish and add no font data.
+Verify the [two notices](NOTICE.md) on both displays in the physical phase.
 
 ### Edge ownership
 

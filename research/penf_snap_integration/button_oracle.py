@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 DISTANCES = (300, 500, 1000, 2000, 3000, 5000, None)
 NAVIGATION = {"UP_KEY", "DOWN_KEY", "LEFT_KEY", "RIGHT_KEY", "OK_KEY", "MENU_KEY"}
+INACTIVE = ("off", "unavailable", "unsupported", "touch_shutter", "focus_bracketing")
 SHORTCUTS = {"CUSTOM_KEY", "CUSTOM2_KEY"}
 
 
@@ -24,11 +25,27 @@ class Oracle:
     photo: bool = True
     available: tuple = DISTANCES
     strip_mode: bool = False
+    mounted: bool = True
+    source: str | None = "BIN"
+    blocked: str | None = None
     picker: tuple | None = None
 
-    def mount(self, sequence, allowed):
+    def observation(self, seq, *, touch, bracket, message=0, pending=False):
+        assert self.clock < seq < 2**32
+        self.clock = seq
+        self.blocked = ("unavailable" if pending or message else "touch_shutter" if touch == 1
+                        else "focus_bracketing" if bracket else None)
+        if self.blocked or touch:
+            self.cleared = False
+            self.picker = self.draft = None
+            if self.status not in INACTIVE or pending or message:
+                self.status = self.blocked or "unavailable"
+
+    def mount(self, sequence, allowed, source="BIN"):
         self.interrupt(sequence, sleep=False)
+        self.mounted = True
         self.available = allowed
+        self.source = source if allowed else None
 
     def navigate(self, key, delta):
         kind, mm = self.picker
@@ -51,22 +68,23 @@ class Oracle:
             self.status = "unavailable"
         elif self.distance != mm:
             self.distance = mm
-            if self.status not in ("off", "unavailable"):
+            if self.status not in INACTIVE:
                 self.request()
 
     def open(self):
         if self.photo and not self.fault and self.draft is None:
-            self.draft = (self.status not in ("off", "unavailable"), self.distance, self.assigned, 0)
+            self.draft = (self.status not in INACTIVE, self.distance, self.assigned, 0)
 
     def request(self):
-        self.status = "pending" if self.cleared and self.distance in self.available else "unavailable"
+        self.status = self.blocked or (
+            "pending" if self.cleared and self.distance in self.available else "unavailable")
 
     def interrupt(self, sequence, *, sleep):
         """A fresh sleep or lens notice discards edits and invalidates clearance."""
         assert self.clock < sequence < 2**32
-        self.picker, self.available = None, ()
+        self.picker, self.available, self.source, self.mounted = None, (), None, False
         self.clock, self.draft, self.cleared = sequence, None, False
-        interrupted = self.status not in ("off", "unavailable")
+        interrupted = self.status not in INACTIVE
         self.status = "unavailable" if self.fault or (interrupted and not sleep) else "off"
         if sleep:
             self.photo = False
@@ -121,19 +139,22 @@ class Oracle:
             if snap and key == "CUSTOM_KEY":
                 self.picker = None
                 if self.status == "off":
-                    self.request()
+                    if self.mounted and not self.available:
+                        self.status = "unsupported"
+                    else:
+                        self.request()
                 else:
                     self.status = "off"
             elif snap and self.strip_mode:
                 self.picker = (("strip", self.distance)
-                               if not self.picker and self.status not in ("off", "unavailable") else None)
+                               if not self.picker and self.status not in INACTIVE else None)
             elif snap and self.available:
                 start = DISTANCES.index(self.distance)
                 after = DISTANCES[start + 1:] + DISTANCES[:start + 1]
                 chosen = next(mm for mm in after if mm in self.available)
                 changed = chosen != self.distance
                 self.distance = chosen
-                if changed and self.status not in ("off", "unavailable"):
+                if changed and self.status not in INACTIVE:
                     self.request()
         self.live[key] = (gen, snap)
         return snap
@@ -142,12 +163,16 @@ class Oracle:
         enabled, mm, assigned, row = self.draft
         if key in ("MENU_KEY", "OK_KEY"):
             if key == "OK_KEY":
+                self.assigned = assigned
+                if mm not in self.available:
+                    self.status, self.draft = "unavailable", None
+                    return
                 if not enabled:
-                    self.status = "unavailable" if mm != self.distance and mm not in self.available else "off"
-                elif self.status in ("off", "unavailable") or self.distance != mm:
+                    self.status = "off"
+                elif self.status in INACTIVE or self.distance != mm:
                     self.distance = mm
                     self.request()
-                self.distance, self.assigned = mm, assigned
+                self.distance = mm
             self.draft = None
             return
         if key in ("UP_KEY", "DOWN_KEY"):

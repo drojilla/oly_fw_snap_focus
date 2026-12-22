@@ -9,7 +9,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from test_snap_focus_session import FN1_PRESS, confirm, key, mounted
+from test_snap_focus_session import FIXTURE, FN1_PRESS, confirm, key, mounted
 
 
 DIGEST = "d9a44b9f8e993ade8ebd3d2be7df2ad41df3e50f7c2f6adcc25dec0f8fa0bb1d"
@@ -169,7 +169,7 @@ class SourceTests(unittest.TestCase):
         session.observe_lens(None, input_sequence=9)
         self.assertFalse(session.active)
         self.assertEqual(session.mode, "C-AF")
-        new = session.observe_lens("fixture", input_sequence=10)
+        new = session.observe_lens("fixture", FIXTURE, input_sequence=10)
         self.assertNotEqual(new, old)
         session.manual_switch(old, 11, False)
         self.assertIsNone(session.manual)

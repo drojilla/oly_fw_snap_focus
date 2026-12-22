@@ -247,7 +247,7 @@ class SessionTests(unittest.TestCase):
                               calibration=Calibration("unidentified", 2000, 100, 0), tolerance=1)
         self.assertIsNone(request)
         self.assertFalse(s.active or any(s.availability))
-        self.assertEqual(s.display(3).status, "Unavailable")
+        self.assertEqual(s.display(3).status, "Lens not supported")
 
     def test_unqualified_distance_disarms_previous_ready_request(self):
         session = mounted()

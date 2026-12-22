@@ -1,6 +1,7 @@
 """Paired raw and logical input contract, including the a46960c regressions."""
 
 from copy import deepcopy
+from dataclasses import replace
 from itertools import product
 import unittest
 
@@ -12,6 +13,7 @@ from protocol import Op
 from readiness.adapter_inputs import check_adapters
 from workflow import PROFILES, PULSES, SUPPORTED, synthetic_lenses
 from snap_focus_locks import Binding, Decision
+from snap_focus_controller import SafetySnapshot
 from snap_focus_session import SnapFocusSession
 
 PROFILES_BY_MM = {p.preset_mm: p for p in PROFILES}
@@ -117,6 +119,27 @@ class ButtonRegressions(unittest.TestCase):
         self.assertFalse(send(pair, "MAIN_DIAL", 12, delta=1))
         self.assertFalse(send(pair, "RIGHT_KEY", 13, 11, "up"))
 
+    def test_incomplete_or_stale_coverage_cannot_clear_a_hazard(self):
+        for change in (dict(session=False), dict(current=(1, 0, 0)), dict(count=True),
+                       dict(count=1), dict(drained=False), dict(covered=None), dict(excluded=False),
+                       dict(current=(2, 0, 0), live=(2, 0, 0), excluded=False),
+                       dict(live=(0, 0, False)), dict(current=(3, 0, 0), live=(3, 0, 0))):
+            b, s = pair = deepcopy(dict(fixtures(False))["ready"])
+            for a in pair:
+                a.assigned = True
+                good = SafetySnapshot(a._mount_session, (0, 0, 0), (0, 0, 0), 0, True, True, True)
+                self.assertFalse(a.observe_safety(replace(good, **change), sequence=5))
+                a.reconcile_focus()
+                self.assertFalse(a.observe_safety(good, sequence=6))
+            clear(pair, 7)
+            self.assertTrue(b.trace.oracle.focus_pending)
+            self.assertFalse(b.active or b.trace.oracle.clear)
+            for a in pair:
+                a.reconcile_focus()
+            clear(pair, 8)
+            self.assertTrue(b.trace.oracle.clear)
+            self.assertFalse(b.active)
+
     def test_setup_retry_for_every_nominal_row_and_a_partial_fixture(self):
         order = (2000, 3000, 5000, None, 300, 500, 1000)
         self.assertEqual(set(PROFILES_BY_MM), set(order))
@@ -141,14 +164,15 @@ class ButtonRegressions(unittest.TestCase):
 
                 tap(FN)
                 clear(pair, body.key_clock + 1)
-                self.assertEqual((body.distance, body.status), (mm, "unavailable"))
+                accepted = mm if mm in rows else 2000
+                self.assertEqual((body.distance, body.status, store.read()), (accepted, "unavailable", mm))
                 for adapter in pair:
                     adapter.open_setup()
                 tap("RIGHT_KEY")
                 tap("OK_KEY")
-                self.assertEqual(body.status, "pending" if mm in rows else "unavailable")
+                self.assertEqual(body.status, "pending")
                 for target in (body.trace.oracle.target, session.controller._target):
-                    self.assertEqual(target.position if target else None, PULSES[mm] if mm in rows else None)
+                    self.assertEqual(target.position if target else None, PULSES[accepted])
 
     def test_controller_movement_41_leaves_input_13_for_fn1(self):
         body, session = self.pair
@@ -327,6 +351,52 @@ class ButtonHistories(unittest.TestCase):
         self.assertEqual((model.fault, actual), (anomaly, expected))
         compare(pair, model, KEYS)
 
+    def test_profile_and_safety_inputs_keep_live_press_ownership(self):
+        seeds = dict(fixtures(False))
+        histories = 0
+        for state, source, (touch, bracket, message, pending) in product(
+                ("off", "pending", "ready"), ("BIN", "SD"),
+                [(1, 0, 0, False), (0, 1, 0, False), (1, 1, 0, False),
+                 (2, 0, 0, False), (0, 0, 0, True), *((0, 0, n, False) for n in (57, 58, 59))]):
+            from workflow import LENSES
+            b, s = pair = deepcopy(seeds["off"])
+            b.assigned = s.assigned = b.live_strip = s.live_strip = True
+            rows = LENSES if source == "BIN" else (*LENSES, replace(LENSES[0], source="SD"))
+            b.attach(SUPPORTED, rows, input_sequence=3)
+            s.observe_lens(SUPPORTED, rows, input_sequence=3, remount=True)
+            clear(pair, 4)
+            model = Oracle("off", True, 4, strip_mode=True, source=source)
+            for a in pair:
+                self.assertEqual(a.source, model.source)
+            if state != "off":
+                self.deliver(pair, model, FN, 5, 5, "down")
+                self.deliver(pair, model, FN, 6, 5, "up")
+                if state == "ready":
+                    from traces import ready_path
+                    ready_path(b.trace, 100)
+                    c = s.controller
+                    target = c._target
+                    c.complete_a3(target, 0, 7, now=7)
+                    stop = c.observe_stop(target, 8, now=8)
+                    query = c.activate_query(target, 9, now=9)
+                    c.complete_query(query, 0, query.response_copied(10, 4, 100),
+                                     now=11, stop=stop, sequence=11)
+                    model.status = "ready"
+                compare(pair, model, KEYS)
+                self.assertEqual(b.display().label, ("SNAP·TEST" if source == "SD" else "SNAP") + " 2.0 m")
+            self.deliver(pair, model, "CUSTOM2_KEY", 12, 12, "down")
+            model.observation(13, touch=touch, bracket=bracket, message=message, pending=pending)
+            for a in pair:
+                levels = touch, 0, bracket
+                sample = SafetySnapshot(a._mount_session, levels, levels, 0, True, not pending, True)
+                self.assertFalse(a.observe_safety(sample, sequence=13, generation=13, message=message))
+            compare(pair, model, KEYS)
+            self.deliver(pair, model, "CUSTOM2_KEY", 14, 12, "up")
+            self.deliver(pair, model, FN, 15, 15, "down")
+            self.deliver(pair, model, FN, 16, 15, "up")
+            histories += 1
+        self.assertEqual(histories, 48)
+
     def test_per_lens_choices_and_swap_while_fn2_is_held(self):
         table = synthetic_lenses()
         lenses = {SUPPORTED: DISTANCES, "synthetic-partial": (1000, 2000, 5000, None),
@@ -378,7 +448,7 @@ class ButtonHistories(unittest.TestCase):
                         self.assertEqual(model.status, "pending")
                         self.assertIn(model.distance, allowed)
                     elif distance not in allowed:
-                        self.assertEqual(model.status, "unavailable")
+                        self.assertEqual(model.status, "unsupported" if kind == "strip" else "unavailable")
                         self.assertFalse(b.active or s.active or b.trace.oracle.target or s.controller._target)
                     elif kind == "menu":
                         self.assertEqual((model.status, model.distance), ("off", distance))
@@ -390,7 +460,7 @@ class ButtonHistories(unittest.TestCase):
         for mask in range(128):
             rows = {mm: row for i, (mm, row) in enumerate(PROFILES_BY_MM.items()) if mask & (1 << i)}
             for mm in DISTANCES:
-                # A restored grey preference may be cycled while inactive.
+                # A distance accepted before a lens change can be cycled while inactive.
                 actions = ["cycle-off"]
                 if mm in rows:
                     actions += ["cycle", "LEFT_KEY", "RIGHT_KEY", "MAIN_DIAL"]

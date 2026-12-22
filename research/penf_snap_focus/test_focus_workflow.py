@@ -164,7 +164,7 @@ class PresetWorkflowTests(unittest.TestCase):
             calibration = Calibration("fixture", preset, self.pulse, 0)
             wrong, request = select(calibration, "other")
             self.assertIsNone(request)
-            self.assertEqual(wrong.display(4).status, "Unavailable")
+            self.assertEqual(wrong.display(4).status, "Lens not supported")
             for control, expected in controls.items():
                 with self.subTest(preset=preset, control=control):
                     offset = 2 if control == "wrong_position" else 0

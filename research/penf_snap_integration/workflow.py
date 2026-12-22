@@ -1,5 +1,6 @@
 """Join observed stock boundaries to the virtual body. No continuous firmware run."""
 
+from dataclasses import replace
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -19,7 +20,7 @@ def read_profiles(data):
         raise ValueError("Wrong lens fixture scope")
     return tuple(LensProfile(lens["identity"], tuple(
         Calibration(lens["identity"], row["preset_mm"], row["pulse"], 0)
-        for row in lens["rows"]), lens["minimum_mm"]) for lens in spec["lenses"])
+        for row in lens["rows"]), lens["minimum_mm"], lens.get("source", "BIN")) for lens in spec["lenses"])
 
 
 LENSES = read_profiles(Path(__file__).with_name("nominal-presets.json").read_bytes())
@@ -302,8 +303,57 @@ def lens_preview(native=False, stock=False):
     body.manual(mount, False, sequence=body.key_clock + 1)
     tap(body, "CUSTOM_KEY", stock)
     body.open_distance_menu()
-    require(body.status == "unavailable" and not any(body.availability), "Unknown lens")
+    require(body.status == "unsupported" and not any(body.availability), "Unknown lens")
     frames.append(record(body, "Unknown lens. Even a fresh clear switch leaves every preset unavailable."))
+    return frames
+
+
+def safety_preview(native=False, stock=False):
+    """The stock replay still supplies only key and transport boundaries."""
+    from snap_focus_controller import SafetySnapshot
+
+    override = replace(LENSES[0], source="SD",
+                       rows=tuple(row for row in PROFILES if row.preset_mm != 3000))
+    body = fixture(native, profiles=(*LENSES, override))
+    body.live_strip = True
+    frames = []
+
+    def sample(touch=0, bracket=0, *, message=0, drained=True):
+        levels = (touch, 0, bracket)
+        snapshot = SafetySnapshot(body.trace.oracle.session, levels, levels, 0, True, drained, True)
+        require(not body.observe_safety(snapshot, sequence=body.key_clock + 1, message=message),
+                "Stock observation claimed")
+
+    def capture(status, text):
+        require(body.status == status and body.source == "SD", (body.status, status))
+        frames.append(record(body, text))
+
+    body.open_distance_menu()
+    capture("off", "The matching SD table replaces BIN. The missing 3 m slot stays grey.")
+    tap(body, "MENU_KEY", stock)
+    sample(1, 1)
+    tap(body, "CUSTOM_KEY", stock)
+    capture("touch_shutter", "Both settings are On. Touch shutter takes priority.")
+    tap(body, "CUSTOM_KEY", stock)
+    sample(0, 1)
+    tap(body, "CUSTOM_KEY", stock)
+    capture("focus_bracketing", "Focus bracketing blocks activation even with the master Off.")
+    tap(body, "CUSTOM_KEY", stock)
+    sample(drained=False)
+    capture("unavailable", "The bracket count is zero but a lens request is still pending.")
+    sample()
+    body.reconcile_focus()
+    body.manual(body.trace.oracle.session, False, sequence=body.key_clock + 1)
+    tap(body, "CUSTOM_KEY", stock)
+    tap(body, "CUSTOM_KEY", stock)
+    tap(body, "CUSTOM2_KEY", stock)
+    capture("pending", "After drain, reconciliation and fresh clearance, Fn1 starts a new SD request.")
+    acknowledge(body, 0, stock)
+    body.observe(Op.STOP, value=1)
+    query(body, stock=stock)
+    capture("ready", "The strip and the status identify the same TEST profile.")
+    sample(message=59)
+    capture("unavailable", "An isolated touch release withdraws Ready and closes the strip.")
     return frames
 
 
@@ -332,9 +382,7 @@ def lock_preview(native=False, stock=False):
             row.update(notice=display.notice, remaining=notice.until-ms)
         frames.append(row)
 
-    menus = ((1, "enu", "English", True), (4, "esp", "Spanish", True),
-             (0, "jpn", "Japanese", True), (2, "deu", "German menu, English fallback", True),
-             (1, "enu", "No room for text", False))
+    menus = ((1, "enu", "English", True), (1, "enu", "No room for text", False))
     for index, (mode, tag, label, fits) in enumerate(menus):
         notice.language(mode, tag)
         notice.fits = fits

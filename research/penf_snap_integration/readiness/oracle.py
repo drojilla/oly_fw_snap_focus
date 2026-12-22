@@ -27,6 +27,9 @@ class Oracle:
     def __init__(self):
         self.last = self.mount = 0
         self.available = set()
+        self.levels = 0
+        self.conflict = False
+        self.sd = False
         self.photo = True
         self.clear = False
         self.cancel()
@@ -38,10 +41,29 @@ class Oracle:
         self.producers = []
         self.retries = 0
 
+    def reason(self):
+        if self.levels in (1, 4, 7, 10):
+            return "touch_shutter"
+        if self.levels in (6, 8, 9, 11):
+            return "focus_bracketing"
+
     def update(self, e):
         fresh = e.seq is not None and e.seq > self.last
         if fresh:
             self.last = e.seq
+        if e.op.name == "SAFETY":
+            if not fresh or e.value not in (0, 1, 69) or e.levels >= 12:
+                self.levels, self.clear, self.conflict = 12, False, True
+                return self.cancel("unavailable")
+            if e.value == 69:
+                self.clear, self.levels = False, 12
+                return self.cancel("unavailable")
+            if e.value or e.levels != self.levels:
+                self.levels, self.clear = e.levels, False
+                if self.start:
+                    return self.cancel(self.reason() or "unavailable")
+        if e.op.name == "FOCUS_CLEAR" and fresh and self.levels != 12:
+            self.conflict = False
         if e.op in (Op.MODE_DIAL, Op.BANK, Op.MYSET, Op.MOVIE, Op.PLAYBACK, Op.SLEEP):
             self.photo = self.clear = False
             if e.op == Op.SLEEP:
@@ -54,6 +76,7 @@ class Oracle:
             return self.cancel()
         if (fresh and e.op == Op.ATTACH) or (e.op == Op.LOST and e.session == self.mount):
             self.mount = e.seq if e.op == Op.ATTACH else 0
+            self.sd = bool(self.mount and getattr(e, "sd", 0))
             self.clear = False
             self.available = {mm for i, mm in enumerate(FIELDS)
                               if self.mount and e.value <= 127 and e.value & (1 << i)}
@@ -64,9 +87,14 @@ class Oracle:
                 if self.start:
                     return self.cancel("unavailable")
             elif fresh:
-                self.clear = self.photo
+                self.clear = self.photo and not self.conflict and self.levels != 12
         if fresh and e.op == Op.START and e.session == self.mount:
             self.cancel("unavailable")
+            if self.mount and self.photo and not self.conflict and self.levels != 12:
+                if not self.available and e.value == 1:
+                    return self.cancel("unsupported")
+                if self.reason():
+                    return self.cancel(self.reason())
             if (self.clear and self.mount and self.photo and e.now < e.deadline
                     and e.mm in self.available and e.calibration_session == self.mount
                     and e.calibration_mm == e.mm):

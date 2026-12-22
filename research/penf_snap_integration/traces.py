@@ -38,7 +38,8 @@ class Trace:
             actual = (s.name, s.session, s.clear, s.attempt, s.query, s.field, s.retries,
                       s.last_seq, s.success, s.stop, s.target, s.tolerance, s.callback,
                       s.switch_seq, s.clear_at_selection, s.mode_pending, s.focus_pending,
-                      s.deadline, s.now, s.copy_ok, s.pulse, s.queued, s.finished, s.available)
+                      s.deadline, s.now, s.copy_ok, s.pulse, s.queued, s.finished, s.available,
+                      s.sd, s.levels, s.monitored)
             predicted = (expected, model.session, model.clear, model.attempt,
                          model.activation, model.field, model.retries, model.last_seq, model.succeeded,
                          model.stop.observed_sequence if model.stop else 0,
@@ -46,7 +47,8 @@ class Trace:
                          model.target.tolerance if model.target else 0, model.callback or 0,
                          model.switch_seq, model.clear_at_selection or 0, model.engine.mode_pending,
                          model.focus_pending, model.target.deadline if model.target else 0,
-                         model.now, *model.query_words, model.available)
+                         model.now, *model.query_words, model.available, model.sd, model.engine.levels,
+                         model.engine.monitored)
             if actual != predicted:
                 raise AssertionError((actual, predicted, event, self.history[-8:]))
         self.history.append((event, expected))
@@ -631,9 +633,49 @@ def mixed_checks(native):
         yield tr.record()
 
 
+def safety_checks(native):
+    for levels in range(13):
+        for active in (False, True):
+            tr = Trace(native=native)
+            tr.send(Op.ATTACH, value=127, sd=1)
+            tr.send(Op.SWITCH)
+            if active:
+                tr.begin()
+                ready_path(tr, 100)
+            tr.send(Op.SAFETY, levels=levels)
+            if not active:
+                tr.send(Op.SWITCH)
+                tr.begin(value=1)
+            if levels in (1, 4, 7, 10):
+                expected = "touch_shutter"
+            elif levels in (6, 8, 9, 11):
+                expected = "focus_bracketing"
+            elif levels == 12 or (active and levels):
+                expected = "unavailable"
+            else:
+                expected = "ready" if active else "pending"
+            yield tr.finish(expected)
+    for sd in (0, 1):
+        for levels in (0, 1, 6):
+            tr = Trace(native=native)
+            tr.send(Op.ATTACH, value=8, sd=sd)
+            tr.send(Op.SAFETY, levels=levels)
+            tr.send(Op.SWITCH)
+            tr.begin(3000, value=2, calibration_session=0)
+            yield tr.finish("unavailable")
+    for message, sequence in product((1, 2, 57, 58, 59, 69), (None, 3, 10, 11)):
+        tr = mounted(native)
+        tr.begin()
+        ready_path(tr, 100)
+        tr.send(Op.TICK)
+        tr.send(Op.SAFETY, value=message, seq=sequence)
+        tr.send(Op.CALLBACK)
+        yield tr.finish("unavailable")
+
+
 def scenarios(native=False):
     return {f.__name__: list(f(native)) for f in (preset_checks, availability_checks, order_checks, invalid_checks,
                                                  retry_checks, callback_checks, replacement_checks,
                                                  boundary_checks, interruption_checks, clearance_checks,
                                                  tolerance_checks, remount_checks, mode_checks,
-                                                 afl_checks, mixed_checks)}
+                                                 afl_checks, mixed_checks, safety_checks)}
