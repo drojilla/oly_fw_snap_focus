@@ -1,50 +1,199 @@
-# Snap Focus UI design — proposal
+# Snap Focus UI for the Olympus PEN-F
 
-These Olympus PEN-F 3.1 build 3101 mockups are historical. See [the current Snap flow](SNAP_FLOW.md) for the controls and display states in the offline model.
+**Design decisions · 2026-12-22 · E122 stock 3.1 build 3101 · First-generation M.Zuiko Digital 17 mm f/1.8**
+
+[Try the interactive mockup](prototype/snap-flow.html) or [follow a shot](SNAP_FLOW.md).
+The controls and layout below are requirements for a proposed still-photo
+feature. No Snap firmware exists. All camera behaviour and all seven
+distances await physical verification. The linked studies distinguish
+static observations from bounded GNU MN10300 runs with simulated inputs.
 
 ## 1. Focus mode
-The initial design uses MF internally. A later version could add SNAP to the existing S-AF, C-AF, MF, S-AF+MF and C-AF+TR selector and the Super Control Panel.
-![Focus selector](assets/focus-mode.svg)
 
-## 2. Physical buttons
-Assignable SNAP ON/OFF (suggested Fn1) restores previous focus mode when disabled. SNAP Distance (suggested Fn2) selects 0.3, 0.5, 1, 2, 3, 5 m or infinity. Investigate existing MF toggle as a candidate, not a confirmed hook.
-With Snap inactive and `Unavailable` visible, Fn1 dismisses the notice and leaves the previous focus mode in control. Release Fn1 and press again to request activation. A held key cannot dismiss and start a request on the same press.
+**Fn1 toggles Snap.** Save the current focus mode, use stock MF while
+active and restore the previous mode on a normal stop. Keep the Snap flag
+separate from MF. Leave the five AF choices and the Super Control Panel
+(SCP) unchanged. The [overlay study](../../../research/penf_snap_focus/MENU-STUDY.md#focus-mode-readers)
+found incompatible readers of a proposed sixth AF value.
 
-![Buttons](assets/snap-buttons.svg)
+**Half-press with Snap on** must close the strip and keep the selected
+focus without AF. Follow the stock AEL/AFL setting for exposure, keeping
+AEL when requested and suppressing AFL. The [stock shutter paths](../../../research/penf_snap_integration/coexistence_stock/README.md#evidence-and-recommended-policy)
+and [lock assignments](../../../research/penf_snap_integration/afl_assignments/README.md#per-assignment-result)
+show why MF alone cannot guarantee this. Keep both shutter stages available.
+Withdraw Ready and the painted zone if focus through exposure is uncertain.
 
-## 3. Custom menu
-The proposed AF/MF submenu includes a Snap Focus toggle, distance selection, button assignment and an optional depth-of-field indicator. Button availability still needs verification. The power-up option in the original concept is outside the current model.
-![Menu](assets/snap-menu.svg)
+**Disable touch shutter while Snap is active in the first release.**
+The [static touch study](../../../research/penf_snap_focus/TOUCH-STUDY.md)
+found a possible release in MF that bypasses both shutter keys. The
+mechanism is open. Either override touch shooting temporarily and restore
+the previous setting on exit, or refuse activation with a notice if touch
+shutter is enabled. Respect any new mode's settings. Require verified
+suppression and no pending gesture, AF or release before taking over
+focus. Touch shooting with Snap is a version-two candidate.
+
+## 2. Physical buttons and distance strip
+
+Use the [two Button Function entries](../../../research/penf_snap_focus/menu_trace/FN-ENTRY.md#two-choices-in-button-function)
+below. One press performs one action. A held key retains its
+[original owner through release](../../../research/penf_snap_focus/menu_trace/FN-ENTRY.md#release-and-ownership).
+
+| Control in mode A | Strip closed | Strip open |
+| --- | --- | --- |
+| Fn1 · Snap | Toggle on or off. With an ordinary Unavailable notice, dismiss only. | Close and switch off or dismiss the notice |
+| Fn2 · Snap distance | Open only while Snap is on. Keep Unavailable visible. | The mockup lets Fn2 close the strip without dismissing a notice. Repeat-press routing is unverified. |
+| Front dial | Stock aperture | Unverified. The mockup keeps aperture control. |
+| Rear dial | Stock exposure compensation | Change distance |
+| Arrows | Stock AF target | Change distance |
+| OK or MENU | Stock function | Close and keep the applied distance |
+| Half-press | Stock shutter with the Snap rule above when active | Close and follow the same shutter rule |
+
+Snap never takes the dials or arrows in ordinary live view. Reuse a single
+control from the [stock ISO/WB direct overlay](../../../research/penf_snap_focus/MENU-STUDY.md#6-overlay-option).
+Show the unit **once on the left**, with no OFF entry.
+
+```text
+m   0.3   0.5   1   2   3   5   ∞
+```
+
+Each accepted step applies immediately and clears the old confirmation.
+OK adds no commit. MENU closes without undoing a turn. In the
+[GNU strip trial](../../../research/penf_snap_focus/menu_trace/FN-ENTRY.md#one-strip-with-seven-values)
+both dials traversed all seven synthetic values from index 3 (2 m).
+A rejected write could leave the cursor ahead of the value. Read back
+the accepted selection. The [1,038-byte estimate](../../../research/penf_snap_focus/menu_trace/FN-ENTRY.md#space-on-3101)
+covers incremental data only. Placement, the Snap binding, dial mapping and
+[half-press handoff](../../../research/penf_snap_focus/MENU-STUDY.md#who-owns-each-event)
+remain unverified.
+
+### Availability by lens
+
+Keep all seven positions visible. Grey out any preset below the mounted
+lens's minimum focus distance or without a valid calibration row for
+that lens. Apply the same check to the menu, the remembered distance
+and the 2 m default. If compatibility or travel is uncertain, block the
+affected presets. Selecting one ends the attempt, restores normal focus
+and shows **Unavailable**. Cancel pending confirmation and issue no move.
+Never clamp to a nearby distance or inherit Ready from another lens.
+
+Start with the first-generation **17 mm f/1.8**, then qualify the **45 mm
+f/1.8** and **25 mm f/1.8** in order. The **Lumix G 14 mm f/2.5** awaits
+a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
+The mockup greys out all seven distances for the Lumix. On the 17 mm
+it greys out 0.3, 0.5 and 3 m and simulates success at 1, 2, 5 m and
+infinity. These examples imply no measured minimum or optical acceptance.
+
+## 3. Settings in the stock menus
+
+| Location | Proposed entry |
+| --- | --- |
+| Custom Menu B → Button Function → Fn1 | **Snap** (on/off) |
+| Custom Menu B → Button Function → Fn2 | **Snap distance** (live strip) |
+| Custom Menu A → AF/MF | **Snap distance** (same seven presets) |
+
+Use the [stock list editor](../../../research/penf_snap_focus/MENU-STUDY.md#3-custom-menu-a-and-seven-distances)
+for the starting distance. Stock owns menu navigation. Accept only a
+successful edit. Highlighting, cancelling or leaving the menu cannot start
+Snap. A [Focus Ring trace](../../../research/penf_snap_focus/MENU-STUDY.md#focus-ring-from-the-list-back-to-the-list)
+shows that even OK can close an editor after a failed write.
+
+Keep the last accepted distance in **RAM only**. Every power-on starts
+**off at 2 m**. The [storage study](../../../research/penf_snap_focus/PERSISTENCE-AND-PRESETS.md#persistence-choices-and-acceptance)
+found no qualified persistent slot. The [first design](../../../research/penf_snap_focus/menu_trace/FN-ENTRY.md)
+also proposes volatile opt-in assignments that preserve the underlying
+stock choices. The mockup assumes both shortcuts are already assigned.
 
 ## 4. LCD and EVF
-Display SNAP and selected distance, distinguish pending/error from confirmed focus. Optional theoretical DOF from focal length, aperture and circle of confusion; not a measurement of actual focus. Illustration uses 17 mm, f/8, CoC 0.015 mm, 2 m.
-The [pinned prototype](prototype/index.html) uses the current presets and a 2 m default. Its manual sandbox still shows the historical retry action. The [integrated preview](../../../research/penf_snap_integration/README.md#lcd-and-evf) applies the current dismissal behavior and label in memory. Its replay requires a successful A3 ACK, an independent stop and a fresh subsequent D1/AD reading before showing Ready.
 
-![EVF](assets/snap-evf.svg)
+Keep the centre clear, as in the GR III layout reference. Put **SNAP** in
+the status row, distinguish pending (**Focusing**) from **Ready** with text
+and colour, and show the requested distance at the top right.
+
+**A vertical distance bar on the left with a painted theoretical depth-of-field
+zone is required if the firmware allows it.** Use a roughly logarithmic
+scale with a separate infinity mark. Keep the target mark visible while
+pending. Paint the zone only with Ready, recompute it live on aperture
+changes and clear it immediately when Ready ends. Hide the bar when off.
+
+The mockup assumes 17 mm and a 0.015 mm circle of confusion. The
+[optical estimates](../../../research/penf_snap_focus/PERSISTENCE-AND-PRESETS.md#optical-work-required)
+cannot measure focus. A [third-party PEN-F display report and our static checks](../../../research/penf_snap_focus/EXTERNAL-EVIDENCE.md#new-pen-f-leads-and-static-results)
+identify leads for drawing and aperture conversion (N01–N05). Live aperture
+units, update timing, space, glyphs and [both physical displays](../../../research/penf_snap_focus/RENDERING.md#open-physical-checks)
+remain unverified. Omit the zone if the inputs are uncertain.
 
 ## 5. Implementation order
-1. Fn1 toggle (medium).
-2. Fixed 2 m positioning (medium after native control is understood).
-3. Fn2 distance selection (medium).
-4. LCD/EVF indicator (medium).
-5. Custom submenu (high).
-6. Native sixth AF mode (high).
-7. Ricoh-style Full Press Snap (high, later milestone).
 
-Estimates are qualitative. Native focus research and safe offline validation are prerequisites to hardware implementation.
+1. Verify both assignments, key ownership and volatile state in the stock
+   menus. Qualify the AF/MF row and readback without disturbing stock COLOR or HSL.
+2. Check explicit Fn1 activation at 2 m, restoration, shutter and lock
+   handling against the [offline controller](../../../research/penf_snap_integration/CONTROLLER.md#identity-time-and-decisions).
+3. Check the Fn2 strip, immediate changes, rejected values, rapid turns
+   and exit routes against the same readiness rules.
+4. Verify the status row, distance, vertical scale and live aperture updates
+   on each display path. Test clearing on every loss of confirmation.
+5. Keep [physical acceptance](../../../research/penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
+   separate. Every distance, including infinity, needs its own optical checks.
+
+**Superseded or discarded.** The custom Snap submenu, Fn2 cycling while
+off and the one-button strip with OFF are [earlier alternatives](../../../research/penf_snap_focus/MENU-STUDY.md#binding-and-input-ownership).
+Drop the sixth SCP mode and [code 1205](../../../research/penf_snap_focus/MENU-STUDY.md#can-1205-carry-snap),
+which neither stock picker offers. Holding Fn1 to switch off is also
+out of scope. [Physical long-press delivery](../../../research/penf_snap_focus/menu_trace/FN-ENTRY.md#release-and-ownership)
+is unverified. Ricoh-style **Full Press Snap** is only a version-two
+candidate if [shutter timing and ownership](../../../research/penf_snap_focus/EXTERNAL-EVIDENCE.md#physical-questions-still-open)
+allow it. A full press in this design never enables Snap.
 
 ## 6. Edge cases
-Power-up defaults off; remember last selected distance if safe persistence is established. Invalidate readiness on lens change or sleep; revalidate before reporting ready. Manual-focus clutch conflict disables Snap and warns. Define photo/video transitions; initially disable in video. Unsupported lenses, timeouts and unknown position must not report ready. Preserve normal AF and HSL. No flashing without explicit approval.
 
-## Visual provenance
-SVGs are static reconstructions of the chat UI concepts, not screenshots of a real PEN-F or copies of the external camera photograph. Interactive controls are not implemented. See SPEC.md and ROADMAP.md for project scope.
+- Unsupported lens, missing calibration, uncertain clutch or lens loss
+  prevent Ready. Reject stale results after a change. Never show a zone
+  for a timeout, error or out-of-tolerance result.
+- Manual takeover, sleep and mode changes end the attempt. Respect the
+  destination mode, including video. Require fresh clearance before restarting.
+- Preserve the [controller's interruption and lock rules](../../../research/penf_snap_focus/SF-011.md#interaction-and-states).
+  **Only Fn1 dismisses an ordinary Unavailable notice.** Snap stays off.
+  Release Fn1 and press again for a new attempt. [Fn2 in the lab](../../../research/penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+  cycles the distance while inactive and keeps the notice. An input fault
+  needs [separate recovery](../../../research/penf_snap_integration/USER-GUIDE.md#back-to-normal).
 
-## Original PEN-F interface concept
+## Check the standalone mockup offline
 
-The original supplied SVG retains its historical scale. The interactive prototype places a 3 m tick at the former 3.5 m mark. Both scales are illustrative.
+The [English page](prototype/snap-flow.html) adapts section 5 of the
+owner's Spanish mockup of 2026-12-22. Its 900 ms delay illustrates a
+successful check. Only the [controller](../../../research/penf_snap_focus/SNAP-FOCUS-STATUS.md#provisional-contract)
+tests the order of the evidence. Run these checks from the repository root.
 
-![Original Snap UI concept](assets/snap-ui-concept.svg)
+```sh
+sed -n '/^<script>$/,/^<\/script>$/p' docs/focus/pen-f/prototype/snap-flow.html | sed '1d;$d' | node --check
+python3 -B tools/ci_offline.py
+```
 
-## SF-011 offline contract
+1. Open the page locally. Press **1**, **2**, then **→** before the timer
+   finishes. At 3 m, Unavailable must remain visible with no painted zone.
+   Press **→** again. The mockup allows browsing to 5 m for the next
+   attempt while the strip is still open. Focus stays inactive.
+2. Press **2** to close the strip. The warning must survive another **2**.
+   Press **1** to dismiss, release it and press again to try 5 m. After
+   Ready, click **1.8** and **8** to compare the painted ranges.
+3. Switch to **14 mm** during Focusing or Ready. Check for seven grey
+   values in the read-only preview, normal AF and no delayed Ready.
+   Dismiss with Fn1. A new Fn1 attempt must still fail. Switching back
+   to **17 mm** cannot dismiss the notice or restart Snap.
 
-See the [interaction and persistence contract](../../../research/penf_snap_focus/SF-011.md) for the MVP state transitions, preference format, and offline checks.
+Expand the font notice at the bottom of the [page](prototype/snap-flow.html)
+for the Inconsolata source, copyright and SIL Open Font License 1.1.
+
+## Historical illustrations and prototype
+
+The [pinned prototype](prototype/index.html) and the SVGs below preserve
+earlier concepts, including the retired selector, submenu, scale and retry
+action. These are historical illustrations. The [integration replay](../../../research/penf_snap_integration/README.md#lcd-and-evf)
+uses the pinned page for controller tests. The [standalone mockup](prototype/snap-flow.html)
+illustrates the 2026-12-22 design independently.
+
+![Historical sixth focus choice](assets/focus-mode.svg)
+![Earlier button layout](assets/snap-buttons.svg)
+![Superseded custom Snap submenu](assets/snap-menu.svg)
+![Earlier EVF concept](assets/snap-evf.svg)
+![Original concept with the historical scale](assets/snap-ui-concept.svg)

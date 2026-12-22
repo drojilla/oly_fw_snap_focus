@@ -305,8 +305,12 @@ driver execution or evidence that a paint was delivered on the camera.
 
 ## Proposed SNAP indication
 
-The [design](../../docs/focus/pen-f/SNAP_UI_DESIGN.md) and
-[session](snap_focus_session.py) already define the presentation.
+The [2026-12-22 design](../../docs/focus/pen-f/SNAP_UI_DESIGN.md) separates
+the status tag from the top-right distance. It requires a left vertical
+bar if feasible. Paint the theoretical zone only during Ready and update
+it on aperture changes. [Live aperture and panel coverage](EXTERNAL-EVIDENCE.md#new-pen-f-leads-and-static-results)
+remain unverified. The [session](snap_focus_session.py) below models
+the label and its lifetime.
 Use a single synchronized `session.display(now)` result in the offline
 model. Here `now` orders controller time. Both `session.display(now)`
 and `body.display()` reuse the last UI tick when `ui_ms` is omitted.

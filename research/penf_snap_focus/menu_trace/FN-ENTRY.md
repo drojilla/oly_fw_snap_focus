@@ -308,6 +308,11 @@ space estimate use the seven nominal presets. This proposed dial
 control is separate from the [host shortcut](../../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
 that cycles the distance on Fn2 down.
 
+In both the [2026-12-22 design](../../../docs/focus/pen-f/SNAP_UI_DESIGN.md)
+and the host model, Fn2 keeps **Unavailable** visible. Only Fn1 can
+dismiss an ordinary notice. The trial below tests the control with
+all seven entries eligible. Lens-specific exclusions remain untested.
+
 **V, GNU.** A separate fixture supplies a synthetic selector in request
 +112, substitutes one lookup triple and supplies one group 18 item.
 `0x60cf029e` now requests `0xa308`. On re-entry `0x60cefa1d`
@@ -349,8 +354,8 @@ needs its own selection and presentation route. See the [viewer
 tables](../MENU-STUDY.md#values-current-selection-and-drawing) at
 `0x60f54678`, `0x60f544e8` and `0x60f62784`. **U.** No new selector
 registration, graphics, timeout, shutter handoff or end-to-end Snap
-handler was tested. All seven distances await physical calibration
-and optical acceptance. Keep lens motion blocked.
+handler was tested. [All seven distances](../PERSISTENCE-AND-PRESETS.md)
+await physical calibration and optical acceptance. Keep lens motion blocked.
 
 ## Space on 3101
 

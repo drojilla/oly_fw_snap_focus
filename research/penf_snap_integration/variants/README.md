@@ -46,7 +46,7 @@ editor and the three COLOR profiles intact. Here HSL means the separate
 | HSL hooks and displaced stock instructions | No | Start from the exact stock image. Leave the original calls, returns and tables in place. Select independent Snap sites only after proving control flow and input ownership. |
 | HSL image, capture, RAW and ORF helpers | No | Use the stock focus and shooting paths. Keep shutter and exposure under stock control. Snap needs its own observation of motion, completion and loss of focus ownership through exposure. |
 | HSL placement, section-3 guard, scratch and transport rows | No | Snap needs independently qualified executable storage, writable state, event lifetime and stack space. Use the stock section map and check residency for every caller. |
-| HSL wheel, DELETE gesture, editor dispatch, drawing adapters | No | Use opt-in photo controls and a separate Live View status. Give the stock COLOR editor its keys and preserve its drawing state. The proposed setup screen has no firmware binding. |
+| HSL wheel, DELETE gesture, editor dispatch, drawing adapters | No | Use opt-in photo controls and a separate Live View status. Give the stock COLOR editor its keys and preserve its drawing state. The historical setup screen has no firmware binding. |
 | Value bitmap and modified OSD | No | Retain Vivid. Reuse verified stock glyphs and drawing services with an independent label if feasible. Reassess the component list if new resources prove necessary. |
 | Extended saturation schema, H/L cells, publication and backup | No | Keep the selection volatile. Use a fresh default after power loss. Leave settings, reset, bank, Wi-Fi and backup paths alone. |
 | HSL assembly, linker scripts, bitmap encoder or release builder | No | The isolated controller uses [its own emitter](../mn103.py). A future A build needs its own manifest, exact input and output checks and restore identity. Only the generic container conventions and tools are common. |
@@ -93,7 +93,7 @@ stock main even though its fixture refers to a COLOR research tool.
 
 | Stock observation | What A still has to establish |
 | --- | --- |
-| [Input translation](../BOUNDARIES.md#inputs) at `0x6075dd64` and [release forwarding](../../penf_snap_focus/fn_release/README.md) to the call boundary at `0x606b9403` | Identify the active still-photo callback, physical sources, assignments and press owner. Fn1 and Fn2 are proposals. Reject conflicting bindings. Match releases to presses across context changes. Leave arrows, dials, Menu and OK alone outside explicit Snap setup. |
+| [Input translation](../BOUNDARIES.md#inputs) at `0x6075dd64` and [release forwarding](../../penf_snap_focus/fn_release/README.md) to the call boundary at `0x606b9403` | Identify the active still-photo callback, physical sources, assignments and press owner. Verify Fn1 and Fn2. Reject conflicting bindings. Match releases to presses across context changes. Leave arrows, dials, Menu and OK with stock, including its direct overlay. |
 | [MF switch and setting](../COEXISTENCE.md#mf-switch-and-setting) at `0x60b9fc11` reads switch state and setting 599 | A mismatch can reach shutter, AFL or movie operations. Physical clutch mapping and a safe mode setter remain open. Qualify MF entry and restoration from S-AF, C-AF, MF, S-AF+MF and C-AF+TR. Let a new destination mode win on takeover. |
 | [Positioning](../BOUNDARIES.md#positioning) reaches the A3 builder at `0x6017bc8b` and D1 builder at `0x60180505` | Establish a legitimate application caller, lens limits, synchronization, actual copy evidence, timebase and cancellation. The diagnostic command and worker interiors are observation points. No API or hook has been approved. |
 | [Live View](../../penf_snap_focus/RENDERING.md#refresh-proposal) finishes its viewer callback loop at `0x60cb7e3b` | Prove independent control allocation, layout, redraw, hide and idle wakeup on both surfaces, including panels 10 and 13. Preserve the focus icon, magnification child `0x19`, MF assist and stock warnings. A browser replay cannot establish panel ownership. |
@@ -113,9 +113,10 @@ editor. In [Body.enter](../body.py) it cancels a draft and disables Snap.
 [Routing](../routing.py) also uses that name for pass-through and restart.
 For A, test a real **stock COLOR** transition, including a held key, and
 require fresh explicit activation after exit. Preserve unrelated menu
-actions. The proposed AF/MF submenu and sixth Super Control Panel mode
-in the [UI study](../../../docs/focus/pen-f/SNAP_UI_DESIGN.md) have no
-allocated entry or setting. Neither is required to prove the focus engine.
+actions. The [2026-12-22 design](../../../docs/focus/pen-f/SNAP_UI_DESIGN.md)
+supersedes the custom submenu and sixth Super Control Panel mode.
+The AF/MF distance row, two Button Function entries and Fn2 direct
+overlay still lack qualified bindings.
 
 Keep the Snap preference, previous mode, attempt, confirmation and calibration
 association out of firmware settings. [DistanceStore](../body.py) surviving
@@ -288,7 +289,7 @@ Keep historical results and source pins. Update scope and acceptance as follows.
 | [Status](../../penf_snap_focus/SNAP-FOCUS-STATUS.md) | Keep SF-004 as historical HSL reproduction. In the interface checklist specify stock AF/MF, COLOR, banks and stock restore for A. Keep the exclusion of H/L storage. Defer combined testing. |
 | [Coexistence](../COEXISTENCE.md) | Retain stock mode, release, COLOR, bank and capture results. Scope “only intersecting fields” to the original 218 windows. Label the descriptor swap and H/L witnesses as compatibility controls. The 55 isolated calls do not exercise firmware saves. |
 | [Plan](../PLAN.md) | Keep SF-013–017 as completed offline work. Distinguish the SF-015 preview, SF-016 virtual preference and SF-017 regression inputs from the pending stock UI, volatile start, residency, restore and physical acceptance work. |
-| [Interface](../../penf_snap_focus/SF-011.md), [lab](../README.md) and [UI study](../../../docs/focus/pen-f/SNAP_UI_DESIGN.md) | Describe the stock editor handoff, opt-in bindings and cold start. Keep model restart with a supplied record separate from power loss. Mark setup and panel controls as proposals. |
+| [Interface](../../penf_snap_focus/SF-011.md), [lab](../README.md) and [UI study](../../../docs/focus/pen-f/SNAP_UI_DESIGN.md) | Describe the stock editor handoff, opt-in bindings and cold start. Keep model restart with a supplied record separate from power loss. Mark the custom setup and panel concepts as historical. |
 | [SF-012](../../penf_snap_focus/SF-012.md), [specification](../../../SPEC.md) and [roadmap](../../../ROADMAP.md) | Set the first target to stock 3101 plus Snap. Replace the first release's HSL settings test with stock COLOR and restore tests. Preserve the upstream extension and track combined qualification separately. |
 
 ## Deferred B · known and unresolved conflicts

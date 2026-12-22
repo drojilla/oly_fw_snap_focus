@@ -10,7 +10,7 @@ research. The paths below are relative to
 The Python sources and tests originated in the project's offline focus
 research workspace. They implement a synthetic lens session, measurement
 tools and bounded probes that read a separately supplied stock image.
-The [HTML page](../../docs/focus/pen-f/prototype/index.html) came from
+The [historical HTML prototype](../../docs/focus/pen-f/prototype/index.html) came from
 `research/snap-ui`. Its [provenance](README.md#ui-source-and-provenance)
 records the source commit and SHA-256.
 

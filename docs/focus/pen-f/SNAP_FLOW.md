@@ -1,15 +1,86 @@
-# Snap shows Ready only after a fresh position check confirms the preset
+# Choose a Snap distance and take a shot
 
-**Olympus PEN-F E122 · Stock 3.1 build 3101 · Offline model**
+**Olympus PEN-F E122 · Stock 3.1 build 3101 · Design of 2026-12-22**
 
-Snap lets you choose a fixed focus distance for still photos. This preview
-uses a simulated lens. No Snap firmware has been built or tested on a camera.
+[Open the interactive mockup](prototype/snap-flow.html) locally and pick
+the first-generation 17 mm f/1.8. The mockup simulates a successful focus
+check at 1, 2, 5 m and infinity. The [design and evidence](SNAP_UI_DESIGN.md)
+describe what still needs verification. No Snap firmware has been built
+or tested on a camera.
+
+## Choose a distance and start Snap
+
+1. **Start off at 2 m.** The proposed [stock menus](../../../research/penf_snap_focus/MENU-STUDY.md#adding-snap-entries)
+   put **Snap** on Fn1 and **Snap distance** on Fn2 in Button Function.
+   Custom Menu A → AF/MF → **Snap distance** sets the starting distance.
+   The mockup starts with both buttons assigned. The distance stays in
+   [RAM until power-off](../../../research/penf_snap_focus/PERSISTENCE-AND-PRESETS.md).
+2. **Press Fn1** (key **1**). The camera would use MF. Look for SNAP in
+   the status row and **2 m · Focusing** at the top right. The left bar
+   marks the target. Wait for **Ready** before relying on the indication.
+3. **Change aperture** with the front dial (**Q/W** or click an f-number).
+   With Ready, the painted zone on the vertical bar widens or narrows
+   immediately. It estimates depth of field for 17 mm and a 0.015 mm
+   circle of confusion. The scale is roughly logarithmic. The centre
+   stays clear. This layout is required if [live aperture and display support](../../../research/penf_snap_focus/EXTERNAL-EVIDENCE.md#new-pen-f-leads-and-static-results)
+   can be verified on both LCD and EVF.
+4. **Press Fn2** (**2**) while Snap is on. The proposed ISO/WB-style strip
+   reads **m 0.3 0.5 1 2 3 5 ∞**. Use the rear dial or arrows to move.
+   Each accepted turn applies immediately. Ready and its zone disappear
+   while the new distance is checked. From 2 m, turn left once to try
+   **1 m**. Wait for Ready. See [grey presets](#grey-presets) before
+   trying a blocked distance.
+5. **Close the strip** with **OK** (Enter), **MENU** (Esc) or a half-press
+   (**H**). MENU keeps the applied change. The [direct control trial](../../../research/penf_snap_focus/menu_trace/FN-ENTRY.md#one-strip-with-seven-values)
+   found a write on the turn and no undo on MENU. Physical closing and
+   the front dial while open remain unverified. The mockup allows aperture
+   changes with the strip open.
+6. **Use the shutter button.** Half-press, then shoot (Space).
+   With Snap on, the target behaviour
+   is no AF and stock AEL/AFL exposure handling. Suppress AFL and keep AEL
+   when requested. The mockup assumes uninterrupted focus. The [controller
+   preview](#when-ready-disappears) withdraws Ready if that cannot be proven.
+7. **Press Fn1 again** to switch off and restore your focus mode. There
+   is no OFF entry. Fn2 cannot open the strip while Snap is off.
+
+With the strip closed, Snap never takes the mode A controls. The front
+dial sets aperture, the rear dial changes exposure compensation and the
+camera arrows select the AF target. The mockup's **←/→** keys stand in
+for the rear dial, so they change compensation with the strip closed.
+
+**Touch shutter is disabled while Snap is active in the first release.**
+The [implementation is open](../../../research/penf_snap_focus/TOUCH-STUDY.md).
+Snap could temporarily turn touch shutter off and restore your setting
+when you switch Snap off, or refuse to start with a notice until you
+disable touch shutter. Touch shooting with Snap is a version-two candidate.
+
+## Grey presets
+
+The strip greys out distances below the lens's minimum focus distance or
+without a calibration row for that lens. Choosing one stops Snap, cancels
+any pending check and shows **Unavailable**. There is no move or Ready.
+Only **Fn1** dismisses this notice. Release it and press again to retry.
+
+- **17 mm f/1.8** comes first. The mockup greys out **0.3, 0.5 and 3 m**.
+  Try 3 m from 2 m. While the strip is still open, turn once more to
+  remember 5 m for your next attempt. Fn2 can close the strip but keeps
+  the warning. Press Fn1 twice with a release in between to try 5 m.
+- **45 mm f/1.8**, then **25 mm f/1.8** follow the 17 mm. Each needs its
+  own calibration. No lens or distance has passed the optical tests yet.
+- **Lumix G 14 mm f/2.5** awaits a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
+  Selecting it shows all seven presets in grey in a read-only preview.
+  Changing lenses during a focus check cancels it. Switching back to
+  the 17 mm cannot clear a warning or bring Ready back.
 
 ## What you see
 
-In the [LCD and EVF preview](../../../research/penf_snap_integration/README.md#lcd-and-evf),
+The rest of this guide describes the [offline controller preview](../../../research/penf_snap_integration/README.md#lcd-and-evf).
+It tests a simulated lens and retains the historical setup draft and Fn2
+cycling behaviour. The historical diagrams below illustrate those tests.
+The controller preview lacks the new strip and painted bar.
+
 **SNAP 2.0 m** is the distance you chose. **Focusing** means Snap is
-still checking it. Only **Ready** confirms it for this attempt.
+still checking it. Only **Ready** confirms it for this simulated attempt.
 Switching displays alone leaves the result unchanged.
 
 ![Enlarged LCD and EVF labels for the same 2 m preset. Focusing waits for confirmation, Ready confirms this attempt and Unavailable means Snap is inactive.](assets/snap-displays.svg)
@@ -21,22 +92,10 @@ At **Timed out**, Snap still uses MF and blocks focus lock. The timeout
 takes priority over the one-second notice. Press **Fn1** to turn Snap off,
 then release it and press again to try the same distance.
 
-## Choose a distance and start Snap
-
-At [power-on](../../../research/penf_snap_focus/SF-011.md#interaction-and-states),
-Snap is always off. A fresh simulation starts at 2 m with no shortcuts
-assigned. With the [preview shortcuts](../../../research/penf_snap_focus/SF-011.md#logical-key-and-switch-events)
-assigned, each key acts once per press. Release it before pressing again.
-
-- **Fn2** cycles through 0.3, 0.5, 1, 2, 3 and 5 m, then infinity
-  (**SNAP ∞**) and back to 0.3 m. You can choose a preset before
-  enabling Snap. While active, Snap drops the old confirmation and checks the new preset.
-- **Fn1** starts Snap if the checks pass. Snap remembers your focus mode
-  and uses manual focus (MF). Press Fn1 again to turn Snap off and
-  restore your mode.
-- **After an ordinary interruption**, press Fn1 once to dismiss
-  **Unavailable**. Release Fn1, resolve the interruption and press
-  again to try. Holding Fn1 cannot do both.
+After an ordinary interruption, the lab's Fn2 shortcut changes the
+distance and keeps **Unavailable** visible. Press Fn1 once to dismiss.
+Release Fn1, resolve the interruption and press again to try. Holding
+Fn1 cannot do both.
 
 If you change the assignment while holding Fn1 or Fn2, the original
 function still handles a matching release.

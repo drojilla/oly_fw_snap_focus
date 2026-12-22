@@ -1,20 +1,17 @@
 # Snap settings in the stock PEN-F menu
 
-**Recommendation for E122 stock 3.1 build 3101.** Pursue menu option B
-with a volatile distance row in A → AF/MF and a volatile toggle assignment
-in B → Button Function. The [Focus Ring trace](#focus-ring-from-the-list-back-to-the-list)
+**Decision of 2026-12-22 for E122 stock 3.1 build 3101.** Combine option B
+with the [two-button overlay](#adding-snap-entries). In B → Button Function,
+Fn1 toggles Snap and Fn2 opens Snap distance only while enabled. A → AF/MF
+also gets a Snap distance row. See the [current design](../../docs/focus/pen-f/SNAP_UI_DESIGN.md).
+The [Focus Ring trace](#focus-ring-from-the-list-back-to-the-list)
 shows that OK can close an editor even when the write fails. The
 [Fn picker](#which-assignments-can-the-cursor-reach) skips disallowed
 values. **1205 passes the same rule checks as MF, but neither stock picker
 offers it. No Snap binding, action slot or persistent preference is qualified.**
-Retain the [current setup model](../penf_snap_integration/CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu)
-as the reference for behaviour. Keep the [first target](../penf_snap_integration/variants/README.md)
+Retain the [historical setup model](../penf_snap_integration/CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu)
+for input and lock regression tests. Keep the [first target](../penf_snap_integration/variants/README.md)
 off, at 2 m and unassigned on a fresh start.
-
-For live-view use with Fn2 free, see the [overlay option](#6-overlay-option).
-The single direct control is the leading one-button candidate. It
-can write on a dial step. Keep Snap separate from the five stock AF
-choices.
 
 **V** means static evidence for this build unless marked **V, GNU** for
 bounded stock execution with modeled inputs or **V, model** for the separate
@@ -349,9 +346,8 @@ or layout space have been established. A stock row still needs readable
 values and help across languages, LCD and EVF.
 
 **I.** A pair of seven-value lists could represent 0.3, 0.5, 1, 2,
-3, 5 m and infinity with a stock list editor. A separate two-choice
-row could express enable/disable, or an assigned shortcut could toggle
-the live state. **U.** A seven-choice edit in A, its visibility, a safe
+3, 5 m and infinity with a stock list editor. The chosen design puts
+the toggle on Fn1. **U.** A seven-choice edit in A, its visibility, a safe
 setting binding and a commit notification are all unproven. Never move
 the lens on highlight, cancel, power-up or bank recall.
 
@@ -507,9 +503,9 @@ approved implementation would need these checks as well.
 
 ## 5. Design comparison and recommendation
 
-| Question | Custom Snap screen in the current model | Stock AF/MF row and Button Function entry |
+| Question | Historical custom Snap screen in the model | Stock AF/MF row and Button Function entries |
 | --- | --- | --- |
-| Editing | **V, model** One draft holds enable, distance and assignment. OK applies all three. Menu cancels. | **I** Put distance in A and assign a toggle in B. An independent enable row or a second assignable action for cycling distance needs its own contract. Separate commits lose the single draft. |
+| Editing | **V, model** One draft holds enable, distance and assignment. OK applies all three. Menu cancels. | **I** Put distance in A and assign both actions in B. The live strip applies each accepted change immediately. |
 | Navigation owner | **V, model** Snap owns arrows, OK, Menu and both dials while editing. Consumed button presses retain their matching releases after exit. | **I** Stock owns arrows, OK, Menu, both dials and button releases throughout. Snap observes a confirmed change and settled photo context. No Snap navigation capture is needed. |
 | Shortcut and lock owner | **V, model** Original press owns the release. A possible AFL press during setup discards the draft and withdraws the selection. | **I** Preserve down/up ownership through reassignment and exit. Never infer cleanup of a held lock from a stock commit. Reconcile conflicting or deferred AFL before accepting any activation. Keep Movie with stock. |
 | Physical UI unknowns | **U** Safe screen entry, focus and redraw, navigation timing, stale releases, dial direction, cancel and an AFL press held across OK. | **U** Actual page and filter selection in ART and video, text and icons, scrolling, cancel versus commit, live callbacks, assignment lifetime and bank/reset effects. |
@@ -521,7 +517,7 @@ approved implementation would need these checks as well.
   localized labels and help. Preserve all existing rows and routes.
 - [ ] Prove private RAM ownership and a successful commit notification
   independent of OK and exit. Exercise busy, cancel, wake and resets.
-- [ ] Qualify a volatile Fn choice, its filtering, both edges and cleanup
+- [ ] Qualify both volatile Fn choices, their filtering, both edges and cleanup
   through reassignment. One code cannot provide two independent actions.
 - [ ] Preserve the [input and lock guarantees](../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
   of the reference model. Require explicit activation in a cleared photo
@@ -529,18 +525,17 @@ approved implementation would need these checks as well.
 
 ## 6. Overlay option
 
-**I. Best fit for one-button operation.** Assign Fn1 to a single direct
-control with **OFF · 0.3 m · 0.5 m · 1 m · 2 m · 3 m · 5 m · ∞**.
-Keep Fn2 available for its existing function. The closest reusable
+**I.** The one-button proposal (Fn1 opens a strip including OFF, Fn2
+stays free) is superseded. The [chosen strip](#adding-snap-entries)
+uses Fn2 and has no OFF entry. The closest reusable
 control is the one inside each half of ISO/WB. Use a private RAM
 binding, including readback. Keep the AF representation at stock MF
 while Snap is engaged. A sixth AF value would be unsafe. The
 [reader inventory](#focus-mode-readers) shows why.
 
 **V, GNU.** A dial step can request a write before a physical OK.
-**I.** Decide whether that immediate change is acceptable before
-choosing the overlay over [option B](#5-design-comparison-and-recommendation).
-A stock-style distance row in A remains preferable for a deliberate
+**I.** Apply accepted turns immediately in live view. Keep the
+[row in A](#5-design-comparison-and-recommendation) for a deliberate
 edit followed by a separate activation. **U.** No new assignment,
 setting, overlay or lens operation was implemented or qualified.
 
@@ -881,9 +876,8 @@ adapter implementing count, value, current, eligibility and set with
 readback, including the notification and refresh path. A private key
 must stay out of generic registry indexing, Mode, LIVE, ACTIVE and
 banks. Keep the Fn override volatile too. Start off, default 2 m,
-unassigned. Show OFF while disabled and remember the previous valid
-distance separately. After an accepted OFF disarm immediately. An
-accepted distance is the user's selection. Coalesce successive writes
+unassigned. Fn1 disarms immediately and keeps the previous valid
+distance in RAM. An accepted distance is the user's selection. Coalesce successive writes
 and invalidate old requests. Require an explicit selection, final
 readback, a settled photo context and current lens clearance before
 any move. An exit, highlight, timer, half-press, failed write or stale
@@ -897,7 +891,7 @@ ability to separate rapid selection from movement.
 | --- | --- | --- |
 | Custom setup | **V, model** Snap owns new navigation, OK, Menu and dial input in setup under B3. Existing holds retain their owner. | One draft on OK. Menu cancels. |
 | A row + B assignment | **I** Stock owns menu navigation, editing and releases. An assigned toggle is separate. | Confirmed RAM preference and a distinct explicit activation. |
-| Fn1 opens OFF + seven distances | **I** Assigned Fn1 requests the stock overlay. Stock owns the overlay, dials, OK, Menu and shutter routing. Fn2 remains stock. | Observe only successfully applied values. OFF disarms. Per-turn commits need the safeguards above. |
+| Superseded one-button strip | **I** Assigned Fn1 requests the stock overlay. Stock owns the overlay, dials, OK, Menu and shutter routing. Fn2 remains stock. | Observe only successfully applied values. OFF disarms. Per-turn commits need the safeguards above. |
 | Fn1 toggle + Fn2 distance | **I** Two distinct assignments. Fn1 toggles. Fn2 can request the stock seven-value strip only while enabled. | No implicit enable via Fn2. Ignore late commits after disarm. Both buttons are occupied when assigned. |
 | SCP AF alias | **I** Stock owns cell navigation and the picker. | Requires separate Snap identity, an MF translation and a distance route. Highest exposure to unrelated readers. |
 
@@ -984,9 +978,12 @@ starts at 2 m and uses the seven nominal distances in the current model.
 
 **I.** For the two-button design, assign **Snap** to Fn1 for on/off.
 Assign **Snap distance** to Fn2 for an immediate dial selection while
-Snap is on. The strip has 0.3, 0.5, 1, 2, 3, 5 m and ∞.
-Off belongs to the toggle. This variant replaces the combined choice
-in section 6 for this experiment. Keep both assignments volatile.
+Snap is on. Display **m 0.3 0.5 1 2 3 5 ∞**. Only the toggle offers
+Off. Keep both assignments volatile. Grey out any preset without a
+calibration row for this lens or below its minimum focus distance.
+Reject it with **Unavailable** and no movement. Only Fn1 dismisses
+this notice. [All seven distances](PERSISTENCE-AND-PRESETS.md) still
+need physical acceptance.
 
 **V, GNU.** The [table inventory and picker trials](menu_trace/FN-ENTRY.md#two-choices-in-button-function)
 extend both settings to 26 choices with synthetic data. Both additions

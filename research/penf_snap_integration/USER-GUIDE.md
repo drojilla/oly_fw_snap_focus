@@ -1,25 +1,71 @@
 # Snap Focus and your camera controls
 
-**Offline preview for the Olympus PEN-F, firmware 3.1 build 3101.** Everything
-below describes the simulation. The real buttons, menu labels, exposure lock,
-lens movement, focus accuracy and both displays still need camera tests.
+**Olympus PEN-F E122 · Stock 3.1 build 3101 · 2026-12-22**
 
-Snap holds a chosen distance for still photos. **Ready** means the simulated
-lens has confirmed that distance for this attempt. If Ready disappears, you
-can still take a picture. Check focus yourself or start Snap again and wait
-for a fresh confirmation.
+[Try the interactive mockup](../../docs/focus/pen-f/prototype/snap-flow.html)
+to practise choosing a fixed distance for still photos. The first section
+describes the [proposed controls](../../docs/focus/pen-f/SNAP_UI_DESIGN.md).
+The later sections explain the separate offline lab. All camera controls,
+focus accuracy, exposure behaviour and both displays still need physical tests.
 
 ## Choosing a distance
 
-A fresh simulation starts with Snap off at **2 m**. With the shortcuts
-assigned, press **Fn2** to step through **0.3, 0.5, 1, 2, 3, 5 m and ∞**.
-The next press after infinity returns to 0.3 m. The Distance row in setup
-uses the same order in both directions. OK applies the choice and Menu
-discards it. A change while Snap is active clears the old confirmation.
+Power-on starts with Snap **off at 2 m**. The distance stays in
+[RAM](../penf_snap_focus/PERSISTENCE-AND-PRESETS.md) for this session.
+In **Button Function**, assign **Snap** to Fn1 and **Snap distance** to
+Fn2. Use **Custom Menu A → AF/MF → Snap distance** to choose a starting
+distance. These [stock menu additions](../penf_snap_focus/MENU-STUDY.md#adding-snap-entries)
+are proposed. The mockup assumes the two assignments.
 
-All seven distances are nominal and pending physical calibration. The
-first-generation 17 mm f/1.8 lens's minimum focus distance remains
-unverified. A missing calibration leaves Snap unavailable.
+- Press **Fn1** to turn Snap on or off. With Snap on, press **Fn2** to
+  open the [ISO/WB-style strip](../penf_snap_focus/menu_trace/FN-ENTRY.md#one-strip-with-seven-values).
+  It shows **m 0.3 0.5 1 2 3 5 ∞**. The strip has no OFF entry.
+- Turn the rear dial or press an arrow. Each change applies immediately.
+  **OK**, **MENU** or a **half-press** closes the strip. MENU keeps the
+  change. The front dial's function while open remains unverified.
+- Grey distances are below your lens's minimum focus distance or lack
+  a calibration row for that lens. Choosing one stops Snap and shows
+  **Unavailable** without moving the lens or confirming focus. Fn2 keeps
+  the notice visible. Only **Fn1** dismisses it. Release Fn1 and press
+  again to try a usable distance.
+- With the strip closed, mode A keeps aperture on the front dial,
+  exposure compensation on the rear dial and AF target on the arrows.
+  Look for **SNAP** in the status row and the distance at top right.
+  **Focusing** means wait. Only **Ready** paints the theoretical
+  depth-of-field zone on the left bar. It updates as you change aperture.
+- Half-press with Snap on to keep the distance without autofocus.
+  Exposure should follow your AEL/AFL setting, keeping exposure lock
+  (AEL) and suppressing focus lock (AFL). [Focus through exposure](coexistence_stock/README.md#evidence-and-recommended-policy)
+  remains unverified.
+
+**Use the physical shutter.** The first release disables
+[touch shutter](../penf_snap_focus/TOUCH-STUDY.md) while Snap is active.
+The method is still open. Snap may temporarily turn touch shutter off
+and restore your setting on exit, or show a notice and refuse to start
+until you turn touch shutter off. Touch shooting with Snap is a candidate
+for version two.
+
+**Try the lens selector.** The first target is the first-generation
+17 mm f/1.8. The mockup greys out 0.3, 0.5 and 3 m and simulates Ready at
+1, 2, 5 m and infinity. Next come the 45 mm f/1.8 and then the 25 mm f/1.8.
+The Lumix G 14 mm f/2.5 needs a [physical compatibility check](../penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
+Its preview shows all seven distances in grey. No preset has yet passed
+optical checks on any lens.
+
+## How the offline lab differs
+
+The [controller preview](README.md#lcd-and-evf) uses a simulated lens.
+Ready means it accepted fresh evidence for this attempt. If Ready
+disappears, you can still take a picture. Check focus yourself or start
+Snap again and wait for fresh confirmation.
+
+The lab retains the historical Fn2 shortcut that cycles through presets
+even with Snap off. With an ordinary **Unavailable** notice, [Fn2 changes
+the distance](CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts) without starting
+Snap or dismissing the notice. Its [setup draft](CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu)
+uses either dial, one click at a time. OK applies the draft and MENU
+discards it. Those rules apply only to the lab. The following lock,
+notice and recovery instructions describe that preview.
 
 ## Using exposure lock
 
@@ -37,8 +83,6 @@ A button set to focus lock will not lock exposure for you.
 | Movie button | If you assign [exposure or focus lock](CONTROLLER.md#movie-button-assignments), the preview follows the same rules as for any other button. With no shortcut, pressing Movie turns Snap off. We still need to check what the camera does. |
 | Arrows, dials, menus and colour controls | Keep their usual jobs outside Snap setup. A simulated arrow assigned to focus lock follows the lock rule. |
 
-In Snap setup, turn either dial one click at a time. Multiple clicks
-delivered as one turn or an unclear direction leave the row unchanged.
 If you change a shortcut while holding Fn1 or Fn2, the function that
 handled the press still handles a matching release.
 

@@ -546,8 +546,10 @@ found a separate held-action array and a new profile lookup on release.
 In the changed-profile controls an up can address the other service
 and leave the original slot occupied. The [Fn setting lookup](afl_assignments/README.md#changing-an-fn-assignment)
 provides no evidence that changing a setting resolves held work.
-The [Snap submenu](variants/README.md) has no verified stock binding.
-The [stock menu study](../penf_snap_focus/MENU-STUDY.md) compares this draft with a distance row and an explicit Button Function assignment.
+The Snap submenu below is a historical model with no stock binding.
+The [2026-12-22 design](../../docs/focus/pen-f/SNAP_UI_DESIGN.md) uses
+a stock AF/MF row and [two Button Function entries](../penf_snap_focus/MENU-STUDY.md#adding-snap-entries).
+The draft's OK and Menu rules do not apply to the live distance strip.
 
 **Model decision.** In [the setup workflow](workflow.py), explicit
 `open_setup()` starts a draft, Menu cancels it and OK applies it.

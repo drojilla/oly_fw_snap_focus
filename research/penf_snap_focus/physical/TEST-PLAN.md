@@ -130,6 +130,8 @@ unexpected access, loss of identity or ambiguous result ends the run.
 Preserve the observations, withdraw any confirmation and never retry
 blindly. The connection and diagnostic descriptions below are research
 evidence for review, not instructions to execute now.
+The [optional stock observations](#optional-stock-observations) need
+separate approval as well. They do not extend phase 0.
 
 ### Phase 1 — Stock controls without a connection
 
@@ -228,6 +230,63 @@ writes, updater experiments or guessed clients belong in this plan.
    and boot outcomes, behavior, failures and limits in a [firsthand
    report](../../../CONTRIBUTING.md#hardware-testing-for-firmware-patches).
    A boot alone cannot close a feature test.
+
+## Optional stock observations
+
+These are proposals for **stock 3101 only, with no flashing or calibration
+writes**. Obtain [separate approval](#approval-for-later-phases) for each
+observation, lens, range and method. Keep the 17 mm f/1.8 first. Qualify
+the 45 mm f/1.8 and then the 25 mm f/1.8 individually after the 17 mm
+passes. Keep the Lumix G 14 mm f/2.5 pending the comparison below.
+Use powered-off lens changes and a new session for every mount. Record
+the lens identity and firmware, settings, controls, failed attempts and
+measurement uncertainty. A missing observer leaves the decision open.
+
+### Phase 1 · Ordinary controls and photographs
+
+| Observation | What to record | What it decides |
+| --- | --- | --- |
+| [ISO/WB direct overlay](../MENU-STUDY.md#6-overlay-option) | In mode A, record aperture, ISO and WB before and after each trial. Open both ISO/WB and WB/ISO. Turn the front dial one step while open and compare with the rear dial and with the overlay closed. On separate trials, half-press during the overlay and press MENU after a change. Check closure, shutter response and the values after reopening. | Which setting the front dial controls, whether a half-press closes the overlay and whether MENU undoes a turn. These determine which strip behaviours can follow stock. |
+| [Touch release in MF](../TOUCH-STUDY.md#physical-evidence-still-needed) | Focus manually on the chart. Compare a physical release with taps on nearer and farther detail and a blank area in each stock touch mode. Record AF indication, visible movement before exposure, shot count and sharpest plane. Include an S-AF control. | Whether a tap can shoot or visibly refocus in MF. A quiet display leaves hidden movement open for phase 4. Touch shutter stays disabled during Snap in version one. |
+| One continuous shutter press | Repeat a quick press straight through both stages and compare with a deliberate pause at half-press. With an approved external recording, time each discernible stage and exposure on the same clock. Keep the shortest half-to-full gap and the spread. Mark unresolved edges unknown. | How much time a future Full Press Snap might have. Visible travel alone cannot establish the interval between delivered events. |
+| 17 mm focus shift | At a fixed measured distance, focus at f/1.8 and leave the ring untouched. Repeat at smaller apertures and back at f/1.8, matching exposure. Compare the [45° ruler peak](READING-RESULTS.md#read-the-45-strip) against a separately refocused reference at each aperture. Record peak displacement and the width of the sharp band. | Whether focus shifts beyond repeatability as the lens stops down and whether qualification needs separate aperture ranges. A wider sharp band alone cannot establish a shift. |
+| Nearest sharp plane for each lens | Within already reviewed manual travel, record sensor-to-target distances and independent magnified references near the closest repeatable sharp plane. Keep a bound if the limit cannot be resolved. Never force an end stop. | Which close presets can be considered for later review. A manual observation cannot authorize A3 travel. |
+
+### Phase 2 · Connection only
+
+Record the body, mounted lens and session from ordinary indications before
+connection, then note opening, teardown and normal return. **No commands
+or lens motion tests.** This decides whether an identified session can be
+isolated and closed before a separate phase 3 review.
+
+### Phase 3 · Stationary observations
+
+1. **Lens minimum.** For the 17, 45, 25 and 14 mm separately, require a
+   reviewed, motion-free way to observe the [lens characteristics](../PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports).
+   Record row count, applicable row index and raw hexadecimal `dst_min`.
+   Check its units independently against the phase 1 measurements and
+   repeat after remount. A3's 5 mm scale and the changing `obj_dst`
+   reading cannot establish those units. This decides whether a row can
+   inform a lens-specific lower bound. Keep ambiguous rows unqualified.
+2. **Position feedback.** Compare each approved query with a stationary
+   control for that lens. Record any movement, fresh sample evidence and
+   timing uncertainty. This decides whether the observer can be considered
+   for timing in phase 4. A reply alone cannot qualify it.
+
+### Phase 4 · Separately approved motion and timing
+
+Require the [phase 4 safeguards](#phase-4--a3-motion-settling-and-optical-qualification)
+for every trial. No motion procedure is qualified today. Use a common
+clock with uncertainty bounds and keep independent evidence of movement,
+stop, fresh feedback and exposure. Stop on any unexpected access or drive.
+
+| Observation | What to record | What it decides |
+| --- | --- | --- |
+| Touch and shutter events | For the phase 1 cases, align touch, AF requests, all lens motion and exposure. Separately time delivery of half and full press on a one-go press. Preserve missing stages and any movement away and back. | Whether any touch route merits a version-two study and whether the physical shutter gives a measurable, repeatable time budget. |
+| A3 time per jump | For each approved start and destination in both directions, log submission, ACK, retries, first and last motion, stable detail and fresh confirmation. Report move time and total time to confirmation separately. Include **0.3 m to infinity** as the candidate worst case only if both endpoints and the entire path are cleared. | Which jump actually takes longest and whether even the slowest confirmed jump, including uncertainty, fits the shortest half-to-full gap. Otherwise leave Full Press Snap unqualified. |
+| A3 and step moves by lens | Compare the 45, 25 and 14 mm individually against the 17 mm baseline. For each lens record A3 acceptance, actual displacement, settling and optical result. In separate trials with an independently reviewed step method, measure direction, magnitude and repeatability of small steps both ways. | Whether each lens accepts absolute requests and whether it can make reproducible relative moves. Neither implies the other. No step method means the step test stays blocked. |
+| Lumix 14 mm alongside the 17 mm | On the same body in separate sessions, compare the [SF-006 diagnostic](../SF-006.md#lens-focus-diagnostic-arguments) `lens focus 0003 <mm>` at the same independently cleared finite target from matched starting distances. The placeholder means millimetres in bare hexadecimal. Compare submission, error or ACK, fresh position, actual motion and sharp plane. | Whether the Lumix can proceed to its own calibration study. A matching echo or status alone leaves compatibility unknown and all seven presets grey. |
+| Availability by lens and preset | For each lens, list 0.3, 0.5, 1, 2, 3, 5 m and infinity separately. Compare the verified minimum and safe travel with each target before considering motion. Check the matching calibration row and [optical evidence](READING-RESULTS.md#review-a-preset) across directions and sessions. | Which presets could be offered. Grey out any below minimum, missing a valid row or lacking evidence. Selection must give **Unavailable** without movement or Ready. Never substitute another lens's row. |
 
 ## What would close each open question
 

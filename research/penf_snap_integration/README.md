@@ -80,8 +80,9 @@ browser storage is required.
 
 ### UI source and provenance
 
-[preview.py](preview.py) reads the [vendored page](../../docs/focus/pen-f/prototype/index.html)
-from the checkout by default. The self-contained HTML and [session replay generator](../../docs/focus/pen-f/prototype/replay.py)
+[preview.py](preview.py) reads the [pinned historical prototype](../../docs/focus/pen-f/prototype/index.html)
+from the checkout by default. The [new interactive mockup](../../docs/focus/pen-f/prototype/snap-flow.html)
+is independent of the lab and its digests. The historical HTML and [session replay generator](../../docs/focus/pen-f/prototype/replay.py)
 derive from `research/snap-ui` commit `40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e`.
 Round thirty updates the distance list, scale and embedded session.
 Round thirty-one keeps Unavailable visible on a distance change and
