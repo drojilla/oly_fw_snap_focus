@@ -73,11 +73,19 @@ remain unverified.
 
 Keep all seven positions visible. Grey out any preset below the mounted
 lens's minimum focus distance or without a valid calibration row for
-that lens. Apply the same check to the menu, the remembered distance
-and the 2 m default. If compatibility or travel is uncertain, block the
-affected presets. Selecting one ends the attempt, restores normal focus
-and shows **Unavailable**. Cancel pending confirmation and issue no move.
-Never clamp to a nearby distance or inherit Ready from another lens.
+that lens. Block any position with uncertain compatibility or travel.
+**Skip grey entries** on each arrow press or rear dial step. Stop at
+the first and last usable positions. The lab's historical Fn2 cycle
+also skips grey entries and wraps to the first usable position. If
+there is no next position, keep the cursor, stored distance, current
+request and any confirmation unchanged.
+
+An explicit choice in AF/MF, a restored preference or the 2 m default
+must pass the same eligibility check before use. If the requested row
+is grey, show **Unavailable**, cancel any pending confirmation, restore
+normal focus and issue no move. Never substitute a nearby distance.
+Whenever Snap withdraws, close its editors. New arrows and dial turns
+return to stock. A held press keeps its owner through release.
 
 Start with the first-generation **17 mm f/1.8**, then qualify the **45 mm
 f/1.8** and **25 mm f/1.8** in order. The **Lumix G 14 mm f/2.5** awaits
@@ -93,6 +101,8 @@ Both displays, the Fn2 strip and the AF/MF row show seven positions.
 Choose **Synthetic test lens** in the mockup to grey out 0.3 and 0.5 m
 (below a synthetic 1 m minimum) and 3 m (missing row). The 14 mm
 preview illustrates an unidentified lens with no usable positions.
+No strip step changes its distance. The closed strip leaves exposure
+compensation on the rear dial.
 A change of lens closes the strip, cancels pending confirmation and
 rebuilds the list. A held key keeps its owner through release. Starting
 again requires fresh evidence for the new mount. The offline adapters
@@ -186,14 +196,16 @@ python3 -B tools/ci_offline.py
 ```
 
 1. Select **Synthetic test lens**. Press **1**, **2**, then **→** before the timer
-   finishes. At 3 m, Unavailable must remain visible with no painted zone.
-   Press **→** again. The mockup allows browsing to 5 m for the next
-   attempt while the strip is still open. Focus stays inactive.
-2. Press **2** to close the strip. The warning must survive another **2**.
+   finishes. The strip should jump from 2 m to 5 m. Press **←** twice
+   to reach 1 m. After Ready, another **←** should leave Ready visible.
+2. Return to 5 m with two **→** steps. Choose **3 m** in AF/MF during
+   Focusing. Expect Unavailable, a closed strip and no painted zone.
+   The warning must survive **2**. The rear dial now changes exposure.
    Press **1** to dismiss, release it and press again to try 5 m. After
    Ready, click **1.8** and **8** to compare the painted ranges.
 3. Switch to **14 mm** during Focusing or Ready. Check for seven grey
-   values in the read-only preview, normal AF and no delayed Ready.
+   values in the read-only preview, no distance change on a turn,
+   normal AF and no delayed Ready.
    Dismiss with Fn1. A new Fn1 attempt must still fail. Switching back
    to **17 mm** cannot dismiss the notice or restart Snap.
 4. Check that the AF/MF row now shows seven usable positions. Switch

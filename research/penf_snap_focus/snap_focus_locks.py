@@ -312,8 +312,17 @@ class Locks:
         return self._uncertain(key, prior, binding, route, edge, sequence, photo)
 
 
-def cycle(distance, step):
-    return PRESETS_MM[(PRESETS_MM.index(distance) + step) % len(PRESETS_MM)]
+def cycle(distance, step, available=PRESETS_MM, *, wrap=True):
+    """Find the next eligible row. An unchanged value means no new request."""
+    index = PRESETS_MM.index(distance)
+    for _ in range(len(PRESETS_MM) - 1):
+        index += step
+        if not wrap and not 0 <= index < len(PRESETS_MM):
+            break
+        index %= len(PRESETS_MM)
+        if PRESETS_MM[index] in available:
+            return PRESETS_MM[index]
+    return distance
 
 
 @dataclass
@@ -375,9 +384,10 @@ class LockInputs:
             return picker if key == OK and picker.kind == "menu" else True
         step = delta if key in DIALS else (-1 if key in (UP, LEFT) else 1)
         if type(step) is int and step in (-1, 1):
-            index = PRESETS_MM.index(picker.distance) + step
-            if 0 <= index < len(PRESETS_MM):
-                picker.distance = PRESETS_MM[index]
+            rows = self.profiles if picker.kind == "strip" else PRESETS_MM
+            distance = cycle(picker.distance, step, rows, wrap=False)
+            if distance != picker.distance:
+                picker.distance = distance
                 if picker.kind == "strip":
                     return picker
         return True
@@ -488,7 +498,10 @@ class LockInputs:
         self.locks.held[key] = Press(generation, None, reserved or shortcut)
         if shortcut and key == SHORTCUTS[0]:
             self.picker = None
-        if shortcut and key == SHORTCUTS[1] and self.live_strip:
+        if shortcut and key == SHORTCUTS[1]:
+            if not self.live_strip:
+                distance = cycle(self.distance, 1, self.profiles)
+                return True if distance == self.distance else DistancePicker("cycle", distance)
             if self.picker is not None:
                 self.picker = None
             elif self.active:

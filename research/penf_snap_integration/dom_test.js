@@ -13,6 +13,10 @@ for (const name of names) {
       assert.equal(picker.hidden, !frame.picker);
       assert.equal(frame.available.length, 7);
       assert.equal(picker.dataset.kind, frame.picker || '');
+      if (frame.picker === 'strip') {
+        assert.equal(frame.cursor, frame.mm);
+        assert(frame.available[millimeters.indexOf(frame.cursor)]);
+      }
       for (let i=0; i<7; ++i) {
         for (const node of [pickerValues[i],buttons[i],find('preset').options[i]]) {
           assert.equal(node.attributes['aria-disabled'], String(!frame.available[i]));
@@ -137,14 +141,25 @@ find('deliver').click();
 assert.equal(state.value,'Unavailable');
 find('toggle').click();
 find('toggle').click();
-find('next').click();
-assert.equal(state.value,'Unavailable');
-assert.equal(millimeters[distance],2000);
+for (const mm of [5000, null, 1000, 2000]) {
+  const before = request;
+  find('next').click();
+  assert.equal(state.value,'Focusing');
+  assert.equal(millimeters[distance],mm);
+  assert.equal(request,before + 1);
+}
 find('menu').click();
 find('preset').value='0';
 find('preferences').onsubmit({preventDefault(){}});
 assert.equal(state.value,'Unavailable');
 assert.equal(millimeters[distance],2000);
+lens.value='Removed';
+lens.onchange();
+const noRows = request;
+find('next').click();
+assert.equal(state.value,'Unavailable');
+assert.equal(millimeters[distance],2000);
+assert.equal(request,noRows);
 find('run').click();
 assert(saved && find('manual').hidden);
 console.log(JSON.stringify({count}));

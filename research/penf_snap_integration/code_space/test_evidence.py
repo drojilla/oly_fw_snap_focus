@@ -14,7 +14,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "7e953c7e0c42ce896249a2e051f8a0109a2db6e4c812cf159842ebb1c045d217":
+        if sha256(raw).hexdigest() != "89b7c1dd41b17b651cce2bd7e7b9f7d2b1b20702c6f1c42025edda02469b01a7":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]
@@ -31,7 +31,8 @@ class SpaceStudy(unittest.TestCase):
         self.assertIn("research/penf_snap_focus/snap_focus_notices.py", pins["sources"])
         for path, digest in pins["sources"].items():
             if (probe.ROOT / path).parent == HERE or path.endswith(
-                    ("/afl_assignments/languages.py", "/snap_focus_notices.py")):
+                    ("/afl_assignments/languages.py", "/snap_focus_notices.py",
+                     "/calibration_loading/calibration_file.py", "/calibration_loading/evidence.json")):
                 self.assertEqual(probe.digest((probe.ROOT / path).read_bytes()), digest)
         self.assertEqual(self.report["physical_tests"], 0)
         self.assertFalse(self.report["release_qualified"] or self.report["hybrid_qualified"])

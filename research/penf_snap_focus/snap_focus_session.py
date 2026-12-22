@@ -2,7 +2,7 @@
 
 from snap_focus_calibration import preset_mask, rows_for
 from snap_focus_controller import SnapFocusController
-from snap_focus_locks import OK, DistancePicker, LockInputs, cycle
+from snap_focus_locks import OK, DistancePicker, LockInputs
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
 
@@ -57,6 +57,7 @@ class SnapFocusSession(LockInputs):
         return self.photo and not self.controller.mode_pending
 
     def disable(self):
+        self.close_editors()
         self.locks.notice.cancel()
         self.controller.disable()
         if self.active and self.mode == "MF":
@@ -64,23 +65,26 @@ class SnapFocusSession(LockInputs):
         self._previous = None
         self.notice = None
 
-    def _lock_context(self, now):
-        if now is None:
-            now = self.controller._last_time
-        elif self.active and (type(now) is not int or not 0 <= now <= 0xFFFFFFFF):
-            self.focus_takeover()
+    def _sync_status(self, now):
         status = self.notice or self.controller.state(now)
         if status == "unavailable" and self.active:
             self.disable()
             self.notice = status
         if status not in ("pending", "ready"):
             self.locks.notice.cancel()
+        return status
+
+    def _lock_context(self, now):
+        if now is None:
+            now = self.controller._last_time
+        elif self.active and (type(now) is not int or not 0 <= now <= 0xFFFFFFFF):
+            self.focus_takeover()
+        status = self._sync_status(now)
         if self.active and (self.mode != "MF" or not self.photo_available):
             self.focus_takeover()
         return status, self.session
 
     def _withdraw_input(self):
-        self.close_editors()
         self.manual = None
         self.disable()
         self.controller.manual_takeover()
@@ -88,7 +92,6 @@ class SnapFocusSession(LockInputs):
             self.focus_takeover()
 
     def focus_takeover(self, *, input_sequence=...):
-        self.close_editors()
         self._observation(input_sequence)
         interrupted = self.active or self.notice == "unavailable"
         self.disable()
@@ -113,7 +116,6 @@ class SnapFocusSession(LockInputs):
             self._sessions.invalidate()
         session = self._sessions.observe(lens_id)
         if session != self.session:
-            self.close_editors()
             interrupted = self.active
             self.disable()
             if interrupted:
@@ -131,6 +133,7 @@ class SnapFocusSession(LockInputs):
         if not self._observation(input_sequence):
             return False
         moved = self.controller.observe_movement(target, sequence, now=now)
+        self._sync_status(now)
         if moved:
             self.locks.notice.cancel()
         return moved
@@ -146,7 +149,6 @@ class SnapFocusSession(LockInputs):
 
     def mode_indication(self, reason, *, input_sequence=...):
         """Accept dial, bank, Myset, movie, playback or sleep before publication."""
-        self.close_editors()
         self._observation(input_sequence)
         self.disable()
         self.controller.mode_indication(reason)
@@ -191,7 +193,6 @@ class SnapFocusSession(LockInputs):
 
     def external_mode(self, mode):
         """A new bank or an independently confirmed takeover owns the mode."""
-        self.close_editors()
         self.disable()
         self.mode = mode
         if self.photo:
@@ -250,12 +251,6 @@ class SnapFocusSession(LockInputs):
         elif event == FN1_PRESS and (self.active or self.notice == "unavailable"):
             self.disable()
             return None
-        elif event == FN2_PRESS:
-            self.distance = cycle(self.distance, 1)
-            if not self.active:
-                if self.distance not in self.profiles:
-                    self.notice = "unavailable"
-                return None
 
         # A failed selection invalidates the previous request, including ready.
         self.disable()
@@ -276,14 +271,12 @@ class SnapFocusSession(LockInputs):
             return None
         self.locks.start()
         self._previous, self.mode = self.mode, "MF"
+        # Only a successfully replaced live request keeps the strip open.
+        if isinstance(owned, DistancePicker) and owned.kind == "strip":
+            self.picker = owned
         return request
 
     def display(self, now, *, ui_ms=..., warning=False, focus_neutral=True):
         notice = self._display_notice(ui_ms, warning, focus_neutral)
-        status = self.notice or self.controller.state(now)
-        if status == "unavailable" and self.active:
-            self.disable()
-            self.notice = status
-        if status not in ("pending", "ready"):
-            self.locks.notice.cancel()
+        status = self._sync_status(now)
         return display_snap(self.distance, status, notice=notice)

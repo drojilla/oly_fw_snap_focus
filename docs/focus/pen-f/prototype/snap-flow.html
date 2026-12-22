@@ -161,7 +161,6 @@
   .strip.preview .arrow { display: none; }
   .strip.preview::before { content: "Preview"; color: var(--muted); margin-right: .4cqw; }
   .strip [aria-current="true"] { color: #111; background: #b2eb50; font-weight: bold; }
-  .strip .grey[aria-current="true"] { background: #ccc; color: #333; }
   .shot { background: black; z-index: 1; }
   .tips { color: var(--muted); font-size: 16px; }
   .tips p + p { margin-top: 12px; }
@@ -336,8 +335,9 @@
       Press Fn2 to choose a distance. Each accepted turn applies immediately. OK, MENU or a half-press closes the strip.
       MENU keeps the change.</p>
     <p><b>Grey presets</b> lack calibration or fall below the lens minimum.
-      Select the synthetic test lens for three grey entries. The 14 mm preview is all grey pending a compatibility check.
-      The AF/MF row simulates a confirmed edit. It cannot turn Snap on.
+      Strip steps skip them and stop at either end. With the synthetic test lens, one step takes you from 2 m to 5 m.
+      The 14 mm preview is all grey pending a compatibility check. No strip step can change the distance.
+      Choosing a grey row in AF/MF stops Snap. A menu edit cannot turn Snap on.
       Only Fn1 dismisses <b>Unavailable</b>. Release it and press again to try a usable distance.</p>
     <p><b>Touch shutter is off during Snap.</b> With the strip closed, camera arrows keep AF target selection.
       Keyboard ← and → simulate the rear dial. Front dial behaviour with the strip open is unverified.</p>
@@ -603,6 +603,8 @@ function render() {
 
 function unavailable(reason) {
   clearTimeout(focusTimer);
+  stripOpen = false;
+  cursor = distances.indexOf(selected);
   state = "Unavailable";
   notice = reason;
   log(`${reason}. Snap inactive. Press Fn1 to dismiss.`);
@@ -633,19 +635,13 @@ function requestDistance() {
     return;
   }
   selected = distance;
-  if (state === "Unavailable") {
-    // Browsing past a grey entry can set the next preference, never restart Snap.
-    notice = `Next attempt at ${metres(selected)} · Fn1 to dismiss`;
-    log(`Next attempt · ${metres(selected)}. Press Fn1 to dismiss first.`);
-  } else {
-    state = "Focusing";
-    log(`Focusing at ${metres(distance)}…`);
-    focusTimer = setTimeout(() => {
-      state = "Ready";
-      log(`Ready at ${metres(distance)}. Simulated confirmation.`);
-      render();
-    }, 900);
-  }
+  state = "Focusing";
+  log(`Focusing at ${metres(distance)}…`);
+  focusTimer = setTimeout(() => {
+    state = "Ready";
+    log(`Ready at ${metres(distance)}. Simulated confirmation.`);
+    render();
+  }, 900);
   render();
 }
 
@@ -695,10 +691,12 @@ function turnFront(step) {
 
 function turnRear(step) {
   if (stripOpen) {
-    const next = clampIndex(cursor + step, distances);
-    if (cursor === next) return;
-    cursor = next;
-    requestDistance();
+    for (let next = cursor + step; next >= 0 && next < distances.length; next += step) {
+      if (!lens.presets.has(distances[next])) continue;
+      cursor = next;
+      requestDistance();
+      return;
+    }
   } else {
     evTenths += step * 3;
     render();

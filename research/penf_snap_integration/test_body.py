@@ -230,7 +230,7 @@ class LensSafety(unittest.TestCase):
         self.assertFalse(b.availability[3] or s.availability[3])
         self.assertFalse(b.trace.oracle.clear or s.manual is False)
 
-    def test_rejected_strip_turn_retires_ready_and_keeps_last_accepted_value(self):
+    def test_strip_skips_missing_row_and_retires_only_the_previous_attempt(self):
         b = Body(mode="C-AF", assigned=True)
         b.live_strip = True
         b.manual(b.attach("synthetic-partial", synthetic_lenses()), False, sequence=1)
@@ -243,18 +243,20 @@ class LensSafety(unittest.TestCase):
         attempt, activation, target = old.attempt, old.activation, old.target
         tap(b, "CUSTOM2_KEY")
         tap(b, "RIGHT_KEY")
-        self.assertEqual((b.status, b.mode, b.picker.distance), ("unavailable", "C-AF", 3000))
-        self.assertFalse(target.selection.live or old.target or old.attempt)
+        self.assertEqual((b.status, b.mode, b.picker.distance), ("pending", "MF", 5000))
+        self.assertFalse(target.selection.live)
+        self.assertEqual((b.distance, b.store.read(), old.target.position), (5000, 5000, 301))
         b.observe(Op.CALLBACK, attempt=attempt, query=activation)
         self.assertFalse(b.display().confirmed)
-        self.assertEqual((b.distance, b.store.read()), (2000, 2000))
         tap(b, "RIGHT_KEY")
-        self.assertEqual((b.distance, b.status, b.active), (5000, "unavailable", False))
-        tap(b, "MENU_KEY")
-        tap(b, "CUSTOM_KEY")
-        self.assertEqual(b.status, "off")
-        tap(b, "CUSTOM_KEY")
-        self.assertEqual((b.status, old.target.position), ("pending", 301))
+        self.assertEqual((b.distance, b.status, b.active), (None, "pending", True))
+        before = b.trace.record()
+        tap(b, "RIGHT_KEY")
+        self.assertEqual(b.trace.record(), before)
+        tap(b, "LEFT_KEY")
+        self.assertEqual(b.picker.distance, 5000)
+        tap(b, "LEFT_KEY")
+        self.assertEqual((b.distance, b.picker.distance, old.target.position), (2000, 2000, 300))
 
     def test_missing_unsupported_and_invalid_profiles(self):
         base = next(p for p in PROFILES if p.preset_mm == 2000)
@@ -283,7 +285,7 @@ class LensSafety(unittest.TestCase):
                 self.assertEqual((session.mode, session.notice, session.active),
                                  ("C-AF", "unavailable", False))
 
-    def test_missing_new_calibration_clears_old_ready(self):
+    def test_explicit_missing_distance_clears_old_ready(self):
         for mm in (300, 500, 3000):
             with self.subTest(mm=mm):
                 body = fixture(False, profiles=[p for p in PROFILES if p.preset_mm != mm])
@@ -293,7 +295,7 @@ class LensSafety(unittest.TestCase):
                 body.observe(Op.STOP, value=1)
                 query(body)
                 self.assertEqual(body.status, "ready")
-                tap(body, "CUSTOM2_KEY")
+                body.select(mm)
                 self.assertEqual(body.distance, mm)
                 self.assertEqual((body.mode, body.status, body.active), ("S-AF", "unavailable", False))
 

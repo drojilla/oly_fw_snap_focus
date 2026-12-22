@@ -4,7 +4,7 @@ from itertools import product
 
 from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS,
                       PLAY_PRESS, SLEEP_REQUEST)
-from snap_focus_calibration import PRESETS_MM
+from readiness.oracle import navigation
 
 
 def check_adapters(body, session):
@@ -54,7 +54,7 @@ def exercise_inputs(body, session):
         if session.draft is not None:
             mm = session.draft.distance
         elif logical == KEYS["CUSTOM2_KEY"][1]:
-            mm = PRESETS_MM[(PRESETS_MM.index(mm) + 1) % len(PRESETS_MM)]
+            mm = navigation(mm, body.trace.oracle.available, "cycle")
         owned = body.route(raw, **args)
         session.key_event(logical, deadline=now + 100, calibration=body.profiles.get(mm),
                           tolerance=1, **args)

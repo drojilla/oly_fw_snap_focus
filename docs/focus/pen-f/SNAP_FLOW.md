@@ -57,20 +57,23 @@ disable touch shutter. Touch shooting with Snap is a version-two candidate.
 ## Grey presets
 
 The strip greys out distances below the lens's minimum focus distance or
-without a calibration row for that lens. Choosing one stops Snap, cancels
-any pending check and shows **Unavailable**. There is no move or Ready.
+without a calibration row for that lens. Arrows and the rear dial skip
+grey entries and stop at either end. Confirming a grey entry in AF/MF
+stops Snap, closes the strip, cancels any pending check and shows
+**Unavailable**. There is no move or Ready.
 Only **Fn1** dismisses this notice. Release it and press again to retry.
 
 - **17 mm f/1.8** comes first. All seven nominal rows are simulated.
   Select **Synthetic test lens** to grey out **0.3, 0.5 and 3 m** in both
-  the AF/MF row and the Fn2 strip. Try 3 m from 2 m. While the strip is still open, turn once more to
-  remember 5 m for your next attempt. Fn2 can close the strip but keeps
-  the warning. Press Fn1 twice with a release in between to try 5 m.
+  the AF/MF row and the Fn2 strip. Turn right once from 2 m to reach
+  5 m. Now choose 3 m in AF/MF. Only Fn1 dismisses the notice.
+  Release it and press again to try the last accepted distance of 5 m.
 - **45 mm f/1.8**, then **25 mm f/1.8** follow the 17 mm. Each needs its
   own calibration. No lens or distance has passed the optical tests yet.
 - **Lumix G 14 mm f/2.5** awaits a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
   Selecting it shows all seven presets in grey in a read-only preview.
-  Changing lenses during a focus check cancels it. Switching back to
+  No strip step can change the distance. Changing lenses during a focus
+  check cancels it. Switching back to
   the 17 mm cannot clear a warning or bring Ready back.
 
 ## What you see

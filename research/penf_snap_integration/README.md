@@ -77,7 +77,8 @@ replacement, a bank override, editing, a simulated restart and a stale A3
 reply. A fifth shows exposure hold, both blocked-button notices in
 English, Spanish and Japanese, English fallback, icons, expiry and loss
 of focus ownership. The lens scenario adds eight frames for an active
-swap, a disabled Fn2 choice, a rejected AF/MF edit and an unknown lens.
+swap, a jump from 2 m to 5 m, a turn at the minimum distance, a rejected
+AF/MF edit and an unknown lens.
 Seven scenarios show every indication at each preset.
 
 Use **Scenario**, the playback controls and **Open EVF** to inspect the
@@ -98,10 +99,11 @@ Round thirty-one keeps Unavailable visible on a distance change.
 Round thirty-two moves the Fn1 dismissal action, label and help into
 the HTML source. Round thirty-three adds lens eligibility to
 the embedded session and draws grey entries for both distance editors.
-The current Git blob is `8db76631b935b4f4dc18aff55a5beba9f339cf2f`.
+Round thirty-four skips grey entries when cycling with Fn2.
+The current Git blob is `c206a5e3c6d539c7e8e4fda1b1eeba597fb3ba31`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`84df790b4109692916208147cdb0024a731855cfe3e78313cf338f764530b135`.
+`07260c50738fde0dcbc6e468f0e945d2f2dbd7fabbb918c4d1ce87fe299f0258`.
 No Git object lookup or network access is required.
 
 Check the 54 embedded frames with
@@ -131,11 +133,11 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 238 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 242 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 4,860 histories and 46,586 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 4,902 histories and 47,181 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and

@@ -4,13 +4,15 @@ from copy import deepcopy
 from itertools import product
 import unittest
 
+from body import Body, DistanceStore
 from button_oracle import DISTANCES, Oracle
 from controls import CHANGES, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
 from lock_checks import fixtures
 from protocol import Op
 from readiness.adapter_inputs import check_adapters
-from workflow import PROFILES, PULSES, SUPPORTED, cycle, synthetic_lenses
+from workflow import PROFILES, PULSES, SUPPORTED, synthetic_lenses
 from snap_focus_locks import Binding, Decision
+from snap_focus_session import SnapFocusSession
 
 PROFILES_BY_MM = {p.preset_mm: p for p in PROFILES}
 PARTIAL_ROWS = {mm: row for mm, row in PROFILES_BY_MM.items() if mm not in (300, 500, 3000)}
@@ -31,10 +33,8 @@ def send(pair, name, sequence, generation=None, edge=None, *, profiles=PROFILES_
         options["edge"] = edge
     args = dict(sequence=sequence, generation=generation, now=body.trace.now + 1, **options)
     mm = session.draft.distance if session.draft is not None else session.distance
-    if name == "CUSTOM2_KEY":
-        mm = cycle(session.distance, 1)
-    if body.live_strip:
-        # A picker can apply a row on an arrow or dial, independent of Fn2.
+    if name == "CUSTOM2_KEY" or body.live_strip:
+        # Use the mounted snapshot for navigation, including skipped rows.
         profiles = None
     consumed = body.route(raw, **args)
     session.key_event(key, deadline=args["now"] + 100, calibration=profiles.get(mm) if profiles is not None else ...,
@@ -58,15 +58,79 @@ class ButtonRegressions(unittest.TestCase):
         for adapter in self.pair:
             adapter.assigned = True
 
+    def test_withdrawal_releases_new_arrows_and_dial_turns(self):
+        ready = dict(fixtures(False))["ready"]
+        for editor, cause in product(("strip", "menu", "setup"),
+                                     ("display", "lock-clock", "lock-invalid", "movement", "disable")):
+            with self.subTest(editor=editor, cause=cause):
+                b, s = pair = deepcopy(ready)
+                b.assigned = s.assigned = b.live_strip = s.live_strip = True
+                if editor == "strip":
+                    self.assertTrue(send(pair, "CUSTOM2_KEY", 5, 5))
+                    self.assertTrue(send(pair, "CUSTOM2_KEY", 6, 5, "up"))
+                else:
+                    for adapter in pair:
+                        if editor == "menu":
+                            adapter.open_distance_menu()
+                        else:
+                            adapter.open_setup()
+                self.assertTrue(all(a.picker or a.draft for a in pair))
+                if cause == "display":
+                    b.observe(Op.TICK, now=0)
+                    self.assertEqual(s.display(False).status, "Unavailable")
+                elif cause.startswith("lock"):
+                    for adapter in pair:
+                        adapter.lock_edge(0x94, Binding(9), now=0 if cause == "lock-clock" else True,
+                                          sequence=7, generation=7)
+                elif cause == "movement":
+                    b.observe(Op.MOVEMENT, now=0)
+                    s.observe_movement(s.controller._target, 10, now=0)
+                else:
+                    b.observe(Op.DISABLE)
+                    s.disable()
+                check_adapters(*pair)
+                self.assertEqual(b.status, "off" if cause == "disable" else "unavailable")
+                self.assertFalse(any(a.active or a.picker or a.draft for a in pair))
+                self.assertFalse(send(pair, "LEFT_KEY", 8, 8))
+                self.assertFalse(send(pair, "LEFT_KEY", 9, 8, "up"))
+                self.assertFalse(send(pair, "MAIN_DIAL", 10, delta=-1))
+
+    def test_confirming_grey_menu_row_retires_focus_and_releases_navigation(self):
+        b, s = pair = self.pair
+        b.live_strip = s.live_strip = True
+        b.attach(SUPPORTED, PARTIAL_ROWS.values(), input_sequence=3)
+        s.observe_lens(SUPPORTED, PARTIAL_ROWS.values(), input_sequence=3, remount=True)
+        clear(pair, 4)
+        self.assertTrue(send(pair, FN, 5, 5))
+        self.assertTrue(send(pair, FN, 6, 5, "up"))
+        targets = b.trace.oracle.target, s.controller._target
+        for adapter in pair:
+            adapter.open_distance_menu()
+        self.assertTrue(send(pair, "RIGHT_KEY", 7, 7))
+        self.assertTrue(send(pair, "RIGHT_KEY", 8, 7, "up"))
+        self.assertEqual((b.picker.distance, b.distance, b.status), (3000, 2000, "pending"))
+        self.assertTrue(send(pair, "OK_KEY", 9, 9))
+        self.assertTrue(send(pair, "OK_KEY", 10, 9, "up"))
+        self.assertEqual((b.status, b.distance, b.picker), ("unavailable", 2000, None))
+        self.assertFalse(any(t.selection.live for t in targets))
+        self.assertFalse(send(pair, "RIGHT_KEY", 11, 11))
+        self.assertFalse(send(pair, "MAIN_DIAL", 12, delta=1))
+        self.assertFalse(send(pair, "RIGHT_KEY", 13, 11, "up"))
+
     def test_setup_retry_for_every_nominal_row_and_a_partial_fixture(self):
         order = (2000, 3000, 5000, None, 300, 500, 1000)
         self.assertEqual(set(PROFILES_BY_MM), set(order))
         self.assertEqual(set(PARTIAL_ROWS), {1000, 2000, 5000, None})
         for rows, mm in product((PROFILES_BY_MM, PARTIAL_ROWS), order):
             with self.subTest(rows=len(rows), mm=mm):
-                body, session = pair = deepcopy(self.pair)
-                lens = body.attach(body.lens, rows.values())
-                session.observe_lens(body.lens, rows.values(), remount=True)
+                # Restore an explicit preference, including a row absent on this lens.
+                store = DistanceStore()
+                store.save(mm)
+                body = Body(assigned=True, store=store)
+                session = SnapFocusSession("S-AF", assigned=True, preference={"version": 1, "distance_mm": mm})
+                pair = body, session
+                lens = body.attach(SUPPORTED, rows.values())
+                session.observe_lens(SUPPORTED, rows.values())
                 body.manual(lens, True, sequence=3)
                 session.manual_switch(session.session, 3, True)
 
@@ -76,8 +140,6 @@ class ButtonRegressions(unittest.TestCase):
                     self.assertTrue(send(pair, name, n + 1, n, "up", profiles=rows))
 
                 tap(FN)
-                for _ in range(order.index(mm)):
-                    tap("CUSTOM2_KEY")
                 clear(pair, body.key_clock + 1)
                 self.assertEqual((body.distance, body.status), (mm, "unavailable"))
                 for adapter in pair:
@@ -312,13 +374,58 @@ class ButtonHistories(unittest.TestCase):
                     for _ in range(abs(offset)):
                         tap("LEFT_KEY" if offset < 0 else "RIGHT_KEY")
                     tap("OK_KEY")
-                    if distance not in allowed:
+                    if kind == "strip" and allowed:
+                        self.assertEqual(model.status, "pending")
+                        self.assertIn(model.distance, allowed)
+                    elif distance not in allowed:
                         self.assertEqual(model.status, "unavailable")
                         self.assertFalse(b.active or s.active or b.trace.oracle.target or s.controller._target)
                     elif kind == "menu":
                         self.assertEqual((model.status, model.distance), ("off", distance))
                     histories += 1
         self.assertEqual(histories, 48)
+
+    def test_navigation_for_every_mask_and_starting_preference(self):
+        histories = 0
+        for mask in range(128):
+            rows = {mm: row for i, (mm, row) in enumerate(PROFILES_BY_MM.items()) if mask & (1 << i)}
+            for mm in DISTANCES:
+                # A restored grey preference may be cycled while inactive.
+                actions = ["cycle-off"]
+                if mm in rows:
+                    actions += ["cycle", "LEFT_KEY", "RIGHT_KEY", "MAIN_DIAL"]
+                for action in actions:
+                    b, s = pair = next(fixtures(False))[1]
+                    b.distance = s.distance = mm
+                    b.assigned = s.assigned = True
+                    b.live_strip = s.live_strip = not action.startswith("cycle")
+                    b.attach(SUPPORTED, rows.values(), input_sequence=3)
+                    s.observe_lens(SUPPORTED, rows.values(), input_sequence=3, remount=True)
+                    clear(pair, 4)
+                    model = Oracle("off", True, 4, distance=mm, available=tuple(rows),
+                                   strip_mode=b.live_strip)
+
+                    def tap(key):
+                        n = model.clock + 1
+                        self.deliver(pair, model, key, n, n, "down")
+                        self.deliver(pair, model, key, n + 1, n, "up")
+
+                    if action != "cycle-off":
+                        tap(FN)
+                    if b.live_strip:
+                        tap("CUSTOM2_KEY")
+                    before = b.trace.record(), s.controller._target, b.store.record
+                    if action == "MAIN_DIAL":
+                        self.deliver(pair, model, action, model.clock + 1, None, "turn")
+                    else:
+                        tap(action if b.live_strip else "CUSTOM2_KEY")
+                    if model.distance == mm:
+                        self.assertEqual((b.trace.record(), s.controller._target, b.store.record), before)
+                    else:
+                        self.assertIn(model.distance, rows)
+                        self.assertEqual(b.store.read(), model.distance)
+                    histories += 1
+        self.assertEqual(histories, 128 * 7 + 4 * 64 * 7)
 
     def test_fn2_during_an_ordinary_interruption(self):
         body, session = pair = dict(fixtures(False))["ready"]

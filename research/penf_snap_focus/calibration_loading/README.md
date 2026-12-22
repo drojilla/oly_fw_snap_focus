@@ -251,16 +251,29 @@ indirect offsets, executable content, lens commands or camera addresses.
 | Offset | Bytes | Rule |
 | --- | ---: | --- |
 | 0 | 4 | ASCII `SNAP` |
-| 4, 5 | 1 each | Version 2, count N from 1 through 4 |
+| 4, 5 | 1 each | Version 3, count N from 1 through 4 |
 | 6, 8, 10 | 2 each | Decimal model 122, build 3101, total length exactly `80 + 44*N` |
 | 12 | 44 × N | Strictly increasing, unique 16-byte binary identities, each followed by seven (u16 nominal pulse, u16 tolerance) pairs |
 | 12 + 44 × N | 4 | CRC-32 as returned by Python `zlib.crc32` over the header and records |
 | 16 + 44 × N | 64 | Proposed fixed signature over all preceding bytes including the CRC |
 
-The order is 0.3, 0.5, 1, 2, 3, 5 m and infinity. Reject version 1 even
-when the length and integrity checks pass. Its positional pairs refer
-to a different preset order. Each closed acceptance interval must fit in
-0–65,535 and be disjoint from all others in that record. Zero tolerance is allowed. No monotone lens curve is assumed.
+The order is 0.3, 0.5, 1, 2, 3, 5 m and infinity. Reject all other
+versions even when the length and integrity checks pass. Version 1 used
+a different order and version 2 could interpret the new marker as a row.
+
+Version 3 reserves **(0, 0)** for an absent preset. Keep the 44-byte
+record and the 256-byte maximum. Each marker yields a `None` slot with
+no acceptance interval. A zero pulse with any other tolerance is invalid.
+For each present slot, require a positive pulse and a closed interval
+within 0–65,535, disjoint from every other present interval in the same
+record. Zero tolerance is allowed. No monotone lens curve is assumed.
+Validate every record before returning a selection.
+
+Match slots to presets by index before dropping absent pairs. Pass only
+present rows to [the mounted profile](../snap_focus_calibration.py).
+Seven absent slots give mask `0x00` and seven grey choices, even with a
+trusted identity. The synthetic 45 mm example omits 0.3 m and yields
+`0x7e`. Its eligibility is illustrative. No 45 mm limit has been measured.
 These are acceptance windows for independent D1/AD evidence. They supply
 neither motion parameters nor proof of focus. Retain all
 [SF-008](../SF-008.md) motion, completion, timing and takeover checks.
@@ -376,8 +389,8 @@ a camera test, motion, firmware generation or installation.
 uses 64-byte margins and inward 16-byte alignment. We rerun its section
 calculation with HSL ranges and measure the [current isolated controller](../../penf_snap_integration/CONTROLLER.md)
 in memory. The older 1,819-byte figure is obsolete for this tree.
-The controller is 1,932 bytes. Section 8's studied interior
-`0x6115b060..0x6115b7c0` is 1,888 bytes, already **44 bytes short**.
+The controller is 1,982 bytes. Section 8's studied interior
+`0x6115b060..0x6115b7c0` is 1,888 bytes, already **94 bytes short**.
 These intervals are not approved placements.
 
 **D.** Two planning scenarios use the [local emitter](../../penf_snap_integration/mn103.py)
@@ -392,12 +405,12 @@ prologues, exits and a small CRC routine in the parser.
 | Fixed path, gating, request, completion, invalidation | 12–24 | 10–20 | 6–12 | 60–120 | 272–744 |
 | Framing, CRC, identity, conflicts, interval validation | 22–36 | 12–24 | 4–8 | 130–270 | 452–1,082 |
 
-Allow **724–1,826 additional code bytes**, or **2,656–3,758** with the
+Allow **724–1,826 additional code bytes**, or **2,706–3,808** with the
 controller, before signature verification, trust data, task integration,
 UI, adapters, linkage and literals. A packed built-in table adds 44 bytes
 per identity before its envelope, 176 for four. The staging buffer alone
 requires at least 512 bytes of suitably aligned RAM for this path, plus
-private validated state, allocations and stack. The controller's 92-byte
+private validated state, allocations and stack. The controller's 96-byte
 state and 72-byte event are separate. These estimates are neither hard
 bounds nor proof that RAM is available. Both SD designs need additional
 qualified space or substantial redesign. Check joint residency,
@@ -407,7 +420,7 @@ a build. No new location is proposed.
 
 ## Reproduction and limits
 
-From the repository root at base `6dd7072` plus this directory, run the
+From the [round thirty-four](../../penf_snap_integration/PLAN.md#round-thirty-four-digest-changes) tree, run the
 first command with Python 3.12 and the saved evidence only. For the second,
 supply all four [decoded components](../../../REPRODUCING.md), the
 [pinned engine](../penf-build-verified.json) and Pillow for the existing

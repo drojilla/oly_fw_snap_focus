@@ -26,6 +26,9 @@
           check(picker.hidden === !f.picker, 'Distance controls');
           if (f.picker) {
             check(picker.dataset.kind === f.picker && onscreen(picker), 'Picker bounds');
+            if (f.picker === 'strip') {
+              check(f.cursor === f.mm && f.available[millimeters.indexOf(f.cursor)], 'Live distance');
+            }
             for (const [j, item] of pickerValues.entries()) {
               check(onscreen(item) && item.getAttribute('aria-current') === String(millimeters[j]===f.cursor),
                     'Distance cursor');

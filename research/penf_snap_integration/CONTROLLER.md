@@ -250,7 +250,7 @@ The following table concerns controller evidence.
 | MOVEMENT | Discard a stop at or before the motion and withdraw its position. A strictly later qualified stop remains usable. |
 | TICK, DISABLE | Re-evaluate the clock or explicitly clear the request and all confirmation. |
 
-The default is Off at 2 m (index 3). By default, assigned Fn2 advances one row
+The default is Off at 2 m (index 3). By default, assigned Fn2 advances one eligible row
 per press. Setup moves in either direction and wraps between infinity
 and 0.3 m. Only OK applies a draft. The order and encodings are fixed.
 
@@ -302,10 +302,16 @@ Ready, even after remounting the same model.
 In the [console](lab.py), `strip` switches from historical cycling to
 the live Fn2 strip. Fn2 opens it only during an active attempt. Arrows
 and the simulated rear dial (`MAIN_DIAL`) apply steps immediately.
+Skip unavailable rows in either direction and stop at the ends. The
+historical Fn2 cycle skips the same rows and wraps. If the distance
+cannot change, preserve the current attempt, deadline and confirmation.
+No START or DISABLE reaches the controller for that step.
 Fn2, OK, MENU and the shutter close it. The simulated stock AF/MF row
 (`distance`) previews a cursor, applies on OK and cancels on MENU.
 Both show all seven positions. A grey selection leaves the last accepted
-preference intact and cannot start focus. A press retains its owner
+preference intact and cannot start focus. A failed clock check or any
+other withdrawal closes the strip, AF/MF editor or setup draft. New
+arrows and dial turns go to stock. A press retains its owner
 across a lens change under B4. Physical dial mapping, menu dispatch
 and shutter handoff remain unverified.
 
@@ -522,7 +528,7 @@ during the hold leaves this ownership intact. Conversely, assigning
 the shortcut during a pass-through press does not take its release.
 
 **Of the two shortcuts, only Fn1 dismisses an ordinary Unavailable notice.**
-In the historical cycling mode, while Snap is inactive, Fn2 advances the distance once
+In the historical cycling mode, while Snap is inactive, Fn2 advances to the next available distance
 and keeps the notice visible. For example, with the MF clutch engaged,
 a failed Fn1 selection shows `SNAP 2.0 m` and **Unavailable**. Fn2 changes
 the label to `SNAP 3.0 m`. It sends neither START nor DISABLE while the

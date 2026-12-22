@@ -38,14 +38,16 @@ class Oracle:
                 return
         else:
             step = -1 if key in ("LEFT_KEY", "UP_KEY") else delta
-            index = DISTANCES.index(mm) + step
-            if not 0 <= index < len(DISTANCES):
+            rows = DISTANCES if kind == "menu" else self.available
+            index = rows.index(mm) + step
+            if not 0 <= index < len(rows):
                 return
-            mm = DISTANCES[index]
+            mm = rows[index]
             self.picker = kind, mm
             if kind == "menu":
                 return
         if mm not in self.available:
+            self.picker = self.draft = None
             self.status = "unavailable"
         elif self.distance != mm:
             self.distance = mm
@@ -125,12 +127,14 @@ class Oracle:
             elif snap and self.strip_mode:
                 self.picker = (("strip", self.distance)
                                if not self.picker and self.status not in ("off", "unavailable") else None)
-            elif snap:
-                self.distance = step_mm(self.distance, 1)
-                if self.status not in ("off", "unavailable"):
+            elif snap and self.available:
+                start = DISTANCES.index(self.distance)
+                after = DISTANCES[start + 1:] + DISTANCES[:start + 1]
+                chosen = next(mm for mm in after if mm in self.available)
+                changed = chosen != self.distance
+                self.distance = chosen
+                if changed and self.status not in ("off", "unavailable"):
                     self.request()
-                elif self.distance not in self.available:
-                    self.status = "unavailable"
         self.live[key] = (gen, snap)
         return snap
 

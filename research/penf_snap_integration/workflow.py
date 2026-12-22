@@ -28,11 +28,15 @@ PULSES = {row.preset_mm: row.nominal_pulse for row in PROFILES}
 
 
 def synthetic_lenses():
-    """Test fixture only. Include a below-minimum row and omit the 3 m row."""
+    """Test fixtures only. Exercise a minimum, gaps and a single usable preset."""
     identity = "synthetic-partial"
     rows = tuple(Calibration(identity, mm, pulse + 200, 0)
                  for mm, pulse in PULSES.items() if mm != 3000)
-    return (*LENSES, LensProfile(identity, rows, minimum_mm=1000))
+    def sparse(name, distances):
+        return LensProfile(name, tuple(Calibration(name, mm, PULSES[mm], 0) for mm in distances))
+
+    return (*LENSES, LensProfile(identity, rows, minimum_mm=1000),
+            sparse("synthetic-gap", (300, 1000)), sparse("synthetic-single", (2000,)))
 
 
 BINDINGS = {
@@ -281,12 +285,17 @@ def lens_preview(native=False, stock=False):
     tap(body, "CUSTOM2_KEY", stock)
     require(body.status == "pending" and body.trace.oracle.target.position == 300, "Wrong lens pulse")
     frames.append(record(body, "Fn1 starts a fresh request after dismissal. Fn2 shows the same grey entries."))
+    tap(body, "RIGHT_KEY", stock)
+    require(body.distance == body.picker.distance == 5000 and body.status == "pending", "Missing row")
+    frames.append(record(body, "One step from 2 m skips the missing 3 m row and requests 5 m."))
+    tap(body, "LEFT_KEY", stock)
     tap(body, "LEFT_KEY", stock)
     require(body.distance == 1000 and body.status == "pending", "Minimum boundary")
-    frames.append(record(body, "The synthetic 1 m minimum is inclusive. A new request replaces 2 m."))
+    attempt = body.trace.oracle.attempt
     tap(body, "LEFT_KEY", stock)
-    require(body.status == "unavailable" and not body.trace.oracle.attempt, "Below minimum")
-    frames.append(record(body, "A 0.5 m row exists below the synthetic minimum. No movement is requested."))
+    require(body.distance == body.picker.distance == 1000 and body.trace.oracle.attempt == attempt,
+            "Below minimum")
+    frames.append(record(body, "Back through 2 m to 1 m. Another left step keeps the same request at the minimum."))
     tap(body, "MENU_KEY", stock)
     tap(body, "CUSTOM_KEY", stock)
     mount = body.attach("unidentified", table)

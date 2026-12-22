@@ -1,11 +1,27 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **76,506 histories and 321,669 steps per adapter**. The oracle derives
+in **76,518 histories and 321,817 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round thirty-four
+
+The [lens histories](test_contract_oracle.py) now expect strip steps
+and Fn2 cycling to skip unavailable positions. The menu still lets the
+user highlight a grey row and reject it on OK. Separately, the
+[button oracle](test_button_ownership.py) checks 2,688 navigation
+histories across all 128 eligibility masks, including a single row,
+empty masks and restored preferences.
+
+The 12 new `withdraw-editor` histories add 148 steps per adapter.
+Start in Pending or Ready with the strip, AF/MF row or setup draft
+open. Roll the controller clock back with or without a held arrow.
+Each editor closes immediately. B4 preserves the held arrow's up.
+The next arrow and main dial press, repeat, long and up belong to
+stock. The switch level and input clock survive the controller failure.
 
 ## Round thirty-three
 

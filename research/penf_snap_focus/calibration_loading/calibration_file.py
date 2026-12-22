@@ -9,13 +9,15 @@ CHECK = Struct("<I")
 MAX_LENSES = 4
 SIGNATURE_BYTES = 64
 MAX_BYTES = HEADER.size + RECORD.size * MAX_LENSES + CHECK.size + SIGNATURE_BYTES
-# Version 1 uses a different order with the same record length.
+VERSION = 3
+ABSENT = (0, 0)  # Reserved in v3. Never expose a zero pulse as a measured row.
 PRESETS_MM = (300, 500, 1000, 2000, 3000, 5000, None)
 
 
 def select(data, identity, *, firmware_ids, verify=None):
-    """Return seven candidate (pulse, tolerance) pairs or None (Unavailable).
+    """Return seven slots, or None if the file or identity fails validation.
 
+    Each slot holds a (pulse, tolerance) pair or None for an absent preset.
     Pass all built-in identities, or an empty frozenset for SD-only use.
     The caller must independently verify lens identity and session continuity.
     The verifier must authenticate the entire signed prefix under a trusted
@@ -28,7 +30,7 @@ def select(data, identity, *, firmware_ids, verify=None):
                    for k in firmware_ids)):
         return None
     magic, version, count, model, build, size = HEADER.unpack_from(data)
-    if (magic, version, model, build) != (b"SNAP", 2, 122, 3101):
+    if (magic, version, model, build) != (b"SNAP", VERSION, 122, 3101):
         return None
     if not 1 <= count <= MAX_LENSES:
         return None
@@ -52,13 +54,17 @@ def select(data, identity, *, firmware_ids, verify=None):
         if lens <= previous or lens == b"\xff" * 16 or lens in firmware_ids:
             return None
         previous = lens
-        pairs = tuple(zip(values[::2], values[1::2]))
+        pairs = []
         intervals = []
-        for pulse, tolerance in pairs:
+        for pulse, tolerance in zip(values[::2], values[1::2], strict=True):
+            if (pulse, tolerance) == ABSENT:
+                pairs.append(None)
+                continue
             low, high = pulse - tolerance, pulse + tolerance
             if low < 0 or high > 65535 or any(low <= b and a <= high for a, b in intervals):
                 return None
             intervals.append((low, high))
+            pairs.append((pulse, tolerance))
         if lens == identity:
-            selected = pairs
+            selected = tuple(pairs)
     return selected

@@ -21,10 +21,12 @@ are proposed. The mockup assumes the two assignments.
   open the [ISO/WB-style strip](../penf_snap_focus/menu_trace/FN-ENTRY.md#one-strip-with-seven-values).
   It shows **m 0.3 0.5 1 2 3 5 ∞**. The strip has no OFF entry.
 - Turn the rear dial or press an arrow. Each change applies immediately.
+  The strip skips grey distances and stops at the last usable entry in
+  either direction. A turn at the limit keeps the current focus check.
   **OK**, **MENU** or a **half-press** closes the strip. MENU keeps the
   change. The front dial's function while open remains unverified.
 - Grey distances are below your lens's minimum focus distance or lack
-  a calibration row for that lens. Choosing one stops Snap and shows
+  a calibration row for that lens. Choosing one in AF/MF stops Snap and shows
   **Unavailable** without moving the lens or confirming focus. Fn2 keeps
   the notice visible. Only **Fn1** dismisses it. Release Fn1 and press
   again to try a usable distance.
@@ -49,8 +51,8 @@ for version two.
 [simulated rows](nominal-presets.json). No distance has passed optical
 checks. Select **Synthetic test lens** to see a 1 m minimum and a missing
 3 m row. The same three distances appear grey in the Fn2 strip and
-the AF/MF row. While focusing at 2 m, try 3 m. The confirmation stops
-and the previous usable distance stays stored. Switch lenses while
+the AF/MF row. Turn right once from 2 m to reach 5 m. Choose 3 m in
+AF/MF to cancel the check and retain 5 m. Switch lenses while
 the strip is open to close it and cancel the attempt.
 
 An unidentified lens has seven grey entries. The Lumix G 14 mm f/2.5
@@ -77,7 +79,8 @@ entry and **MENU** cancels. See **Lens availability · Fn2 and AF/MF**
 in the preview to compare the same states on LCD and EVF.
 
 By default the lab keeps its historical Fn2 shortcut. It cycles
-through presets even with Snap off. During an ordinary **Unavailable**
+through available presets even with Snap off. It wraps at the end.
+It does nothing if there is no other usable preset. During an ordinary **Unavailable**
 notice it [changes the distance](CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
 without starting Snap or dismissing the notice. **Fn1** dismisses it
 without starting a new request.

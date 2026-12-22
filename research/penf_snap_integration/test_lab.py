@@ -104,6 +104,53 @@ class Console(unittest.TestCase):
 
 class Projection(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js required for the standalone DOM")
+    def test_strip_mockup_skips_gaps_and_keeps_stock_controls_after_withdrawal(self):
+        page = (verify.ROOT / SOURCE).with_name("snap-flow.html")
+        script = page.read_text().split("<script>")[1].split("</script>")[0]
+        setup = """
+const assert = require('node:assert/strict');
+document.getElementById = id => document.querySelector('#' + id);
+document.createElement = () => ({...makeElement(), classList: {toggle(){}}});
+const strip = document.getElementById('strip');
+strip.insertBefore = item => strip.append(item);
+strip.classList = {toggle(){}};
+document.getElementById('log').prepend = () => {};
+document.getElementById('numbers').replaceChildren = function(...items){this.children = items};
+document.getElementById('lens').value = 'partial';
+let pending;
+const setTimeout = fn => pending = fn;
+const clearTimeout = fn => {if (pending === fn) pending = null};
+"""
+        checks = """
+byId('fn1').click();
+byId('fn2').click();
+for (const [direction, expected] of [['Up',5], ['Down',2], ['Down',1]]) {
+  byId('rear' + direction).click();
+  assert.deepEqual([state, selected, stripOpen], ['Focusing', expected, true]);
+  assert.equal(choices[cursor].attributes['aria-disabled'], false);
+}
+const timer = pending;
+byId('rearDown').click();
+assert.equal(pending, timer);
+timer();
+byId('rearDown').click();
+assert.deepEqual([state, selected, stripOpen], ['Ready', 1, true]);
+byId('rearUp').click();
+menuEntries[4].click();
+assert.deepEqual([state, selected, stripOpen, pending], ['Unavailable', 2, false, null]);
+const evBefore = evTenths;
+byId('rearUp').click();
+assert.equal(evTenths, evBefore + 3);
+byId('lens').onchange({target:{value:'14'}});
+byId('fn2').click();
+byId('rearDown').click();
+assert.deepEqual([state, selected, stripOpen, pending], ['Unavailable', 2, false, null]);
+assert(!strip.hidden && choices.every(c => c.attributes['aria-disabled'] && !c.attributes['aria-current']));
+"""
+        code = "\n".join([(verify.HERE / "dom.js").read_text(), setup, script, checks])
+        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=20)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for the standalone DOM")
     def test_standalone_fn1_dismisses_without_preview_substitutions(self):
         if not (verify.ROOT / SOURCE).exists():
             self.skipTest("Local prototype absent")

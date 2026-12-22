@@ -65,8 +65,8 @@ section 1 by 36 bytes before any local observers.
 589 controller scenarios and 7,667 events, 2,692 routing cases and 140
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 32,245 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 5,101 distinct inputs
+There were 32,246 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 5,102 distinct inputs
 run in fresh GNU processes. The longest observed calls used 136 and 156
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The display comparisons
@@ -484,7 +484,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `2a51fc852278a96881a843bc813037f9ad157e416f3e78a86ec12cfe580adada` |
+| Integration report | `0c797eeda24f6128967b0a0c9db34a94c613bf5da096e0bd34c387c7e60d9414` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

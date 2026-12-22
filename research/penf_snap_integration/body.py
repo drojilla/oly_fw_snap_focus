@@ -81,6 +81,7 @@ class Body(LockInputs):
         if self.status not in ("pending", "ready"):
             self.locks.notice.cancel()
         if self.status in ("off", "unavailable") and self.active:
+            self.close_editors()
             if self.mode == "MF":
                 self.mode = self.previous
             self.previous = None
@@ -119,9 +120,10 @@ class Body(LockInputs):
         if (not self._observation(input_sequence) and op not in MODE_INDICATIONS
                 and op != Op.AFL_ON):
             return
+        if op in (Op.DISABLE, Op.AFL_ON):
+            self.close_editors()
         if op == Op.AFL_ON:
             args.setdefault("seq", None)
-            self.close_editors()
         if op == Op.FOCUS_CLEAR and self.locks.conflicting:
             return
         was_ready = self.status == "ready"
@@ -198,6 +200,7 @@ class Body(LockInputs):
 
     def reject_distance(self, distance):
         # A rejected START retires any live attempt without submitting A3.
+        self.close_editors()
         self.trace.begin(distance, calibration_session=0, target=0)
         self._sync_mode()
 
@@ -214,6 +217,8 @@ class Body(LockInputs):
             self.locks.start()
             if not self.active:
                 self.previous, self.mode = self.mode, "MF"
+        else:
+            self.close_editors()
         self._sync_mode()
 
     def change_mode(self, mode, *, bank=None):
@@ -299,6 +304,4 @@ class Body(LockInputs):
                 self.observe(Op.DISABLE)
             else:
                 self.start()
-        elif logical == FN2:
-            self.select(cycle(self.distance, 1))
         return True

@@ -13,7 +13,7 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 295 tests across 20 modules with Pillow, including nine rendering
+discovers 302 tests across 21 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
@@ -29,7 +29,7 @@ without a printer or camera.
 | `clutch_source` | 10 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) |
 | `coexistence_stock` | 11 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
 | `afl_assignments` | 14 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [three notice languages across 34 stock menu IDs](../../research/penf_snap_integration/afl_assignments/NOTICE.md#stock-inventory) |
-| `calibration_loading` | 9 | [Per-lens calibration loading](../../research/penf_snap_focus/calibration_loading/README.md) |
+| `calibration_loading` | 11 | [Per-lens calibration loading and absent rows](../../research/penf_snap_focus/calibration_loading/README.md) |
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
 | `code_space` | 9 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [notice sizes and Japanese glyph coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) |
 
@@ -50,7 +50,7 @@ Use `python3 -B tools/ci_offline.py interruption_order` for the
 Direct execution of `interruption_order.py` or any of the 14 native
 helpers exits with a usage message and a nonzero status. The
 [tooling tests](../../tests/test_ci_offline.py) check those entry points
-and all 20 direct focus test modules without private inputs.
+and all 21 direct focus test modules without private inputs.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).
@@ -69,9 +69,9 @@ The [input sweep](../../research/penf_snap_integration/PLAN.md#round-twenty-four
 adds 101 paired host steps after each readiness history, including both
 dials inside and outside setup and a complete movie press and release.
 
-The integration step requires the pinned UI page and discovers 238 tests.
+The integration step requires the pinned UI page and discovers 242 tests.
 It runs all 21 [contract tests](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
-once, including 76,506 synthetic histories and 321,669 steps per adapter.
+once, including 76,518 synthetic histories and 321,817 steps per adapter.
 Use `python3 -B tools/ci_offline.py contract_oracle` to run them separately.
 The [Movie assignment tests](../../research/penf_snap_integration/PLAN.md#round-twenty-six-digest-changes)
 check the shared AEL level, exposure requests, focus warnings, recovery
@@ -87,13 +87,17 @@ checks that Fn2 keeps Unavailable visible until Fn1 dismisses it.
 checks setup exits from Unavailable with the MF clutch engaged or released.
 [Round thirty-three](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-three)
 checks lens changes, the Fn2 strip and the AF/MF distance row.
+[Round thirty-four](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-four)
+checks editors after a clock failure and navigation across all 128 masks.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
-checks 4,860 histories on four Python paths. CI skips only its GNU test.
+checks 4,902 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
 with both pinned inputs to include the fifth path.
 The integration replay covers 589 scenarios and 7,667 events.
-Node.js tests Fn1 directly on the [standalone page](../focus/pen-f/prototype/index.html)
-with the clutch engaged and released. It also checks 280 LCD/EVF views for 140 frames
+Node.js tests Fn1 on the [historical page](../focus/pen-f/prototype/index.html)
+with the clutch engaged and released. It checks jumps over grey rows,
+the strip limits and editor closure in the [standalone mockup](../focus/pen-f/prototype/snap-flow.html).
+It also checks 280 LCD/EVF views for 140 frames
 and both notices for every menu ID. Japanese and Spanish use their own
 text. All other menus use English.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run

@@ -4,6 +4,7 @@ from itertools import permutations, product
 from random import Random
 
 from protocol import Event, Op
+from readiness.oracle import navigation
 
 SEED = 3101
 SETUP = ("attach", "clear", "start")
@@ -36,12 +37,13 @@ for name, changes in {
 
 # Numeric expectations independent of the model file. The partial lens is a test fixture.
 PULSES = {300: 110, 500: 93, 1000: 104, 2000: 100, 3000: 107, 5000: 101, None: 98}
-MOUNTS = {"attach": 127, "partial": 108, "unknown": 0}
+MOUNTS = {"attach": 127, "partial": 108, "unknown": 0, "gap": 5, "single": 8}
+STEPS = ("left", "right", "cycle")
 
 
 def lens_histories():
     for mm in PULSES:
-        for lens in MOUNTS:
+        for lens in ("attach", "partial", "unknown"):
             yield "lens", (lens, "clear", "start") + PATH, mm
         for lens in ("partial", "unknown"):
             for prefix in ((), PATH[:-1], PATH):
@@ -49,6 +51,12 @@ def lens_histories():
                 # its own clearance, distance check and transport evidence.
                 yield "swap", (SETUP + prefix + ("strip", lens, "callback", "disable",
                                "clear", "start", "previous") + PATH), mm
+    for lens, distances in (("partial", (1000, 2000, 5000, None)),
+                            ("gap", (300, 1000)), ("single", (2000,))):
+        for mm, action, prefix in product(distances, STEPS, ((), PATH)):
+            editor = () if action == "cycle" else ("strip",)
+            yield "navigation", ((lens, "clear", "start") + prefix + editor
+                                 + (action, action, "previous") + PATH), mm
 
 
 def events(words, mm=2000):
@@ -59,8 +67,7 @@ def events(words, mm=2000):
     """
     mount = owner = attempt = query = last = now = deadline = 0
     previous = retired = (0, 0, 0)
-    pulse = PULSES[mm]
-    distance = 0xffffffff if mm is None else mm
+    mask = offset = 0
     for word in words:
         seq = last + 1
         if isinstance(word, tuple):
@@ -74,21 +81,29 @@ def events(words, mm=2000):
             now = dict(before=deadline - 1, deadline=deadline, after=deadline + 1, rollback=now - 2)[word]
             word = "tick"
         ids = dict(session=mount, attempt=attempt, query=query)
+        if word in STEPS:
+            chosen = navigation(mm, mask, word)
+            # A stationary control sends no request. Check the clock separately.
+            word = "start" if chosen != mm else "tick"
+            mm = chosen
         if word in MOUNTS:
-            pulse = PULSES[mm] + (200 if word == "partial" else 0)
-            op, args = Op.ATTACH, dict(value=MOUNTS[word])
+            mask = MOUNTS[word]
+            offset = 200 if word == "partial" else 0
+            op, args = Op.ATTACH, dict(value=mask)
         elif word == "strip":
             op, args = Op.TICK, {}
         elif word == "start":
+            distance = 0xffffffff if mm is None else mm
             previous = retired = owner, attempt, query
             deadline = now + 100
             op, args = Op.START, dict(mm=distance, calibration_session=mount, calibration_mm=distance,
-                                     target=pulse, tolerance=1, deadline=deadline)
+                                     target=PULSES[mm] + offset, tolerance=1, deadline=deadline)
         elif word == "previous":
             op, args = Op.CALLBACK, dict(zip(ids, previous))
         elif word == "retired":
             op, args = Op.CALLBACK, dict(zip(ids, retired))
         elif word == "copy":
+            pulse = PULSES[mm] + offset
             op, args = Op.COPY, dict(copied=4, upper_count=4, pulse=pulse, reply_pulse=pulse)
         elif word == "ack":
             op, args = Op.ACK, dict(copied=2, echo=65535 if mm is None else mm // 5)

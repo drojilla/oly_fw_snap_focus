@@ -4,13 +4,17 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from struct import pack
+import sys
 import unittest
 from zlib import crc32
 
 from calibration_file import MAX_BYTES, PRESETS_MM, RECORD, select
 
 HERE = Path(__file__).resolve().parent
-DIGEST = "bf7cd34144a4637881b0c5783dd456c447de98029223cf45ff0c4ab946c7a11a"
+sys.path.insert(0, str(HERE.parent))
+from snap_focus_calibration import Calibration, LensProfile, preset_mask, rows_for
+
+DIGEST = "c1c418450ebe111b6c99f630d32dbbb97c690fc077423af77d173321e36b3feb"
 EMPTY = frozenset()
 IDS = tuple(i.to_bytes(16, "big") for i in range(1, 6))
 PAIRS = ((300, 1), (100, 0), (200, 2), (400, 3), (500, 4), (600, 5), (700, 6))
@@ -20,7 +24,7 @@ def record(identity, pairs=PAIRS):
     return identity + b"".join(pack("<HH", *pair) for pair in pairs)
 
 
-def fixture(*rows, magic=b"SNAP", version=2, model=122, build=3101, count=None, size=None):
+def fixture(*rows, magic=b"SNAP", version=3, model=122, build=3101, count=None, size=None):
     raw = b"".join(rows)
     header = pack("<4sBBHHH", magic, version, len(rows) if count is None else count,
                   model, build, 80 + len(raw) if size is None else size)
@@ -55,9 +59,31 @@ class FileTests(unittest.TestCase):
             self.assertIsNone(candidate(bytes(changed)))
         for bad in (None, bytearray(data), data + b"x", fixture(), fixture(*map(record, IDS))):
             self.assertIsNone(candidate(bad))
-        for fields in (dict(version=1), dict(version=3), dict(magic=b"snap"), dict(model=121),
-                       dict(build=3100), dict(count=2), dict(size=125)):
+        for fields in (dict(version=1), dict(version=2), dict(version=4), dict(magic=b"snap"),
+                       dict(model=121), dict(build=3100), dict(count=2), dict(size=125)):
             self.assertIsNone(candidate(fixture(record(IDS[0]), **fields)))
+
+    def test_absence_survives_selection_and_mount(self):
+        # A synthetic 45 mm-like fixture without 0.3 m. No physical ID or minimum.
+        lens = "synthetic-45mm"
+        for missing, mask in (((0,), 0x7e), ((1, 6), 0x3d), (range(7), 0)):
+            pairs = tuple((0, 0) if i in missing else p for i, p in enumerate(PAIRS))
+            slots = candidate(fixture(record(IDS[0], pairs), record(IDS[1])))
+            self.assertEqual(slots, tuple(None if i in missing else p for i, p in enumerate(PAIRS)))
+            rows = tuple(Calibration(lens, mm, *pair)
+                         for mm, pair in zip(PRESETS_MM, slots, strict=True) if pair is not None)
+            mounted = rows_for(lens, (LensProfile(lens, rows),))
+            self.assertEqual(preset_mask(mounted), mask)
+            self.assertTrue(all(row.nominal_pulse for row in mounted.values()))
+
+    def test_absent_slots_have_no_interval_and_do_not_hide_bad_rows(self):
+        # The present window includes zero. Absent slots take no space in it.
+        partial = ((0, 0), (1, 1), (0, 0)) + PAIRS[3:]
+        self.assertEqual(candidate(fixture(record(IDS[0], partial))),
+                         (None, (1, 1), None) + PAIRS[3:])
+        for bad in ((0, 1), (2, 0), (65535, 65535)):
+            rows = record(IDS[1], partial[:2] + (bad,) + partial[3:])
+            self.assertIsNone(candidate(fixture(record(IDS[0]), rows)))
 
     def test_identity_conflict_rejects_complete_file(self):
         a, b = map(record, IDS[:2])
@@ -76,7 +102,7 @@ class FileTests(unittest.TestCase):
         for bad_pair in ((0, 1), (65535, 1), (200, 0), (203, 1), (101, 1), (500, 65535)):
             bad = record(IDS[1], (bad_pair,) + PAIRS[1:])
             self.assertIsNone(candidate(fixture(record(IDS[0]), bad)))
-        edge = ((65535, 0), (0, 0)) + PAIRS[2:]
+        edge = ((65535, 0), (1, 0)) + PAIRS[2:]
         self.assertEqual(candidate(fixture(record(IDS[0], edge))), edge)
 
     def test_no_trust_by_default(self):
@@ -134,7 +160,11 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.data["free_bytes_proven"], 0)
         budget = self.data["budget"]
         self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
-        self.assertEqual(budget["controller"] - budget["largest_interior"], 44)
+        integration = HERE.parents[1] / "penf_snap_integration" / "integration-evidence.json"
+        controller = json.loads(integration.read_bytes())["offline"]["controller"]
+        self.assertEqual((budget["controller"], budget["controller_sha256"]),
+                         (controller["size"], controller["sha256"]))
+        self.assertEqual(budget["controller"] - budget["largest_interior"], 94)
         for i in range(2):
             self.assertEqual(budget["subtotal"][i], budget["controller"]
                              + budget["reader_estimate"][i] + budget["parser_estimate"][i])

@@ -475,6 +475,16 @@ LENS_CHANGES = ("remount", "partial", "unknown", "loss")
 
 def lens_histories(base):
     state, _, _ = base
+    if state != "off":
+        for editor in (["strip-mode", *press("FN2", 5)], ["distance"], ["open"]):
+            for held in (False, True):
+                path = list(editor)
+                if held:
+                    path.append(("LEFT", "down", 10, 10))
+                path.append("clock-failure")
+                if held:
+                    path.append(("LEFT", "up", 11, 10))
+                yield base, "withdraw-editor", [*path, *press("RIGHT", 12), *press("MAIN", 16)]
     for change in LENS_CHANGES:
         # Keep the Fn2 owner across a remount. A repeat cannot reopen the strip.
         yield base, "lens-swap", [
@@ -726,6 +736,9 @@ class Driver:
         elif event == "tick":
             b.observe(self.op.TICK, seq=1000, now=now)
             s.controller.observe_sequence(1000)
+        elif event == "clock-failure":
+            b.observe(self.op.TICK, now=0)
+            s.display(0)
         elif event == "clutch":
             self.manual(5, True)
         elif event == "clear":
@@ -792,6 +805,8 @@ def expected(c, event):
         c.strip_mode = True
     elif event == "distance":
         c.distance_menu()
+    elif event == "clock-failure":
+        c.clock_failure()
     elif event in LENS_CHANGES:
         available = {"remount": DISTANCES, "partial": (1000, 2000, 5000, None),
                      "unknown": (), "loss": ()}
@@ -963,7 +978,8 @@ class Differential(unittest.TestCase):
             self.assertEqual(coverage[group], 12)
         for group in ("lens-strip", "lens-menu"):
             self.assertEqual(coverage[group], 144)
-        self.assertEqual((sum(coverage.values()), steps), (76506, 321669))
+        self.assertEqual(coverage["withdraw-editor"], 2 * 3 * 2)
+        self.assertEqual((sum(coverage.values()), steps), (76518, 321817))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

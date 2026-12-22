@@ -58,13 +58,18 @@ class Contract:
             if key == "MENU" or kind == "strip":
                 return
         else:
-            highlight += -1 if key in ("LEFT", "UP") else 1
-            if not 0 <= highlight < len(DISTANCES):
+            step = -1 if key in ("LEFT", "UP") else 1
+            for index in range(highlight + step, -1 if step < 0 else len(DISTANCES), step):
+                if kind == "menu" or DISTANCES[index] in self.available:
+                    highlight = index
+                    break
+            else:
                 return
             self.picker = (kind, highlight)
             if kind == "menu":
                 return
         if DISTANCES[highlight] not in self.available:
+            self.close()
             self.state, self.notice = "off", True
         elif self.preset != highlight:
             self.preset = highlight
@@ -118,6 +123,13 @@ class Contract:
             self.fault = True
             self.live.clear()
             self.stock_photo.clear()
+
+    def clock_failure(self):
+        # A controller rollback retires the request, preserving the switch level
+        # and the owners of live presses on the independent input clock.
+        if self.state != "off":
+            self.close()
+            self.state, self.notice = "off", True
 
     def select(self, enabled):
         self.notice = enabled and (not self.cleared or DISTANCES[self.preset] not in self.available)
@@ -267,9 +279,11 @@ class Contract:
         elif owner and key == "FN2" and self.strip_mode:
             self.picker = ("strip", self.preset) if active and not self.picker else None
         elif owner and key == "FN2":
-            self.preset = (self.preset + 1) % len(DISTANCES)
-            if active:
-                self.select(True)
-            elif DISTANCES[self.preset] not in self.available:
-                self.notice = True
+            for offset in range(1, len(DISTANCES)):
+                index = (self.preset + offset) % len(DISTANCES)
+                if DISTANCES[index] in self.available:
+                    self.preset = index
+                    if active:
+                        self.select(True)
+                    break
         return owner

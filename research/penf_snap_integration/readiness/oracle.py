@@ -10,6 +10,19 @@ from protocol import Op
 FIELDS = {300: 60, 500: 100, 1000: 200, 2000: 400, 3000: 600, 5000: 1000, 0xffffffff: 65535}
 
 
+def navigation(mm, mask, action):
+    """Predict the host distance before presenting any START to the transport."""
+    order = (*tuple(FIELDS)[:-1], None)
+    eligible = [value for i, value in enumerate(order) if mask & (1 << i)]
+    if not eligible:
+        return mm
+    index = order.index(mm)
+    if action == "left":
+        return next((d for d in reversed(eligible) if order.index(d) < index), mm)
+    return next((d for d in eligible if order.index(d) > index),
+                eligible[0] if action == "cycle" else mm)
+
+
 class Oracle:
     def __init__(self):
         self.last = self.mount = 0

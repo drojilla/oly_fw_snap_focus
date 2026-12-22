@@ -24,7 +24,10 @@ from snap_focus_session import SnapFocusSession
 from workflow import PROFILES, synthetic_lenses
 
 TABLE = synthetic_lenses()
-MOUNTS = {"partial": "synthetic-partial", "unknown": "unidentified"}
+MOUNTS = {"partial": "synthetic-partial", "unknown": "unidentified",
+          "gap": "synthetic-gap", "single": "synthetic-single"}
+GESTURES = {"left": KEYS["LEFT_KEY"], "right": KEYS["RIGHT_KEY"],
+            "cycle": KEYS["CUSTOM2_KEY"], "strip": KEYS["CUSTOM2_KEY"]}
 PROFILE = Calibration(SUPPORTED, 2000, 100, 0)
 RAW, KEY = KEYS["CUSTOM_KEY"]
 
@@ -40,7 +43,7 @@ class Direct:
         self.c = session.controller if session else SnapFocusController()
         self.targets, self.stops, self.queries, self.copies = {}, {}, {}, {}
 
-    def send(self, e, *, input_id=None, lens_id=SUPPORTED):
+    def send(self, e, *, input_id=None, lens_id=SUPPORTED, start_key=KEY):
         c, s, op, seq, now = self.c, self.session, e.op, e.seq, e.now
         stamp = seq if input_id is None else input_id
         attempt = e.session, e.attempt
@@ -78,7 +81,7 @@ class Direct:
             if s:
                 if input_id is not None:
                     args.update(sequence=stamp, generation=stamp, controller_sequence=seq)
-                result = s.key_event(KEY, calibration=self.profile, **args)
+                result = s.key_event(start_key, calibration=self.profile, **args)
                 if input_id is None:  # Frozen historical adapter
                     s.key_event(KEY + 1, now=now, deadline=e.deadline, sequence=None)
             else:
@@ -126,7 +129,7 @@ class Direct:
         return status, status == "ready"
 
 
-def body_step(body, e, *, input_id=None, lens_id=SUPPORTED):
+def body_step(body, e, *, input_id=None, lens_id=SUPPORTED, start_raw=RAW):
     stamp = e.seq if input_id is None else input_id
     if e.op == Op.ATTACH:
         # Preserve the frozen 2 m replay. The current paired inputs also cycle presets.
@@ -137,7 +140,7 @@ def body_step(body, e, *, input_id=None, lens_id=SUPPORTED):
     elif e.op == Op.SWITCH:
         body.manual(e.session, bool(e.value), sequence=stamp, controller_sequence=e.seq)
     elif e.op == Op.START:
-        body.route(RAW, sequence=stamp, generation=stamp)
+        body.route(start_raw, sequence=stamp, generation=stamp)
         if input_id is None:  # Frozen historical adapter
             body.route(RAW + 0x10000, sequence=None)
     else:
@@ -165,26 +168,30 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
         oracle.update(e)
         expected = oracle.status, oracle.status == "ready"
         # Input delivery and controller evidence have independent order.
-        # Reserve a second fresh input ID for each physical Fn1 release.
+        # Reserve a second fresh input ID for each physical key release.
         down = 2 * (i + 1)
         lens_id = MOUNTS.get(words[i], SUPPORTED)
+        raw, key = GESTURES.get(words[i], (RAW, KEY))
         results = {"controller": controller.send(e, lens_id=lens_id),
-                   "session": session.send(e, input_id=down, lens_id=lens_id),
-                   "body": body_step(body, e, input_id=down, lens_id=lens_id),
+                   "session": session.send(e, input_id=down, lens_id=lens_id, start_key=key),
+                   "body": body_step(body, e, input_id=down, lens_id=lens_id, start_raw=raw),
                    "reference": (ref.update(e), ref.status == "ready")}
         if native:
             state = native(state, e)
             results["GNU"] = state.name, state.name == "ready"
         try:
-            if words[i] == "strip":
+            if words[i] in GESTURES and e.op == Op.TICK:
                 b, s = body, session.session
-                b.live_strip = s.live_strip = True
-                raw, key = KEYS["CUSTOM2_KEY"]
+                if words[i] == "strip":
+                    b.live_strip = s.live_strip = True
+                before_input = b.trace.record(), s.controller._target, b.distance
                 for up in (0, 1):
                     args = dict(sequence=down + up, generation=down)
                     assert b.route(raw + (up << 16), **args)
                     s.key_event(key + up, now=e.now, deadline=100, **args)
-                    assert s.last_consumed and b.picker and s.picker
+                    assert s.last_consumed
+                assert before_input == (b.trace.record(), s.controller._target, b.distance)
+                assert bool(s.picker) == (words[i] != "cycle")
             check_adapters(body, session.session)
             if e.op == Op.ATTACH:
                 assert not body.picker and not session.session.picker
@@ -192,11 +199,16 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
                 if native:
                     assert state.available == ref.available
             if e.op == Op.START:
-                claimed = body.route(RAW + 0x10000, sequence=down + 1, generation=down)
-                session.session.key_event(KEY + 1, now=e.now, deadline=e.deadline,
+                assert body.distance == controller.mm
+                if words[i] in GESTURES:
+                    assert body.trace.history[-1][0].mm == e.mm
+                    assert body.trace.oracle.attempt == e.seq
+                    assert bool(body.picker) == (words[i] != "cycle")
+                claimed = body.route(raw + 0x10000, sequence=down + 1, generation=down)
+                session.session.key_event(key + 1, now=e.now, deadline=e.deadline,
                                           sequence=down + 1, generation=down)
                 if claimed != session.session.last_consumed:
-                    raise AssertionError("Fn1 release ownership differs")
+                    raise AssertionError("Selection release ownership differs")
                 check_adapters(body, session.session)
         except AssertionError as error:
             error.add_note(f"Readiness prefix: {words[:i+1]}")
