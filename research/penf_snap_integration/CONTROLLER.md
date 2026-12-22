@@ -103,6 +103,11 @@ they retain the highest observed input sequence as a lower bound. A
 session token must identify the mount at acquisition. Retagging a queued
 snapshot at delivery would violate that assumption.
 A caller of `Body.manual` must supply a valid `sequence` for clearance.
+When a switch also has an independently known position in the controller
+stream, supply it as `controller_sequence` to both `Body.manual` and
+`SnapFocusSession.manual_switch`. A key ID alone cannot order a callback.
+The virtual body generates its own next trace ID when that argument is
+omitted. A session without that timestamp applies only the input observation.
 `Trace.send` generates ordered test inputs when `seq` is omitted. An explicit
 `None` simulates missing source data.
 
@@ -550,7 +555,8 @@ hardware timing, movement or physical exposure result is implied.
 [reference.py](reference.py) uses the existing
 [Python controller](../penf_snap_focus/snap_focus_controller.py)
 with immutable target, stop, query and copy objects. The adapter supplies
-the additional A3 echo rule, retry ceiling and record validation. The
+the additional A3 echo rule and record validation. Both layers enforce the
+two-retry limit. The
 controller retires the stop and query on movement. A synthetic trace supplies current IDs by default,
 and adversarial cases override each one. The native function receives the
 event and previous state only. It cannot read the Python decision.
@@ -567,14 +573,21 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 548 scenarios contain 7,242 events. The 13 `callback_checks` histories
-cover late and tied deliveries with and without producer evidence. After
+The 554 scenarios contain 7,301 events. The 19 `callback_checks` histories
+cover missing, late and tied deliveries with and without producer evidence. After
 QUERY 10, COPY 11 and ENQUEUE 12, CALLBACK 11 leaves the query open for
 CALLBACK 13. An ordered error, an insertion before the copy or a full queue
 with no later acceptance makes the first ordered callback terminal without
 confirmation. The [direct controller test](../penf_snap_focus/test_snap_focus_controller.py)
-and [adapter comparison](test_controller.py) also exercise delivery without
-the ABI's global sequence filter on the session side.
+and [adapter comparison](test_controller.py) exercise the same ordering
+with immutable observations. In four added histories SWITCH 13 overtakes
+CALLBACK 12 or 13 after COPY 11. Success and error both leave the query
+open for CALLBACK 14. An unnumbered callback instead ends the current
+query without confirmation. The host gives the rejection the next
+synthetic sequence and a nonzero result. The raw ABI still requires an
+ordered record. The [independent comparison](readiness/PLAN.md) checks
+the controller, both adapters, the reference and the GNU routine at
+every step.
 
 The remaining groups include 58 AFL histories, six remount
 histories, 36 mode interruptions, 22 delayed

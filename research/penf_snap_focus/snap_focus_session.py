@@ -144,8 +144,8 @@ class SnapFocusSession(LockInputs):
             self.locks.sleep()
             self.observe_lens(None)
 
-    def manual_switch(self, session, sequence, engaged):
-        """Accept only an independently qualified level for this session."""
+    def manual_switch(self, session, sequence, engaged, *, controller_sequence=None):
+        """Use a separate controller stamp when the input also orders lens events."""
         if session is None or session != self.session:
             return
         if valid_switch_sequence(sequence):
@@ -162,7 +162,9 @@ class SnapFocusSession(LockInputs):
         self.manual = (engaged if type(engaged) is bool and not self.controller.mode_pending
                        and not self.controller.focus_pending else None)
         if self.manual is False:
-            self.controller.manual_clearance(session)
+            self.controller.manual_clearance(session, sequence=controller_sequence)
+        if self.manual is not False:
+            self.controller.manual_takeover()
         if self.manual is not False and self.active:
             self.disable()
             self.notice = "unavailable"

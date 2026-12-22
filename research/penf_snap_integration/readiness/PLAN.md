@@ -1,0 +1,188 @@
+# PEN-F 3101 readiness comparison
+
+Target Olympus PEN-F E122 stock 3.1 build 3101. The [oracle](oracle.py)
+imports only the event vocabulary. It keeps its own submission, ACK,
+stop, query, copy and optional producer evidence and checks the entire
+strict inequality at the first ordered callback. It checks expiry on
+delivery, including for a foreign or stale result. The calibrated fixture
+uses 2 m, A3 field 400, target 100, inclusive tolerance 1 and a 100-tick
+budget. These are synthetic inputs. Stock scheduling, callback identity,
+lens travel, stopping, position freshness and optical accuracy remain
+unverified. There were no physical tests.
+
+## What differed on 2271631
+
+A history counts once per affected implementation, even if a wrong
+indication persisted. The rows overlap. The [driver](../test_readiness.py)
+compares the full status after each event and the confirmation flag on both
+virtual displays. Both the session and the reference use the Python
+controller. The virtual body uses the reference, so these are five entry
+points with shared components.
+
+| Entry point | Different steps | Histories affected | Histories with false Ready |
+| --- | ---: | ---: | ---: |
+| Python controller | 446 | 110 | 63 |
+| SnapFocusSession | 177 | 81 | 57 |
+| Body | 2 | 2 | 1 |
+| Reference | 0 | 0 | 0 |
+| GNU MN10300 | 0 | 0 | 0 |
+
+All 12 named regressions failed on the original interfaces. After the
+changes, all five entry points matched at every step. The cases below
+describe the differences, including conservative outcomes.
+
+- **Overtaken evidence.** An early stop 5 followed by ACK 4, stop 6 and
+  a fresh query could confirm. So could stop 5 delivered after activation
+  6. A tick could tie the ACK, stop, copy or callback. A shared sequence
+  boundary now rejects positive evidence already overtaken at delivery.
+  A stale activation tied with another event used to hide a valid Ready.
+  It now leaves the current query alone. Late movement can still revoke it.
+- **Interleaved switch.** After QUERY 10, COPY 11 and clear SWITCH 13,
+  CALLBACK 12 or 13 could confirm in Python. A stale error instead consumed
+  the terminal slot and blocked success 14. Ticks, repeated stops, repeated
+  ACKs and callbacks for another mount, attempt or query could have the
+  same effect. Body generated switch ID 12 and therefore mishandled the
+  tie at 13. When the source stream is shared, supply the independently
+  known `controller_sequence` to both switch adapters. Keep button IDs
+  separate. Direct adapters pass the stamp to `manual_clearance` and use
+  `observe_sequence` for otherwise unhandled events on that stream.
+- **Missing callback ID.** Without producer evidence a direct call could
+  confirm without a sequence. With producer evidence it already closed
+  the query without confirmation. Keep that terminal rejection in both
+  cases. A second callback cannot repair it. A new activation may still
+  qualify. An explicit `None` on delivery is distinct from omitting the
+  argument to the synthetic trace builder, which requests an ordered
+  fixture event. The raw ABI rejects missing IDs. The host numbers only
+  the rejection at the next synthetic ID and sets a nonzero result.
+  The [baseline replay](replay_base.py) supplies that error to the old
+  record interfaces and passes the missing ID directly to Python.
+- **More than one copy.** An invalid or out-of-tolerance observation
+  followed by a matching copy could confirm. An adapter retaining the first
+  good copy could also confirm after a bad second copy. A second outside
+  sample sometimes produced Out of tolerance instead of Pending. A live
+  activation now records its single delivery, including length and decode
+  failures. Duplicates disqualify it. Pure model value constructors remain
+  separate from controller-bound observations.
+- **Retry limit.** The third resubmission could stay pending and later
+  confirm. The direct controller and session now latch transfer failure
+  after the two permitted retries, preserving the initial deadline.
+- **Takeover and remount.** The direct adapter previously used disable on
+  takeover. Another selection without fresh clearance could progress to
+  Ready. `manual_takeover()` retains the block through disable. An immediate
+  remount during a selection safely returned Off in the standalone model.
+  It now reports Unavailable, as on the other paths. Neither mount inherits
+  a verified position.
+
+## Coverage and reproduction
+
+[4,637 histories and 43,660 event checks per implementation](coverage.json)
+include 314 histories ending Ready. The digest covers the event fields in
+ABI order, including a null for a missing ID, followed by the oracle status,
+as consecutive compact JSON arrays. [Generation](histories.py) uses these
+bounds. Counts include deliberate overlap between groups.
+
+| Histories | Scope |
+| ---: | --- |
+| 3,906 | All words of lengths 0 through 5 over ACK, stop, query, copy and callback after mount, clear and start. Includes missing ACK, no stop and duplicate callbacks. |
+| 120 | All permutations of five source IDs in a fixed delivery order. |
+| 224 | Insert each of 32 observations into every gap in the six-step path with enqueue. |
+| 28 | Deliver a tick before, at or after expiry or with a clock regression at each gap. Recheck after expiry and rollback. |
+| 72 | Nine interruptions at eight boundaries from before start through after confirmation. Mode dial, bank, Myset, movie, playback, sleep, loss, same-label remount and manual takeover each have a fresh restart. |
+| 24 | Restart after loss, takeover, sleep or remount at six stages. Inject the prior attempt's callback before the new callback. |
+| 38 + 4 + 7 | Ties and overtaken events, switches with gaps, and reordered deliveries. |
+| 11 + 7 + 3 + 1 | Copy and tolerance boundaries, recovery on a fresh query, retry depth and a blocked manual restart. |
+| 192 | Seed 3101. Four mixed segments per history with repeated valid suffixes, movement, replacements or stale responses, then expiry. |
+
+Run from the repository root with Python 3.12. Public test discovery runs
+the Python corpus and explicitly skips the GNU comparison. The native
+option runs both when the pinned simulator and main image exist. A bad
+hash or simulator fault fails the run. The optional historical commands
+require the original commit locally. They read its Python sources with
+`git show` into a temporary subdirectory of this worktree and leave the
+current branch and input links alone.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B "$lab/test_readiness.py" -v
+python3 -B "$lab/test_readiness.py" --native -v
+python3 -B "$lab/readiness/replay_base.py" --native
+python3 -B "$lab/verify.py" --native
+python3 -B "$lab/code_space/probe.py" --compare
+python3 -B tools/ci_offline.py interruption_order
+python3 -B tools/ci_offline.py
+sh research/penf_snap_focus/run_focus_checks.sh --offline
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B tools/run_checks.py --native
+python3 -B research/penf_snap_focus/check_focus_rendering.py --compare
+python3 -B "$lab/afl_assignments/sleep.py" --compare
+python3 -B "$lab/afl_assignments/two_keys.py" --compare
+for script in research/penf_snap_focus/*/probe.py "$lab"/*/probe.py; do
+    python3 -B "$script" --compare || exit 1
+done
+for script in research/penf_snap_focus/*/test_evidence.py "$lab"/*/test_evidence.py; do
+    python3 -B -S "$script" -v || exit 1
+done
+```
+
+The [input check](../evidence.py) pins main SHA-256
+`a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4`
+and GNU engine SHA-256
+`12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267`.
+The [isolated controller](../native_controller.py) runs only the project
+routine in synthetic memory, bounded to 500 instructions. It maps no stock
+code or hardware. One run caches identical state and event pairs only
+within that run. 7,269 distinct GNU calls cover the full corpus. This
+comparison adds no static firmware findings.
+
+## Readiness fuzz digest changes
+
+Relative to `f3f5778c7fed39bd84c95cefc16475da024ea69e`, the shared
+[integration report](../integration-evidence.json) moves from
+`76f796e92ef821d844566e51a2b2514c0d1c72fcbaa8ab7eb1d2d51196bec4e9` to
+`875a10bce3d6d459c6a7a6bc60756821ebe9f0cca2c07abdc0511382706a97b4`.
+The [space report](../code_space/evidence.json) moves from
+`57a74b7e9a5269524c08d9d928dd81acf77f1aaa8619931468be8a3243376394` to
+`d1dabc17b122af2150a3a4ba30449b86dc38e4ecf974ccb0cd9f652cef9601fa`.
+The table uses SHA-256 prefixes. The historical comparison above uses
+the earlier `2271631` interfaces, including their lock adapter.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| snap_focus_controller.py | b11b50888b46 → 433af75d9854 | Order, single copy, retries and clearance. |
+| snap_focus_session.py | f0aed67b4a6a → ad9ab7ce9cdf | Keep switch input and controller stamps distinct. |
+| body.py | 3db139f72900 → 9587079e1e6d | Forward a known switch stamp across gaps. |
+| protocol.py | 4a256fe903d4 → f27810f800f1 | Number the rejection of a missing callback ID. |
+| reference.py | 85c277c39c30 → cce2c256746e | Normalize the host rejection before processing. |
+| native_controller.py | d0cbcb083cae → 0abc6839f587 | Apply the same rule before packing. |
+| routing.py | 74b1d85b7ffa → e6eedd5c1875 | Supply an explicit callback ID. |
+| check_focus_native.py | 88f3ce8ad39f → e669637f42a4 | Number the modeled callback after the copy. |
+| check_focus_transport.py | da0b8494bb40 → 292c6475974f | Same change for queue evidence. |
+| traces.py | ff6d909769fe → e7a7d1d392e8 | Add four switch and two missing-ID controls. |
+| callback_checks | 8e531201f381 → 2af5af942d9b | 19 cases, 188 events. Both trace sections now have 554 scenarios and 7,301 events. |
+| code_space/probe.py | 65a5a6388701 → 0ef8886a66f5 | Pin the shared integration report. |
+| code_space/test_evidence.py | 4b62ea3e59e1 → cecccce1269e | Check the study and replay totals, including 2,692 routing cases. |
+| Both compact replays | 1282d20f5e5a → 383b7fdea128 | 31,476 events and 4,940 distinct inputs each. |
+| Readiness event stream | new → 502ad176232b | [Full corpus digest](coverage.json). |
+
+The 1,918-byte isolated routine remains at
+`83d5777eb72ae1a6bd5dce322ddc0c1332c78cea9d14f50ffb43e74f99b76448`.
+The ABI, stock windows, [focus results](../../penf_snap_focus/focus-native-results.json),
+HSL inputs, rendering and space measurements are unchanged. Both compact
+copies retain the [notice catalogue](../afl_assignments/NOTICE.md) and
+the 72 localized cases. The full integration replay checks 19 callback
+histories against both Python and GNU, separate from the generated corpus.
+
+## Shared index entries
+
+Five entries were applied and one was replaced. No earlier index entry
+covered the same five-way comparison. The round seventeen checks and
+the lock backlog remain separate.
+
+| Destination | Decision |
+| --- | --- |
+| [Integration plan](../PLAN.md#readiness-fuzz-digest-changes) | Replaced the proposed separate report link with the shared integration report and its regenerated hashes. |
+| [Phase status](../../penf_snap_focus/SNAP-FOCUS-STATUS.md) | Applied the SF-009 and SF-014 row. |
+| [Offline plan](../../penf_snap_focus/OFFLINE-PLAN.md) | Applied the same row to the offline evidence table. |
+| [Focus overview](../../penf_snap_focus/README.md) | Applied the reproduction link. |
+| [Research log](../../../RESEARCH.md) | Applied the independent comparison count. |
+| [Roadmap](../../../ROADMAP.md) | Applied the completed offline comparison. Physical acceptance remains open. |

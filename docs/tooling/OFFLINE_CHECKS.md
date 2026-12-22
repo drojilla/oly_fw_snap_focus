@@ -54,8 +54,13 @@ ten unbinding histories and the
 Both adapters run against an independent oracle. The default workflow
 runs these tests once through integration discovery.
 
-The integration step requires the pinned UI page and runs 184 tests, 548
-scenarios and 7,242 events. Node.js checks 264 LCD/EVF views for 132 frames
+The integration step requires the pinned UI page and discovers 198 tests.
+The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
+checks 4,637 histories on four Python paths. CI skips only its GNU test.
+Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
+with both pinned inputs to include the fifth path.
+The integration replay covers 554 scenarios and 7,301 events.
+Node.js checks 264 LCD/EVF views for 132 frames
 and both notices for every menu ID. Japanese and Spanish use their own
 text. All other menus use English.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run

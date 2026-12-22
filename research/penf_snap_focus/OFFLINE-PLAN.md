@@ -47,8 +47,9 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | Scope | Progress |
 | --- | --- |
 | SF-005 | [MF sources](clutch_source/README.md) include lens replies, a body input and a communication error. A delayed worker can miss an interruption. |
-| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 548 scenarios and 7,242 events, including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
+| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 554 scenarios and 7,301 events, including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
 | SF-009 and SF-011 | [Round seventeen](../penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks out-of-order D1 callbacks and recovery after a missed Fn release. Physical focus reconciliation remains open. |
+| SF-009 and SF-014 | [Readiness ordering](../penf_snap_integration/readiness/PLAN.md) matched across five offline entry points. Physical focus remains unverified. |
 | SF-011 | [Clock regression](SF-011.md#logical-key-and-switch-events) restores the saved mode and displays Unavailable. The session and virtual body agree at every step in five starting modes. |
 | SF-011 | [Storage probes](STORAGE.md) checked two RAM reloads, nine bank copies and two reset paths. Ownership and physical persistence remain open. |
 | SF-009 and SF-011 | [Calibration loading](calibration_loading/README.md) checked Mode collisions and FAT request sizes. Verify actual copies and media changes before use. |

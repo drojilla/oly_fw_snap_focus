@@ -73,7 +73,7 @@ class D1EvidenceTests(unittest.TestCase):
             sample = query.response_copied(5, copied, pulse, upper_count=row["upper_count"],
                                            reply=bytes.fromhex(row["buffer"]))
             stop = target.motion_stopped(3) if stopped else None
-            controller.complete_query(query, row["callback_status"], sample, now=20, stop=stop)
+            controller.complete_query(query, row["callback_status"], sample, now=20, stop=stop, sequence=6)
             expected = stopped and copied == row["upper_count"] == 4
             self.assertEqual(controller.state(20), "ready" if expected else "pending")
             self.assertEqual(controller.state(100), "timeout")
@@ -165,7 +165,7 @@ class D1EvidenceTests(unittest.TestCase):
             consistent = d1["copied"] == 4 and position in (None, 102)
             self.assertEqual(sample is not None, consistent)
             stop = target.motion_stopped(3) if stopped else None
-            controller.complete_query(query, d1["status"], sample, now=20, stop=stop)
+            controller.complete_query(query, d1["status"], sample, now=20, stop=stop, sequence=6)
             state = "pending"
             if consistent and stopped:
                 state = "ready" if expected == 102 else "out_of_tolerance"
@@ -270,17 +270,17 @@ class D1EvidenceTests(unittest.TestCase):
                                              reply=bytes.fromhex(old["buffer"]))
             earlier = target.motion_stopped(3) if stop_seq == 3 else None
             if not delayed:
-                controller.complete_query(first, old["status"], original, now=20, stop=earlier)
+                controller.complete_query(first, old["status"], original, now=20, stop=earlier, sequence=6)
             self.assertEqual(controller.state(20), "ready" if earlier and not delayed else "pending")
             second = controller.activate_query(target, 8, now=30)
             if delayed:
-                controller.complete_query(first, old["status"], original, now=40, stop=earlier)
+                controller.complete_query(first, old["status"], original, now=40, stop=earlier, sequence=9)
             self.assertEqual(controller.state(40), "pending")
             new = row["second"]["transfer"]
             sample = second.response_copied(10, new["copied"], None, upper_count=new["upper_count"],
                                             reply=bytes.fromhex(new["buffer"]))
             stop = target.motion_stopped(stop_seq) if stop_seq else None
-            controller.complete_query(second, new["status"], sample, now=50, stop=stop)
+            controller.complete_query(second, new["status"], sample, now=50, stop=stop, sequence=11)
             expected = "pending"
             if stop_seq in (3, 7) and new["copied"] == 4:
                 expected = "ready" if row["register_pulse"] == 102 else "out_of_tolerance"

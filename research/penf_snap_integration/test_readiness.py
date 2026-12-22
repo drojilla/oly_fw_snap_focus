@@ -1,0 +1,240 @@
+"""Differential replay. Run directly with --native for the pinned GNU comparison."""
+
+from collections import Counter
+from functools import lru_cache
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+import unittest
+
+from body import Body, SUPPORTED
+from controls import KEYS
+from protocol import MODE_INDICATIONS, Op, State
+from readiness.histories import PATH, QUEUED, SETUP, events, histories
+from readiness.oracle import Oracle
+from reference import Reference
+from snap_focus_calibration import Calibration
+from snap_focus_controller import SnapFocusController
+from snap_focus_session import SnapFocusSession
+
+PROFILE = Calibration(SUPPORTED, 2000, 100, 0)
+RAW, KEY = KEYS["CUSTOM_KEY"]
+
+
+class Direct:
+    """Retain the actual immutable handles, including retired ones."""
+
+    def __init__(self, session=None):
+        self.session = session
+        self.c = session.controller if session else SnapFocusController()
+        self.targets, self.stops, self.queries, self.copies = {}, {}, {}, {}
+
+    def send(self, e):
+        c, s, op, seq, now = self.c, self.session, e.op, e.seq, e.now
+        attempt = e.session, e.attempt
+        key = *attempt, e.query
+        target, query = self.targets.get(attempt), self.queries.get(key)
+        if op in (Op.ATTACH, Op.LOST):
+            lens = SUPPORTED if op == Op.ATTACH else None
+            if s:
+                s.observe_lens(lens, input_sequence=seq, remount=True)
+            else:
+                c.observe_lens(lens, str(seq) if lens else None)
+        elif op == Op.SWITCH:
+            if s:
+                s.manual_switch(s.session, seq, bool(e.value), controller_sequence=seq)
+            elif e.value:
+                c.manual_takeover()
+            else:
+                c.manual_clearance(str(e.session), sequence=seq)
+        elif op in MODE_INDICATIONS:
+            (s or c).mode_indication(op.name.lower())
+        elif op == Op.PHOTO:
+            if s:
+                s.external_mode("C-AF")
+            else:
+                c.photo_mode()
+        elif op == Op.DISABLE:
+            (s or c).disable()
+        elif op == Op.START:
+            args = dict(now=now, deadline=e.deadline, sequence=seq, tolerance=e.tolerance)
+            if s:
+                result = s.key_event(KEY, calibration=PROFILE, **args)
+                s.key_event(KEY + 1, now=now, deadline=e.deadline, sequence=None)
+            else:
+                try:
+                    result = c.begin(2000, PROFILE, **args)
+                except ValueError:
+                    result = None
+            self.targets[e.session, seq] = result[1] if result else None
+        elif op == Op.RETRY:
+            self.targets[e.session, seq] = c.observe_a3_retry(target, seq, now=now)
+        elif op == Op.ACK:
+            # The direct API takes the adapter's verified A3 result.
+            status = e.value or int(e.copied != 2 or e.echo != 400)
+            c.complete_a3(target, status, seq, now=now)
+        elif op == Op.STOP and e.value:
+            stop = c.observe_stop(target, seq, now=now)
+            if stop:
+                self.stops.setdefault(attempt, stop)
+        elif op == Op.MOVEMENT:
+            if (s or c).observe_movement(target, seq, now=now):
+                self.stops.pop(attempt, None)
+        elif op == Op.QUERY:
+            activated = c.activate_query(target, seq, now=now)
+            if activated:
+                self.queries[*attempt, seq] = activated
+        elif op == Op.COPY and query:
+            reply = e.reply_pulse.to_bytes(4, "little")
+            sample = query.response_copied(seq, e.copied, e.pulse, upper_count=e.upper_count, reply=reply)
+            if sample:
+                self.copies[key] = sample
+        elif op == Op.ENQUEUE:
+            c.observe_enqueue(query, seq, e.value, now=now)
+        elif op == Op.EXPIRE:
+            c.observe_timer_expiry(query, seq, now=now)
+        elif op == Op.CALLBACK:
+            c.complete_query(query, e.value, self.copies.get(key), now=now,
+                             stop=self.stops.get(attempt), sequence=seq)
+        else:
+            c.observe_sequence(seq)
+        if s:
+            shown = s.display(now)
+            return s.notice or c.state(now), bool(shown and shown.confirmed)
+        status = c.state(now)
+        return status, status == "ready"
+
+
+def body_step(body, e):
+    if e.op == Op.ATTACH:
+        body.attach(SUPPORTED, [PROFILE], input_sequence=e.seq)
+    elif e.op == Op.LOST:
+        body.attach(None, input_sequence=e.seq)
+    elif e.op == Op.SWITCH:
+        body.manual(e.session, bool(e.value), sequence=e.seq, controller_sequence=e.seq)
+    elif e.op == Op.START:
+        body.route(RAW, sequence=e.seq)
+        body.route(RAW + 0x10000, sequence=None)
+    else:
+        body.observe(**vars(e))
+    shown = body.display(ui_ms=e.now)
+    return body.status, bool(shown and shown.confirmed)
+
+
+def replay(words, native=None, digest=None):
+    oracle, controller = Oracle(), Direct()
+    session = Direct(SnapFocusSession("C-AF", assigned=True))
+    body, ref, state = Body(mode="C-AF", assigned=True), Reference(), State()
+    for i, e in enumerate(events(words)):
+        oracle.update(e)
+        expected = oracle.status, oracle.status == "ready"
+        results = {"controller": controller.send(e), "session": session.send(e),
+                   "body": body_step(body, e), "reference": (ref.update(e), ref.status == "ready")}
+        if native:
+            state = native(state, e)
+            results["GNU"] = state.name, state.name == "ready"
+        if digest:
+            digest.update(json.dumps([*vars(e).values(), oracle.status], separators=(",", ":")).encode())
+        different = {k: v for k, v in results.items() if v != expected}
+        if different:
+            raise AssertionError(words[:i+1], e, expected, different)
+    return oracle.status
+
+
+class Readiness(unittest.TestCase):
+    def test_switch_with_a_gap_overtakes_success_and_error(self):
+        for seq in (12, 13):
+            for name in ("callback", "error"):
+                with self.subTest(op=name, sequence=seq):
+                    result = replay(SETUP + ("ack", "stop", ("query", 10), "copy", ("clear", 13),
+                                             (name, seq), "callback"))
+                    self.assertEqual(result, "ready")
+
+    def test_manual_takeover_requires_fresh_clearance(self):
+        self.assertEqual(replay(SETUP + ("manual", "disable", "start") + PATH), "unavailable")
+
+    def test_remount_interrupts_selection(self):
+        self.assertEqual(replay(SETUP + ("attach",) + PATH), "unavailable")
+
+    def test_stale_error_cannot_close_a_query_after_another_event(self):
+        for op in ("clear", "tick", "stop", "ack", "foreign", "wrong_attempt", "wrong_query"):
+            replay(SETUP + PATH[:-1] + (op, "tied_error", "callback"))
+
+    def test_tick_ties_cannot_supply_positive_evidence(self):
+        for pos, event in enumerate(PATH):
+            with self.subTest(event=event):
+                path = SETUP + PATH[:pos] + ("tick", "tied_" + event) + PATH[pos + 1:]
+                self.assertEqual(replay(path), "pending")
+
+    def test_tied_activation_cannot_replace_a_confirmed_query(self):
+        self.assertEqual(replay(SETUP + PATH + ("short_ack", "tied_query")), "ready")
+
+    def test_interleaved_switch_overtakes_callback(self):
+        for callback in ("tied_callback", "late_callback"):
+            replay(SETUP + PATH[:-1] + ("clear", callback, "callback"))
+
+    def test_late_stop_after_activation(self):
+        replay(SETUP + ("ack", ("query", 6), ("stop", 5), "copy", "callback"))
+
+    def test_ack_overtaken_by_early_stop(self):
+        replay(SETUP + (("stop", 5), ("ack", 4)) + PATH[1:])
+
+    def test_multiple_copies_cannot_repair_the_query(self):
+        for first in ("short", "copy", "under"):
+            with self.subTest(first=first):
+                self.assertEqual(replay(SETUP + PATH[:3] + (first, "copy", "callback")), "pending")
+
+    def test_unsequenced_callback_is_terminal(self):
+        for path in (PATH, QUEUED):
+            with self.subTest(producer=path == QUEUED):
+                rejected = SETUP + path[:-1] + ("missing", "callback")
+                self.assertEqual(replay(rejected), "pending")
+                self.assertEqual(replay(rejected + PATH[2:]), "ready")
+
+    def test_third_retry_cannot_confirm(self):
+        self.assertEqual(replay(SETUP + ("retry",) * 3 + PATH), "transfer_error")
+
+    def test_generated(self):
+        actual = run()
+        self.assertEqual(actual, json.loads(REPORT.read_text()))
+
+    def test_generated_gnu(self):
+        if not NATIVE:
+            reason = "use --native with the pinned GNU simulator and stock 3101"
+            print(f"SKIP GNU readiness comparison ({reason})", flush=True)
+            self.skipTest(reason)
+        from evidence import verify_stock
+        from native_controller import run_event
+        from penf_emulator import ENGINE, IMAGE
+        if not (ENGINE.is_file() and IMAGE.is_file()):
+            reason = "missing GNU simulator or stock 3101"
+            print(f"SKIP GNU readiness comparison ({reason})", flush=True)
+            self.skipTest(reason)
+        verify_stock()
+        # A fresh simulator process has exactly these two variable inputs.
+        # Cache only identical state/event pairs within this one build.
+        cached = lru_cache(maxsize=None)(run_event)
+        self.assertEqual(run(cached), json.loads(REPORT.read_text()))
+        print(f"GNU readiness passed {cached.cache_info().misses} distinct calls.", flush=True)
+
+
+REPORT = Path(__file__).with_name("readiness") / "coverage.json"
+NATIVE = "--native" in sys.argv
+
+
+def run(native=None):
+    counts, results, digest = Counter(), Counter(), sha256()
+    total = 0
+    for group, words in histories():
+        counts[group] += 1
+        total += len(words)
+        results[replay(words, native, digest)] += 1
+    return dict(groups=dict(counts), histories=sum(counts.values()), events=total,
+                final=dict(results), sha256=digest.hexdigest())
+
+
+if __name__ == "__main__":
+    if NATIVE:
+        sys.argv.remove("--native")
+    unittest.main()

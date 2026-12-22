@@ -833,7 +833,7 @@ def run_d1_reply_after_completion(controller_status, expected_copy_argument, exp
     controller.complete_a3(target, 0, 2, now=1)
     query = controller.activate_query(target, 4, now=1)
     copied = query.response_copied(5, extraction["copied_count"], parsed["pulse"])
-    controller.complete_query(query, dispatch["status"], copied, now=2, stop=target.motion_stopped(3))
+    controller.complete_query(query, dispatch["status"], copied, now=2, stop=target.motion_stopped(3), sequence=6)
     readiness_state = controller.state(2)
     expected_state = "pending" if expected_copy_argument else "ready"
     if readiness_state != expected_state:

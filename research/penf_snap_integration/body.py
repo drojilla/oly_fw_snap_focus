@@ -186,8 +186,8 @@ class Body(LockInputs):
         self._sync_mode()
         return self.trace.oracle.session
 
-    def manual(self, session, engaged, *, sequence=None):
-        """Only for independently observed levels, including explicit uncertainty."""
+    def manual(self, session, engaged, *, sequence=None, controller_sequence=...):
+        """Supply controller_sequence only for an independently timestamped observation."""
         if type(session) is not int or session != self.trace.oracle.session or not session:
             return
         if valid_switch_sequence(sequence):
@@ -198,7 +198,7 @@ class Body(LockInputs):
             self.switch_clock = max(self.switch_clock, sequence)
             self.key_clock = max(self.key_clock, sequence)
             value = int(engaged) if type(engaged) is bool else 2
-            self.trace.send(Op.SWITCH, session=session, value=value)
+            self.trace.send(Op.SWITCH, session=session, value=value, seq=controller_sequence)
         else:
             engaged = None
             self.trace.send(Op.SWITCH, session=session, seq=0, value=2)

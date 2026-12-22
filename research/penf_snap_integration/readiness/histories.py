@@ -1,0 +1,140 @@
+"""Finite alphabets and seeded extensions for the PEN-F 3101 readiness checks."""
+
+from itertools import permutations, product
+from random import Random
+
+from protocol import Event, Op
+
+SEED = 3101
+SETUP = ("attach", "clear", "start")
+PATH = ("ack", "stop", "query", "copy", "callback")
+QUEUED = (*PATH[:-1], "enqueue", "callback")
+BREAKS = ("mode_dial", "bank", "myset", "movie", "playback", "sleep", "lost", "attach", "manual")
+# Ordered transport errors and malformed observations. Each starts from
+# the same synthetic 2 m calibration with a one-pulse tolerance.
+VARIANTS = {
+    "clear": (Op.SWITCH, {}), "manual": (Op.SWITCH, dict(value=1)),
+    "ack": (Op.ACK, dict(copied=2, echo=400)),
+    "nack": (Op.ACK, dict(value=1, copied=2, echo=400)),
+    "bad_echo": (Op.ACK, dict(copied=2, echo=399)),
+    "short_ack": (Op.ACK, dict(copied=1, echo=400)),
+    "stop": (Op.STOP, dict(value=1)), "busy": (Op.STOP, {}),
+    "full": (Op.ENQUEUE, dict(value=1)), "error": (Op.CALLBACK, dict(value=1)),
+    "missing": (Op.CALLBACK, {}),
+    "foreign": (Op.CALLBACK, dict(session=65535)),
+    "wrong_attempt": (Op.CALLBACK, dict(attempt=65535)),
+    "wrong_query": (Op.CALLBACK, dict(query=65535)),
+}
+for name, changes in {
+        "copy": {}, "short": dict(copied=3), "long": dict(copied=5),
+        "zero": dict(copied=0), "upper": dict(upper_count=3), "conflict": dict(reply_pulse=99),
+        "high": dict(pulse=101, reply_pulse=101), "low": dict(pulse=99, reply_pulse=99),
+        "over": dict(pulse=102, reply_pulse=102), "under": dict(pulse=98, reply_pulse=98),
+        "overflow": dict(pulse=65536, reply_pulse=65536)}.items():
+    VARIANTS[name] = Op.COPY, dict(copied=4, upper_count=4, pulse=100, reply_pulse=100) | changes
+
+
+def events(words):
+    """Stamp the offered inputs without consulting any implementation.
+
+    A pair overrides the next source sequence. Identity follows the
+    submitted descriptors, even when confirmation has been withdrawn.
+    """
+    mount = owner = attempt = query = last = now = deadline = 0
+    previous = retired = (0, 0, 0)
+    for word in words:
+        seq = last + 1
+        if isinstance(word, tuple):
+            word, seq = word
+        if word.startswith("tied_"):
+            word, seq = word[5:], last
+        elif word.startswith("late_"):
+            word, seq = word[5:], last - 1
+        now += 1
+        if word in ("before", "deadline", "after", "rollback"):
+            now = dict(before=deadline - 1, deadline=deadline, after=deadline + 1, rollback=now - 2)[word]
+            word = "tick"
+        ids = dict(session=mount, attempt=attempt, query=query)
+        if word == "start":
+            previous = retired = owner, attempt, query
+            deadline = now + 100
+            op, args = Op.START, dict(mm=2000, calibration_session=mount, calibration_mm=2000,
+                                     target=100, tolerance=1, deadline=deadline)
+        elif word == "previous":
+            op, args = Op.CALLBACK, dict(zip(ids, previous))
+        elif word == "retired":
+            op, args = Op.CALLBACK, dict(zip(ids, retired))
+        elif word in VARIANTS:
+            op, args = VARIANTS[word]
+        else:
+            op, args = Op[word.upper()], {}
+        yield Event(op, None if word == "missing" else seq, now, **(ids | args))
+        if seq > last:
+            last = seq
+            if op == Op.ATTACH:
+                mount = seq
+            elif op == Op.START:
+                owner, attempt, query = mount, seq, 0
+            elif op == Op.RETRY:
+                retired = mount, attempt, query
+                attempt, query = seq, 0
+            elif op == Op.QUERY:
+                retired = mount, attempt, query
+                query = seq
+
+
+def histories():
+    for length in range(6):
+        for suffix in product(PATH, repeat=length):
+            yield "short", SETUP + suffix
+    for order in permutations(range(4, 9)):
+        yield "source_order", SETUP + tuple(zip(PATH, order))
+    for pos, event in product(range(len(QUEUED) + 1), (
+            *sorted(VARIANTS.keys() - {"manual"}), "movement", "expire", "query", "tick",
+            "late_callback", "tied_callback", "late_error", "tied_error")):
+        yield "insertion", SETUP + QUEUED[:pos] + (event,) + QUEUED[pos:]
+    for pos, event in product(range(len(QUEUED) + 1), ("before", "deadline", "after", "rollback")):
+        yield "clock", SETUP + QUEUED[:pos] + (event,) + QUEUED[pos:] + ("deadline", "rollback")
+    for pos, event in product(range(len(QUEUED) + 2), BREAKS):
+        path = ("start",) + QUEUED
+        resume = ("disable", "photo") + (("attach",) if event in ("sleep", "lost") else ())
+        yield "interrupt", (SETUP[:2] + path[:pos] + (event,) + path[max(pos, 1):]
+                            + ("callback",) + resume + ("clear", "start", "retired") + PATH)
+    for count in range(1, 4):
+        yield "retry", SETUP + ("retry",) * count + ("retired",) + QUEUED
+    for token in ("missing", "full", "error", "expire", "movement", "short", "copy"):
+        yield "recovery", SETUP + PATH[:-1] + (token, "callback", "callback", "stop") + PATH[2:]
+    for extra in ("clear", "tick", "stop", "ack", "foreign", "wrong_attempt", "wrong_query"):
+        for callback in ("tied_callback", "late_callback", "tied_error", "late_error"):
+            yield "watermark", SETUP + PATH[:-1] + (extra, callback, "callback")
+    for pos in range(len(PATH)):
+        for kind in ("late_", "tied_"):
+            yield "watermark", SETUP + PATH[:pos] + ("tick", kind + PATH[pos]) + PATH[pos + 1:]
+    for token in ("short", "zero", "long", "upper", "overflow", "conflict", "low", "high",
+                  "over", "under", "copy"):
+        yield "copy", SETUP + PATH[:3] + (token, "callback")
+    for pos in range(len(PATH) + 1):
+        for token in ("lost", "manual", "sleep", "attach"):
+            reset = ("disable", "photo") + (("attach",) if token in ("lost", "sleep") else ())
+            yield "restart", (SETUP + PATH[:pos] + (token,) + reset + ("clear", "start")
+                              + PATH[:-1] + ("previous", "callback"))
+    for seq in (12, 13):
+        for name in ("error", "callback"):
+            yield "switch", SETUP + ("ack", "stop", ("query", 10), "copy", ("clear", 13),
+                                     (name, seq), "callback")
+    for seq in (4, 5, 6, 7, 8):
+        yield "delivery", SETUP + tuple((op, n) for n, op in enumerate(PATH, 4)
+                                        if n != seq) + ((PATH[seq - 4], seq),)
+    yield "delivery", SETUP + (("stop", 5), ("ack", 4)) + PATH[1:]
+    yield "delivery", SETUP + ("ack", ("query", 6), ("stop", 5), "copy", "callback")
+    yield "manual", SETUP + ("manual", "disable", "start") + PATH
+    rng = Random(SEED)
+    alphabet = (*PATH, *QUEUED, *VARIANTS, "expire", "movement", "retired",
+                "tick", "tied_callback", "late_error", "tied_query", "late_stop", "late_copy")
+    for _ in range(192):
+        words = SETUP + PATH[:rng.randrange(6)]
+        for _ in range(4):
+            words += tuple(rng.choice(alphabet) for _ in range(rng.randrange(2, 8)))
+            words += rng.choice((PATH, QUEUED, ("movement", "stop"), ("query", "retired"),
+                                 ("clear", "tied_callback"), ("disable", "start", "retired")))
+        yield "seeded", words + ("deadline",)

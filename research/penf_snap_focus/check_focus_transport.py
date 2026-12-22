@@ -388,7 +388,7 @@ def check_feedback(row, pulse):
         query = controller.activate_query(target, 4, now=1)
         sample = query.response_copied(5, row["irq"]["copied"], pulse)
         stop = target.motion_stopped(3) if stopped else None
-        controller.complete_query(query, row["queue"]["callback_status"], sample, now=2, stop=stop)
+        controller.complete_query(query, row["queue"]["callback_status"], sample, now=2, stop=stop, sequence=6)
         state = controller.state(2)
         expected = "ready" if stopped and row["irq"]["copied"] == 4 else "pending"
         if state != expected or controller.state(100) != "timeout":

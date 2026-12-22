@@ -8,6 +8,7 @@ cover remount and mode changes. [Round nine](../penf_snap_integration/CONTROLLER
 checks lock handling and recovery in the simulation.
 
 - [MF sources and lens loss](clutch_source/README.md) · [Fn release delivery](fn_release/README.md)
+- [Reproduce the readiness order comparison](../penf_snap_integration/readiness/PLAN.md#coverage-and-reproduction)
 - [Stock focus coexistence](../penf_snap_integration/coexistence_stock/README.md) · [Lock assignments and release behaviour](../penf_snap_integration/afl_assignments/README.md)
 - [Lock ownership, uncertain exposure and recovery after a missed release](../penf_snap_integration/CONTROLLER.md#per-key-state-machine)
 - [Fn1 and Fn2 ownership after reassignment](../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts) · [Reassigning Fn shortcuts after a missed release](../penf_snap_integration/USER-GUIDE.md#back-to-normal)
@@ -37,8 +38,9 @@ Without Pillow, 37 image tests are skipped. Six separate suites add 56
 checks of saved evidence for [deferred switches](deferred_switches/README.md) (11),
 Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
 and lock assignments, sleep, two keys and language resources (14).
-The [integration lab](../penf_snap_integration/README.md#checks) runs 184 unit tests
+The [integration lab](../penf_snap_integration/README.md#checks) discovers 198 unit tests
 and uses Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
+Only the GNU readiness comparison is skipped in the input-free run.
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.
 Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md),
 including four [variant tests](../penf_snap_integration/variants/test_evidence.py),

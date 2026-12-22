@@ -9,7 +9,7 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 548 scenarios (7,242 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 554 scenarios (7,301 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
 | 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 264 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) includes both blocked-button notices in English, Spanish and Japanese. |
 | 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 17 lock frames and 70 preset frames. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
@@ -43,7 +43,8 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 184 local tests. The additional saved-input
+The [runner](verify.py) discovers 198 local tests. Only the GNU readiness
+comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -54,6 +55,21 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Readiness fuzz digest changes
+
+The [readiness comparison](readiness/PLAN.md#readiness-fuzz-digest-changes)
+adds 4,637 histories and 43,660 event comparisons per implementation.
+The [integration report](integration-evidence.json) has 554 scenarios
+and 7,301 events. The isolated routine and ABI are unchanged.
+
+Relative to `f3f5778`, six new callback histories add 59 events.
+The integration SHA-256 changes from `76f796e92ef8` to `875a10bce3d6`
+and the [space study](code_space/evidence.json) from `57a74b7e9a52` to
+`d1dabc17b122` (prefixes). Both compact copies match the model over
+31,476 calls each. All 2,692 routing cases, including 72 localized
+notice histories, retain the previous results. The
+[lock ownership checks](#lock-regression-evidence) still apply.
 
 ## Backlog digest changes
 

@@ -60,7 +60,7 @@ class WaitEvidenceTests(unittest.TestCase):
                 stop = target.motion_stopped(4) if independent else row["result"]
                 query = session.controller.activate_query(target, 5, now=5)
                 copy = query.response_copied(6, row["inputs"]["copied"], row["pulse"])
-                session.controller.complete_query(query, 0, copy, now=7, stop=stop)
+                session.controller.complete_query(query, 0, copy, now=7, stop=stop, sequence=7)
                 ready = independent and row["source"] == "D1 clear"
                 display = session.display(7)
                 self.assertEqual(ready, display.confirmed)

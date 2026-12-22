@@ -19,7 +19,7 @@ import compact
 import supply
 
 MANIFEST = "e5d33058884c8bb6e078fb1033256e1f7d8734a267496310f527ba401ccf91ae"
-BASELINE = "76f796e92ef821d844566e51a2b2514c0d1c72fcbaa8ab7eb1d2d51196bec4e9"
+BASELINE = "875a10bce3d6d459c6a7a6bc60756821ebe9f0cca2c07abdc0511382706a97b4"
 
 
 def measurements():

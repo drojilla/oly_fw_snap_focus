@@ -1,0 +1,29 @@
+{
+  "events": 43660,
+  "final": {
+    "out_of_tolerance": 2,
+    "pending": 4096,
+    "ready": 314,
+    "timeout": 144,
+    "transfer_error": 19,
+    "unavailable": 62
+  },
+  "groups": {
+    "clock": 28,
+    "copy": 11,
+    "delivery": 7,
+    "insertion": 224,
+    "interrupt": 72,
+    "manual": 1,
+    "recovery": 7,
+    "restart": 24,
+    "retry": 3,
+    "seeded": 192,
+    "short": 3906,
+    "source_order": 120,
+    "switch": 4,
+    "watermark": 38
+  },
+  "histories": 4637,
+  "sha256": "502ad176232be3e236c17b2dcde2fea14e869e40040bd4e31c3e8c1854813fcc"
+}

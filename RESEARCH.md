@@ -20,6 +20,7 @@ MN10300 execution and virtual controls leave physical focus unverified.
 - [Round fifteen](research/penf_snap_integration/PLAN.md#round-fifteen-digest-changes) checks Fn release ownership, failed lock services and recovery after an input counter reset in the model.
 - [Round sixteen](research/penf_snap_integration/PLAN.md#round-sixteen-digest-changes) checks focus warnings after reassignment and AFL suppression at the deadline in the model.
 - [Round seventeen](research/penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks D1 callback ordering and Fn recovery offline.
+- [Readiness ordering on PEN-F 3101](research/penf_snap_integration/readiness/PLAN.md) compares 43,660 steps against an independent oracle.
 - [PEN-F lock ownership](research/penf_snap_integration/CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu) distinguishes menu navigation from stock lock cleanup. Physical routing remains open.
   The [oracle comparisons](research/penf_snap_integration/PLAN.md#backlog-digest-changes) cover 243,202 lock transitions, 28,800 generation cases, 6,200 Fn histories and 4,140 recovery paths without sleep.
 - [Live View overlays and refresh](research/penf_snap_focus/RENDERING.md) cover panel selection, the focus icon and magnification text in bounded emulation.

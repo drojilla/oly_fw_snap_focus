@@ -163,7 +163,7 @@ def early_indications(native=False):
         stop = engine.observe_stop(target, 5, now=5)
         activation = engine.activate_query(target, 6, now=6)
         copy = activation.response_copied(7, 4, 100)
-        engine.complete_query(activation, 0, copy, now=8, stop=stop)
+        engine.complete_query(activation, 0, copy, now=8, stop=stop, sequence=8)
         require(body.status == engine.state(8) == "ready", op)
         body.open_setup()
         session.open_setup()

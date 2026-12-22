@@ -14,6 +14,7 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [x] SF-008: Exercise the [provisional positioning contract](research/penf_snap_focus/SF-008.md) with modeled inputs.
 - [ ] Establish safe travel limits, independent stop and fresh position feedback on the first-generation 17 mm f/1.8.
 - [x] SF-009: Build the [offline controller and calibration model](research/penf_snap_focus/SF-009.md) for the M.Zuiko Digital 17 mm f/1.8.
+- [x] Compare [Snap readiness and restart](research/penf_snap_integration/readiness/PLAN.md) across the desktop models and the isolated GNU controller.
 - [x] SF-010: Validate bounded native probes, failure paths and candidate preimages. See [offline validation](research/penf_snap_focus/SF-010.md).
 - [x] Verify [round seven offline controls](research/penf_snap_focus/ROUND-7.md) and preserve the separate SF-012 physical acceptance gate.
 - [x] Check [round eight remount and mode indications](research/penf_snap_integration/CONTROLLER.md#remount-and-mode-indications) and [round nine MF lock handling](research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) offline.

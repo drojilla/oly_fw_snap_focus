@@ -1,8 +1,8 @@
 """Offline orchestration for a calibrated PEN-F Snap Focus session."""
 
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 
-from snap_focus_model import (PositionCopy, Selection, check_d1_queue, prepare_a3, readiness,
+from snap_focus_model import (PositionCopy, PositionQuery, Selection, check_d1_queue, prepare_a3, readiness,
                               valid_pulse, valid_time)
 
 
@@ -17,6 +17,44 @@ def accepts_switch(sequence, *, clear, latest, clear_at_selection):
         return True
     boundary = latest if clear_at_selection is None else clear_at_selection
     return not clear and sequence >= boundary
+
+
+@dataclass
+class _Order:
+    last: int
+
+    def advance(self, sequence):
+        if type(sequence) is not int or sequence <= self.last:
+            return False
+        self.last = sequence
+        return True
+
+
+@dataclass
+class _CopySlot:
+    acquired: int | None = None
+    pulse: int | None = None
+
+
+@dataclass(frozen=True, eq=False)
+class _LiveQuery(PositionQuery):
+    """Only controller-bound observations consume the single live copy slot."""
+
+    order: _Order = field(repr=False)
+    slot: _CopySlot = field(default_factory=_CopySlot, repr=False)
+
+    def response_copied(self, acquired_sequence, copied_count, position, *, upper_count=None, reply=None):
+        if not self.order.advance(acquired_sequence):
+            return None
+        sample = super().response_copied(acquired_sequence, copied_count, position,
+                                         upper_count=upper_count, reply=reply)
+        if self.slot.acquired is not None or sample is None:
+            self.slot.pulse = None
+            self.slot.acquired = acquired_sequence
+            return None
+        self.slot.acquired = acquired_sequence
+        self.slot.pulse = sample.position
+        return sample
 
 
 class SnapFocusController:
@@ -38,15 +76,22 @@ class SnapFocusController:
         if lens_session is None or (changed and self._lens_session is not None):
             self._needs_clearance = True
         if changed:
-            self.disable(unavailable=lens_session is None and self._target is not None)
+            self.disable(unavailable=self._target is not None)
             self._lens_id = lens_id
             self._lens_session = lens_session
 
-    def manual_clearance(self, lens_session):
+    def manual_clearance(self, lens_session, *, sequence=None):
         """Only the adapter may attest to a fresh, independently ordered clear level."""
         if (not self.mode_pending and not self.focus_pending and lens_session is not None
                 and lens_session == self._lens_session):
+            self.observe_sequence(sequence)
             self._needs_clearance = False
+
+    def manual_takeover(self):
+        """Disabling a selection cannot certify release of the manual switch."""
+        self._needs_clearance = True
+        if self._target is not None:
+            self.disable(unavailable=True)
 
     def focus_takeover(self):
         """A possible AFL request is body-wide, independent of any callback IDs."""
@@ -78,7 +123,8 @@ class SnapFocusController:
         self._transfer = None
         self._stop_sequence = None
         self._last_movement = None
-        self._last_query_event = None
+        self._order = None
+        self._retries = 0
         self._reset_query(None)
         self._last_time = None
         self._clock_failure = None
@@ -117,6 +163,7 @@ class SnapFocusController:
             calibration, tolerance=tolerance, now=now, deadline=deadline,
             submitted_sequence=sequence,
         )
+        self._order = _Order(sequence)
         self._last_time = now
         return encoded, self._target
 
@@ -133,13 +180,23 @@ class SnapFocusController:
         self._last_time = now
         return self._clock_failure
 
+    def observe_sequence(self, sequence):
+        """Record a reviewed event in the same source domain as submission."""
+        return self._order is not None and self._order.advance(sequence)
+
+    def _ordered(self, sequence, now):
+        return (self._target is not None and not self._check_time(now)
+                and self.observe_sequence(sequence))
+
     def observe_a3_retry(self, target, sequence, *, now):
         """Bind an observed stock resubmission without issuing a command or extending time."""
-        if (target is None or target is not self._target or self._transfer is not None
-                or type(sequence) is not int or sequence <= target.submitted_sequence
-                or (self._last_movement is not None and sequence <= self._last_movement)
-                or self._check_time(now)):
+        if (not self._ordered(sequence, now) or target is not self._target
+                or self._transfer is not None):
             return None
+        if self._retries == 2:
+            self._transfer = target.transfer_completed(1, sequence)
+            return None
+        self._retries += 1
         # A stock retry may reuse all descriptor addresses. Give the adapter
         # a new immutable target so an old stop or callback cannot qualify it.
         self._request_id += 1
@@ -150,20 +207,14 @@ class SnapFocusController:
 
     def complete_a3(self, target, status, sequence, *, now):
         """Latch the first timely terminal completion for the exact active attempt."""
-        # Even a stale payload carries the adapter's current clock.
-        if self._target is None or self._check_time(now):
-            return
-        if (target is self._target and self._transfer is None
-                and type(sequence) is int and sequence > target.submitted_sequence
-                and (self._last_movement is None or sequence > self._last_movement)):
+        if (self._ordered(sequence, now) and target is self._target
+                and self._transfer is None):
             self._transfer = target.transfer_completed(status, sequence)
 
     def observe_stop(self, target, sequence, *, now):
         """Keep the first eligible stop slot free while the A3 result is pending."""
-        if (target is None or target is not self._target or self._check_time(now)
-                or self._transfer is None or not self._transfer.succeeded
-                or type(sequence) is not int or sequence <= self._transfer.completed_sequence
-                or (self._last_movement is not None and sequence <= self._last_movement)):
+        if (not self._ordered(sequence, now) or target is not self._target
+                or self._transfer is None or not self._transfer.succeeded):
             return None
         if self._stop_sequence is None:
             self._stop_sequence = sequence
@@ -177,6 +228,7 @@ class SnapFocusController:
             # A known movement without usable timing cannot be ordered against a stop.
             self.disable(unavailable=True)
             return False
+        self.observe_sequence(sequence)
         if self._check_time(now) or target is not self._target or sequence < target.submitted_sequence:
             return False
         # Even a superseded movement rules out reusing an older immutable stop.
@@ -185,72 +237,62 @@ class SnapFocusController:
         if not self.interruption_applies(sequence):
             return False
         self._stop_sequence = None
-        if self._last_query_event is None or sequence > self._last_query_event:
-            self._last_query_event = sequence
         self._reset_query(None)
         return True
 
     def activate_query(self, target, sequence, *, now):
         """Bind the D1/AD descriptor activation to the current A3."""
-        if (target is None or target is not self._target or type(sequence) is not int
-                or self._transfer is None or not self._transfer.succeeded
-                or sequence <= self._transfer.completed_sequence):
+        if (not self._ordered(sequence, now) or target is not self._target
+                or self._transfer is None or not self._transfer.succeeded):
             return None
-        if self._last_query_event is not None and sequence <= self._last_query_event:
-            return None
-        if self._check_time(now):
-            return None
-        self._reset_query(target.bind_query(self._transfer, sequence))
-        self._last_query_event = sequence
+        query = target.bind_query(self._transfer, sequence)
+        self._reset_query(_LiveQuery(target, sequence, query.completed_sequence, self._order))
         return self._query
 
     def observe_enqueue(self, query, sequence, status, *, now):
         """Record a verified D1 producer return. Neither result completes the query."""
-        if (query is None or query is not self._query or self._query_finished
-                or type(sequence) is not int or sequence <= self._last_query_event
-                or type(status) is not int or status not in (0, 1) or self._check_time(now)):
+        if (type(status) is not int or status not in (0, 1)
+                or not self._ordered(sequence, now) or query is None
+                or query is not self._query or self._query_finished):
             return False
         self._enqueues.append(dict(sequence=sequence, status=status))
-        self._last_query_event = sequence
         return True
 
     def observe_timer_expiry(self, query, sequence, *, now):
         """Close a query on verified timer expiry while keeping the A3 deadline."""
-        if (query is None or query is not self._query or self._query_finished
-                or type(sequence) is not int or sequence <= self._last_query_event
-                or self._check_time(now)):
+        if (not self._ordered(sequence, now) or query is None
+                or query is not self._query or self._query_finished):
             return False
         self._query_finished = True
-        self._last_query_event = sequence
         return True
 
     def complete_query(self, query, status, observation, *, now, stop=None, sequence=None):
         """Capture one timely terminal D1/AD callback for the current query."""
         if self._target is None or self._check_time(now):
             return
+        # Overtaken results are clock-only. An unnumbered terminal delivery
+        # cannot establish order, even when no producer was observed.
+        if sequence is None:
+            # Number the local rejection only, never a successful delivery.
+            self._order.last += 1
+        elif not self.observe_sequence(sequence):
+            return
         if query is None or query is not self._query or self._query_finished:
             return
-        # A stale delivery can advance the clock, but cannot take the terminal
-        # slot. Direct callers supply the copy here, outside the event stream.
-        if sequence is not None:
-            if type(sequence) is not int or sequence <= self._last_query_event:
-                return
-            if (isinstance(observation, PositionCopy) and observation.query is query
-                    and type(observation.acquired_sequence) is int
-                    and sequence <= observation.acquired_sequence):
-                return
+        self._query_finished = True
+        if (sequence is None or not isinstance(observation, PositionCopy)
+                or query.slot.pulse is None or query.slot.pulse != observation.position
+                or query.slot.acquired != observation.acquired_sequence):
+            return
         feedback = query.complete(status, observation, stop=stop)
         # A caller may still hold the immutable stop from before a movement.
         if (feedback is not None and feedback.stopped and self._last_movement is not None
                 and feedback.stop_sequence <= self._last_movement):
             feedback = None
         if feedback is not None and self._enqueues:
-            if sequence is None or check_d1_queue(self._enqueues, feedback.acquired_sequence, sequence):
+            if check_d1_queue(self._enqueues, feedback.acquired_sequence, sequence):
                 feedback = None
-        # An ordered error or contradictory producer history is terminal.
-        self._query_finished = True
-        if sequence is not None:
-            self._callback_sequence = self._last_query_event = sequence
+        self._callback_sequence = sequence
         # Direct callers may supply a stop object without calling observe_stop.
         if feedback is not None and feedback.stopped:
             self._stop_sequence = feedback.stop_sequence
@@ -262,12 +304,12 @@ class SnapFocusController:
         The query identifies the evidence under review. The observed writer
         may belong to a superseded query. A callback alone is insufficient.
         """
-        if (query is None or query is not self._query or self._feedback is None
+        self.observe_sequence(sequence)
+        if (self._target is None or self._check_time(now)
+                or query is None or query is not self._query or self._feedback is None
                 or self._callback_sequence is None or type(sequence) is not int
-                or sequence <= self._callback_sequence
-                or self._check_time(now)):
+                or sequence <= self._callback_sequence):
             return None
-        self._last_query_event = max(self._last_query_event, sequence)
         if not valid_pulse(pulse):
             self._feedback = None
             return None

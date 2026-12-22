@@ -58,7 +58,7 @@ editor and the three COLOR profiles intact. Here HSL means the separate
   audit hook before importing the lab. It rejects attempts to open files
   under `patches/hsl` or read `hsl-reproduction.json` and blocks
   `subprocess.Popen`. The
-  controller function hash, Python decisions (548 scenarios, 7,242 events),
+  controller function hash, Python decisions (554 scenarios, 7,301 events),
   routing, demo and 132 frame records match the respective
   [offline digests](../integration-evidence.json). For each preset a synthetic
   confirmation precedes a restart with the same record and a comparison with

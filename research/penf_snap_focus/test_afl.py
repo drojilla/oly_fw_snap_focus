@@ -32,10 +32,10 @@ class Withdrawal(unittest.TestCase):
         stop = controller.observe_stop(target, 3, now=3)
         query = controller.activate_query(target, 4, now=4)
         sample = query.response_copied(5, 4, 100)
-        controller.complete_query(query, 0, sample, now=6, stop=stop)
+        controller.complete_query(query, 0, sample, now=6, stop=stop, sequence=6)
         self.assertEqual(controller.state(6), "ready")
         controller.focus_takeover()
-        controller.complete_query(query, 0, sample, now=7, stop=stop)
+        controller.complete_query(query, 0, sample, now=7, stop=stop, sequence=7)
         self.assertEqual(controller.state(7), "unavailable")
         self.assertEqual(readiness(target, "one", 7, target.transfer_completed(0, 2),
                                    query.complete(0, sample, stop=stop)), "unavailable")

@@ -42,6 +42,7 @@ class Reference:
                 self.queued, self.finished)
 
     def update(self, event):
+        event = event.reviewed(self.last_seq)
         event.pack_for_controller()
         event = event.withdrawal()
         if event.op == Op.AFL_ON:

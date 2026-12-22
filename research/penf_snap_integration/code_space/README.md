@@ -16,7 +16,7 @@ Neither version is ready to build or test on a camera.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [notice catalogue integration report](../PLAN.md#notice-catalogue-digest-changes).
+replay pins the [integration report with readiness checks](../PLAN.md#readiness-fuzz-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -58,11 +58,11 @@ It cannot fit with its own data in section 3. The inline version fits
 section 1 alone by 22 bytes, leaving too little for the local observers.
 
 **Modeled execution.** Both final copies match the Python model across
-548 controller scenarios and 7,242 events, 2,692 routing cases and 132
+554 controller scenarios and 7,301 events, 2,692 routing cases and 132
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 31,417 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 4,932 distinct inputs
+There were 31,476 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 4,940 distinct inputs
 run in fresh GNU processes. The longest observed calls used 131 and 155
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The display comparisons
@@ -469,7 +469,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `76f796e92ef821d844566e51a2b2514c0d1c72fcbaa8ab7eb1d2d51196bec4e9` |
+| Integration report | `875a10bce3d6d459c6a7a6bc60756821ebe9f0cca2c07abdc0511382706a97b4` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

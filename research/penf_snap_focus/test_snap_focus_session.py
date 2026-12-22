@@ -30,7 +30,7 @@ def confirm(session):
     stop = target.motion_stopped(5)
     query = session.controller.activate_query(target, 6, now=6)
     copy = query.response_copied(7, 4, 100)
-    session.controller.complete_query(query, 0, copy, now=8, stop=stop)
+    session.controller.complete_query(query, 0, copy, now=8, stop=stop, sequence=8)
     return target, query, copy, stop
 
 
@@ -166,11 +166,11 @@ class SessionTests(unittest.TestCase):
             self.assertIsNone(key(session, event, sequence, preset=3500))
             self.assertEqual(session.distance, 2500)
             self.assertEqual(session.display(11).status, "Focusing")
-        session.controller.complete_query(old_query, 0, old_copy, now=11, stop=old_stop)
+        session.controller.complete_query(old_query, 0, old_copy, now=11, stop=old_stop, sequence=11)
         session.controller.complete_a3(target, 0, 12, now=12)
         query = session.controller.activate_query(target, 14, now=14)
         session.controller.complete_query(
-            query, 0, query.response_copied(15, 4, 100), now=16, stop=target.motion_stopped(13))
+            query, 0, query.response_copied(15, 4, 100), now=16, stop=target.motion_stopped(13), sequence=16)
         self.assertEqual(session.display(16).label, "SNAP 2.5 m")
         self.assertTrue(session.display(16).confirmed)
 
@@ -233,7 +233,7 @@ class SessionTests(unittest.TestCase):
             self.assertIsNone(key(session, FN1_PRESS, 11))
             key(session, FN1_RELEASE, 12)
             session.manual_switch(session.session, 13, False)
-            session.controller.complete_query(query, 0, copy, now=14, stop=stop)
+            session.controller.complete_query(query, 0, copy, now=14, stop=stop, sequence=14)
             self.assertEqual(session.controller.state(14), "off")
             self.assertIsNotNone(key(session, FN1_PRESS, 15))
             self.assertFalse(session.display(16).confirmed)
@@ -325,7 +325,7 @@ class SessionTests(unittest.TestCase):
         key(session, FN1_RELEASE, 15)
         self.assertIsNotNone(key(session, FN1_PRESS, 16))
         session.controller.complete_a3(target, 0, 17, now=17)
-        session.controller.complete_query(query, 0, copy, now=18, stop=stop)
+        session.controller.complete_query(query, 0, copy, now=18, stop=stop, sequence=18)
         self.assertEqual(session.controller.state(18), "pending")
 
     def test_lens_loss_or_replacement_shows_unavailable_only_if_interrupted(self):
@@ -357,7 +357,7 @@ class SessionTests(unittest.TestCase):
                 key(session, event, sequence)
                 self.assertIsNone(session.display(9))
                 self.assertIsNone(session.manual)
-                session.controller.complete_query(query, 0, copy, now=10, stop=stop)
+                session.controller.complete_query(query, 0, copy, now=10, stop=stop, sequence=10)
                 self.assertEqual(session.controller.state(10), "off")
                 session.manual_switch(session.session, 11, False)
                 self.assertIsNone(key(session, FN1_PRESS, 12))
@@ -441,7 +441,7 @@ class SessionTests(unittest.TestCase):
                     elif event == "done":
                         failed = (old_error, new_error)[which]
                         controller.complete_query(queries[which], int(failed), copies[which],
-                                                  now=n, stop=stops[which])
+                                                  now=n, stop=stops[which], sequence=n)
                         if which or (targets[1] is None and expected != "off"):
                             expected = "pending" if failed else "ready"
                     self.assertEqual(expected, controller.state(n), (remount, slots, index))

@@ -28,7 +28,7 @@ class Trace:
             now = self.now + 1
         args = dict(session=model.session, attempt=model.attempt, query=model.activation)
         args.update(changes)
-        event = Event(op, seq, now, **args)
+        event = Event(op, seq, now, **args).reviewed(model.last_seq)
         expected = model.update(event)
         self.now = now
         if self.native:
@@ -223,6 +223,38 @@ def callback_checks(native):
             if tr.oracle.callback != 13:
                 raise AssertionError("Ordered callback failed to confirm the query")
             yield tr.finish("ready")
+
+    # A switch in the same source stream overtakes even a callback
+    # strictly newer than the live copy. Neither success nor error closes it.
+    for seq, status in product((12, 13), (0, 1)):
+        tr = mounted(native)
+        tr.begin()
+        tr.ack()
+        tr.send(Op.STOP, value=1)
+        tr.send(Op.QUERY, seq=10)
+        tr.copied()
+        tr.send(Op.SWITCH, seq=13)
+        tr.send(Op.CALLBACK, seq=seq, value=status)
+        if tr.oracle.finished or tr.oracle.last_seq != 13:
+            raise AssertionError("A callback overtaken by a switch closed the query")
+        tr.finish("pending")
+        tr.send(Op.CALLBACK, seq=14)
+        yield tr.finish("ready")
+
+    for enqueue in (False, True):
+        tr = mounted(native)
+        tr.begin()
+        tr.ack()
+        tr.send(Op.STOP, value=1)
+        tr.send(Op.QUERY)
+        tr.copied()
+        if enqueue:
+            tr.send(Op.ENQUEUE)
+        tr.send(Op.CALLBACK, seq=None)
+        if not tr.oracle.finished:
+            raise AssertionError("An unsequenced callback left the query open")
+        tr.send(Op.CALLBACK)
+        yield tr.finish("pending")
 
     # Once an ordered callback fails, neither a new enqueue nor another
     # callback can repair that same query.

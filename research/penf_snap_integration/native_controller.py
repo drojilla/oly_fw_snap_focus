@@ -286,7 +286,7 @@ def inputs_for(state, event):
     """Map only the controller, caller, exact records and minimal stack."""
     code = controller()
     wrapper = b"\xdd" + pack("<i", CODE - WRAPPER) + b"\0\4"
-    inputs = event.pack_for_controller()
+    inputs = event.reviewed(state.last_seq).pack_for_controller()
     regs = dict(SAVED_REGS, pc=WRAPPER, sp=INITIAL_SP, a0=CONTEXT, a1=INPUT)
     regions = [
         Region("caller", WRAPPER, wrapper, "rx"),

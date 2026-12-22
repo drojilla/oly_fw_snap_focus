@@ -54,12 +54,12 @@ class SnapFocusUITests(unittest.TestCase):
         controller.complete_a3(target, 0, 11, now=110)
         first = controller.activate_query(target, 12, now=120)
         stop = target.motion_stopped(13)
-        controller.complete_query(first, 0, first.response_copied(14, 4, 125), now=140, stop=stop)
+        controller.complete_query(first, 0, first.response_copied(14, 4, 125), now=140, stop=stop, sequence=15)
         pending = display_snap(2000, controller.state(150))
         self.assertEqual("Focusing", pending.status)
         self.assertFalse(pending.confirmed)
         later = controller.activate_query(target, 16, now=160)
-        controller.complete_query(later, 0, later.response_copied(17, 4, 125), now=180, stop=stop)
+        controller.complete_query(later, 0, later.response_copied(17, 4, 125), now=180, stop=stop, sequence=18)
         self.assertTrue(display_snap(2000, controller.state(180)).confirmed)
 
     def test_lens_session_change_hides_confirmed_indicator(self):
@@ -72,12 +72,12 @@ class SnapFocusUITests(unittest.TestCase):
         controller.complete_a3(target, 0, 11, now=105)
         query = controller.activate_query(target, 13, now=110)
         copied = query.response_copied(14, 4, 125)
-        controller.complete_query(query, 0, copied, now=140, stop=target.motion_stopped(12))
+        controller.complete_query(query, 0, copied, now=140, stop=target.motion_stopped(12), sequence=15)
         self.assertTrue(display_snap(2000, controller.state(150)).confirmed)
         self.assertEqual("Timed out", display_snap(2000, controller.state(200)).status)
 
         controller.observe_lens("fixture", "session-2")
-        self.assertIsNone(display_snap(2000, controller.state(210)))
+        self.assertEqual("Unavailable", display_snap(2000, controller.state(210)).status)
 
 
 if __name__ == "__main__":
