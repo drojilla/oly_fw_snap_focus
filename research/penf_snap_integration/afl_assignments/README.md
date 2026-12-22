@@ -12,7 +12,7 @@ must revoke Snap confirmation.
 
 * [Decision rules and test requirements](SPEC.md)
 * [Draft user guide](../USER-GUIDE.md)
-* [Proposed blocked-button notice and all 34 menu languages](NOTICE.md)
+* [English, Spanish and Japanese notices](NOTICE.md) and [mapping for every stock menu ID](NOTICE.md#stock-inventory)
 * [Bounded observations](evidence.json) and [input-free tests](test_evidence.py)
 
 Scope is Olympus PEN-F E122 stock 3.1 build 3101. Addresses below are main
@@ -21,6 +21,13 @@ CPU addresses. **S** means static code, table or 0106 schema evidence.
 remains open for every row, including physical binding, active UI state,
 exposure retention and lens response. There is no Snap implementation,
 camera access or firmware output in this study.
+
+The [offline presentation](languages.py) uses the validated value of
+setting 1509. Japanese (0) and Spanish (4) select their own text. English
+(1) and IDs 2, 3 and 5–33 share English notices. The [space study](../code_space/README.md#owner-language-policy-of-2026-12-22)
+checks the selected strings against the active font and budgets zero
+new font bytes. Verify reuse on both physical displays. If Japanese
+fails that check, retain Spanish and use English for ID 0.
 
 ## Per-assignment result
 
@@ -323,6 +330,8 @@ python3 -B -S research/penf_snap_integration/afl_assignments/test_evidence.py -v
 python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare
 python3 -B -S research/penf_snap_integration/afl_assignments/sleep.py --compare
 python3 -B -S research/penf_snap_integration/afl_assignments/two_keys.py --compare
+python3 -B -S research/penf_snap_integration/code_space/test_evidence.py -v
+python3 -B -S research/penf_snap_integration/code_space/probe.py --compare
 python3 -B -S research/penf_snap_integration/coexistence_stock/probe.py --compare
 sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py
@@ -345,6 +354,10 @@ input digests covering region hashes, registers, stops and limits.
 It includes 18 logical callbacks, 209 press/release pairs, 36 additional
 changed-profile releases, 158 alternate handler cases, two invalid
 classifications, four service cases and [105 language cases](NOTICE.md).
+The stock report retains both menu orders and every font pair. The
+[separate measurements](../code_space/evidence.json) record the notice
+mapping, byte counts and verified Japanese code points. Reproducing
+that study also requires decoded component 0102.
 The [settings schema](../coexistence_stock/probe.py) starts at decoded
 0106 offset 20710368 and spans 272896 bytes. For static inspection use
 the GNU MN10300 opcode tables in the runner or the following commands
@@ -375,47 +388,29 @@ AEL performance can be inferred from these stops.
 
 ## Proposed index lines
 
-For the coordinator. The shared files remain unchanged.
-
-`research/penf_snap_integration/README.md`
-
-```md
-- [Draft user guide](USER-GUIDE.md) · [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md)
-```
-
-`research/penf_snap_integration/PLAN.md`
-
-```md
-- [Implement the lock rules](afl_assignments/SPEC.md) across the virtual body and all five paths. Test changed profiles and escaped AFL requests.
-```
+The coordinator can update the remaining shared indexes with the
+following lines. Replace the old preview totals and translation task.
 
 `research/penf_snap_focus/SNAP-FOCUS-STATUS.md`
 
 ```md
-| SF-017 | [AEL and AFL](../penf_snap_integration/afl_assignments/README.md) are separate requests. MF profile 2 selects AFL alone. Physical behaviour remains open. |
+| SF-013–016 | The [controller](../penf_snap_integration/CONTROLLER.md#differential-evidence) passed 548 scenarios and 7,242 events. The [preview](../penf_snap_integration/README.md#lcd-and-evf) covers 132 frames and 264 views, including English, Spanish and Japanese notices. |
 ```
 
 `research/penf_snap_focus/OFFLINE-PLAN.md`
 
 ```md
-- Reproduce [lock and language evidence](../penf_snap_integration/afl_assignments/README.md#reproduction) with `python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare`.
+- Check [notice language selection and glyph coverage](../penf_snap_integration/PLAN.md#notice-languages-digest-changes) with `python3 -B tools/ci_offline.py afl_assignments` and `python3 -B tools/ci_offline.py code_space`.
 ```
 
 `research/penf_snap_focus/README.md`
 
 ```md
-- [Lock assignments and release behaviour](../penf_snap_integration/afl_assignments/README.md)
-```
-
-`RESEARCH.md`
-
-```md
-- [PEN-F 3101 lock assignments and language resources](research/penf_snap_integration/afl_assignments/README.md)
+- [Notice languages](../penf_snap_integration/afl_assignments/NOTICE.md) use Japanese for ID 0, Spanish for 4 and English for every other stock menu ID.
 ```
 
 `ROADMAP.md`
 
 ```md
-- [ ] Implement and validate the [blocked-button notice](research/penf_snap_integration/afl_assignments/NOTICE.md) on LCD and EVF.
-- [ ] Translate both notices for all 34 menu languages and verify glyphs, layout and fallback icons.
+- [ ] Check both [lock notices](research/penf_snap_integration/afl_assignments/NOTICE.md) in English, Spanish and Japanese on LCD and EVF. Verify English fallback and icon legibility. If stock glyph reuse fails for Japanese, drop only Japanese.
 ```

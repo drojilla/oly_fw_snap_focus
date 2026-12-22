@@ -51,12 +51,24 @@ assert(lockNotice.hidden);
 find('blockButton').click();
 checkNotice(old);
 assert.equal(lockNotice.textContent, 'Button blocked');
-lockLanguage.value = '4';
-lockLanguage.onchange();
-assert(lockNotice.hidden);
+assert.deepEqual(Object.keys(lockCatalogue).sort(), ['enu', 'esp', 'jpn']);
+for (let mode = 0; mode < 34; ++mode) {
+  lockLanguage.value = String(mode);
+  lockLanguage.onchange();
+  assert(lockNotice.hidden);
+  const [focus, button] = mode === 0 ? ['AFL無効', 'ボタン無効'] :
+                          mode === 4 ? ['AFL bloqueado', 'Botón bloqueado'] :
+                                       ['AFL blocked', 'Button blocked'];
+  find('blockFocus').click();
+  assert.equal(lockNotice.textContent, focus);
+  find('blockButton').click();
+  assert.equal(lockNotice.textContent, button);
+}
+lockLanguage.value = '34';
 find('blockButton').click();
-assert.equal(lockNotice.dataset.asset, 'icon-button');
-assert.equal(lockNotice.textContent, '');
+assert(lockNotice.hidden);
+lockLanguage.value = '1';
+find('blockFocus').click();
 find('next').click();
 assert(lockNotice.hidden);
 assert.equal(out.textContent, 'SNAP 2.5 mFocusing');

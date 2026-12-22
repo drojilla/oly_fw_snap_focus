@@ -3,8 +3,14 @@
 Scope is Olympus PEN-F E122 stock 3.1 build 3101. [Reproduction and input
 hashes](README.md#reproduction) apply throughout. S marks static data or
 code, N a bounded run with modeled inputs. The offline preview implements
-the two messages below. Physical display, translations and firmware
-integration remain open.
+two notices in English, Spanish and Japanese. Every other stock menu
+uses English. The camera keeps its own menu language. Physical display
+and firmware integration remain open.
+
+| Action suppressed | English (enu) | Spanish (esp) | Japanese (jpn) |
+| --- | --- | --- | --- |
+| Focus lock | AFL blocked | AFL bloqueado | AFL無効 |
+| Entire assignment | Button blocked | Botón bloqueado | ボタン無効 |
 
 ## Try the virtual label
 
@@ -16,18 +22,19 @@ python3 -B research/penf_snap_integration/preview.py research/penf_snap_integrat
 ```
 
 In the local page select **Exposure and focus locks · Text and icons**.
-Step through the hold, the two English notices, their icon equivalents
-and an escaped request. In **Explore controls**, enable Snap and use
-**Try focus lock** or **Try inseparable locks** with any menu language.
-The sandbox only demonstrates appearance. The replay uses the virtual
-button model and the same dedicated SNAP label in both views.
+Step through a hold, both notices in each language, a German menu using
+English, a simulated width failure and an escaped request. In **Explore
+controls**, enable Snap, select **Menu language** and use **Try focus lock**
+or **Try inseparable locks**. ESP and JPN select Spanish and Japanese.
+All 32 other settings show English. The sandbox demonstrates appearance.
+The replay uses decisions from the virtual button model.
 
-The [catalogue](../../penf_snap_focus/snap_focus_locks.py) uses the setting
-ID and checks the stock tag. English has both strings. Each of the other
-33 entries explicitly selects both icons pending translation. The
-[desktop timer](../notice.js) uses a separate monotonic millisecond clock.
-Each new replay step samples its recorded remaining lifetime. Changing
-outputs keeps that deadline. Navigation away clears the message.
+The [replay](../workflow.py) takes the meaning, visibility and remaining
+time from the lock model. The [presentation catalogue](languages.py)
+selects the words. The [desktop timer](../notice.js) uses a separate
+monotonic millisecond clock. Each replay step samples the remaining
+lifetime. Changing outputs keeps that deadline. Navigation away clears
+the message.
 
 ## Behaviour and placement
 
@@ -113,45 +120,47 @@ OSD offsets or resource mappings. All table indices below are zero based.
 notification code. Text and Font are 0101 directory indices. Face is the
 ID shared by the style name and font headers. Slot identifies the primary
 candidate glyph index. All rows also have slot 4 for at least basic Latin.
-The final two columns count unique candidate glyphs and distinct string
-code points without a match in the inspected slots. See the limits below.
+Glyphs counts unique candidate code points. Unmatched counts distinct
+code points from the stock string pool absent from the inspected slots.
+Notice gives the Snap text tag selected for each ID. Only IDs 0 and 4
+select a language other than English.
 
-| ID | Language | Tag | A/B | LC | Text | Font | Face | Slot | Script needed | Glyphs | Unmatched |
-| ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
-| 0 | Japanese | jpn | 33/33 | 25 | 17 | 51 | 11 | 3 | Han + Kana | 682 | 30 |
-| 1 | English | enu | 0/0 | 0 | 8 | 42 | 15 | 4 | Latin | 95 | 0 |
-| 2 | German | deu | 7/9 | 2 | 6 | 40 | 23 | 4 | Latin with accents | 104 | 0 |
-| 3 | French | fra | 9/6 | 1 | 12 | 46 | 19 | 4 | Latin with accents | 110 | 1 |
-| 4 | Spanish | esp | 15/3 | 3 | 9 | 43 | 27 | 4 | Latin with accents | 105 | 1 |
-| 5 | Simplified Chinese | chs | 2/27 | 26 | 2 | 36 | 31 | 1 | Han | 810 | 47 |
-| 6 | Traditional Chinese | cht | 3/30 | 27 | 3 | 37 | 35 | 2 | Han | 812 | 49 |
-| 7 | Korean | kor | 1/28 | 28 | 18 | 52 | 39 | 6 | Hangul | 614 | 26 |
-| 8 | Portuguese | ptg | 17/11 | 8 | 25 | 59 | 43 | 4 | Latin with accents | 112 | 2 |
-| 9 | Italian | ita | 16/10 | 4 | 16 | 50 | 47 | 4 | Latin with accents | 101 | 1 |
-| 10 | Russian | rus | 28/22 | 5 | 27 | 61 | 51 | 4 | Cyrillic | 156 | 0 |
-| 11 | Czech | csy | 10/4 | 10 | 4 | 38 | 55 | 4 | Latin with accents | 115 | 2 |
-| 12 | Dutch | nld | 11/5 | 9 | 22 | 56 | 59 | 4 | Latin with accents | 100 | 1 |
-| 13 | Swedish | sve | 22/16 | 7 | 31 | 65 | 63 | 4 | Latin with accents | 101 | 0 |
-| 14 | Danish | dan | 21/15 | 6 | 5 | 39 | 67 | 4 | Latin with accents | 102 | 0 |
-| 15 | Norwegian | nor | 25/19 | 11 | 23 | 57 | 71 | 4 | Latin with accents | 102 | 0 |
-| 16 | Finnish | fin | 27/21 | 12 | 11 | 45 | 75 | 4 | Latin with accents | 98 | 0 |
-| 17 | Croatian | hrv | 20/14 | 13 | 13 | 47 | 79 | 4 | Latin with accents | 103 | 2 |
-| 18 | Slovenian | slv | 14/8 | 14 | 29 | 63 | 83 | 4 | Latin with accents | 103 | 1 |
-| 19 | Hungarian | hun | 12/1 | 15 | 14 | 48 | 87 | 4 | Latin with accents | 113 | 0 |
-| 20 | Polish | plk | 8/2 | 16 | 24 | 58 | 91 | 4 | Latin with accents | 109 | 0 |
-| 21 | Greek | ell | 19/13 | 17 | 7 | 41 | 95 | 4 | Greek | 159 | 0 |
-| 22 | Slovak | sky | 13/7 | 18 | 28 | 62 | 99 | 4 | Latin with accents | 120 | 1 |
-| 23 | Turkish | trk | 31/25 | 19 | 33 | 67 | 103 | 4 | Latin with accents | 106 | 0 |
-| 24 | Latvian | lvi | 23/17 | 20 | 20 | 54 | 107 | 4 | Latin with accents | 116 | 0 |
-| 25 | Estonian | eti | 26/20 | 21 | 10 | 44 | 111 | 4 | Latin with accents | 105 | 0 |
-| 26 | Lithuanian | lth | 24/18 | 22 | 19 | 53 | 115 | 4 | Latin with accents | 110 | 0 |
-| 27 | Ukrainian | ukr | 29/23 | 23 | 34 | 68 | 119 | 4 | Cyrillic | 158 | 2 |
-| 28 | Serbian | srb | 18/12 | 24 | 30 | 64 | 123 | 4 | Latin with accents | 105 | 1 |
-| 29 | Thai | tha | 6/32 | 29 | 32 | 66 | 127 | 5 | Thai | 173 | 0 |
-| 30 | Bulgarian | bgr | 32/26 | 31 | 1 | 35 | 135 | 4 | Cyrillic | 151 | 0 |
-| 31 | Indonesian | ind | 4/31 | 34 | 15 | 49 | 143 | 4 | Latin | 95 | 0 |
-| 32 | Malay | msl | 5/29 | 35 | 21 | 55 | 139 | 4 | Latin | 95 | 0 |
-| 33 | Romanian | rom | 30/24 | 36 | 26 | 60 | 131 | 4 | Latin with accents | 104 | 1 |
+| ID | Language | Tag | A/B | LC | Text | Font | Face | Slot | Script needed | Glyphs | Unmatched | Notice |
+| ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| 0 | Japanese | jpn | 33/33 | 25 | 17 | 51 | 11 | 3 | Han + Kana | 682 | 30 | jpn |
+| 1 | English | enu | 0/0 | 0 | 8 | 42 | 15 | 4 | Latin | 95 | 0 | enu |
+| 2 | German | deu | 7/9 | 2 | 6 | 40 | 23 | 4 | Latin with accents | 104 | 0 | enu |
+| 3 | French | fra | 9/6 | 1 | 12 | 46 | 19 | 4 | Latin with accents | 110 | 1 | enu |
+| 4 | Spanish | esp | 15/3 | 3 | 9 | 43 | 27 | 4 | Latin with accents | 105 | 1 | esp |
+| 5 | Simplified Chinese | chs | 2/27 | 26 | 2 | 36 | 31 | 1 | Han | 810 | 47 | enu |
+| 6 | Traditional Chinese | cht | 3/30 | 27 | 3 | 37 | 35 | 2 | Han | 812 | 49 | enu |
+| 7 | Korean | kor | 1/28 | 28 | 18 | 52 | 39 | 6 | Hangul | 614 | 26 | enu |
+| 8 | Portuguese | ptg | 17/11 | 8 | 25 | 59 | 43 | 4 | Latin with accents | 112 | 2 | enu |
+| 9 | Italian | ita | 16/10 | 4 | 16 | 50 | 47 | 4 | Latin with accents | 101 | 1 | enu |
+| 10 | Russian | rus | 28/22 | 5 | 27 | 61 | 51 | 4 | Cyrillic | 156 | 0 | enu |
+| 11 | Czech | csy | 10/4 | 10 | 4 | 38 | 55 | 4 | Latin with accents | 115 | 2 | enu |
+| 12 | Dutch | nld | 11/5 | 9 | 22 | 56 | 59 | 4 | Latin with accents | 100 | 1 | enu |
+| 13 | Swedish | sve | 22/16 | 7 | 31 | 65 | 63 | 4 | Latin with accents | 101 | 0 | enu |
+| 14 | Danish | dan | 21/15 | 6 | 5 | 39 | 67 | 4 | Latin with accents | 102 | 0 | enu |
+| 15 | Norwegian | nor | 25/19 | 11 | 23 | 57 | 71 | 4 | Latin with accents | 102 | 0 | enu |
+| 16 | Finnish | fin | 27/21 | 12 | 11 | 45 | 75 | 4 | Latin with accents | 98 | 0 | enu |
+| 17 | Croatian | hrv | 20/14 | 13 | 13 | 47 | 79 | 4 | Latin with accents | 103 | 2 | enu |
+| 18 | Slovenian | slv | 14/8 | 14 | 29 | 63 | 83 | 4 | Latin with accents | 103 | 1 | enu |
+| 19 | Hungarian | hun | 12/1 | 15 | 14 | 48 | 87 | 4 | Latin with accents | 113 | 0 | enu |
+| 20 | Polish | plk | 8/2 | 16 | 24 | 58 | 91 | 4 | Latin with accents | 109 | 0 | enu |
+| 21 | Greek | ell | 19/13 | 17 | 7 | 41 | 95 | 4 | Greek | 159 | 0 | enu |
+| 22 | Slovak | sky | 13/7 | 18 | 28 | 62 | 99 | 4 | Latin with accents | 120 | 1 | enu |
+| 23 | Turkish | trk | 31/25 | 19 | 33 | 67 | 103 | 4 | Latin with accents | 106 | 0 | enu |
+| 24 | Latvian | lvi | 23/17 | 20 | 20 | 54 | 107 | 4 | Latin with accents | 116 | 0 | enu |
+| 25 | Estonian | eti | 26/20 | 21 | 10 | 44 | 111 | 4 | Latin with accents | 105 | 0 | enu |
+| 26 | Lithuanian | lth | 24/18 | 22 | 19 | 53 | 115 | 4 | Latin with accents | 110 | 0 | enu |
+| 27 | Ukrainian | ukr | 29/23 | 23 | 34 | 68 | 119 | 4 | Cyrillic | 158 | 2 | enu |
+| 28 | Serbian | srb | 18/12 | 24 | 30 | 64 | 123 | 4 | Latin with accents | 105 | 1 | enu |
+| 29 | Thai | tha | 6/32 | 29 | 32 | 66 | 127 | 5 | Thai | 173 | 0 | enu |
+| 30 | Bulgarian | bgr | 32/26 | 31 | 1 | 35 | 135 | 4 | Cyrillic | 151 | 0 | enu |
+| 31 | Indonesian | ind | 4/31 | 34 | 15 | 49 | 143 | 4 | Latin | 95 | 0 | enu |
+| 32 | Malay | msl | 5/29 | 35 | 21 | 55 | 139 | 4 | Latin | 95 | 0 | enu |
+| 33 | Romanian | rom | 30/24 | 36 | 26 | 60 | 131 | 4 | Latin with accents | 104 | 1 | enu |
 
 ### What the resources establish
 
@@ -179,30 +188,40 @@ are distinguished by LC and style name. The unmatched count excludes
 NUL, CR and LF. Other resources, unused messages or additional formatting
 may account for gaps. These counts cannot establish how many labels render correctly.
 
-Both short English drafts have candidate glyphs in every pair. No
-inspected index contains U+221E. Do not rely on an infinity character,
-a generic Unicode font, scaling or English text as a universal fallback.
-See [stock OSD constraints](../../../docs/tooling/pen-f/RESOURCES.md).
+The probe verifies both selected notices and both English notices
+against each active font. Bank 51 (face 11, slots 3 and 4) indexes all
+eight distinct characters in the Japanese pair, including Latin AFL.
+The [space study](../code_space/evidence.json) checks all nine Japanese
+strings, including the three errors and possible later SD indicator.
+All 36 distinct characters have descriptors, including 33 outside ASCII.
+Its saved subset lists only the code points needed by our strings. The
+[input-free test](../code_space/test_evidence.py) rejects unverified
+characters and simulates a missing 効 (U+52B9). No inspected index
+contains U+221E. See [stock OSD constraints](../../../docs/tooling/pen-f/RESOURCES.md).
 
 ## Proposed catalogue and fallback
 
-Keep an original, separately versioned UTF-8 catalogue with the Snap
-presentation sources. Key entries by validated mode ID, cross-check
-the tag, and require both message meanings for all 34 entries. Never
-index by menu position or LC. Generate bounded, terminated wide strings
-only after reviewing translations, glyph coverage, shaping, escaping
-and maximum rendered width per style and layout. Use immutable, separately
-owned resources. No stock string ID, free space, installation format
-or persistent storage is assigned here.
+Use setting 1509 and its validated resource tag. ID 0 (jpn) selects
+Japanese, 4 (esp) Spanish and 1 (enu) English. IDs 2, 3 and 5–33 use
+the same English strings as ID 1, with the current menu font. Neither
+menu position nor LC identifies the active text. Hide a stale notice
+during reload and reject invalid IDs, mismatched tags and incomplete
+loads. English fallback applies only to a valid pair.
 
-When the string is absent, unsafe or too wide, use a small original
-monochrome pictogram in the same dedicated area. A crossed-out focus
-bracket means focus lock suppressed. A crossed-out button outline means
-the whole press was blocked. Use shape and a visible slash without text
-or colour dependence. Avoid the stock focus-confirmation symbol and any
-suggestion that exposure has locked. Check legibility and interpretation
-on both surfaces, including low contrast and short display times.
-If neither asset is qualified, omit the transient notice and keep the
-true status. The icon cannot replace translation coverage. The preview
-uses original CSS shapes. Translation review, icon comprehension and
-physical display tests remain open.
+The [budget](../code_space/README.md#owner-language-policy-of-2026-12-22)
+counts terminated UTF-16LE. The two strings take 54 bytes in English,
+60 in Spanish and 24 in Japanese. The six offsets add 12 bytes, giving
+150 bytes already included in the 328-byte title and message pool.
+Reuse stock fonts with zero additional font bytes. No stock string ID,
+placement address or writable camera storage is assigned here.
+
+If the text cannot fit, the preview can show a crossed-out focus bracket
+or a crossed-out button for the corresponding action. These original CSS
+shapes are a separate layout control. If no asset is qualified, omit the
+transient notice and keep the actual status.
+
+**Open physical checks.** Review wording, shape, spacing, clipping, icon
+comprehension and one-second legibility on LCD and EVF after language
+and panel changes. If stock Japanese glyph reuse fails on the camera,
+drop only Japanese and use English for ID 0. Keep Spanish for ID 4.
+Recheck layout and the budget before proceeding. Do not add font data.

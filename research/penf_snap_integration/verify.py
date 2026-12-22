@@ -86,6 +86,7 @@ def run(native=False, source=None, browser=None, log=print, *, controller_only=F
         raise RuntimeError("Run with Python assertions enabled")
     files = sorted(p for p in HERE.iterdir() if p.suffix in (".py", ".js")
                    and not p.name.startswith("test_"))
+    files.append(HERE / "afl_assignments/languages.py")
     local = dict(
         integration_sources=fingerprints(files),
         model_sources=fingerprints(FOCUS / f"{name}.py" for name in MODEL),

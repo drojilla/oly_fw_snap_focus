@@ -1,10 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 804"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 1004"
      role="img" aria-labelledby="title description">
   <title id="title">Snap blocks focus lock and keeps a separate exposure lock</title>
   <desc id="description">For a verified press while Focusing or Ready, exposure lock retains its hold or toggle.
     Focus lock alone runs neither lock and shows AFL blocked. In simulated combined
     assignments, a separable press runs only AEL and shows AFL blocked. An inseparable
-    press runs neither lock and shows Button blocked. Stock receives its own releases.
+    press runs neither lock and shows Button blocked. Spanish menus show AFL bloqueado
+    and Botón bloqueado. Japanese menus show AFL無効 and ボタン無効. All other menus
+    show English notices. Stock receives its own releases.
     Ambiguous lock presses and contradictory releases go to stock without a prediction.
     Snap accepts the release of its own Fn shortcut even without an event number.
     Possible AFL prevents activation. Unknown AEL permits activation but a toggle
@@ -15,7 +17,7 @@
     .group { fill: #515151; font-size: 22px; font-weight: bold; }
     .message { font-weight: bold; }
   </style>
-  <rect width="1120" height="804" fill="#ffffff"/>
+  <rect width="1120" height="1004" fill="#ffffff"/>
   <rect width="1120" height="68" fill="#222222"/>
   <g class="header">
     <text x="36" y="43">Button action in MF</text>
@@ -58,4 +60,19 @@
   <text x="490" y="740">Stock gets it. No unlock is assumed.</text>
   <text x="36" y="782">Fn release without a number</text>
   <text x="490" y="782">Snap accepts its own shortcut release.</text>
+  <rect y="804" width="1120" height="56" fill="#222222"/>
+  <g class="header">
+    <text x="36" y="840">Menu language</text>
+    <text x="436" y="840">Focus lock blocked</text>
+    <text x="780" y="840">Whole button blocked</text>
+  </g>
+  <text x="36" y="896">Spanish</text>
+  <text x="436" y="896" lang="es">AFL bloqueado</text>
+  <text x="780" y="896" lang="es">Botón bloqueado</text>
+  <text x="36" y="940">Japanese</text>
+  <text x="436" y="940" lang="ja">AFL無効</text>
+  <text x="780" y="940" lang="ja">ボタン無効</text>
+  <text x="36" y="984">English and all others</text>
+  <text x="436" y="984">AFL blocked</text>
+  <text x="780" y="984">Button blocked</text>
 </svg>

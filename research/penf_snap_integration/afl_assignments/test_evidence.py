@@ -3,9 +3,13 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+import sys
 import unittest
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from afl_assignments import languages
+
 RAW = (HERE / "evidence.json").read_bytes()
 DATA = json.loads(RAW)
 KEYS = {int(row["callback"]["logical"], 16): row for row in DATA["assignments"]}
@@ -195,19 +199,46 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual([(r["requests"], r["status"]) for r in menu["controls"]],
                          [([42], 0), ([42, 8], 0), ([0], 0)])
 
+    def test_notice_catalogue_for_every_active_pair(self):
+        self.assertEqual(languages.NOTICES, {
+            "enu": {"focus": "AFL blocked", "button": "Button blocked"},
+            "esp": {"focus": "AFL bloqueado", "button": "Botón bloqueado"},
+            "jpn": {"focus": "AFL無効", "button": "ボタン無効"},
+        })
+        self.assertEqual(languages.TAGS, [r["tag"] for r in LANGS])
+        for row in LANGS:
+            mode, tag = row["mode"], row["tag"]
+            expected = tag if tag in ("esp", "jpn") else "enu"
+            self.assertEqual(languages.notice_language(mode, tag), expected)
+            for kind, text in languages.NOTICES[expected].items():
+                self.assertEqual(languages.notice_asset(mode, tag, kind), text)
+                self.assertEqual(languages.notice_asset(mode, tag, kind, fits=False), "icon-" + kind)
+
+    def test_incoherent_resources_do_not_select_english(self):
+        for mode, tag in ((-1, "rom"), (34, "enu"), (False, "jpn"), (True, "enu"),
+                          (4.0, "esp"), ("4", "esp"), (0, "enu"), (4, "deu"), (2, None)):
+            self.assertIsNone(languages.notice_language(mode, tag))
+            for kind in ("focus", "button"):
+                self.assertIsNone(languages.notice_asset(mode, tag, kind))
+        self.assertIsNone(languages.notice_asset(1, "enu", "unknown"))
+
     def test_documented_inventory_and_key_table(self):
         def rows(path):
             for line in (HERE / path).read_text(encoding="utf-8").splitlines():
                 if line.startswith("| "):
                     yield [x.strip() for x in line.strip("|").split("|")]
 
+        messages = [r[1:] for r in rows("NOTICE.md") if r[0] in ("Focus lock", "Entire assignment")]
+        self.assertEqual(messages, [[languages.NOTICES[tag][kind] for tag in ("enu", "esp", "jpn")]
+                                    for kind in ("focus", "button")])
         inventory = [r for r in rows("NOTICE.md") if r[0].isdigit()]
         self.assertEqual(len(inventory), 34)
         for text, record in zip(inventory, LANGS):
             self.assertEqual(text[:1] + text[2:9] + text[10:], list(map(str, [
                 record["mode"], record["tag"], "/".join(map(str, record["menu_indexes"])),
                 record["lc"], record["string_bank"], record["font_bank"], record["font_id"],
-                record["primary"], record["unique_glyphs"], record["unmatched_units"]])))
+                record["primary"], record["unique_glyphs"], record["unmatched_units"],
+                languages.notice_language(record["mode"], record["tag"])])))
         presses = [r for r in rows("README.md") if len(r) == 6 and r[3] == "AE / AF"]
         self.assertEqual(len(presses), len(KEYS))
         for row in presses:

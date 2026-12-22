@@ -369,7 +369,7 @@ INFO layouts, overlays, clipping, glyphs and hide timing on both. Check
 whether skipped/coalesced updates can leave old content on either surface.
 Any future integration would also require evidence for lens readiness,
 timeout, interruption, sleep, video, bank changes, AF and HSL regressions.
-The [preview's 246 LCD/EVF views](../penf_snap_integration/README.md#checks) are model checks.
+The [preview's 264 LCD/EVF views](../penf_snap_integration/README.md#checks) are model checks.
 
 ## Reproduction and limits
 

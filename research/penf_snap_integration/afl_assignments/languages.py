@@ -8,6 +8,7 @@ from struct import pack, pack_into, unpack_from
 from coexistence_stock import probe as stock
 from check_focus_display import label
 from penf_emulator import IMAGE, Region, execute, image_region
+from snap_focus_locks import TAGS
 from stock_inputs import require
 from stock_mode import MODE_OBJECT
 
@@ -23,6 +24,36 @@ LANGUAGE_WINDOWS = {
 }
 SETTING, GETTER, SETTER, LOAD, LOG = 1509, 0x607359EF, 0x607363B3, 0x60735E1C, 0x60D1075C
 STRINGS = 2892
+
+# Original Snap text. Keep the two meanings separate from the stock lock routes.
+NOTICES = {
+    "enu": {"focus": "AFL blocked", "button": "Button blocked"},
+    "esp": {"focus": "AFL bloqueado", "button": "Botón bloqueado"},
+    "jpn": {"focus": "AFL無効", "button": "ボタン無効"},
+}
+
+
+def notice_language(mode, tag):
+    """Select by setting 1509 after checking the active resource tag."""
+    if type(mode) is not int or not 0 <= mode < len(TAGS) or TAGS[mode] != tag:
+        return None
+    return {0: "jpn", 4: "esp"}.get(mode, "enu")
+
+
+def notice_asset(mode, tag, kind, *, fits=True):
+    language = notice_language(mode, tag)
+    if language is None or kind not in NOTICES[language]:
+        return None
+    return NOTICES[language][kind] if fits is True else "icon-" + kind
+
+
+def check_glyphs(strings, index):
+    """Return only the code points used by our text, never the stock font data."""
+    required = set(map(ord, "".join(strings)))
+    missing = required - index
+    if missing:
+        raise ValueError("Missing stock glyphs " + ", ".join(f"U+{cp:04X}" for cp in sorted(missing)))
+    return sorted(required)
 
 
 @lru_cache(maxsize=1)
@@ -76,7 +107,7 @@ def glyph_index(font, font_id):
     return primary, slots, glyphs
 
 
-def resource(strings, fonts, common_ids):
+def resource(mode, strings, fonts, common_ids):
     text, font = bank(strings), bank(fonts)
     # Pointers at +0 and +4 bound the string index and locate the style table.
     first, style = unpack_from("<II", text)
@@ -90,7 +121,9 @@ def resource(strings, fonts, common_ids):
     ident = common_ids[name]
     primary, slots, glyphs = glyph_index(font, ident)
     used = set(map(ord, text[8:first-TEXT].decode("utf-16le"))) - {0, 10, 13}
-    require(set(map(ord, "AFL blockedButton blocked")) <= glyphs, "Missing draft Latin glyph")
+    language = notice_language(mode, name)
+    require(language is not None, "Unexpected setting 1509 and font tag pair")
+    check_glyphs((*NOTICES[language].values(), *NOTICES["enu"].values()), glyphs)
     ranges = {"Latin extended": (0xC0, 0x250), "Greek": (0x370, 0x400),
               "Cyrillic": (0x400, 0x500), "Thai": (0xE00, 0xE80), "Kana": (0x3040, 0x3100),
               "Han": (0x4E00, 0xA000), "Hangul": (0xAC00, 0xD7B0)}
@@ -126,7 +159,7 @@ def inventory():
     common_ids = {font_name(common, p+2): unpack_from("<H", common, p)[0]
                   for p in range(start, start + 34*78, 78)}
     rows = [dict(mode=mode, lc=codes[mode], menu_indexes=[order.index(mode) for order in orders],
-                 **resource(strings[mode], fonts[mode], common_ids)) for mode in range(34)]
+                 **resource(mode, strings[mode], fonts[mode], common_ids)) for mode in range(34)]
     require(len({row["tag"] for row in rows}) == 34, "Repeated resource name")
     return dict(osd_sha256=OSD_SHA, common_sha256=stock.digest(bank(0)), strings_per_bank=STRINGS,
                 excluded_lc=sorted(set(range(40)) - set(codes.values())), rows=rows)

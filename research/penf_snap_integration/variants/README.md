@@ -59,7 +59,7 @@ editor and the three COLOR profiles intact. Here HSL means the separate
   under `patches/hsl` or read `hsl-reproduction.json` and blocks
   `subprocess.Popen`. The
   controller function hash, Python decisions (548 scenarios, 7,242 events),
-  routing, demo and 123 frame records match the respective
+  routing, demo and 132 frame records match the respective
   [offline digests](../integration-evidence.json). For each preset a synthetic
   confirmation precedes a restart with the same record and a comparison with
   a fresh body. Only the former remembers the selection. Both lose confirmation,
@@ -190,7 +190,7 @@ The first choice is an unchanged stock OSD. [Stock resources](../../../docs/tool
 include fonts, bitmap letters and a text formatter at `0x60bc1fbf`.
 Qualify a bounded label with separately owned data in main, correct
 alignment, layers, glyphs, clipping and translations. The
-[34-language study](../afl_assignments/NOTICE.md#what-the-resources-establish)
+[stock font survey](../afl_assignments/NOTICE.md#what-the-resources-establish)
 found no U+221E in the inspected indexes. Verify an alternative such as
 a reviewed short infinity label before offering that preset. No stock
 string, bitmap or panel slot has been assigned to Snap.

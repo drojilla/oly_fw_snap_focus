@@ -78,6 +78,12 @@ until you release it. A toggle lasts until the next press.
 
 The [one-second notices](../../../research/penf_snap_integration/afl_assignments/NOTICE.md#behaviour-and-placement)
 describe what Snap blocked. Neither confirms exposure lock.
+The [preview](../../../research/penf_snap_integration/USER-GUIDE.md#what-the-notices-mean)
+shows Spanish or Japanese when the matching menu is selected. All other
+menu languages use English. Both displays still need physical checks.
+If the stock Japanese font cannot show the notices, only the Japanese
+menu will switch to English notices. Spanish stays available.
+
 [Sleep clears the simulated AEL toggle](../../../research/penf_snap_integration/afl_assignments/README.md#sleep-and-the-ael-toggle).
 
 **When you release a button**, a matching release follows the original

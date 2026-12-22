@@ -2,7 +2,7 @@
 const lockNotice = document.createElement('span');
 lockNotice.id = 'lockNotice';
 const lockLanguage = find('lockLanguage');
-for (const [mode, row] of Object.entries(lockCatalogue)) {
+for (const [mode, row] of Object.entries(lockMenus)) {
   lockLanguage.add(new Option(row.tag.toUpperCase(), mode));
 }
 lockLanguage.value = '1';
@@ -42,8 +42,8 @@ function showNotice(asset, lifetime) {
 
 function tryBlock(kind) {
   if (saved) return;
-  const language = lockCatalogue[lockLanguage.value];
-  showNotice(language ? language[kind] : 'icon-' + kind, 1000);
+  const language = lockMenus[lockLanguage.value]?.language;
+  showNotice(lockCatalogue[language]?.[kind], 1000);
 }
 lockLanguage.onchange = clearNotice;
 find('blockFocus').onclick = () => tryBlock('focus');

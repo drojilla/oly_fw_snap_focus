@@ -2,26 +2,23 @@
 
 from math import ceil
 
+from afl_assignments import languages
+
 # Draft translations are test inputs, pending linguistic and physical review.
 # A common SNAP heading, five localized messages, three additional errors
 # and a separate experimental indicator for the later SD step.
 HEADING = "SNAP"
 DISTANCES = ("1", "1.5", "2", "2.5", "3.5", "5", "INF", "m")
 DRAFTS = {
-    "enu": ("Focusing", "Ready", "Unavailable", "AFL blocked", "Button blocked",
+    "enu": ("Focusing", "Ready", "Unavailable", *languages.NOTICES["enu"].values(),
             "Focus error", "Timed out", "Out of tolerance", "Experimental"),
-    "esp": ("Enfocando", "Listo", "No disponible", "AFL bloqueado", "Botón bloqueado",
+    "esp": ("Enfocando", "Listo", "No disponible", *languages.NOTICES["esp"].values(),
             "Error de enfoque", "Tiempo agotado", "Fuera de tolerancia",
             "Experimental"),
-    "jpn": ("ピント合わせ中", "準備完了", "使用不可", "AFL無効", "ボタン無効",
+    "jpn": ("ピント合わせ中", "準備完了", "使用不可", *languages.NOTICES["jpn"].values(),
             "ピントエラー", "時間切れ", "許容範囲外", "テスト"),
 }
 COUNTS = {"en": 1, "three": 3, "all_comparison": 34}
-
-
-def choose(mode):
-    # Setting 1509, independent of the two market-specific menu orders.
-    return {0: "jpn", 4: "esp"}.get(mode, "enu")
 
 
 def wide(strings):
@@ -47,31 +44,36 @@ def non_ascii(strings):
 
 def glyphs():
     import json
-    from afl_assignments import languages
     from verify import HERE, compare
 
     stock = languages.inventory()
     saved = json.loads((HERE / "afl_assignments/evidence.json").read_bytes())["languages"]
     compare(stock, saved, "language and font inventory")
-    counts = dict.fromkeys(DRAFTS, 0)
+    modes = {tag: [] for tag in DRAFTS}
+    japanese = DRAFTS["jpn"]
+    verified = None
     missing = {}
     for row in stock["rows"]:
         mode = row["mode"]
-        tag = choose(mode)
-        if mode in (0, 1, 4) and row["tag"] != tag:
+        tag = languages.notice_language(mode, row["tag"])
+        if tag is None:
             raise ValueError("Unexpected language mapping")
         _, _, index = languages.glyph_index(languages.bank(row["font_bank"]), row["font_id"])
-        # English-only must work even in the Spanish and Japanese banks.
+        # Also check English in the active bank if Japanese has to be dropped.
         required = (HEADING, *DISTANCES, *DRAFTS[tag], *DRAFTS["enu"])
         absent = set(map(ord, "".join(required))) - index
         if absent:
             missing[str(mode)] = sorted(absent)
-        counts[tag] += 1
-    if missing:
+        if tag == "jpn":
+            verified = languages.check_glyphs(japanese, index)
+        modes[tag].append(mode)
+    if missing or not verified:
         raise ValueError(f"Uncovered code points in candidate font indexes {missing}")
-    japanese = DRAFTS["jpn"]
     sizes = [len(non_ascii(japanese[:n])) for n in (5, 8, 9)]
-    return dict(selected=counts, missing=missing, font_banks=len(stock["rows"]),
+    return dict(selected={tag: len(ids) for tag, ids in modes.items()}, notice_modes=modes,
+                notice_bytes={tag: wide(pair.values()) for tag, pair in languages.NOTICES.items()},
+                missing=missing, font_banks=len(stock["rows"]), new_font_bytes=0,
+                verified_japanese=verified,
                 japanese_bank=stock["rows"][0]["font_bank"],
                 japanese_non_ascii=sizes, own_glyphs_16=[36 * n for n in sizes],
                 own_glyphs_32=[132 * n for n in sizes])

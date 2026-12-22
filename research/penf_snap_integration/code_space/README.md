@@ -1,13 +1,12 @@
 # Snap code space on stock PEN-F 3101
 
-**Investigate the 17 mm version with English, Spanish and Japanese first.**
+**The 17 mm design uses English, Spanish and Japanese notices.**
 Keep the 1,370-byte controller experiment in one piece, use stock glyphs,
 keep calibration in main and leave SD loading out. English is the default
 for every other menu language. With the smaller adapter estimates this
-uses **5,632 of 7,232 candidate bytes** including alignment. Only 32 bytes
-remain in the tightest group. If actual sizing or glyph support rules
-out three languages, the owner accepts English alone. It saves 444 bytes
-overall but cannot enlarge that particular group.
+uses **5,632 of 7,232 candidate bytes** including alignment. The total
+margin is 1,600 bytes. Only 32 remain in the tightest group. If Japanese
+glyph reuse fails on the camera, drop only Japanese. Keep Spanish.
 
 **Zero bytes are qualified for use.** The larger adapter estimates exceed
 supply even with English alone. A later SD design leaves 532 bytes in the
@@ -17,12 +16,12 @@ Neither version is ready to build or test on a camera.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [round fourteen integration report](../PLAN.md#round-fourteen-digest-changes).
+replay pins the [notice language integration report](../PLAN.md#notice-languages-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
-No BIN, device access, physical test or change to stock, HSL, existing
-controller sources or reports was involved. All intervals are half-open.
+No BIN, device access, physical test or change to stock, HSL or existing
+controller sources was involved. All intervals are half-open.
 
 ## What was measured
 
@@ -59,15 +58,16 @@ It cannot fit with its own data in section 3. The inline version fits
 section 1 alone by 22 bytes, leaving too little for the local observers.
 
 **Modeled execution.** Both final copies match the Python model across
-548 controller scenarios and 7,242 events, 2,620 routing cases and 123
+548 controller scenarios and 7,242 events, 2,620 routing cases and 132
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
 There were 31,119 event calls per copy. Identical packed state and event
 bytes reuse a result only within that copy, with 4,932 distinct inputs
 run in fresh GNU processes. The longest observed calls used 131 and 155
 instructions respectively, including the caller, under a limit of 500.
-No camera or stock code runs in this part. The existing display scenarios
-exercise the controller contract. They do not render these new drafts.
+No camera or stock code runs in this part. The display comparisons
+include both notices in all three languages and English fallback.
+Desktop layout is checked separately in the [preview](../README.md#checks).
 
 The caller supplies a0 for state and a1 for the read-only event. d0 returns
 the status and d1 is scratch. The experiment checks a0, a1, d2, d3, a2,
@@ -242,16 +242,19 @@ measurements.
 
 ### Owner language policy of 2026-12-22
 
-Use setting 1509, with ID 0 selecting Japanese and 4 Spanish. ID 1 and
-the other 31 menu IDs use English. The owner accepts English alone if
-the three languages cannot fit. Full localization is only a comparison.
+Use [setting 1509](../afl_assignments/NOTICE.md#stock-inventory), with ID 0
+selecting Japanese and 4 Spanish. ID 1 and the other 31 menu IDs use
+English. English alone and full localization are cost comparisons only.
 Check a coherent active font and resource generation before painting.
 A failed or partial load must suppress stale output. No change to menu
 languages, lookup order or stock strings is proposed.
 
 [The literal fixtures](catalogue.py) measure a shared SNAP title and
 localized Focusing, Ready, Unavailable, AFL blocked and Button blocked.
-The translations are drafts. Store terminated UTF-16LE with five u16
+They import the two [notice strings per language](../afl_assignments/languages.py)
+from the preview catalogue. Together the six notices occupy 138 bytes
+plus 12 bytes for offsets within the 328-byte pool. The other localized
+states are sizing drafts. Store terminated UTF-16LE with five u16
 offsets per language. The title occupies 10 bytes once. Excluding it,
 the five strings take 108 English, 120 Spanish and 60 Japanese bytes.
 The table also reserves the [existing error states](../../penf_snap_focus/snap_focus_ui.py)
@@ -269,22 +272,25 @@ are implied.
 
 **Glyph cost.** Rebuilding the [resource inventory](../afl_assignments/languages.py)
 and checking the selected text and English in every active bank found
-zero missing candidate code points. Bank 51 covers the Japanese drafts.
-Budget **zero new glyph bytes** if stock rendering works. An indexed
+zero missing candidate code points. Bank 51 covers all 36 distinct
+characters in the nine Japanese strings. The [saved report](evidence.json)
+pins the code points tested, the menu IDs for each notice language
+and the byte counts. Budget **zero new glyph bytes**. An indexed
 width, height and pointer do not prove the live style, glyph appearance,
 spacing or legibility. Use the draft INF form pending review because
 U+221E was absent in the surveyed indexes.
 
-If Japanese cannot reuse stock glyphs, the six items need 19 distinct
+For comparison, the six items need 19 distinct
 non-ASCII Japanese glyphs. Including the three errors gives 31 and
 adding Experimental gives 33. At one bit per pixel plus a four-byte
 code point and offset record per cell, a separate 16×16 set costs
 684 / 1,116 / 1,188 bytes respectively. At 32×32 it costs
 2,508 / 4,092 / 4,356. These exclude drawing code, alignment between
 fragments and artwork qualification. Even 1,116 exceeds the largest
-remaining first-version gap of 516. **Choose English alone if reuse
-fails** instead of assuming a new font fits. Verify English with each
-menu font on both displays too.
+remaining first-version gap of 516. These hypothetical font costs
+receive no allocation. If stock Japanese rendering fails on the LCD
+or EVF, use English for ID 0 and keep Spanish for ID 4. Recheck that
+two-language layout separately. Do not add font data.
 
 ### Other read-only data, writable state and stack
 
@@ -354,7 +360,7 @@ The following groups are an arithmetic fit test. They allocate no
 addresses. Keep preferences volatile, default off and unassigned,
 retain the original stock COLOR and focus paths, and require a validated
 first-generation M.Zuiko Digital 17 mm f/1.8 identity. Start with the
-three-language design and keep English-only as the approved fallback.
+three-language design and verify physical glyph reuse on both displays.
 Carry the inline copy forward only after revalidating it against the
 controller revision chosen for integration.
 
@@ -459,7 +465,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `5cb6cb6f82a251d1c4fcb420eba3159b848be4293188066878fe7a041cee4cbc` |
+| Integration report | `418232f41ce8303ea597f3171bf0e8636f6d2e94ca29836d4ced5093fa032eb2` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |
@@ -500,7 +506,7 @@ task in the roadmap and the earlier code-space study item.
 `ROADMAP.md`
 
 ```md
-- [ ] Review [Snap messages](research/penf_snap_integration/code_space/README.md) in English, Spanish and Japanese. Use English for other menus or English alone if space requires.
+- [ ] Check [Snap notices](research/penf_snap_integration/afl_assignments/NOTICE.md) in English, Spanish and Japanese and verify English fallback on both displays.
 - [x] Study [stock code space](research/penf_snap_integration/code_space/README.md) for Snap without HSL.
 - [ ] Qualify stock section ownership, actual adapter sizes, guards, stack and volatile RAM before placement.
 ```

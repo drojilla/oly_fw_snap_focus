@@ -182,7 +182,7 @@ class LockRouting(unittest.TestCase):
         self.body.open_setup()
         self.assertIsNone(notice.paint(1401))
 
-    def test_all_menu_languages(self):
+    def test_adapter_notice_inputs_before_localization(self):
         rows = DATA["languages"]["rows"]
         self.assertEqual(len(CATALOGUE), 34)
         for row in rows:
@@ -194,10 +194,14 @@ class LockRouting(unittest.TestCase):
                 self.assertEqual(notice_asset(mode, "?", kind), icon)
                 self.assertEqual(notice_asset(mode, tag, kind, fits=False), icon)
 
-    def test_preview_includes_both_icon_and_text_frames(self):
-        from preview import all_scenarios
-        assets = {f.get("notice") for group in all_scenarios().values() for f in group}
-        self.assertEqual(assets, {None, "icon-focus", "icon-button", "AFL blocked", "Button blocked"})
+    def test_preview_localizes_live_decisions_and_keeps_icon_controls(self):
+        from workflow import lock_preview
+        frames = lock_preview()
+        self.assertEqual([f.get("notice") for f in frames], [
+            None, "AFL blocked", "Button blocked", None, "AFL bloqueado", "Botón bloqueado",
+            None, "AFL無効", "ボタン無効", None, "AFL blocked", "Button blocked", None,
+            "icon-focus", "icon-button", None, None])
+        self.assertEqual([f["remaining"] for f in frames if "notice" in f], [1000] * 10)
 
 
 class EdgeCases(unittest.TestCase):
@@ -495,7 +499,7 @@ class EdgeCases(unittest.TestCase):
         self.assertIsNone(body.display(ui_ms=1250).notice)
         self.assertEqual(body.status, "pending")
 
-    def test_explicit_catalogue_fallback_for_each_meaning(self):
+    def test_adapter_retains_distinct_icon_inputs_before_localization(self):
         for mode, (_, assets) in CATALOGUE.items():
             if mode != 1:
                 self.assertEqual(assets, {"focus": "icon-focus", "button": "icon-button"})

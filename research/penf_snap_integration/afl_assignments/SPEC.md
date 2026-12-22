@@ -47,6 +47,21 @@ The forced-arrow tests do not justify intercepting navigation or colour
 editing. A blocked action must not suppress ordinary shutter, mode, movie,
 playback or sleep events. A separate stock takeover always wins.
 
+### Notice selection
+
+Localize only a live focus or whole-button decision. Keep the one-second
+deadline and warning priority on both displays. Validate the active
+setting 1509 ID, resource tag and load generation against the
+[stock inventory](NOTICE.md#stock-inventory). Use Japanese for 0,
+Spanish for 4 and English for 1, 2, 3 and 5–33. A reload cancels the
+old notice. Unknown or incoherent resources must suppress stale text.
+Use a qualified icon only if the text cannot fit. Never change lock
+ownership, exposure or focus status to accommodate the notice.
+
+Reuse stock glyphs. Verify the [six strings](NOTICE.md) on the LCD and
+EVF in the physical phase. If Japanese rendering fails, drop only
+Japanese and route ID 0 to English. Keep Spanish and add no font data.
+
 ### Edge ownership
 
 Match each release to the key, original binding and down generation.

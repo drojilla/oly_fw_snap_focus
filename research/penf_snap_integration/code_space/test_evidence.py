@@ -6,6 +6,7 @@ from struct import pack
 import unittest
 
 import probe
+from afl_assignments import languages
 from probe import HERE, budget, catalogue, supply
 
 
@@ -13,7 +14,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "e609fcdb19e7df2a381eb28b59a91e07992535ac323ad19f3988d79235eb9ef2":
+        if sha256(raw).hexdigest() != "6011e28903704fa8f98f223b9fe54ad93be302a85dcfa474365bc11dd507a871":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]
@@ -28,7 +29,7 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(pins["engine_sha256"], probe.verify.ENGINE_SHA256)
         self.assertEqual(pins["integration_sha256"], probe.BASELINE)
         for path, digest in pins["sources"].items():
-            if (probe.ROOT / path).parent == HERE:
+            if (probe.ROOT / path).parent == HERE or path.endswith("/afl_assignments/languages.py"):
                 self.assertEqual(probe.digest((probe.ROOT / path).read_bytes()), digest)
         self.assertEqual(self.report["physical_tests"], 0)
         self.assertFalse(self.report["release_qualified"] or self.report["hybrid_qualified"])
@@ -97,7 +98,8 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(split["direct_extra"], 2 * split["crossings"])
         self.assertLess(split["shared_extra"], split["direct_extra"])
         replay = self.report["differential"]
-        self.assertEqual((replay["scenarios"], replay["events"]), (548, 7242))
+        self.assertEqual((replay["scenarios"], replay["events"], replay["display_frames"]),
+                         (548, 7242, 132))
         self.assertEqual(set(replay["outcomes"]), {"inline", "table"})
         for row in replay["outcomes"].values():
             self.assertEqual(row["sha256"], replay["model_sha256"])
@@ -107,11 +109,15 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(probe.measurements(), self.sizes)
 
     def test_owner_policy_and_literal_costs(self):
-        selected = [catalogue.choose(i) for i in range(34)]
-        self.assertEqual((selected[0], selected[1], selected[4]), ("jpn", "enu", "esp"))
-        self.assertEqual(selected.count("enu"), 32)
+        rows = json.loads((probe.LAB / "afl_assignments/evidence.json").read_bytes())["languages"]["rows"]
+        modes = {"enu": [r["mode"] for r in rows if r["mode"] not in (0, 4)], "jpn": [0], "esp": [4]}
         glyphs = self.report["glyphs"]
-        self.assertEqual(glyphs["selected"], {k: selected.count(k) for k in catalogue.DRAFTS})
+        self.assertEqual(glyphs["notice_modes"], modes)
+        self.assertEqual(glyphs["selected"], {"enu": 32, "esp": 1, "jpn": 1})
+        self.assertEqual(glyphs["notice_bytes"], {"enu": 54, "esp": 60, "jpn": 24})
+        self.assertEqual(glyphs["notice_bytes"],
+                         {tag: catalogue.wide(pair.values()) for tag, pair in languages.NOTICES.items()})
+        self.assertEqual(glyphs["new_font_bytes"], 0)
         self.assertEqual((glyphs["missing"], glyphs["japanese_bank"]), ({}, 51))
         self.assertEqual(glyphs["japanese_non_ascii"], [19, 31, 33])
         self.assertEqual(glyphs["own_glyphs_16"], [684, 1116, 1188])
@@ -120,6 +126,20 @@ class SpaceStudy(unittest.TestCase):
             costs = catalogue.costs(option)
             self.assertEqual(sum(costs[k] for k in ("heading", "messages", "offsets")), expected)
         self.assertEqual([catalogue.wide(v[:5]) for v in catalogue.DRAFTS.values()], [108, 120, 60])
+
+    def test_every_japanese_string_uses_verified_bank_51_glyphs(self):
+        # The saved subset covers only our own text. Check the real index again
+        # with probe.py --compare before accepting any new character.
+        checked = set(self.report["glyphs"]["verified_japanese"])
+        strings = catalogue.DRAFTS["jpn"]
+        self.assertEqual((len(strings), len(checked)), (9, 36))
+        for text in strings:
+            with self.subTest(text=text):
+                languages.check_glyphs([text], checked)
+        with self.assertRaisesRegex(ValueError, r"U\+221E"):
+            languages.check_glyphs([*strings, "∞"], checked)
+        with self.assertRaisesRegex(ValueError, r"U\+52B9"):
+            languages.check_glyphs(strings, checked - {ord("効")})
 
     def test_budgets_fit_each_fragment_or_fail_closed(self):
         expected = {"three": (1600, 532), "en": (2044, 1016), "all_comparison": (-4120, -5868)}

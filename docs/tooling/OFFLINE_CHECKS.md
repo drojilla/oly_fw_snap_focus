@@ -14,10 +14,10 @@ need no external network, firmware, camera or GNU MN10300 engine.
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
 discovers 275 tests across 18 modules with Pillow, including nine rendering
-tests. It also runs the first six evidence suites below (54 tests).
+tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
-(75 tests counting each suite once). The `physical` step runs five
+(78 tests counting each suite once). The `physical` step runs five
 [printable chart tests](../../research/penf_snap_focus/physical/test_focus_chart.py)
 without a printer or camera.
 
@@ -28,10 +28,10 @@ without a printer or camera.
 | `storage` | 6 | [Preference storage](../../research/penf_snap_focus/STORAGE.md) |
 | `clutch_source` | 10 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) |
 | `coexistence_stock` | 11 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
-| `afl_assignments` | 12 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [34 menu languages](../../research/penf_snap_integration/afl_assignments/NOTICE.md) |
+| `afl_assignments` | 14 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [three notice languages across 34 stock menu IDs](../../research/penf_snap_integration/afl_assignments/NOTICE.md#stock-inventory) |
 | `calibration_loading` | 9 | [Per-lens calibration loading](../../research/penf_snap_focus/calibration_loading/README.md) |
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
-| `code_space` | 8 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction) |
+| `code_space` | 9 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [notice sizes and Japanese glyph coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) |
 
 Each top-level focus test module also runs directly with `python3 -B`.
 Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with
@@ -52,7 +52,9 @@ Both adapters run against an independent oracle. The default workflow
 runs these tests once through integration discovery.
 
 The integration step requires the pinned UI page and runs 176 tests, 548
-scenarios and 7,242 events. Node.js checks 246 LCD/EVF views for 123 frames.
+scenarios and 7,242 events. Node.js checks 264 LCD/EVF views for 132 frames
+and both notices for every menu ID. Japanese and Spanish use their own
+text. All other menus use English.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
 in the simulation. Physical validation remains open.
 The [tooling tests](../../tests/test_ci_offline.py) compare the workflow

@@ -10,8 +10,8 @@ calibration storage is in scope.
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
 | 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 548 scenarios (7,242 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
-| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 246 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) includes both blocked-button notices. |
-| 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 8 lock frames and 70 preset frames. The console demo produced 26 frames. |
+| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 264 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) includes both blocked-button notices in English, Spanish and Japanese. |
+| 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 17 lock frames and 70 preset frames. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
 
 [The first Snap target](variants/README.md) uses stock COLOR. HSL remains
@@ -27,7 +27,7 @@ No preset has physical acceptance.
 - [Storage evidence](../penf_snap_focus/STORAGE.md) is separate from SF-016. The virtual preference still has no firmware binding.
 - [Calibration staging](../penf_snap_focus/calibration_loading/README.md) needs a qualified worker and additional code space. Built-in lens entries take precedence.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
-- The [lock rules](afl_assignments/SPEC.md) now run offline. [Round nine](CONTROLLER.md#mf-lock-inputs-and-reconciliation) covers changed profiles and escaped AFL requests. Physical button assignments, exposure retention, translations and display delivery remain open.
+- The [lock rules](afl_assignments/SPEC.md) now run offline. [Round nine](CONTROLLER.md#mf-lock-inputs-and-reconciliation) covers changed profiles and escaped AFL requests. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -49,10 +49,60 @@ stock image path unavailable. The [full report](integration-evidence.json)
 and [stock report](stock-evidence.json) contain hashes and counts.
 
 The full view counts require the pinned UI. If the vendored file is
-missing, the runner still verifies the 123 frame records from 12 scenarios.
+missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Notice languages digest changes
+
+For PEN-F E122 stock 3.1 build 3101, compared with
+`4348623299127db972eb613f032947923a42d42f`, the [integration report](integration-evidence.json)
+changes from `5cb6cb6f82a251d1c4fcb420eba3159b848be4293188066878fe7a041cee4cbc`
+to `418232f41ce8303ea597f3171bf0e8636f6d2e94ca29836d4ced5093fa032eb2`.
+The [space study](code_space/evidence.json) changes from
+`e609fcdb19e7df2a381eb28b59a91e07992535ac323ad19f3988d79235eb9ef2`
+to `6011e28903704fa8f98f223b9fe54ad93be302a85dcfa474365bc11dd507a871`.
+The table uses SHA-256 prefixes.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `afl_assignments/languages.py` | `ff53c443bef4` → `5f169f7e29ef` | Select three text pairs by validated setting 1509 and check the active stock font. |
+| `afl_assignments/test_evidence.py` | `166f33681d52` → `e35e597a1eda` | Check all 34 ID and tag pairs, invalid selections, wording and the documented mapping. |
+| `preview.py` | `79a2842ed60c` → `6c90cfcc7ddd` | Separate the menu choices from the three notice languages. |
+| `notice.js` | `89152f5ea64a` → `50b875413bb4` | Resolve both manual controls through the selected menu's text pair. |
+| `dom_test.js` | `20da2207b50e` → `a7fffab19e84` | Exercise both actions in every menu and reject an invalid ID. |
+| `workflow.py` | `6740cc89e119` → `b662114dcf30` | Localize live lock decisions in the desktop replay. Keep the simulated width failure separate. |
+| `test_lock_routing.py` | `b0ecbd1fdc7e` → `ea46f94c4bf8` | Check exact replay order, text, expiry and icon controls. |
+| `verify.py` | `e3058a503bfe` → `9ddf40a1ef5e` | Include the presentation catalogue in the integration source hashes. |
+| Display scenarios | `1610d245351c` → `bf0c5c432c90` | Nine extra frames cover Spanish, Japanese and a German menu with English text. |
+| Python HTML | `10c9143177a0` → `6f7fde51de5f` | Embed the new frames, menu map, text pairs and help. |
+| GNU HTML | `813ac07c2d60` → `3fdf3a6b27ea` | The isolated and stock workflows produce the same updated replay. |
+| `code_space/catalogue.py` | `9f1e10eeee2b` → `e34cd62ff0a6` | Measure the shared strings and record their mapping, sizes and verified Japanese code points. |
+| `code_space/probe.py` | `4fff3fd37f05` → `db141a23207d` | Pin the full integration report. |
+| Compact replay model and both copies | `a4f07a15693d` → `f78dca423531` | Include 132 display frames. Each copy still receives 31,119 calls with 4,932 distinct inputs. |
+| `code_space/test_evidence.py` | `86c0d24161c8` → `d1c116268e7f` | Pin the revised study and test each Japanese string against its verified characters. |
+
+Only display data and source fingerprints changed in the integration
+report. The 548 controller scenarios, 7,242 events, routing, stock and
+HSL results match the previous digests. The [assignment report](afl_assignments/evidence.json)
+retains the stock inventory and both menu orders. Its 105 modeled menu
+cases are independent of the presentation choice.
+
+**Static checks.** The active banks cover both notices for all 34 IDs.
+The [Japanese check](code_space/test_evidence.py) verifies all nine
+strings against the saved subset from bank 51. It rejects a missing
+U+52B9 and a new U+221E. The three-language estimate remains 5,632 of
+7,232 candidate bytes, with 1,600 left or 532 with the proposed SD reader.
+No placement is qualified. If Japanese glyph reuse fails on camera,
+drop only Japanese and keep Spanish. Physical display remains open.
+
+Repeat the [full native comparison](#reproduce-the-current-report)
+and the [space study](code_space/README.md#reproduction). Run
+`python3 -B tools/ci_offline.py` for the input-free tests and
+`python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare`
+to check the stock menu and OSD inputs. Chrome Headless Shell checked
+all 264 desktop views at each of 320, 420 and 820 pixels.
 
 ## Round seventeen digest changes
 
@@ -838,7 +888,7 @@ Each example uses paths relative to its destination.
 `ROADMAP.md`
 
 ```md
-- [ ] Translate both [lock notices](research/penf_snap_integration/afl_assignments/NOTICE.md) for the other 33 menu languages and review glyphs and icon comprehension.
+- [ ] Check both [lock notices](research/penf_snap_integration/afl_assignments/NOTICE.md) in English, Spanish and Japanese and verify English fallback on both displays.
 - [ ] Check the dedicated SNAP label on the physical LCD and EVF across panel changes, MF assist, INFO layouts and idle expiry.
 - [ ] Verify physical button assignments, hold and toggle behaviour, profile changes during a press and exposure retention on PEN-F 3101.
 ```

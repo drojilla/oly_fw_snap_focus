@@ -224,6 +224,7 @@ def workflows(native=False, stock=False):
 
 def lock_preview(native=False, stock=False):
     """Controller replay with a UI clock independent of transport ticks."""
+    from afl_assignments.languages import notice_asset
     from snap_focus_locks import Binding
 
     body = fixture(native)
@@ -238,14 +239,21 @@ def lock_preview(native=False, stock=False):
     frames = [record(body, "A stock exposure hold still works. The distance stays confirmed.")]
     notice = body.locks.notice
 
-    def capture(ms, description):
+    def capture(ms, description, kind=None, *, fits=True):
         display = body.display(ui_ms=ms)
         row = record(body, description)
-        if display.notice:
-            row.update(notice=display.notice, remaining=notice.until-ms)
+        # The adapter owns visibility and expiry. Localize only a live decision.
+        require(bool(display.notice) == bool(kind), "Unexpected notice lifetime")
+        if kind:
+            asset = notice_asset(notice.mode, notice.tag, kind, fits=fits)
+            require(asset, "Missing notice")
+            row.update(notice=asset, remaining=notice.until-ms)
         frames.append(row)
 
-    for index, (mode, tag) in enumerate(((1, "enu"), (4, "esp"))):
+    menus = ((1, "enu", "English", True), (4, "esp", "Spanish", True),
+             (0, "jpn", "Japanese", True), (2, "deu", "German menu, English fallback", True),
+             (1, "enu", "No room for text", False))
+    for index, (mode, tag, label, fits) in enumerate(menus):
         notice.language(mode, tag)
         base = 2000 * index
         focus = Binding(7, profile=2)
@@ -256,10 +264,12 @@ def lock_preview(native=False, stock=False):
                                     edge=edge, ui_ms=base+offset)
             require(result.consumed and not result.calls and body.status == "ready", result)
             if edge == "down":
-                capture(base+offset, "Focus lock alone was blocked. Exposure is unchanged."
-                        if binding == focus else "The simulated actions cannot be separated. Both were blocked.")
+                description = ("Focus lock alone was blocked. Exposure is unchanged."
+                               if binding == focus else "The simulated actions cannot be separated. Both were blocked.")
+                capture(base+offset, f"{label} · {description}", result.notice, fits=fits)
         capture(base+1500, "One second has passed. Only the distance and status remain.")
-    body.lock_edge(0x94, focus, sequence=body.key_clock+1, ui_ms=4000)
+    end = 2000 * len(menus)
+    body.lock_edge(0x94, focus, sequence=body.key_clock+1, ui_ms=end)
     body.observe(Op.AFL_ON, seq=None)
-    capture(4100, "A separate focus lock request got through. The old confirmation is gone.")
+    capture(end+100, "A separate focus lock request got through. The old confirmation is gone.")
     return frames

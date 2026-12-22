@@ -9,7 +9,7 @@ from lab_paths import HERE, ROOT
 from protocol import Op
 from traces import mounted
 from snap_focus_calibration import PRESETS_MM
-from snap_focus_locks import CATALOGUE, notice_asset
+from afl_assignments.languages import NOTICES, TAGS, notice_language
 from snap_focus_ui import display_snap
 
 REVISION = "40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e"
@@ -95,10 +95,10 @@ NOTICE_CONTROLS = """<fieldset>
  <div class="controls">
   <button id="blockFocus">Try focus lock</button>
   <button id="blockButton">Try inseparable locks</button>
-  <label>Notice language <select id="lockLanguage"></select></label>
+  <label>Menu language <select id="lockLanguage"></select></label>
  </div>
- <p>Enable Snap to try a blocked press. English uses text. Other languages use a
- crossed focus bracket or button until translations are available.</p>
+ <p>Enable Snap to try a blocked press. ESP and JPN show Spanish and Japanese
+ notices. All other menus show English.</p>
 </fieldset>"""
 
 # The shapes and slash are drawn independently of stock fonts and icons.
@@ -131,10 +131,10 @@ def render(scenarios, native, *, source=None):
     payload = payload.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     line = next(s for s in page.splitlines() if s.startswith("const replayData="))
     page = replace_once(page, line, "const replayData=" + payload + ";")
-    catalogue = {mode: dict(tag=tag, focus=notice_asset(mode, tag, "focus"),
-                            button=notice_asset(mode, tag, "button"))
-                 for mode, (tag, _) in CATALOGUE.items()}
-    script = "const lockCatalogue=" + json.dumps(catalogue) + ";\n" + (HERE / "notice.js").read_text()
+    menus = {mode: dict(tag=tag, language=notice_language(mode, tag))
+             for mode, tag in enumerate(TAGS)}
+    script = ("const lockMenus=" + json.dumps(menus) + ";\n"
+              "const lockCatalogue=" + json.dumps(NOTICES) + ";\n" + (HERE / "notice.js").read_text())
     for old, new in (
         ("</style>", NOTICE_STYLE + "</style>"),
         ('<aside id="shortcuts">', NOTICE_CONTROLS + '\n<aside id="shortcuts">'),

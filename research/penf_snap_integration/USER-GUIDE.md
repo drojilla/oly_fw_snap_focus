@@ -52,18 +52,22 @@ situation. You can still use the shortcut for its usual job elsewhere.
 ## What the notices mean
 
 Choose **Exposure and focus locks** in Controller replay, or use **Explore
-controls**, enable Snap and try the blocked buttons. Switch between LCD and
-EVF to see the same distance and status.
+controls**, enable Snap and try the blocked buttons. In **Menu language**,
+choose **ESP** for Spanish or **JPN** for Japanese. All other menus show
+the notices in English. Switching between LCD and EVF keeps the same
+distance and status.
 
-| English notice | Icon in the other 33 menu languages | Meaning |
-| --- | --- | --- |
-| **AFL blocked** | Crossed-out focus brackets | Snap stopped the focus action. |
-| **Button blocked** | Crossed-out button | Snap stopped the entire action. |
+| English | Spanish | Japanese | Meaning |
+| --- | --- | --- | --- |
+| **AFL blocked** | **AFL bloqueado** | **AFL無効** | Snap stopped focus lock. |
+| **Button blocked** | **Botón bloqueado** | **ボタン無効** | Snap stopped the entire action. |
 
 Neither notice confirms an exposure lock. The message lasts one second.
 Holding the button or switching displays does not extend it. Warnings and
-errors take priority. Translations and how well the icons work on the
-physical displays still need checking.
+errors take priority. The replay also shows crossed-out focus brackets
+and a crossed-out button for a simulated lack of space. Text and icons
+still need checks on both physical displays. If the stock Japanese font
+cannot display the notices, only Japanese will switch to English.
 
 When **Timed out** appears, any earlier **Ready** has expired. Snap still
 uses MF and blocks focus lock. Pressing the lock button leaves the timeout

@@ -63,11 +63,12 @@ python3 -B research/penf_snap_integration/preview.py --controller-only "$out/sna
 python3 -B research/penf_snap_integration/preview.py --native "$out/snap-stock.html"
 ```
 
-The twelve scenarios contain 123 frames. Four workflows cover all seven
+The twelve scenarios contain 132 frames. Four workflows cover all seven
 distances, missing stops and stale D1 copies, switch uncertainty, lens
 replacement, a bank override, editing, a simulated restart and a stale A3
-reply. A fifth shows exposure hold, blocked focus actions, notice expiry
-and loss of focus ownership. Seven scenarios show every indication at each preset.
+reply. A fifth shows exposure hold, both blocked-button notices in
+English, Spanish and Japanese, English fallback, icons, expiry and loss
+of focus ownership. Seven scenarios show every indication at each preset.
 
 Use **Scenario**, the playback controls and **Open EVF** to inspect the
 same state on each display. **Explore controls** enters a separate visual
@@ -93,7 +94,7 @@ Use the generated preview to inspect the current controller and dismissal
 behavior. Firmware rendering and physical lens behavior remain unverified.
 
 If the default page is absent, `verify.py` checks the controller, routing,
-console, all 123 frame records and their hashes. The report marks rendering
+console, all 132 frame records and their hashes. The report marks rendering
 as skipped with the reason and omits the page hash and view count.
 An explicit `--browser` requires the page and fails if it is missing.
 A missing explicit source, a wrong hash or a rendering error also fails
@@ -135,7 +136,7 @@ fails the run and leaves the baseline intact. Add `--browser PATH` with
 a local Chromium executable that supports 320, 420 and 820 pixel viewports
 using a temporary profile. Desktop Chrome can impose a wider minimum.
 The default Node test uses a small DOM and checks rendering logic only.
-Chrome Headless Shell checked all 246
+Chrome Headless Shell checked all 264
 LCD/EVF views at each width, including bounds, horizontal overflow, mode,
 bank, status, scale placement, navigation and sandbox separation.
 
