@@ -35,6 +35,14 @@ class ContractRules(unittest.TestCase):
         self.assertFalse(c.edge("FN2", "down", 1, 1))
         self.assertEqual((c.clock, c.state, c.cleared), (LIMIT, "off", False))
 
+    def test_c1_rejected_down_leaves_id_for_clearance(self):
+        c = Contract("ready", clock=4)
+        self.assertFalse(c.edge("UP", "down", 5, 5))
+        self.assertFalse(c.edge("UP", "down", 6, 6))
+        self.assertEqual((c.clock, c.fault, c.live, c.state), (5, True, {}, "off"))
+        c.manual_clear(6)
+        self.assertEqual((c.clock, c.fault, c.cleared, c.state), (6, False, True, "off"))
+
     def test_c2_c3_one_owner_and_one_action(self):
         c = Contract()
         self.assertTrue(c.edge("FN1", "down", 1, 1))
@@ -58,25 +66,35 @@ class ContractRules(unittest.TestCase):
             c = Contract()
             self.assertFalse(c.edge(key, "down", 1, 1))
             c.setup()
-            self.assertTrue(c.edge(key, "down", 2, 2))
+            self.assertFalse(c.edge(key, "repeat", 2, 1))
+            self.assertFalse(c.edge(key, "up", 3, 1))
+            self.assertTrue(c.edge(key, "down", 4, 4))
         for close, result in (("OK", ("pending", 3, True)), ("MENU", ("off", 2, False))):
             c = Contract(assigned=False)
             c.setup()
-            for n, key in enumerate(("RIGHT", "DOWN", "MAIN", "DOWN", "SUB"), 1):
-                self.assertTrue(c.edge(key, "down", n, n))
+            self.assertTrue(c.edge("RIGHT", "down", 1, 1))
+            self.assertTrue(c.edge("DOWN", "down", 2, 2))
+            self.assertTrue(c.edge("MAIN", "down", 3, 3))
+            self.assertTrue(c.edge("DOWN", "up", 4, 2))
+            self.assertTrue(c.edge("DOWN", "down", 5, 5))
+            self.assertTrue(c.edge("SUB", "down", 6, 6))
             self.assertEqual(c.draft, [True, 3, True])
             self.assertEqual((c.state, c.preset, c.assigned), ("off", 2, False))
-            self.assertTrue(c.edge(close, "down", 6, 6))
+            self.assertTrue(c.edge(close, "down", 8, 8))
             self.assertIsNone(c.draft)
             self.assertEqual((c.state, c.preset, c.assigned), result)
+            self.assertTrue(c.edge(close, "up", 9, 8))
+            self.assertTrue(c.edge("RIGHT", "up", 10, 1))
         c = Contract("ready")
         c.setup()
         self.assertTrue(c.edge("OK", "down", 1, 1))
-        self.assertEqual(c.state, "ready")
+        self.assertTrue(c.edge("OK", "repeat", 2, 1))
+        self.assertTrue(c.edge("OK", "up", 3, 1))
+        self.assertEqual((c.state, c.clock, c.draft), ("ready", 3, None))
         c.setup()
-        c.edge("DOWN", "down", 2, 2)
-        c.edge("LEFT", "down", 3, 3)
-        self.assertTrue(c.edge("OK", "down", 4, 4))
+        c.edge("DOWN", "down", 4, 4)
+        c.edge("LEFT", "down", 5, 5)
+        self.assertTrue(c.edge("OK", "down", 6, 6))
         self.assertEqual((c.state, c.preset), ("pending", 1))
 
     def test_c3_stock_focus_lock(self):
@@ -84,12 +102,18 @@ class ContractRules(unittest.TestCase):
         self.assertFalse(c.edge("AEL", "down", 1, 1))
         self.assertTrue(c.edge("AFL", "down", 2, 2))
         self.assertEqual(c.state, "ready")
-        self.assertFalse(c.edge("AFL", "down", 3, 3))  # R2, possible stock focus
-        self.assertEqual((c.state, c.cleared), ("off", False))
+        self.assertFalse(c.edge("AFL", "down", 3, 3))
+        self.assertEqual((c.clock, c.state, c.live, c.fault), (2, "off", {}, True))
+        c.manual_clear(3)
+        self.assertFalse(c.cleared)  # A rejected AFL down can reach stock.
         c = Contract("ready")
         c.setup()
+        self.assertTrue(c.edge("RIGHT", "down", 2, 2))
         self.assertFalse(c.edge("AFL", "down", 3, 3))
         self.assertEqual((c.state, c.draft, c.cleared), ("off", None, False))
+        self.assertTrue(c.edge("RIGHT", "up", 4, 2))
+        self.assertFalse(c.edge("AFL", "up", 5, 3))
+        self.assertEqual((c.fault, c.clock, c.live), (False, 5, {}))
         c = Contract()
         self.assertFalse(c.edge("AFL", "down", 1, 1))
         self.assertTrue(c.edge("FN1", "down", 2, 2))
@@ -103,7 +127,8 @@ class ContractRules(unittest.TestCase):
         cases = [("RIGHT", "repeat", s, 7) for s in (*invalid, 6, 7)]
         cases += [("RIGHT", "long", 8, g) for g in (*invalid, 7.0, 6, 8)]
         cases += [("LEFT", k, 8, 7) for k in ("repeat", "long", "up")]
-        cases += [("RIGHT", "down", 7, 7), ("FN2", "down", 8, 7)]
+        cases += [("RIGHT", "down", 7, 7), ("FN2", "down", 8, 7),
+                  ("RIGHT", "down", 8, 8), ("RIGHT", "unknown", 8, 7)]
         for event in cases:
             with self.subTest(event=event):
                 c = Contract("ready")
@@ -120,40 +145,55 @@ class ContractRules(unittest.TestCase):
         self.assertTrue(c.edge("AFL", "down", 1, 1))
         self.assertTrue(c.edge("FN2", "down", 2, 2))
         self.assertFalse(c.edge("UP", "down", None, None))
+        self.assertEqual((c.live, c.fault, c.notice), ({}, True, True))
         self.assertFalse(c.edge("AFL", "long", 3, 1))
         self.assertFalse(c.edge("FN2", "up", 4, 2))
         self.assertFalse(c.edge("AFL", "up", 5, 1))
-        c.manual_clear(5)
+        self.assertEqual(c.clock, 2)
+        c.setup()
+        self.assertIsNone(c.draft)
+        c.manual_clear(2)
         self.assertFalse(c.cleared)
-        for n in (6, 8):
-            self.assertTrue(c.edge("FN1", "down", n, n))
-            self.assertTrue(c.edge("FN1", "up", n + 1, n))
-            self.assertEqual(c.state, "off")
-        c.manual_clear(10)
-        self.assertTrue(c.cleared)
-        self.assertTrue(c.edge("FN1", "down", 11, 11))  # dismiss
-        self.assertTrue(c.edge("FN1", "up", 12, 11))
-        self.assertTrue(c.edge("FN1", "down", 13, 13))
+        self.assertFalse(c.edge("FN1", "down", 3, 3))
+        self.assertFalse(c.edge("FN2", "down", 4, 4))
+        self.assertEqual((c.state, c.notice, c.preset, c.clock), ("off", True, 3, 4))
+        c.manual_clear(5)
+        self.assertEqual((c.fault, c.notice, c.cleared, c.state), (False, False, True, "off"))
+        self.assertFalse(c.edge("FN1", "up", 6, 3))
+        self.assertFalse(c.edge("FN2", "up", 7, 4))
+        self.assertTrue(c.edge("FN1", "down", 8, 8))
         self.assertEqual(c.state, "pending")
 
+    def test_c4_second_down_cannot_commit(self):
+        for assigned in (False, True):
+            c = Contract("ready", assigned)
+            c.setup()
+            self.assertTrue(c.edge("DOWN", "down", 5, 5))
+            self.assertFalse(c.edge("DOWN", "down", 7, 7))
+            self.assertEqual((c.clock, c.draft, c.live, c.cleared), (5, None, {}, False))
+            self.assertFalse(c.edge("RIGHT", "down", 8, 8))
+            self.assertFalse(c.edge("OK", "down", 9, 9))
+            self.assertEqual((c.state, c.assigned, c.preset), ("off", assigned, 2))
+
     def test_c5_retirement(self):
-        c = Contract()
-        for n in range(1, 101):
-            c.edge("UP", "down", n, n)
-            self.assertEqual(c.live, {"UP": (n, False)})
-        c.edge("UP", "up", 101, 100)
-        self.assertFalse(c.live)
-        c.edge("FN1", "down", 102, 102)
+        c = Contract("pending", assigned=False)
         c.setup()
-        self.assertFalse(c.live)
-        c.edge("UP", "down", 103, 103)
-        c.edge("MENU", "down", 104, 104)
-        self.assertFalse(c.live)
-        self.assertFalse(c.edge("MENU", "up", 105, 104))
-        self.assertFalse(c.cleared)
-        c.edge("FULL", "down", 106, 106)
+        self.assertFalse(c.edge("FN1", "down", 7, 7))
+        c.close()
+        self.assertEqual(c.live, {"FN1": (7, False)})
+        self.assertFalse(c.edge("FN1", "up", 10, 7))
+        c.setup()
+        self.assertEqual((c.draft, c.live, c.clock), ([True, 2, False], {}, 10))
+        for n in range(11, 111, 2):
+            self.assertTrue(c.edge("UP", "down", n, n))
+            self.assertEqual(c.live, {"UP": (n, True)})
+            self.assertTrue(c.edge("UP", "up", n + 1, n))
+            self.assertFalse(c.live)
+        c.edge("FULL", "down", 111, 111)
         c.sleep()
-        self.assertEqual((c.live, c.clock, c.state), ({}, 106, "off"))
+        self.assertEqual((c.live, c.clock, c.state, c.draft), ({}, 111, "off", None))
+        self.assertFalse(c.edge("FULL", "up", 112, 111))
+        self.assertEqual((c.fault, c.clock), (True, 111))
 
 
 # Four nominal source slots. Mutate the wire data, never the oracle state.
@@ -203,6 +243,8 @@ def histories():
             yield base, "late-up", [(key, "down", 5, 5), (key, "up", 6, 5),
                                     (key, "down", 7, 7), (key, "up", 8, 5), (key, "up", 9, 7)]
         for close in ("OK", "MENU"):
+            # Keep the original corpus for comparison. Despite the group name
+            # "commit", the second DOWN has no intervening up and invokes C4.
             path = [(k, "down", n, n) for n, k in
                     enumerate(("DOWN", "MAIN", "DOWN", "RIGHT", close), 5)]
             yield base, "commit", path
@@ -221,8 +263,8 @@ def histories():
                                        ("FN2", "long", 8, 5), ("AFL", "up", 9, 6),
                                        ("FN2", "up", 10, 5)]
             yield base, "reuse", [("UP", "down", 5, 6), ("FN2", "down", 5, 5)]
-        # The second Fn1 attempt before clearance catches a dismissed warning
-        # mistaken for permission to start. The next pair exercises recovery.
+        # Neither assigned shortcut is available during an input fault.
+        # The first fresh Fn1 after clearance can start a new selection.
         for key in FN:
             path = [(key, "down", 5, 5), ("FULL", "up", 6, 3),
                     (key, "repeat", 7, 5), (key, "up", 8, 5)]
@@ -298,6 +340,8 @@ class Driver:
             entry = dict(callback=dict(logical=code), ordinary=[row], alternate=[])
             logical, _, binding, _ = next(cases(dict(assignments=[entry])))
             self.locks[key] = logical, binding
+        self.names = {logical: key for key, (_, logical) in self.codes.items()}
+        self.names.update({logical: key for key, (logical, _) in self.locks.items()})
 
     def start(self, state, assigned, editing):
         b = self.body = self.Body(mode="MF", assigned=True)
@@ -372,13 +416,15 @@ class Driver:
 
     def observe(self, routes, now):
         b, s = self.body, self.session
-        for adapter, consumed, status, clear in (
-                (b, routes[0], b.status, b.trace.oracle.clear),
-                (s, routes[1], s.controller.state(now), s.manual is False)):
+        for adapter, consumed, status, clear, notice in (
+                (b, routes[0], b.status, b.trace.oracle.clear, b.status),
+                (s, routes[1], s.controller.state(now), s.manual is False, s.notice)):
             d = adapter.draft
             draft = None if d is None else (d.row, d.enabled, d.distance, d.assigned)
+            owners = {self.names[k]: v for k, v in adapter.held.items()}
             yield (consumed, adapter.active, status == "ready", clear,
-                   draft, adapter.distance, adapter.assigned, adapter.key_clock)
+                   draft, adapter.distance, adapter.assigned, notice == "unavailable",
+                   owners, adapter.key_clock)
 
 
 def expected(c, event):
@@ -395,11 +441,13 @@ def expected(c, event):
         consumed = c.edge(*event)
     d = c.draft
     draft = None if d is None else (c.row, d[0], DISTANCES[d[1]], d[2])
+    owners = {key: owner for key, (_, owner) in c.live.items()}
     return (consumed, c.state != "off", c.state == "ready", c.cleared, draft,
-            DISTANCES[c.preset], c.assigned, c.clock)
+            DISTANCES[c.preset], c.assigned, c.notice, owners, c.clock)
 
 
-FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment", "clock")
+FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment",
+          "unavailable", "owners", "clock")
 ADAPTERS = ("Body", "SnapFocusSession")
 
 
@@ -431,7 +479,7 @@ def signature(want, got):
             key = "+draft" if a is None else "-draft" if b is None else "draft-edit"
         elif key == "clock":
             key = ("+" if b > a else "-") + key
-        elif key != "distance":
+        elif key not in ("distance", "owners"):
             key = ("+" if b else "-") + key
         fields.append(key)
     return tuple(fields)
@@ -450,10 +498,20 @@ def minimize(driver, base, path, predicate):
 
 
 class Differential(unittest.TestCase):
+    def check_setup_with_release(self, driver):
+        """Positive controls, separate from the original double-down histories."""
+        for close, result in (("OK", (2500, False)), ("MENU", (2000, True))):
+            events = [("DOWN", "down", 5, 5), ("MAIN", "down", 6, 6), ("DOWN", "up", 7, 5),
+                      ("DOWN", "down", 8, 8), ("RIGHT", "down", 9, 9), (close, "down", 10, 10)]
+            for want, actual in compare_steps(driver, ("ready", True, True), events):
+                self.assertEqual(actual, (want, want))
+            self.assertEqual((driver.body.distance, driver.body.assigned), result)
+
     def test_both_adapters(self):
         try:
             driver = Driver()
             self.compare(driver)
+            self.check_setup_with_release(driver)
         except (ImportError, AttributeError, TypeError) as error:
             # A change in the calling convention is distinct from a broken
             # implementation. Never turn errors inside an adapter into skips.
@@ -507,6 +565,7 @@ class Differential(unittest.TestCase):
               f"{steps} steps per adapter, {disagreements} cross-adapter differences. "
               f"Histories by group: {dict(coverage)}")
         self.assertEqual(coverage["pairs"], 12 * (14 * 4) ** 2)
+        self.assertEqual((sum(coverage.values()), steps), (53682, 168458))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 14 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

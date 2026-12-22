@@ -2,8 +2,8 @@
 
 The fixture starts in photo mode with a cleared synthetic lens. Both shutter
 stages preserve focus. Dials have explicit edges and turn one step on down.
-Only accepted edges advance the input clock. A fresh down replaces a lost
-hold. Closing setup retires even the closing key (literal C5).
+Only complete inputs advance the clock. Setup changes the draft, while
+live presses retain their owners until up, sleep or an input fault.
 """
 
 LIMIT = 0xffffffff
@@ -23,32 +23,40 @@ class Contract:
         self.state, self.assigned, self.clock = state, assigned, clock
         self.preset, self.draft = 2, None
         self.cleared, self.notice, self.needs_witness = True, False, False
+        self.fault, self.awake = False, True
         self.live = {}  # key -> (down sequence, Snap owns press)
 
     def setup(self):
-        self.live.clear()
+        if self.fault or not self.awake or self.draft is not None:
+            return
         self.draft = [self.state != "off", self.preset, self.assigned]
         self.row = 0
 
     def close(self):
-        self.live.clear()
         self.draft = None
 
     def sleep(self):
         self.close()
-        self.state, self.cleared, self.notice = "off", False, False
+        self.live.clear()
+        self.state, self.cleared, self.awake = "off", False, False
+        self.notice = self.fault
 
     def manual_clear(self, sequence):
-        if valid(sequence) and sequence > self.clock:
-            self.clock, self.cleared = sequence, not self.needs_witness
+        if not valid(sequence) or sequence <= self.clock:
+            self.withdraw(anomaly=True)
+            return
+        self.clock = sequence
+        self.cleared = self.awake and not self.needs_witness
+        if self.fault and self.cleared:
+            self.fault = self.notice = False
 
     def withdraw(self, *, anomaly):
-        self.notice |= self.state != "off"
+        self.notice |= anomaly or self.state != "off"
         self.state, self.cleared = "off", False
-        if self.draft is not None:
-            self.close()
-        elif anomaly:
-            self.live = {k: (n, False) for k, (n, _) in self.live.items()}
+        self.close()
+        if anomaly:
+            self.fault = True
+            self.live.clear()
 
     def select(self, enabled):
         self.notice = enabled and not self.cleared
@@ -74,24 +82,24 @@ class Contract:
         """Return True only for an edge consumed by Snap."""
         down = kind == "down"
         held, owner = self.live.get(key, (None, False))
-        if kind == "up":
-            self.live.pop(key, None)
         if (not valid(sequence) or sequence <= self.clock or not valid(generation)
+                or kind not in ("down", "repeat", "long", "up")
+                or (down and held is not None)
                 or generation != (sequence if down else held)):
-            self.needs_witness |= key == "AFL"
+            self.needs_witness |= key == "AFL" and down
             self.withdraw(anomaly=True)
             return False
 
         self.clock = sequence
         if not down:
+            if kind == "up":
+                del self.live[key]
             return owner
 
         editing = self.draft is not None
         active = self.state != "off"
-        # R2 makes a second lock down before release ambiguous. Stock can
-        # engage AFL even when the first down was successfully suppressed.
-        owner = (key in SETUP if editing else
-                 (key in FN and self.assigned) or (key == "AFL" and active and held is None))
+        shortcut = key in FN and self.assigned and self.awake and not self.fault
+        owner = key in SETUP if editing else shortcut or (key == "AFL" and active)
         self.live[key] = (sequence, owner)
         if key == "AFL" and not owner:
             # Release alone cannot prove focus reconciliation.
@@ -103,6 +111,7 @@ class Contract:
             self.select(not active and not self.notice)
         elif owner and key == "FN2":
             self.preset = (self.preset + 1) % len(DISTANCES)
+            self.notice = False
             if active:
                 self.select(True)
         return owner
