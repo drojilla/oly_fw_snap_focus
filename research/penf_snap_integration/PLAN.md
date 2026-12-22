@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks live owners and Unavailable through setup changes, input faults and recovery.
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 60,498 histories per adapter, including [movie presses and new lock assignments](#round-twenty-four-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -45,7 +45,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 194 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 202 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -57,6 +57,79 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty-four digest changes
+
+On PEN-F E122 3.1 build 3101, both host adapters match the
+[independent contract oracle](CONTRACT-ORACLE.md#round-twenty-four)
+at all 184,802 steps. Against `85ad88c6a632d0a3890e67390f5f3cb7e2edb640`
+the expanded corpus found 5,376 differences in 2,216 histories per
+adapter. No change to C1–C5 or B4 was needed.
+
+| Host check | Result |
+| --- | --- |
+| [Ordinary movie press](test_lock_sequences.py) | All 16 combinations of photo or video, implicit or explicit down, short or extended press and shutter held or idle keep stock ownership. Only down withdraws Snap. A second down during a shortcut still faults. |
+| [First assignment or replacement](test_lock_sequences.py) | In 32 cases across Pending and Ready, key `0x8c` gets the same outcome with or without a prior unrelated assignment. Possible focus blocks Snap. Exposure-only, denied and unrelated routes introduce no conflict. |
+| [Indication phases](test_button_ownership.py) | Thirty combinations of six lens, MF and mode dial notices with five phase tags preserve a shutter hold. The Play translator distinguishes two edges. The host accepts only the [early playback notice](CONTROLLER.md#shared-input-clock) without a phase. |
+| [Manual takeover](test_button_ownership.py) | Four Pending and Ready histories reject old and tied clear levels, including a takeover delivered behind a newer clear. Only a fresh clear permits another selection. The two unused host snapshots were removed. The controller still checks its own selection boundary. |
+
+The [readiness sweep](readiness/adapter_inputs.py) now pairs movie down
+and up with a common generation. Each of 4,797 histories adds 101 inputs,
+giving 484,497 paired steps. The digest of 45,662 controller events is
+unchanged. The [routing replay](routing.py) also releases the movie
+button after return to photo mode and a new selection. The release
+leaves the new request pending. The [button and lock checks](#host-oracle-coverage)
+retain their original counts.
+
+These are synthetic host inputs. The [stock translation check](CONTROLLER.md#remount-and-mode-indications)
+uses bounded GNU MN10300 execution and ends before application dispatch.
+Physical button delivery, press identifiers and focus remain unverified.
+
+### Round twenty-four fingerprints
+
+The [integration report](integration-evidence.json) changes six source
+hashes. The controller, routing, stock and display digests all match
+the previous report. The [space study](code_space/evidence.json) changes
+only the integration and probe hashes. Both compact copies still match
+the model over 31,859 event calls each. SHA-256 prefixes follow, with
+the first three paths relative to [the focus directory](../penf_snap_focus/).
+
+| File | `85ad88c` | Round twenty-four |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `6935b01a7daa` | `7e3737bc13b2` |
+| `snap_focus_session.py` | `1573fe446083` | `ddcd19edf77d` |
+| `test_snap_focus_session.py` | `245d2bbfd99d` | `62a9f507523e` |
+| `body.py` | `fb3cd9d03471` | `1fe94a39eb1a` |
+| `code_space/evidence.json` | `b06975bebb83` | `44d6a0f880fc` |
+| `code_space/probe.py` | `8055848a122d` | `b06a5152a192` |
+| `code_space/test_evidence.py` | `6036a56e46ce` | `36a4eb60651d` |
+| `contract_oracle.py` | `ffb2a59066ed` | `6b304e42fd6c` |
+| `integration-evidence.json` | `f7f4f7e67d42` | `e5e183973087` |
+| `lock_checks.py` | `cbe19302b597` | `eee077a98aa8` |
+| `readiness/adapter_inputs.py` | `8492f13fb546` | `f1f880b101d3` |
+| `readiness/coverage.json` | `92770c524f11` | `1ac4452fa41b` |
+| `routing.py` | `3a880acab3d9` | `9d3447766c59` |
+| `test_body.py` | `d6840805665e` | `9e454dda72e3` |
+| `test_button_ownership.py` | `5974c7fcb791` | `086654493e36` |
+| `test_contract_oracle.py` | `76a649a1650a` | `2a32cb02a8c7` |
+| `test_lock_routing.py` | `5addb4ee0ad2` | `b34d210bb3e0` |
+| `test_lock_sequences.py` | `69428fdb7165` | `d63eb8e22a35` |
+
+Full SHA-256 for integration is
+`e5e183973087a1f6b9692f4ed918de484887dad114891f9da4fbf490044cef99`
+and for the space study it is
+`44d6a0f880fcc570e67b132b9b66a1df834c86f2514574c1bdcc79698449aacc`.
+To repeat the checks from the root, use the commands below. The last
+three require the [pinned GNU inputs](readiness/PLAN.md#coverage-and-reproduction).
+
+```sh
+lab=research/penf_snap_integration
+python3 -B -m unittest "$lab/test_contract_oracle.py"
+python3 -B tools/ci_offline.py
+python3 -B "$lab/test_records.py" --native
+python3 -B "$lab/verify.py" --native
+python3 -B -S "$lab/code_space/probe.py" --compare
+```
 
 ## Round twenty-three digest changes
 

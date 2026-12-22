@@ -6,7 +6,7 @@ import json
 import unittest
 
 from body import Body, DistanceStore, SUPPORTED, cycle
-from controls import CHANGES, EVENTS, KEYS, MF_SWITCH
+from controls import CHANGES, EVENTS, KEYS, MF_SWITCH, MOVIE_PRESS
 from interruption_order import interruption_order
 from protocol import Op
 from routing import clock_failures, routing
@@ -345,13 +345,13 @@ class Interactions(unittest.TestCase):
         self.assertFalse(body.active or body.held or body.store.record)
 
     def test_early_stock_indication_precedes_key_filter_and_draft_edit(self):
-        for raw, seq in product((0x02021901, 0x0200120A, 0x02000087, 0x03000055),
+        for raw, seq in product((0x02021901, MOVIE_PRESS, 0x02000087, 0x03000055),
                                 (None, 0, 2, 12)):
             with self.subTest(raw=raw, sequence=seq):
                 body = fixture(False, mode="C-AF")
                 tap(body, "CUSTOM_KEY")
                 body.open_setup()
-                self.assertFalse(body.route(raw, sequence=seq))
+                self.assertFalse(body.route(raw, sequence=seq, generation=seq if raw == MOVIE_PRESS else None))
                 self.assertEqual((body.status, body.active, body.draft, body.bank),
                                  ("off" if seq == 12 else "unavailable", False, None, None))
                 self.assertEqual(body.store.record, b"")

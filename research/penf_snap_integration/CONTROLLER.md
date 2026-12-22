@@ -113,6 +113,10 @@ must supply the following evidence.
    require a live down on that key. A translated press without an
    explicit edge kind is a down. Repeats and long presses require their
    own kind. A turn or level is atomic and needs only a sequence.
+   The [lens notifications](../penf_snap_focus/clutch_source/README.md#loss-remount-and-ordering),
+   [MF levels](BOUNDARIES.md#mf-switch) and [mode dial change](BOUNDARIES.md#inputs)
+   have no button phase. Ignore an incidental `edge` on these notices.
+   A supplied generation must still equal the valid sequence.
 3. **C3. Route conforming inputs.** Apply [B1–B4](#button-ownership)
    and [R1–R4](#per-key-state-machine). Preserve the down's owner through
    the matching up. A change of assignment can invalidate a service
@@ -127,6 +131,11 @@ must supply the following evidence.
    observation on the current mount in settled photo mode releases
    the block. Existing stock focus conflicts still need independent
    reconciliation. Recovery leaves Snap off. Start again explicitly.
+   **Playback** accepts only the early mode notice without an `edge`.
+   The [translator](#remount-and-mode-indications) distinguishes a Play
+   press and release. An explicit button phase on the notice invokes C4
+   because the model has no Play press record or release handler. Still
+   deliver the warning to block selection until photo mode settles.
 5. **C5. Bound the state.** A single table has at most one live record
    per logical key. An up retires that record. Sleep or C4 empties the
    table. Keep no past generations, release copies or per-key clocks.
@@ -149,6 +158,14 @@ session revokes manual clearance directly. Both hosts latch Unavailable
 across disable, mode and mount changes until the independent level is
 accepted. The isolated controller consumes no raw key or generation.
 Its transport rules for late callbacks and movement remain in force.
+
+For example, select at 3 using clearance 2, release at 4 and observe
+manual takeover at 5. A clear at 4 or 5 now fails C1. If clear 6
+arrived before takeover 5, that late takeover itself triggers C4.
+Replaying clear 6 cannot rearm Snap. [Both adapters](test_button_ownership.py)
+require a newer input and a fresh selection. They need no saved copy
+of the initial clearance. The controller still needs `clear_at_selection`
+at offset 80 because its separate stream can deliver late interruptions.
 
 **Physical assumption.** Stock must tolerate a release whose down it
 never saw, including after Snap consumed a press and a different key
@@ -266,9 +283,14 @@ handling. Names in the last column are isolated controller operations.
 | Application sleep request `0x03000055` | Row `0x60dafc58`, session `sleep()` | SLEEP |
 
 Bank and Myset use explicit observations. No physical binding is assumed.
-Movie and play presses are conservative warnings even if reassigned.
+Stock movie and playback entry are conservative warnings. Playback
+translation has two rows at `0x609b5164` and `0x609b516c`. The virtual
+adapter observes only the entry warning. It leaves the entire Play
+button lifecycle to stock. The movie pair at `0x609b51b4` and
+`0x609b51bc` also supports a modeled shortcut, so both edges participate
+in [button ownership](#button-ownership).
 The [translator](../penf_snap_focus/check_focus_display.py) stops before
-application handling. To repeat the three additional translations with
+application handling. To repeat the four translations with
 the pinned GNU engine and main image, run from the integration directory.
 
 ```sh
@@ -279,6 +301,7 @@ verify_stock()
 print(ui_translation(0x0200120a, 0x50, "EV_PRESS_MOVIE_KEY"))
 print(ui_translation(0x0201120a, 0x51, "EV_RELEASE_MOVIE_KEY"))
 print(ui_translation(0x02000087, 0x4c, "EV_PRESS_PLAY_KEY"))
+print(ui_translation(0x02010087, 0x4d, "EV_RELEASE_PLAY_KEY"))
 PY
 ```
 
@@ -307,7 +330,10 @@ profile where applicable, hold or toggle behaviour, and independent
 currency and focus ownership checks. Guard and service results are
 synthetic inputs. This is separate from the proposed Fn1 and Fn2 Snap
 shortcuts. Only an explicit binding on movie press `0x0200120a` models a
-shortcut. An ordinary movie indication still withdraws immediately.
+shortcut. With no explicit binding, an implicit or explicit down
+records a stock press and withdraws Snap immediately. This consumes
+one input sequence. Other held keys keep their owners, including the
+half-pressed shutter. A second down before release invokes C4.
 Explicit repeat and long edges and release `0x0201120a` (logical `0x51`)
 return to the owner of `0x50`. If the continuation has no explicit or
 registered assignment, the live press supplies the binding. An orphan
@@ -496,6 +522,13 @@ the producer and every deferred consumer have drained before reusing
 IDs. Until then, ordinary wake retains the old input boundary.
 
 ### Focus conflicts and exposure uncertainty
+
+Registering a possible focus assignment while Snap is active or the
+key is held withdraws Snap and marks that key as conflicting. A first
+assignment and a replacement have the same effect. This applies to
+AFL, mixed, split and unknown routes. Registration alone neither
+creates a press nor advances the input clock. A verified exposure-only
+or unrelated assignment introduces no focus conflict.
 
 Possible stock AFL withdraws the selection and marks the key as
 conflicting. This includes unknown assignments and unverified overrides.

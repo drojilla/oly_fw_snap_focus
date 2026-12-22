@@ -65,7 +65,8 @@ OK, MENU = 0x44, 0x48
 MENU_KEYS = (*ARROWS, OK, MENU)
 SETUP_KEYS = (*MENU_KEYS, *DIALS)
 FIXED = 0xFC
-CUSTOM = (0x50, 0x5C, 0x60, 0x68, 0x6C, 0x70, 0x74, 0x78, 0x7C, 0x80, 0x8C, 0x90, 0x94)
+MOVIE = 0x50
+CUSTOM = (MOVIE, 0x5C, 0x60, 0x68, 0x6C, 0x70, 0x74, 0x78, 0x7C, 0x80, 0x8C, 0x90, 0x94)
 SOURCES = (*ARROWS, *CUSTOM, FIXED)
 CONTROLS = frozenset((*SOURCES, *SETUP_KEYS, *SHUTTER))
 REMAP = (22, 84, 88, 106, 473, 605, 2000, 2111, 2134, 2247, 2268, 2351)
@@ -348,9 +349,9 @@ class LockInputs:
         return False
 
     @staticmethod
-    def _level_stamp(sequence, generation, edge):
-        # Even a malformed warning must reach the mode or lens observer.
-        # Deliver it without order so C4 runs before the negative evidence.
+    def _level_stamp(sequence, generation, edge=None):
+        # Ignore phase metadata at the caller for lens, MF and mode dial
+        # changes. Deliver malformed warnings without order so C4 still runs.
         if (edge is not None or not valid_switch_sequence(sequence)
                 or (generation is not None and
                     (not valid_switch_sequence(generation) or generation != sequence))):
@@ -396,11 +397,9 @@ class LockInputs:
             return
         if not isinstance(binding, Binding):
             raise ValueError("Invalid stock assignment")
-        if key in self.locks.held or (self.active and key in self.locks.bindings):
-            possible_focus = binding.resolve(key) in POSSIBLE_FOCUS
-            if possible_focus:
-                self.locks.mark_conflict(key)
-                self.focus_takeover()
+        if (key in self.locks.held or self.active) and binding.resolve(key) in POSSIBLE_FOCUS:
+            self.locks.mark_conflict(key)
+            self.focus_takeover()
         self.locks.bindings[key] = binding
 
     @property
@@ -464,6 +463,12 @@ class LockInputs:
             edge = "up"
         elif edge is None:
             edge = "down"
+        if key == MOVIE and binding is None and edge not in ("repeat", "long", "up"):
+            # Only an explicit application decision can turn a movie down
+            # into a shortcut. Order the press once, then warn even on C4.
+            self._button_edge(key, edge, sequence, generation, delta, focus_neutral)
+            self._movie_indication()
+            return False
         prior = self.locks.held.get(key)
         if binding is None:
             binding = self.locks.bindings.get(key)

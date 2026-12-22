@@ -5,7 +5,7 @@ from itertools import product
 import unittest
 
 from button_oracle import Oracle
-from controls import CHANGES, KEYS, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
+from controls import CHANGES, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
 from lock_checks import fixtures
 from protocol import Op
 from readiness.adapter_inputs import check_adapters
@@ -64,6 +64,28 @@ class ButtonRegressions(unittest.TestCase):
         self.assertEqual((body.key_clock, session.key_clock), (12, 12))
         self.assertTrue(send(self.pair, FN, 13, 13))
         self.assertEqual(body.status, "pending")
+
+    def test_late_clear_cannot_erase_takeover_across_selection(self):
+        # Clear 2, select 3, release 4. A takeover at 5 may be delivered
+        # behind clear 6. Replaying that clear must never restore permission.
+        for state, delayed in product(("pending", "ready"), (False, True)):
+            with self.subTest(state=state, delayed=delayed):
+                body, session = pair = dict(fixtures(False))[state]
+                if delayed:
+                    clear(pair, 6)
+                    self.assertEqual(body.status, state)
+                body.manual(body.trace.oracle.session, True, sequence=5)
+                session.manual_switch(session.session, 5, True)
+                check_adapters(*pair)
+                self.assertEqual((body.status, body.locks.fault), ("unavailable", delayed))
+                clock = 6 if delayed else 5
+                for late in (4, clock):
+                    clear(pair, late)
+                    self.assertEqual((body.key_clock, body.locks.fault, body.trace.oracle.clear),
+                                     (clock, True, False))
+                    self.assertFalse(body.active)
+                clear(pair, clock + 1)
+                self.assertEqual((body.status, body.active, body.trace.oracle.clear), ("off", False, True))
 
     def test_untagged_delayed_duplicate_up_11_after_down_12(self):
         pair = self.pair
@@ -162,8 +184,8 @@ def compare(pair, model, ids=None):
             raise AssertionError("C4 left a notice or clearance")
 
 
-def seeds():
-    for initial, pair in fixtures(False):
+def seeds(*, bindings=()):
+    for initial, pair in fixtures(False, bindings=bindings):
         if initial == "transfer_error":
             continue
         for assigned, setup in product((False, True), repeat=2):
@@ -219,18 +241,48 @@ class ButtonHistories(unittest.TestCase):
                     points += 1
         self.assertEqual((points, faults, releases), (792, 18048, 18480))
 
-    def test_non_button_indications_obey_the_same_clock(self):
+    def test_atomic_notices_ignore_phase_and_keep_the_shutter_press(self):
+        notices = ((MF_SWITCH, 0xE7), (MF_SWITCH, 0xE8),
+                   (LENS_NOTICES[0], 0x16), (LENS_NOTICES[0], 0x17), (LENS_NOTICES[1], 0x18),
+                   CHANGES["MODE_DIAL"])
+        for (raw, logical), phase in product(notices, ("down", "repeat", "long", "up", "unknown")):
+            with self.subTest(logical=logical, phase=phase):
+                body, session = pair = dict(fixtures(False))["ready"]
+                self.assertFalse(send(pair, "1ST_RELEASE", 5, 5, focus_neutral=True))
+                self.assertFalse(body.route(raw, sequence=6, edge=phase))
+                session.key_event(logical, sequence=6, edge=phase, now=11, deadline=100)
+                check_adapters(*pair)
+                self.assertEqual((body.key_clock, body.locks.fault, body.held), (6, False, {0x2C: False}))
+                self.assertFalse(session.last_consumed or body.active or body.trace.oracle.clear)
+                self.assertEqual(body.lens is None, raw in LENS_NOTICES)
+                self.assertEqual(body.photo_available, raw in LENS_NOTICES or raw == MF_SWITCH)
+                self.assertFalse(send(pair, "1ST_RELEASE", 7, 5, "up"))
+                self.assertEqual((body.key_clock, body.locks.fault, body.held), (7, False, {}))
+
+    def test_playback_accepts_only_the_mode_notice_and_still_warns_on_c4(self):
+        for phase in (None, "down", "repeat", "long", "up", "unknown"):
+            with self.subTest(phase=phase):
+                body, session = pair = dict(fixtures(False))["ready"]
+                self.assertFalse(send(pair, "1ST_RELEASE", 5, 5, focus_neutral=True))
+                self.assertFalse(body.route(PLAY_PRESS, sequence=6, edge=phase))
+                session.key_event(0x4C, sequence=6, edge=phase, now=11, deadline=100)
+                check_adapters(*pair)
+                self.assertFalse(session.last_consumed or body.active or body.photo_available)
+                expected = (6, False, {0x2C: False}) if phase is None else (5, True, {})
+                self.assertEqual((body.key_clock, body.locks.fault, body.held), expected)
+
+    def test_indications_obey_the_same_clock(self):
         for raw, logical in ((MF_SWITCH, 0xE7), (MOVIE_PRESS, 0x50), (PLAY_PRESS, 0x4C),
                              (0x04060000, 0x16), CHANGES["MODE_DIAL"], (SLEEP_REQUEST, None)):
-            for bad in (*BAD, 3, 4):
+            for bad, phase in product((*BAD, 3, 4), (None, "down")):
                 body, session = dict(fixtures(False))["ready"]
                 for adapter in (body, session):
                     adapter.open_setup()
-                self.assertFalse(body.route(raw, sequence=bad))
+                self.assertFalse(body.route(raw, sequence=bad, edge=phase))
                 if logical is None:
                     session.mode_indication("sleep", input_sequence=bad)
                 else:
-                    session.key_event(logical, sequence=bad, now=10, deadline=100)
+                    session.key_event(logical, sequence=bad, edge=phase, now=10, deadline=100)
                 check_adapters(body, session)
                 self.assertEqual((body.key_clock, body.status, body.draft), (4, "unavailable", None))
 

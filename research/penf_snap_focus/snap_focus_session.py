@@ -10,7 +10,7 @@ from snap_focus_ui import display_snap, restore_distance
 FN1_PRESS, FN1_RELEASE = 0x5C, 0x5D
 FN2_PRESS, FN2_RELEASE = 0x60, 0x61
 LENS_NOTICES = (0x16, 0x17, 0x18)  # Down, setup and trouble all break continuity.
-MODE_NOTICES = {0xAC: "mode_dial", 0x50: "movie", 0x4C: "playback"}
+MODE_NOTICES = {0xAC: "mode_dial", 0x4C: "playback"}
 
 
 class SnapFocusSession(LockInputs):
@@ -23,7 +23,6 @@ class SnapFocusSession(LockInputs):
         self.last_consumed = False
         self._previous = None
         self._manual_sequence = None
-        self._clear_at_selection = None
         self.session = None
         self.manual = None
         self.mode = mode
@@ -62,7 +61,6 @@ class SnapFocusSession(LockInputs):
         if self.active and self.mode == "MF":
             self.mode = self._previous
         self._previous = None
-        self._clear_at_selection = None
         self.notice = None
 
     def _lock_context(self, now):
@@ -136,6 +134,9 @@ class SnapFocusSession(LockInputs):
         if inputs_drained is True:
             self.locks.clock = 0
 
+    def _movie_indication(self):
+        self.mode_indication("movie")
+
     def mode_indication(self, reason, *, input_sequence=...):
         """Accept dial, bank, Myset, movie, playback or sleep before publication."""
         self.draft = None
@@ -198,7 +199,8 @@ class SnapFocusSession(LockInputs):
         self.last_consumed = False
         if type(event) is not int:
             return None
-        stamp = self._level_stamp(sequence, generation, edge)
+        # Play has distinct button edges. Only a phase-free notice is modeled.
+        stamp = self._level_stamp(sequence, generation, edge if event == 0x4C else None)
         if event in LENS_NOTICES:
             self.draft = None
             self.observe_lens(None, input_sequence=stamp)
@@ -207,9 +209,7 @@ class SnapFocusSession(LockInputs):
             # Neither translated edge certifies the current switch level.
             self.manual_switch(self.session, stamp, None)
             return None
-        # Only the movie down needs an explicit shortcut assignment.
-        movie_key = event == 0x50 and (binding is not None or edge in ("repeat", "long", "up"))
-        if event in MODE_NOTICES and not movie_key:
+        if event in MODE_NOTICES:
             self.mode_indication(MODE_NOTICES[event], input_sequence=stamp)
             return None
         owned = self._route_control(
@@ -250,7 +250,6 @@ class SnapFocusSession(LockInputs):
         except ValueError:
             self.notice = "unavailable"
             return None
-        self._clear_at_selection = self._manual_sequence
         self.locks.start()
         self._previous, self.mode = self.mode, "MF"
         return request

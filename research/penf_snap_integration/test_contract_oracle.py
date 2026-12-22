@@ -20,6 +20,8 @@ else:  # verify.py discovers tests directly in this directory.
 EDGES = ("down", "repeat", "long", "up")
 STATES = ("off", "pending", "ready")
 SEED = 310122
+PHOTO_KEYS = tuple(k for k in KEYS if k != "MOVIE")  # Preserve the seeded photo histories.
+ASSIGNMENTS = ("afl", "mixed", "split", "unknown", "ael", "other")
 
 
 class ContractRules(unittest.TestCase):
@@ -120,6 +122,31 @@ class ContractRules(unittest.TestCase):
         self.assertEqual((c.state, c.notice), ("off", True))
         self.assertFalse(c.edge("AFL", "up", 3, 1))
         c.manual_clear(4)
+        self.assertFalse(c.cleared)
+
+    def test_movie_interrupts_once_and_preserves_owners(self):
+        c = Contract("ready")
+        self.assertTrue(c.edge("FN2", "down", 1, 1))
+        c.setup()
+        self.assertFalse(c.edge("MOVIE", "down", 2, 2))
+        self.assertEqual((c.state, c.draft, c.notice, c.photo), ("off", None, False, False))
+        self.assertEqual(c.live, {"FN2": (1, True), "MOVIE": (2, False)})
+        self.assertFalse(c.edge("MOVIE", "repeat", 3, 2))
+        self.assertTrue(c.edge("FN2", "up", 4, 1))
+        self.assertFalse(c.edge("MOVIE", "long", 5, 2))
+        self.assertFalse(c.edge("MOVIE", "up", 6, 2))
+        self.assertEqual((c.clock, c.live, c.fault), (6, {}, False))
+        self.assertFalse(c.edge("MOVIE", "up", 7, 2))
+        self.assertEqual((c.clock, c.fault), (6, True))
+
+    def test_new_focus_risk_requires_reconciliation_even_without_a_press(self):
+        c = Contract("pending", clock=4)
+        c.bind("ael")
+        self.assertEqual((c.state, c.cleared), ("pending", True))
+        c.bind("afl")
+        self.assertEqual((c.state, c.cleared, c.notice, c.fault, c.clock),
+                         ("off", False, True, False, 4))
+        c.manual_clear(5)
         self.assertFalse(c.cleared)
 
     def test_c4_bad_fields_and_orphans(self):
@@ -242,6 +269,14 @@ def histories():
             yield base, "limit", [(key, "down", LIMIT, LIMIT), (key, "up", 1, LIMIT)]
             yield base, "late-up", [(key, "down", 5, 5), (key, "up", 6, 5),
                                     (key, "down", 7, 7), (key, "up", 8, 5), (key, "up", 9, 7)]
+        for held in ("HALF", "FN2", "UP"):
+            yield base, "movie-held", [(held, "down", 5, 5), *press("MOVIE", 6),
+                                       (held, "up", 10, 5)]
+        for prior, action in product((False, True), ASSIGNMENTS):
+            prefix = ["bind-other"] if prior else []
+            yield base, "rebind" if prior else "first-binding", [
+                *prefix, ("HALF", "down", 5, 5), "bind-" + action,
+                ("HALF", "up", 6, 5), "clear"]
         for close in ("OK", "MENU"):
             # Keep the original corpus for comparison. Despite the group name
             # "commit", the second DOWN has no intervening up and invokes C4.
@@ -291,7 +326,7 @@ def histories():
                     if kind == "up":
                         del held[key]
                 else:
-                    key = rng.choice(KEYS)
+                    key = rng.choice(PHOTO_KEYS)
                     held[key] = n
                     events.append((key, "down", n, n))
             yield base, "seeded", events
@@ -299,7 +334,7 @@ def histories():
     # Also move each fault through all 32 positions of a seeded longer
     # history. Keep setup open and every earlier press complete, so a
     # closing key or lost release cannot cause a premature first failure.
-    pool = [k for k in KEYS if k not in ("MENU", "OK", "AFL")]
+    pool = [k for k in PHOTO_KEYS if k not in ("MENU", "OK", "AFL")]
     for position in range(32):
         keys = rng.sample(pool, 8)
         path = [e for i, key in enumerate(keys) for e in press(key, 10 + 4 * i)]
@@ -319,9 +354,10 @@ class Driver:
         try:
             from body import Body
             from snap_focus_session import SnapFocusSession
-            from controls import CHANGES, KEYS as codes
+            from controls import CHANGES, KEYS as codes, MOVIE_PRESS
             from lock_checks import cases
             from protocol import Op
+            from snap_focus_locks import Binding
             from workflow import PROFILES
         finally:
             sys.path.remove(str(here))
@@ -332,7 +368,9 @@ class Driver:
             ("HALF", "FULL", *SETUP[:6], *FN),
             ("1ST_RELEASE", "2ND_RELEASE", "UP_KEY", "DOWN_KEY", "LEFT_KEY",
              "RIGHT_KEY", "OK_KEY", "MENU_KEY", "CUSTOM_KEY", "CUSTOM2_KEY"), strict=True)}
-        self.codes.update(MAIN=CHANGES["MAIN_DIAL"], SUB=CHANGES["SUB_DIAL"])
+        self.codes.update(MAIN=CHANGES["MAIN_DIAL"], SUB=CHANGES["SUB_DIAL"], MOVIE=(MOVIE_PRESS, 0x50))
+        self.bindings = dict(afl=Binding(9), mixed=Binding("mixed"), split=Binding("split"),
+                             unknown=Binding(None), ael=Binding(7, profile=0), other=Binding("other"))
         # Public fixture records only. Action 7, MF profiles 0 and 2, hold.
         self.locks = {}
         for key, code, profile in (("AEL", "0x90", 0), ("AFL", "0x94", 2)):
@@ -395,6 +433,9 @@ class Driver:
             s.controller.observe_sequence(1000)
         elif event == "clear":
             self.clear(13)
+        elif isinstance(event, str) and event.startswith("bind-"):
+            for adapter in (b, s):
+                adapter.bind_lock(0x8C, self.bindings[event[5:]])
         else:
             key, kind, n, g = event
             args = dict(sequence=n, generation=g, edge=kind, now=now)
@@ -424,7 +465,7 @@ class Driver:
             owners = {self.names[k]: v for k, v in adapter.held.items()}
             yield (consumed, adapter.active, status == "ready", clear,
                    draft, adapter.distance, adapter.assigned, notice == "unavailable",
-                   owners, adapter.key_clock)
+                   owners, adapter.locks.fault, adapter.key_clock)
 
 
 def expected(c, event):
@@ -437,17 +478,19 @@ def expected(c, event):
         c.sleep()
     elif event == "clear":
         c.manual_clear(13)
+    elif isinstance(event, str) and event.startswith("bind-"):
+        c.bind(event[5:])
     elif event not in (None, "tick"):
         consumed = c.edge(*event)
     d = c.draft
     draft = None if d is None else (c.row, d[0], DISTANCES[d[1]], d[2])
     owners = {key: owner for key, (_, owner) in c.live.items()}
     return (consumed, c.state != "off", c.state == "ready", c.cleared, draft,
-            DISTANCES[c.preset], c.assigned, c.notice, owners, c.clock)
+            DISTANCES[c.preset], c.assigned, c.notice, owners, c.fault, c.clock)
 
 
 FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment",
-          "unavailable", "owners", "clock")
+          "unavailable", "owners", "fault", "clock")
 ADAPTERS = ("Body", "SnapFocusSession")
 
 
@@ -564,10 +607,12 @@ class Differential(unittest.TestCase):
         print(f"Contract seed {SEED}, {len(KEYS)} keys, {sum(coverage.values())} histories, "
               f"{steps} steps per adapter, {disagreements} cross-adapter differences. "
               f"Histories by group: {dict(coverage)}")
-        self.assertEqual(coverage["pairs"], 12 * (14 * 4) ** 2)
-        self.assertEqual((sum(coverage.values()), steps), (53682, 168458))
+        self.assertEqual(coverage["pairs"], 12 * (15 * 4) ** 2)
+        self.assertEqual(coverage["movie-held"], 36)
+        self.assertEqual((coverage["first-binding"], coverage["rebind"]), (72, 72))
+        self.assertEqual((sum(coverage.values()), steps), (60498, 184802))
         for fault, _ in injections("UP", 0):
-            self.assertEqual(coverage[fault], 12 * 14 * 4, fault)
+            self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)
         for name in ADAPTERS:
             counts = {g: failures[name, g] for g in coverage if failures[name, g]}

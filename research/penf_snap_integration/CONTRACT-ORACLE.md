@@ -1,13 +1,40 @@
 # PEN-F 3101 input contract oracle
 
-Both host adapters match the corrected [independent oracle](contract_oracle.py)
-in **53,682 histories and 168,458 steps per adapter**. The comparison uses
-the [round twenty-three contract](CONTROLLER.md#shared-input-clock) at
-`d493d5448a0df5bf330416f7e1dc0f4a2924ba8b`. Neither adapter changed.
-The rules below explain the result independently of agreement between
-the two adapters, which share input handling.
+Both host adapters match the [independent oracle](contract_oracle.py)
+in **60,498 histories and 184,802 steps per adapter**. The oracle derives
+its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock).
+It imports no project code. Only the test driver translates symbolic
+inputs into adapter calls.
+
+## Round twenty-four
+
+The [generator](test_contract_oracle.py) preserves the 53,682 earlier
+histories, including their seeded photo sequences. It adds the movie
+button to the exhaustive pairs, mutations and press lifetime checks.
+Thirty-six histories hold the shutter, Fn2 or Up across movie down,
+repeat, long and up. The movie down belongs to stock, closes setup
+and ends Snap once. The existing press keeps its owner. A duplicate
+down or orphan still invokes C4. Each comparison now checks the
+input fault separately from the Unavailable indication.
+
+Another 144 histories change the assignment on idle key `0x8c` during
+a shutter hold. Each start crosses six assignments with an empty
+lookup or a prior unrelated function. While Snap is active, AFL, mixed,
+split and unknown functions withdraw the selection and require an
+independent focus witness. A later manual clear alone cannot restore
+clearance. Exposure-only and unrelated functions are controls.
+
+Against the adapters at `85ad88c` these tests found 2,216 divergent
+histories and 5,376 differing steps per adapter. Movie handling accounted
+for 2,184 histories and a first assignment for 32. The two adapters
+agreed throughout, including on both defects. The [repairs](PLAN.md#round-twenty-four-digest-changes)
+leave zero differences in either comparison.
 
 ## Triage against round twenty-three
+
+The earlier comparison covered 53,682 histories and 168,458 steps per
+adapter under the contract at `d493d5448a0df5bf330416f7e1dc0f4a2924ba8b`.
+That triage changed only the oracle and its tests.
 
 Each divergent history counts once at its first differing step. All counts
 are per adapter. The original comparison at
@@ -134,7 +161,7 @@ unassigns the shortcuts. `MENU 10` keeps 2 m and the original assignment.
 ## Reproduction and limits
 
 Run from the repository root. The [test](test_contract_oracle.py) runs
-nine independent hand-written tests and one differential test including
+eleven independent hand-written tests and one differential test including
 the two additional six-step controls outside the fixed corpus.
 
 ```sh
@@ -146,6 +173,7 @@ git hash-object research/penf_snap_integration/contract_oracle.py research/penf_
 | --- | --- | --- |
 | Original at `d4278cb` | `c2ed23850a1732bf2f3bda3dabd7cca177304bf8` | `4870e2ed7e2fc23c977a471f4d8552dbd9646c97` |
 | Corrected | `8091683becf14481f687a8de75222bcf184a6903` | `ad708abd778c006fc71869ca359a683513ba5762` |
+| Round twenty-four | `cf4d5a6396e4eff9f2f5dde9d86e685750c67ca4` | `676b5ffadc5760a0cc8e5d36c1da2745ccd524f7` |
 
 The same unittest command at `d4278cb` prints the original 33 groups.
 To reproduce the split and distinguish clock-only histories, use this
@@ -179,7 +207,7 @@ PY
 
 The seed remains `310122`. The 12 starts combine off, pending and ready
 with setup open or closed and shortcuts assigned or unassigned. They
-cover all ordered pairs of 14 controls and four phases, 21 mutations
+cover all ordered pairs of 15 controls and four phases, 21 mutations
 per press position, longer seeded histories, sleep, ticks, rollover,
 delayed releases and manual recovery. The corrected comparison additionally
 checks live owners and Unavailable. The oracle imports no project code.
@@ -196,15 +224,14 @@ of a release without a down remain open.
 
 At `b20ca0d`, CI stopped because the [integration report](integration-evidence.json)
 omitted `contract_oracle.py`. The [verifier](verify.py) now finds 31 sources.
-The oracle is the only addition. All 30 earlier hashes, controller results,
-routing cases and display frames are unchanged. The [code space study](code_space/README.md#reproduction)
-records the updated report and probe hashes. Its measurements are unchanged.
+The [code space study](code_space/README.md#reproduction) records the
+updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 194 tests, including all ten oracle tests, and skips the GNU
+discovers 202 tests, including all twelve oracle tests, and skips the GNU
 readiness comparison offline. The model checks 554 scenarios, 7,303 events,
 132 frames and 264 LCD/EVF views. The final `contract_oracle` step repeats
-the ten tests separately.
+the twelve tests separately.
 
 To inspect the changes to both reports or repeat just the oracle tests, run
 

@@ -87,9 +87,15 @@ mode. Release it and press again to retry.
   affect focus, Snap shows
   **Unavailable**. Let go of the button and check the lock settings. A release
   or a late focus result cannot bring Ready back.
+- Assigning a button that might lock focus while Snap is focusing or
+  ready also shows **Unavailable**, even on a previously unassigned
+  button. Check the assignment and [clear the lock](#back-to-normal)
+  before starting again.
 - Changing shooting mode, selecting C1–C4 or recalling Myset clears Ready
   immediately, even when the new settings also use MF. The new settings win.
-- Movie recording, playback and sleep end Snap. Returning to still photos
+- Pressing the movie button to record turns Snap off. Holding or
+  releasing it leaves other controls alone, including a half-pressed
+  shutter. Playback and sleep also end Snap. Returning to still photos
   or waking the camera does not bring Ready back.
 - Movement clears Ready. Taking manual control, an uncertain clutch position
   or losing the lens stops Snap. Check the lens before starting again.

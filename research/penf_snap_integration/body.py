@@ -8,7 +8,7 @@ from protocol import MODE_INDICATIONS, Op
 from traces import Trace
 from reference import LENS as SUPPORTED
 from snap_focus_calibration import Calibration, valid_preset
-from snap_focus_locks import LockInputs, cycle
+from snap_focus_locks import MOVIE, LockInputs, cycle
 from snap_focus_ui import display_snap, encode_preference, restore_distance
 
 MODES = ("S-AF", "C-AF", "MF", "S-AF + MF", "C-AF + TR")
@@ -16,8 +16,8 @@ BANKS = ("C1", "C2", "C3", "C4")
 CONTEXTS = ("photo", "video", "playback", "hsl", "sleep")
 FN1, FN2 = KEYS["CUSTOM_KEY"][1], KEYS["CUSTOM2_KEY"][1]
 OK = KEYS["OK_KEY"][1]
-MODE_NOTICES = {CHANGES["MODE_DIAL"][0]: Op.MODE_DIAL, MOVIE_PRESS: Op.MOVIE,
-                PLAY_PRESS: Op.PLAYBACK, SLEEP_REQUEST: Op.SLEEP}
+MODE_NOTICES = {CHANGES["MODE_DIAL"][0]: Op.MODE_DIAL, PLAY_PRESS: Op.PLAYBACK,
+                SLEEP_REQUEST: Op.SLEEP}
 
 
 def unique_pairs(items):
@@ -64,7 +64,6 @@ class Body(LockInputs):
         self.lens = None
         self.profiles = {}
         self.switch_clock = 0
-        self.clear_at_selection = None
 
     @property
     def active(self):
@@ -87,7 +86,6 @@ class Body(LockInputs):
             if self.mode == "MF":
                 self.mode = self.previous
             self.previous = None
-            self.clear_at_selection = None
 
     def display(self, *, ui_ms=..., warning=False, focus_neutral=True):
         notice = self._display_notice(ui_ms, warning, focus_neutral)
@@ -218,7 +216,6 @@ class Body(LockInputs):
                          target=profile.nominal_pulse if profile else 0)
         if self.status == "pending":
             self.locks.start()
-            self.clear_at_selection = self.switch_clock
             if not self.active:
                 self.previous, self.mode = self.mode, "MF"
         self._sync_mode()
@@ -254,20 +251,21 @@ class Body(LockInputs):
         self.assigned = False
         self.distance = self.store.read()
 
+    def _movie_indication(self):
+        self.observe(Op.MOVIE, seq=None)
+
     def route(self, raw, *, delta=None, sequence=None, focus_neutral=None, binding=None,
               generation=None, edge=None, now=None, ui_ms=...):
         """Return ownership, including for a matching release after a mode change."""
         if type(raw) is not int:
             return False
-        stamp = self._level_stamp(sequence, generation, edge)
+        # Play and sleep are accepted only as phase-free indications.
+        stamp = self._level_stamp(sequence, generation, edge if raw in (PLAY_PRESS, SLEEP_REQUEST) else None)
         if raw in LENS_NOTICES:
             self.attach(None, input_sequence=stamp, controller_sequence=None)
             return False
-        # A movie down needs explicit shortcut context. Continuations
-        # can use the live binding even after a mode change.
-        if raw == MOVIE_RELEASE or (raw == MOVIE_PRESS and
-                                    (binding is not None or edge in ("repeat", "long", "up"))):
-            logical = 0x51 if raw == MOVIE_RELEASE else 0x50
+        if raw in (MOVIE_PRESS, MOVIE_RELEASE):
+            logical = MOVIE + (raw == MOVIE_RELEASE)
         elif raw in MODE_NOTICES:
             # Stock retains the event. Never infer a bank, detent or new focus mode.
             self.observe(MODE_NOTICES[raw], input_sequence=stamp, seq=None)

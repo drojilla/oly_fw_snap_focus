@@ -17,7 +17,7 @@ def mounted(mode="S-AF", *, assigned=True):
 
 
 def key(session, event, sequence, preset=2000, *, generation=None, edge=None):
-    if event in (FN1_PRESS, FN2_PRESS) and generation is None:
+    if event in (FN1_PRESS, FN2_PRESS, 0x50) and generation is None:
         generation = sequence
     return session.key_event(
         event, now=sequence, deadline=1000, sequence=sequence, generation=generation, edge=edge,

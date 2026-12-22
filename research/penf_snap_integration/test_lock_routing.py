@@ -218,13 +218,14 @@ class EdgeCases(unittest.TestCase):
         hold = Binding(7, profile=0)
         for adapter in (body, session):
             adapter.bind_lock(0x50, hold)
-        for raw, key, seq, binding in ((0x0200120A, 0x50, 5, hold),
-                                       (0x0200120A, 0x50, 6, None),
-                                       (0x0201120A, 0x51, 7, None)):
-            self.assertFalse(body.route(raw, binding=binding, generation=5 if seq != 6 else None, sequence=seq))
-            session.key_event(key, binding=binding, generation=5 if seq != 6 else None, sequence=seq, now=seq, deadline=103)
+        self.assertFalse(body.route(0x0200120A, binding=hold, generation=5, sequence=5))
+        session.key_event(0x50, binding=hold, generation=5, sequence=5, now=5, deadline=103)
+        body.enter("video")
+        session.set_photo(False)
+        self.assertFalse(body.route(0x0201120A, generation=5, sequence=7))
+        session.key_event(0x51, generation=5, sequence=7, now=7, deadline=103)
         for adapter in (body, session):
-            self.assertFalse(adapter.active or adapter.locks.held)
+            self.assertFalse(adapter.active or adapter.locks.held or adapter.locks.fault)
             self.assertEqual(adapter.locks.last_decision, Decision(False, ("AEL0",)))
 
     def test_notice_generation_priority_and_switch(self):
@@ -448,7 +449,8 @@ class EdgeCases(unittest.TestCase):
         body.start()
         self.assertTrue(body.route(0x0200120A, binding=Binding(9), sequence=2, generation=2))
         self.assertEqual(body.status, "pending")
-        self.assertFalse(body.route(0x0200120A, sequence=3, generation=3))
+        self.assertTrue(body.route(0x0201120A, sequence=3, generation=2))
+        self.assertFalse(body.route(0x0200120A, sequence=4, generation=4))
         self.assertEqual(body.status, "off")
 
     def test_real_navigation_is_not_a_candidate(self):

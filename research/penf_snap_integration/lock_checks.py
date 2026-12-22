@@ -17,9 +17,12 @@ from snap_focus_session import SnapFocusSession
 from snap_focus_ui import display_snap
 
 
-def fixtures(native):
+def fixtures(native, *, bindings=()):
     body = Body(native=native, mode="MF")
     session = SnapFocusSession("MF")
+    for key, binding in bindings:
+        body.bind_lock(key, binding)
+        session.bind_lock(key, binding)
     identity = body.attach(SUPPORTED, PROFILES)
     lens = session.observe_lens(SUPPORTED)
     body.manual(identity, False, sequence=2)

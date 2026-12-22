@@ -9,7 +9,7 @@ from lock_checks import fixtures
 from lock_oracle import Oracle
 from readiness.adapter_inputs import check_adapters
 from test_button_ownership import clear, compare, mutations, seeds, send
-from snap_focus_locks import Binding, CONTROLS, SOURCES
+from snap_focus_locks import Binding, CONTROLS, Press, SOURCES
 
 BINDINGS = {
     "hold": Binding(7, profile=1),
@@ -98,6 +98,50 @@ class LockSequences(unittest.TestCase):
                             releases += counts[1]
         self.assertEqual((points, faults, releases), (3072, 71680, 94720))
 
+    def test_plain_movie_press_belongs_to_stock_in_photo_and_video(self):
+        for video, explicit, extended, shutter in product((False, True), repeat=4):
+            with self.subTest(video=video, explicit=explicit, extended=extended, shutter=shutter):
+                body, session = pair = dict(fixtures(False))["ready"]
+                if video:
+                    body.enter("video")
+                    session.set_photo(False)
+                if shutter:
+                    self.assertFalse(send(pair, "1ST_RELEASE", 10, 10, focus_neutral=True))
+                phases = ["down" if explicit else None]
+                if extended:
+                    phases.extend(("repeat", "long"))
+                phases.append("up")
+                for seq, phase in enumerate(phases, 11):
+                    up = phase == "up"
+                    args = dict(sequence=seq, generation=11, edge=None if up else phase)
+                    self.assertFalse(body.route(MOVIE_RELEASE if up else MOVIE_PRESS, **args))
+                    session.key_event(0x51 if up else 0x50, now=seq, deadline=100, **args)
+                    check_adapters(*pair)
+                    self.assertFalse(session.last_consumed or body.locks.fault or body.photo_available)
+                    self.assertEqual((body.key_clock, body.status), (seq, "off"))
+                    self.assertEqual(body.locks.held.get(0x50), None if up else Press(11, None, False))
+                    self.assertEqual(0x2C in body.held, shutter)
+                body.enter("photo")
+                session.set_photo(True)
+                if shutter:
+                    self.assertFalse(send(pair, "1ST_RELEASE", 15, 10, "up"))
+                check_adapters(*pair)
+                self.assertEqual((body.status, body.held, body.locks.fault), ("off", {}, False))
+
+    def test_first_focus_binding_matches_replacement_while_active(self):
+        for state, prior, route in product(("pending", "ready"), (False, True), BINDINGS):
+            with self.subTest(state=state, prior=prior, route=route):
+                bindings = ((0x8C, BINDINGS["other"]),) if prior else ()
+                body, session = pair = dict(fixtures(False, bindings=bindings))[state]
+                for adapter in pair:
+                    adapter.bind_lock(0x8C, BINDINGS[route])
+                check_adapters(*pair)
+                risk = route in ("afl", "mixed", "split", "unknown")
+                self.assertEqual(body.status, "unavailable" if risk else state)
+                self.assertEqual(body.locks.focus_keys, {0x8C} if risk else set())
+                self.assertEqual(session.controller.focus_pending, risk)
+                self.assertEqual((body.locks.fault, body.key_clock, body.held), (False, 4, {}))
+
     def test_movie_shortcut_continuations_keep_the_explicit_down_assignment(self):
         for initial, pair in fixtures(False):
             body, session = pair
@@ -112,6 +156,22 @@ class LockSequences(unittest.TestCase):
                 check_adapters(*pair)
                 self.assertEqual((body.key_clock, body.status), (seq, initial))
                 self.assertEqual(body.held, {} if release else {0x50: owner})
+
+    def test_plain_movie_down_cannot_replace_a_live_shortcut(self):
+        body, session = pair = dict(fixtures(False))["ready"]
+        for seq, binding in ((5, Binding(9)), (6, None)):
+            args = dict(sequence=seq, generation=seq, binding=binding)
+            self.assertEqual(body.route(MOVIE_PRESS, **args), seq == 5)
+            session.key_event(0x50, now=10, deadline=100, **args)
+            self.assertEqual(session.last_consumed, seq == 5)
+            check_adapters(*pair)
+        self.assertEqual((body.key_clock, body.held, body.status), (5, {}, "unavailable"))
+        self.assertTrue(body.locks.fault and session.controller.mode_pending)
+        self.assertFalse(body.route(MOVIE_RELEASE, sequence=7, generation=5))
+        session.key_event(0x51, now=11, deadline=100, sequence=7, generation=5)
+        check_adapters(*pair)
+        self.assertFalse(session.last_consumed)
+        self.assertEqual(body.key_clock, 5)
 
     def test_full_table_has_only_live_keys(self):
         self.assertEqual((len(CONTROLS), len(SOURCES)), (24, 18))
@@ -137,11 +197,11 @@ class LockSequences(unittest.TestCase):
         self.assertFalse(session.locks.fault)
 
     def test_bound_arrow_keeps_setup_owner_and_releases_after_cancel(self):
-        for initial, _, setup, pair in seeds():
+        # The assignment predates selection. Changing it while active would
+        # independently withdraw Snap before the navigation test.
+        for initial, _, setup, pair in seeds(bindings=((0x34, Binding(9)),)):
             if not setup:
                 continue
-            for adapter in pair:
-                adapter.bind_lock(0x34, Binding(9))
             self.assertTrue(send(pair, "UP_KEY", 10, 10))
             self.assertTrue(send(pair, "MENU_KEY", 11, 11))
             self.assertTrue(send(pair, "UP_KEY", 12, 10, "up"))

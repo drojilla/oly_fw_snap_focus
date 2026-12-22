@@ -3,7 +3,7 @@
 from itertools import product
 
 from body import BANKS, CONTEXTS, MODES, Body, DistanceStore, SUPPORTED, cycle
-from controls import CHANGES, EVENTS, KEYS, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
+from controls import CHANGES, EVENTS, KEYS, MF_SWITCH, MOVIE_PRESS, MOVIE_RELEASE, PLAY_PRESS, SLEEP_REQUEST
 from interruption_order import interruption_order
 from lock_checks import (inactive_locks, localized_notices, lock_matrix, lock_recovery, routed_locks,
                          synthetic_locks)
@@ -175,8 +175,9 @@ def early_indications(native=False):
         require(body.setup_open and session.setup_open, op)
         if op in keys:
             event, key = keys[op]
-            require(not body.route(event, sequence=9), op)
-            session.key_event(key, sequence=9, now=9, deadline=100)
+            generation = 9 if op == Op.MOVIE else None
+            require(not body.route(event, sequence=9, generation=generation), op)
+            session.key_event(key, sequence=9, generation=generation, now=9, deadline=100)
         elif op == Op.SLEEP:
             require(not body.route(SLEEP_REQUEST, sequence=9), op)
             session.mode_indication("sleep", input_sequence=9)
@@ -197,6 +198,11 @@ def early_indications(native=False):
         session.manual_switch(lens, 12, False)
         require(tap_both(13) and body.status == engine.state(14) == "pending", op)
         require(body.previous == "MF" and session.mode == "MF", op)
+        if op == Op.MOVIE:
+            require(not body.route(MOVIE_RELEASE, sequence=15, generation=9), op)
+            session.key_event(0x51, sequence=15, generation=9, now=15, deadline=100)
+            require(not session.last_consumed and not body.held and not session.held, op)
+            require(body.status == engine.state(15) == "pending" and not session.notice, op)
         rows.append((op.name, body.bank, body.trace.record()))
     return rows
 
