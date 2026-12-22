@@ -67,6 +67,8 @@ CUSTOM = (0x50, 0x5C, 0x60, 0x68, 0x6C, 0x70, 0x74, 0x78, 0x7C, 0x80, 0x8C, 0x90
 SOURCES = (*ARROWS, *CUSTOM, FIXED)
 REMAP = (22, 84, 88, 106, 473, 605, 2000, 2111, 2134, 2247, 2268, 2351)
 SHORTCUTS = (0x5C, 0x60)
+FOCUS_ROUTES = ("focus", "mixed", "split")
+POSSIBLE_FOCUS = (*FOCUS_ROUTES, "unknown")
 
 
 @dataclass(frozen=True)
@@ -140,7 +142,6 @@ class Press:
     release: tuple
     conflict: bool
     rejected: bool = False
-    replaced_rejection: bool = False
 
 
 class Locks:
@@ -167,18 +168,18 @@ class Locks:
 
     @property
     def conflicting(self):
-        return self.latched is None or any(press.conflict for press in self.held.values())
+        return any(press.conflict for press in self.held.values())
 
     def mark_conflict(self, key):
         if key in self.held:
             self.held[key] = replace(self.held[key], conflict=True)
 
-    def _reject_press(self, key, binding, session, generation):
+    def _reject_press(self, key, binding, session, generation, possible_focus):
         # A later release on this key already closed the press, even if it
         # arrived first. A different key advancing the clock proves nothing.
         if generation is None or generation > self._released.get(key, 0):
             self.held[key] = Press(generation, binding, session, self.selection,
-                                   True, (), True, rejected=True)
+                                   True, (), possible_focus, rejected=True)
         return Decision(True, withdraw=True)
 
     def record_release(self, key, sequence):
@@ -186,16 +187,23 @@ class Locks:
         self._released[key] = max(sequence, self._released.get(key, 0))
 
     def _release(self, key, prior, binding, sequence, generation, active):
-        if valid_switch_sequence(sequence):
+        ordered = valid_switch_sequence(sequence)
+        if ordered:
             self.record_release(key, sequence)
         if prior is None:
             return Decision()
-        if (prior.replaced_rejection and prior.release and generation is None
-                and not valid_switch_sequence(sequence)):
-            # The missing up of the superseded press could still be in flight.
-            self.mark_conflict(key)
-            return Decision(True, withdraw=True)
+        mismatch = (generation is not None and
+                    (not valid_switch_sequence(generation) or generation != prior.generation))
+        if prior.consumed and prior.generation is not None:
+            if mismatch and (not valid_switch_sequence(generation) or generation > prior.generation):
+                return Decision(True, withdraw=True)
+            if mismatch or (ordered and sequence <= prior.generation):
+                return Decision(True)
+        # Stock receives every up for its own down. An earlier rejection
+        # never owns a replacement's release, even without a timestamp.
         del self.held[key]
+        if mismatch:
+            return Decision(prior.consumed, withdraw=active or prior.conflict)
         original = prior.binding
         if binding is None:
             binding = original
@@ -208,79 +216,88 @@ class Locks:
         if (not isinstance(binding, Binding) or binding.resolve(key) != original.resolve(key)
                 or binding.action != original.action or binding.toggle != original.toggle
                 or binding.context != original.context):
-            return Decision(True, withdraw=True)
-        if "AEL0" in prior.release and self.latched is not None:
-            self.latched = False if binding.result == 0 else None
+            return Decision(prior.consumed, withdraw=True)
+        if "AEL0" in prior.release and binding.result == 0:
+            self.latched = False
         return Decision(prior.consumed, prior.release, withdraw=binding.result != 0)
+
+    def _replace_ael_slot(self):
+        # The second hold overwrites slot 1 and a toggle clears it.
+        # Neither changes who receives the first key's up or its AFL work.
+        for key, press in self.held.items():
+            if "AEL0" in press.release:
+                remaining = tuple(call for call in press.release if call != "AEL0")
+                self.held[key] = replace(press, release=remaining)
 
     def edge(self, key, binding, *, edge, sequence, generation, clock, active, status,
              session, ui_ms, conflict):
         timed = self.notice.advance(ui_ms)
         prior = self.held.get(key)
+        if edge == "up":
+            return self._release(key, prior, binding, sequence, generation, active)
+
         ordered = valid_switch_sequence(sequence)
         current = generation is None or (valid_switch_sequence(generation) and generation == sequence)
         fresh = ordered and sequence > clock
-        replacing = bool(prior and prior.rejected and edge == "down" and fresh and current)
-        if replacing:
+        if prior and prior.rejected and edge == "down" and fresh and current:
             del self.held[key]
             if binding is None:
-                # The new press has no assignment. The rejected one never ran.
                 return Decision()
             prior = None
-        owned = bool(prior and prior.consumed)
-        if prior and prior.generation is not None:
-            if generation is not None and (not valid_switch_sequence(generation)
-                                           or generation > prior.generation):
+        route = binding.resolve(key) if isinstance(binding, Binding) else "unknown"
+        possible_focus = route in POSSIBLE_FOCUS
+        if edge not in ("down", "repeat", "long"):
+            if possible_focus:
+                self.mark_conflict(key)
+            return Decision(active or bool(prior and prior.consumed),
+                            withdraw=active or (possible_focus and prior is not None))
+        if prior:
+            # A different, newer press may have escaped the filter. Keep
+            # the original up owner and require an independent focus check.
+            if (edge == "down" and possible_focus and generation is not None
+                    and prior.generation is not None
+                    and (not valid_switch_sequence(generation) or generation > prior.generation)):
                 self.mark_conflict(key)
                 return Decision(True, withdraw=True)
-            if ((ordered and sequence <= prior.generation)
-                    or (generation is not None and generation < prior.generation)):
-                # Never forward an older release to a later stock hold.
-                return Decision(owned or (edge == "up" and bool(prior.release)))
-        if edge == "up":
-            return self._release(key, prior, binding, sequence, generation, active)
-        if edge not in ("down", "repeat", "long"):
-            self.mark_conflict(key)
-            return Decision(owned or active, withdraw=active or bool(prior))
-        if prior:
-            return Decision(owned)
-        route = binding.resolve(key) if isinstance(binding, Binding) else "unknown"
-        if conflict or edge != "down" or not current:
-            route = "unknown"
-        if not fresh and route == "other":
+            return Decision(prior.consumed)
+
+        if not fresh and route == "other" and not conflict:
             return Decision()
         stamp = sequence if ordered else None
+        unresolved = conflict or edge != "down" or not current or route == "unknown"
         toggle = route == "toggle" or (route == "split" and binding.toggle)
-        if active and (not fresh or route == "unknown" or (toggle and self.latched is None)):
-            return self._reject_press(key, binding, session, stamp)
-        # An unordered stock press can still run. Record deterministic calls,
-        # but never guess the direction of a toggle without its input level.
-        if route == "unknown" or (toggle and not fresh):
-            self.latched = None
-        consumed = active and route in ("focus", "mixed", "split", "denied")
-        withdraw = route == "unknown" or (toggle and self.latched is None)
+        # A hold request on another key proves slot ownership, not the
+        # value returned by the shooting getter when the toggle runs.
+        uncertain_toggle = toggle and (not fresh or self.latched is None or
+                                       any("AEL0" in p.release for p in self.held.values()))
+        if active and (not fresh or unresolved or uncertain_toggle):
+            return self._reject_press(key, binding, session, stamp, possible_focus)
+
+        consumed = active and route in (*FOCUS_ROUTES, "denied")
+        withdraw = not active and possible_focus
         notice = None
         calls = ()
         release = ()
-        if route in ("hold", "toggle", "split") and not withdraw:
-            calls = ("AEL0" if toggle and self.latched else "AEL1",)
-            if not toggle and binding.result == 0:
-                release = ("AEL0",)
-        if not active and route in ("focus", "split", "mixed"):
-            # Record actual stock work even if its setter reports failure.
-            withdraw = True
+        if not unresolved and route in ("hold", "toggle", "split"):
+            if toggle or binding.result == 0:
+                self._replace_ael_slot()
+            if uncertain_toggle:
+                self.latched = None
+            else:
+                calls = ("AEL0" if toggle and self.latched else "AEL1",)
+                if not toggle and binding.result == 0:
+                    release = ("AEL0",)
+        if not active and not unresolved and route in FOCUS_ROUTES:
+            # Even an unpredictable split toggle can independently request AFL.
             calls += ("AFL1",)
             if binding.result == 0 and binding.context == "ordinary":
                 release += ("AFL0",)
-        if timed and active and route in ("focus", "mixed", "split") and status in ("pending", "ready"):
+        if timed and active and route in FOCUS_ROUTES and status in ("pending", "ready"):
             notice = "button" if route == "mixed" else "focus"
-        press = Press(stamp, binding, session, self.selection, consumed, release, withdraw,
-                      replaced_rejection=replacing)
-        self.held[key] = press
+        self.held[key] = Press(stamp, binding, session, self.selection, consumed, release, withdraw)
         if notice:
             self.notice.show(ui_ms, (key, sequence, session, self.selection), notice)
-        if (calls and calls[0].startswith("AEL") and binding.result == 0
-                and self.latched is not None):
+        if calls and calls[0].startswith("AEL") and binding.result == 0:
             self.latched = calls[0] == "AEL1"
         return Decision(consumed, calls, notice, withdraw)
 
@@ -303,8 +320,11 @@ class LockInputs:
                 or (self.assigned and key in SHORTCUTS)):
             raise ValueError("Invalid or conflicting stock assignment")
         if key in self.locks.held or (self.active and key in self.locks.bindings):
-            self.locks.mark_conflict(key)
-            self.focus_takeover()
+            possible_focus = binding.resolve(key) in POSSIBLE_FOCUS
+            if possible_focus:
+                self.locks.mark_conflict(key)
+            if self.active or possible_focus:
+                self.focus_takeover()
         self.locks.bindings[key] = binding
 
     def _route_lock(self, key, binding, *, up, buttons, setup=False, sequence, generation, now, ui_ms):

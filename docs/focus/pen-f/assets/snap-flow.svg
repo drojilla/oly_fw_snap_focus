@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1120" viewBox="0 0 1120 1120"
      role="img" aria-labelledby="title description">
   <title id="title">Snap starts off and uses manual focus while active</title>
-  <desc id="description">In photo mode, press the assigned Fn1 to check the lens, locks, switch and preset.
+  <desc id="description">In photo mode, press the assigned Fn1 to check the lens, focus lock, switch and preset.
     A failed selection shows Unavailable. Fn1 dismisses it. Release and press again to try.
     A valid selection enters Focusing. Ready requires A3 submission, successful ACK,
     independent stop, D1/AD activation, full copy and successful callback in order,
@@ -42,7 +42,7 @@
     <circle cx="70" cy="396" r="4"/>
   </g>
   <text x="90" y="299">Supported lens present</text>
-  <text x="90" y="334">No unresolved lock conflict</text>
+  <text x="90" y="334">No possible focus lock</text>
   <text x="90" y="369">MF switch verified clear</text>
   <text x="90" y="404">Calibration matches preset</text>
   <path class="line" d="M552 249H792V159"/>
@@ -57,7 +57,7 @@
   <text class="heading" x="593" y="297">Interruptions</text>
   <text x="593" y="331">Lens loss or remount</text>
   <text x="593" y="365">MF switch engaged or unknown</text>
-  <text x="593" y="399">Stock AFL or uncertain lock</text>
+  <text x="593" y="399">Stock AFL or rejected press</text>
   <text x="593" y="433">Half or full shutter press</text>
   <text x="593" y="463">if focus could change</text>
 

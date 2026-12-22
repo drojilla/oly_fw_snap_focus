@@ -225,51 +225,64 @@ does not establish which physical assignment will be active.
 For keys with no verified physical edge use
 `lock_edge` with the logical ID, never an inferred hardware event.
 
+### Per-key state machine
+
+Each logical press ID has one owner. A fresh sequence exceeds the input
+clock. Late and tied sequences are ordered but stale. Missing, zero and
+invalid sequences are unordered and never advance the clock. An explicit
+generation identifies the down event. On down it must equal the sequence.
+Each key remembers its latest ordered up, even without an assignment.
+
+| State | Input | Output and next state |
+| --- | --- | --- |
+| Idle | Up | Pass to stock without predicting a call. Stay idle. |
+| Idle | Down with Snap off | Pass to stock. Save the original assignment and any successful hold cleanup in Stock. Flag possible focus work. |
+| Idle | Fresh, verified down with Snap active | Pass an exposure or unrelated action to Stock. Consume focus, denied and combined actions in Snap. Only a safe split runs its AEL part. Show the applicable notice once. |
+| Idle | Stale, unordered or unresolved candidate, orphan repeat or long, or toggle without a known level | With Snap active, reject and withdraw. Enter Rejected unless an ordered up already covers this down. With Snap off, use Stock and predict only established calls. |
+| Stock, Snap or Rejected | Duplicate down, repeat or long | Keep the owner. Never repeat a setter or notice. Only a fresh down with a consistent generation can replace Rejected and start again from Idle. |
+| Stock | Any up, including stale, tied, unordered or after a replacement | Always pass to stock and return to Idle. Report saved cleanup once if consistent. A contradictory generation or assignment cancels the prediction and requires review. |
+| Snap or Rejected | Up | Consume. For an ordered press, a mismatched generation or a sequence at or before the press cannot close it. Otherwise return to Idle and report only matched split cleanup. |
+| Any | Sleep | Drop ownership, retain sequence history and assume the modeled sleep unlock completes. Starting or disabling Snap preserves ownership. |
+
 The adapters record ownership before reporting a modeled service call.
-`Decision.calls` lists wrapper operations, including their 1 or 0
-arguments. It excludes any speculative clear, preview or held-slot work.
-A split consumes the original combined event and reports only the AEL
-component. Both combined examples are hypothetical. A failed setter
-does not create a release. A denied ordinary AFL guard makes no request.
-A focus-only press that was completely suppressed cannot acquire a stock
-release obligation. A conflicting release of a genuine hold, including a
-profile change that would switch services, is withheld for reconciliation.
-A toggle never creates a hold.
+`Decision.calls` lists wrapper operations and their arguments. A failed
+press or denied guard creates no cleanup. Both combined examples are
+hypothetical. Passing an up to stock does not certify which service ran
+after a profile change. See the [changed releases](afl_assignments/README.md#press-and-release).
 
-The press sequence identifies the generation. The adapter can also pass
-it explicitly on later edges. Lock routing always receives the original
-sequence. Only the virtual Fn and menu controls can fill a missing one.
-A late or unsequenced candidate has different effects depending on who
-owns focus when the press arrives.
+### Focus conflicts and exposure uncertainty
 
-- While active, Snap rejects the candidate and withdraws without calling
-  stock. While inactive, stock still receives the press. The adapters
-  record a known hold and its matching release. Possible AFL sets
-  `focus_pending` even with no timestamp and prevents a new selection.
-- The virtual AEL level follows successful hold, release and toggle calls.
-  An unordered stock toggle leaves `latched` unknown (`None`). The
-  adapters withhold the predicted AEL argument until a fresh level is
-  supplied or sleep clears it. An independent AFL component still counts
-  as a takeover. Focus reconciliation alone cannot resolve an unknown AEL.
-- Each key remembers its latest ordered release, even if the assignment
-  was unavailable. A rejected press already covered by that release
-  leaves no hold. A release on another key cannot close it.
-- An outstanding rejected press blocks reconciliation. Its release can
-  drain it even without a sequence. A fresh down beyond the input clock
-  with a consistent generation replaces it if the release was lost.
-  Neither action grants focus clearance. An unsequenced release can
-  finish an unambiguous press without advancing the input clock.
-  If a new hold replaced a rejection, an unsequenced release could
-  belong to either press. Require ordering or a matching generation
-  before unlocking that hold.
-- Starting a selection preserves ownership because it supplies no evidence
-  of a release. Sleep can lose releases, so it drops all held keys and
-  clears the [virtual AEL latch](afl_assignments/README.md#sleep-and-the-ael-toggle).
-  It keeps the input and release sequences across wake.
+Only a possible focus effect can prevent reconciliation. Stock AFL,
+mixed and split actions count even with an unordered press. Missing or
+invalid profiles, inconsistent assignment values, unknown actions,
+unverified overrides outside the arrow case and failures of currency,
+MF or exclusive ownership can hide AFL. Treat them as possible focus
+work until release. A rejected focus candidate can also drain on a
+fresh replacement. Require an independent focus witness and a new
+clear switch level after withdrawal.
 
-Delayed releases cannot unlock a later generation. Repeats and
-long presses cannot redirect the original press. AEL-only stock cleanup
-can outlive Snap. For either shutter stage the caller must explicitly
+A verified hold, toggle, denied guard or unrelated action cannot acquire
+a focus conflict just because the edge, shortcut or generation is
+ambiguous. A newer explicit down that may involve focus while the key
+is held withdraws the selection and preserves its original up owner.
+Repeats and long edges without an owner supply no setter evidence.
+The qualified arrow override is navigation. An uncertain AEL level
+affects toggle prediction only. With Snap off, pass an uncertain toggle
+without guessing its direction. With Snap active, reject the toggle and
+withdraw the selection. Reconciliation remains available even before its up.
+A successful AEL hold and its matched release supply on and off levels.
+A fresh stock level also resolves uncertainty. Neither a release nor
+focus reconciliation alone supplies a missing toggle level.
+
+[Two-key execution](afl_assignments/README.md#a-hold-and-a-toggle-on-different-keys)
+shows a single AEL slot. A second successful hold replaces the first
+key's AEL cleanup. A stock toggle clears that cleanup without affecting
+any AFL obligation. A hold on another key leaves the toggle input
+unverified, even if the virtual hold reported AEL1. A rejected toggle
+never changes the slot. The next complete hold and release can restore
+a known level without sleep.
+
+For either shutter stage the caller must explicitly
 supply `focus_neutral=True` to attest to continued exclusive focus.
 The shutter always passes through. The same loss of continuity on a
 display change revokes confirmation. A pure display change has no effect
@@ -298,7 +311,9 @@ adds 24 comparisons of raw and logical events on the up arrow and movie
 key, including a lost release and a release delivered before its press.
 [Round twelve](PLAN.md#round-twelve-digest-changes) adds 30 initially
 inactive cases and a [bounded test](test_lock_sequences.py) of both
-adapters against a separate stock model.
+adapters against a separate stock model. [Round thirteen](PLAN.md#round-thirteen-digest-changes)
+extends the comparison to unknown assignments, two keys and recovery
+without sleep.
 The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.

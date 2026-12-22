@@ -103,7 +103,7 @@ def lock_matrix(native=False):
             mismatch = bool(cleanup and down != up and not blocked)
             unlock = (cleanup,) if cleanup and not mismatch and not blocked else ()
             expected = (Decision(blocked, stock, notice, focus and not active),
-                        Decision(blocked), Decision(blocked or mismatch, unlock, None, mismatch))
+                        Decision(blocked), Decision(blocked, unlock, None, mismatch))
             steps = []
             for index, edge in enumerate(("down", "repeat", "up")):
                 args = dict(sequence=10 + index, edge=edge, now=10 + index, ui_ms=100 * index)
@@ -171,7 +171,7 @@ def lock_recovery(native=False):
                 if edge == "down":
                     body.reconcile_focus()
                     session.reconcile_focus()
-                steps.append((decisions[0], check_step(body, session, "unavailable", 10, 0, None, True)))
+                steps.append((decisions[0], check_step(body, session, "unavailable", 10, 0, None, False)))
             rows.append((initial, sequence, steps, body.trace.record()))
 
         body, session = pair
@@ -229,9 +229,8 @@ def check_routed_case(initial, pair, source, edges):
             actual = adapter.locks.history[index:]
             require(actual == [expected],
                     (type(adapter).__name__, source, edge, sequence, actual, expected))
-            # Only the unordered down still awaits cleanup in these histories.
-            conflict = not up and sequence in (None, 0)
-            require(adapter.locks.conflicting == conflict, (source, edge, sequence, conflict))
+            # Rejected exposure-only presses own their up without blocking focus.
+            require(not adapter.locks.conflicting, (source, edge, sequence))
         withdrawn |= expected.withdraw
         status = "unavailable" if withdrawn else initial
         view = check_step(body, session, status, now, 0, None, withdrawn)

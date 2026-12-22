@@ -24,6 +24,38 @@ def observations(value):
 
 
 class EvidenceTests(unittest.TestCase):
+    def test_second_key_shares_the_hold_slot_but_reads_the_getter(self):
+        raw = (HERE / "two_keys.json").read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "3a63ee8c72ff01a3fc68c2a5d90daabc7ccca8100cf32bfe51a612911a8ab14c")
+        report = json.loads(raw)
+        for key in ("firmware_sha256", "engine_sha256"):
+            self.assertEqual(report[key], DATA[key])
+        self.assertEqual(report["manifests_sha256"], {
+            name: sha256((HERE / name).read_bytes()).hexdigest()
+            for name in ("evidence.json", "sleep.json")})
+        self.assertEqual(report["keys"], [KEYS[k]["callback"] for k in (0xFC, 0x5C)])
+        self.assertEqual((report["hold"]["request"], report["hold"]["slot"]), ("AEL1", 1))
+        self.assertEqual(report["control_release"]["request"], "AEL0")
+        self.assertEqual([(case["toggle"]["action"], case["flags"]) for case in report["cases"]],
+                         [(7, 0), (7, 0x4000), (8, 0), (8, 0x4000)])
+        for case in report["cases"]:
+            level = int(bool(case["flags"] & 0x4000))
+            self.assertEqual(case["getter"]["value"], level)
+            self.assertEqual(case["toggle"]["latched"], level)
+            self.assertEqual(case["toggle"]["request"], ("AEL1", "AEL0")[level])
+            self.assertIsNone(case["toggle"]["slot"])
+            for name in ("hold_release", "toggle_release"):
+                self.assertEqual(case[name]["boundary"], "0x60ba51fe")
+                self.assertIsNone(case[name]["request"])
+        other = report["second_hold"]
+        self.assertEqual(other["press"]["slot"], 1)
+        self.assertEqual(other["first_release"]["boundary"], "0x60ba51fe")
+        self.assertEqual(other["second_release"]["request"], "AEL0")
+        for row in observations(report):
+            self.assertGreater(row["instructions"], 0)
+            self.assertRegex(row["inputs_sha256"], "^[0-9a-f]{64}$")
+
     def test_sleep_clears_the_queried_ael_bit_on_delivery(self):
         raw = (HERE / "sleep.json").read_bytes()
         self.assertEqual(sha256(raw).hexdigest(),

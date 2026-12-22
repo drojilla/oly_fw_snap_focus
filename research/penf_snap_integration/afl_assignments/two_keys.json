@@ -1,0 +1,229 @@
+{
+  "cases": [
+    {
+      "flags": 0,
+      "getter": {
+        "boundary": "0x60737643",
+        "inputs_sha256": "ed7b13aa146084504affdf8be0694e45100d39709c7a71b66dfb9dc83c542cb5",
+        "instructions": 89,
+        "value": 0
+      },
+      "hold_release": {
+        "boundary": "0x60ba51fe",
+        "inputs_sha256": "2eb16c4b78d1dfca6206ff03e93d454a2dd87146693bfa6902cd0a779a4cf6c6",
+        "instructions": 10490,
+        "remaining_slot": null,
+        "request": null
+      },
+      "toggle": {
+        "action": 7,
+        "boundary": "0x60ba4fb5",
+        "handler": "0x60ba4ea3",
+        "inputs_sha256": "392a983822f8e3817385845aa39842a3230fca88cfce6bc9704f08de45ab3ea2",
+        "instructions": 2098,
+        "latched": 0,
+        "profile": 0,
+        "request": "AEL1",
+        "result": 0,
+        "slot": null,
+        "toggle": 1
+      },
+      "toggle_release": {
+        "boundary": "0x60ba51fe",
+        "inputs_sha256": "6d06e85c350e6006fb85c34489dd0eee672961fca10f0fdd4e6648d0a8b08dc9",
+        "instructions": 10935,
+        "remaining_slot": null,
+        "request": null
+      }
+    },
+    {
+      "flags": 16384,
+      "getter": {
+        "boundary": "0x60737643",
+        "inputs_sha256": "774914b0fab43bd9fdce921eeb1d3079c113d0dba88c4f49e5970e541f991928",
+        "instructions": 93,
+        "value": 1
+      },
+      "hold_release": {
+        "boundary": "0x60ba51fe",
+        "inputs_sha256": "2eb16c4b78d1dfca6206ff03e93d454a2dd87146693bfa6902cd0a779a4cf6c6",
+        "instructions": 10490,
+        "remaining_slot": null,
+        "request": null
+      },
+      "toggle": {
+        "action": 7,
+        "boundary": "0x60ba4fb5",
+        "handler": "0x60ba4ea3",
+        "inputs_sha256": "10c94ab1c5f3fb68bfabbeae131406e3df176000014d13f596bfe212b9d1bd00",
+        "instructions": 1558,
+        "latched": 1,
+        "profile": 0,
+        "request": "AEL0",
+        "result": 0,
+        "slot": null,
+        "toggle": 1
+      },
+      "toggle_release": {
+        "boundary": "0x60ba51fe",
+        "inputs_sha256": "6d06e85c350e6006fb85c34489dd0eee672961fca10f0fdd4e6648d0a8b08dc9",
+        "instructions": 10935,
+        "remaining_slot": null,
+        "request": null
+      }
+    },
+    {
+      "flags": 0,
+      "getter": {
+        "boundary": "0x60737643",
+        "inputs_sha256": "ed7b13aa146084504affdf8be0694e45100d39709c7a71b66dfb9dc83c542cb5",
+        "instructions": 89,
+        "value": 0
+      },
+      "hold_release": {
+        "boundary": "0x60ba51fe",
+        "inputs_sha256": "2eb16c4b78d1dfca6206ff03e93d454a2dd87146693bfa6902cd0a779a4cf6c6",
+        "instructions": 10490,
+        "remaining_slot": null,
+        "request": null
+      },
+      "toggle": {
+        "action": 8,
+        "boundary": "0x60ba4fb5",
+        "handler": "0x60ba4ea3",
+        "inputs_sha256": "8b4c2d226bea41b06c74efac6ff91afd58974334abf9d4be403ad85f71fe72ff",
+        "instructions": 2069,
+        "latched": 0,
+        "mode44": 1,
+        "request": "AEL1",
+        "result": 0,
+        "slot": null,
+        "toggle": 0
+      },
+      "toggle_release": {
+        "boundary": "0x60ba51fe",
+        "inputs_sha256": "0f080c8745c86a709e5d91abc85db2f0e10d2f391cfa7eb12f704f5de2844180",
+        "instructions": 10944,
+        "remaining_slot": null,
+        "request": null
+      }
+    },
+    {
+      "flags": 16384,
+      "getter": {
+        "boundary": "0x60737643",
+        "inputs_sha256": "774914b0fab43bd9fdce921eeb1d3079c113d0dba88c4f49e5970e541f991928",
+        "instructions": 93,
+        "value": 1
+      },
+      "hold_release": {
+        "boundary": "0x60ba51fe",
+        "inputs_sha256": "2eb16c4b78d1dfca6206ff03e93d454a2dd87146693bfa6902cd0a779a4cf6c6",
+        "instructions": 10490,
+        "remaining_slot": null,
+        "request": null
+      },
+      "toggle": {
+        "action": 8,
+        "boundary": "0x60ba4fb5",
+        "handler": "0x60ba4ea3",
+        "inputs_sha256": "6bad53bb69f9f6bad27d506e819f54faf5647b6eeb99657f023c1fc7a6845037",
+        "instructions": 1549,
+        "latched": 1,
+        "mode44": 1,
+        "request": "AEL0",
+        "result": 0,
+        "slot": null,
+        "toggle": 0
+      },
+      "toggle_release": {
+        "boundary": "0x60ba51fe",
+        "inputs_sha256": "0f080c8745c86a709e5d91abc85db2f0e10d2f391cfa7eb12f704f5de2844180",
+        "instructions": 10944,
+        "remaining_slot": null,
+        "request": null
+      }
+    }
+  ],
+  "control_release": {
+    "boundary": "0x60ba5295",
+    "inputs_sha256": "50aaf498ead70938799cffeed114c735371ce9eb4b02f31ce5054c4292a66a37",
+    "instructions": 11369,
+    "remaining_slot": null,
+    "request": "AEL0"
+  },
+  "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+  "firmware_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
+  "hold": {
+    "action": 7,
+    "boundary": "0x60ba4fb5",
+    "handler": "0x60ba4ea3",
+    "inputs_sha256": "2e2b3e24a2276e07d104459fbc7c2da0212c89c03c499b613af26568b4a7d707",
+    "instructions": 1088,
+    "profile": 0,
+    "request": "AEL1",
+    "result": 0,
+    "slot": 1
+  },
+  "keys": [
+    {
+      "boundary": "0x60bb8e2d",
+      "event": "0x100006f",
+      "forward": {
+        "boundary": "0x60b99136",
+        "event": "0x100002e",
+        "inputs_sha256": "9cf55ac42d0718c02523ceb8d60a93a3fd9bdd607bc9e44b3e21bfc9b8fd9d3f",
+        "instructions": 63,
+        "payload": "0x1050006"
+      },
+      "inputs_sha256": "5b2e40650b89044b18192707b7a05e06ba4e5c3462dffb842b8f3c627928b0ce",
+      "instructions": 3543,
+      "logical": "0xfc",
+      "payload": "0x1050006"
+    },
+    {
+      "boundary": "0x60bb8e2d",
+      "event": "0x100006f",
+      "forward": {
+        "boundary": "0x60b99136",
+        "event": "0x100002e",
+        "inputs_sha256": "98d59337bd655ba4a952627a77169437cd39b5536015b06e9f9092db6d1ae730",
+        "instructions": 63,
+        "payload": "0x100002e"
+      },
+      "inputs_sha256": "942c840b3cda4c39964b219610a1f2b24a691394ce0ee7d2b5c071d9f14f2568",
+      "instructions": 1419,
+      "logical": "0x5c",
+      "payload": "0x100002e"
+    }
+  ],
+  "manifests_sha256": {
+    "evidence.json": "088bb47afc30343aaa9e70914644a71f949b313eb3adbbcfdf11b2149b60c070",
+    "sleep.json": "905b849a26704601325c0ceacbeafa45037fdd63eeef59f8228f3f441d73afeb"
+  },
+  "second_hold": {
+    "first_release": {
+      "boundary": "0x60ba51fe",
+      "inputs_sha256": "5d28d23cf34442ac6715f1ba75b3fe2668bf775e91e00f418453130ec805f042",
+      "instructions": 10320
+    },
+    "press": {
+      "action": 7,
+      "boundary": "0x60ba4fb5",
+      "handler": "0x60ba4ea3",
+      "inputs_sha256": "69de3dce5af8e9abaf619841734eb06f8c6f7219d22b1116b807f2dcdca7e0c3",
+      "instructions": 1978,
+      "profile": 0,
+      "request": "AEL1",
+      "result": 0,
+      "slot": 1
+    },
+    "second_release": {
+      "boundary": "0x60ba5295",
+      "inputs_sha256": "5b507009d8cd72981cc2c219af8c76c32dec857417bb9a02048f473c85c2591e",
+      "instructions": 10890,
+      "remaining_slot": null,
+      "request": "AEL0"
+    }
+  }
+}

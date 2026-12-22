@@ -156,9 +156,9 @@ def clear(afl):
     return calls
 
 
-def press(info, profile, *, handler=DIRECT, result=0, guard=1, toggle=0, latched=0,
-          remap=0, mode44=0, value=2247):
-    """Run through the shooting call, then test the recorded press on a fresh release stack."""
+def press_frame(info, profile, *, handler=DIRECT, result=0, guard=1, toggle=0, latched=0,
+                remap=0, mode44=0, value=2247, registry=bytes(96)):
+    """Run through the shooting call and return the complete held-key array."""
     forced_ae = mode44 == 1
     action = 8 if forced_ae else 9 if remap else 7
     afl = action == 9 or (action == 7 and profile == 2)
@@ -199,7 +199,7 @@ def press(info, profile, *, handler=DIRECT, result=0, guard=1, toggle=0, latched
         if latch:
             calls += clear(False) + [(0x60BA55A1, 0x60BA56D3, 0, 0)]
     end = 0x60BA4FB5 if direct else 0x60BA5305
-    row, _, run = stock.path(handler, (end,), context(info, remap=remap), calls)
+    row, _, run = stock.path(handler, (end,), context(info, remap=remap, held=registry), calls)
     held = stock.capture(run, "registry")
     slot = (2 if afl else 1) if guard and not result and not latch else None
     expected = bytearray(96)
@@ -212,16 +212,27 @@ def press(info, profile, *, handler=DIRECT, result=0, guard=1, toggle=0, latched
         row["profile"] = profile
     if mode44:
         row["mode44"] = mode44
-    if direct and slot and action == 7 and profile in (0, 2):
-        changed = 2 - profile
-        row["changed_release"] = dict(profile=changed, **release(
-            info, held, resolve, classifier(changed), handler, not afl, slot, changed=True))
     if not guard:
         row["guard"] = guard
     if latch:
         row.update(toggle=toggle, latched=latched)
     if remap:
         row["remapped_from"] = value
+    return row, held
+
+
+def press(info, profile, **options):
+    """Test the recorded press on a fresh release stack."""
+    row, held = press_frame(info, profile, **options)
+    handler = int(row["handler"], 16)
+    slot = row["slot"]
+    afl = row["action"] == 9 or (row["action"] == 7 and profile == 2)
+    resolve = lookup(info, options.get("value", 2247), row.get("mode44", 0))
+    classify = classifier(profile, row.get("toggle", 0)) if row["action"] == 7 else []
+    if handler == DIRECT and slot and row["action"] == 7 and profile in (0, 2):
+        changed = 2 - profile
+        row["changed_release"] = dict(profile=changed, **release(
+            info, held, resolve, classifier(changed), handler, not afl, slot, changed=True))
     row["release"] = release(info, held, resolve, classify, handler, afl, slot)
     return row
 

@@ -53,18 +53,21 @@ Record the decision for each physical/logical source, press generation,
 active binding and lens/selection generation. Latch it before dispatch.
 Repeat, long-press and duplicate edges cannot reclassify the press. Match
 the release to its original owner even across disable or mode changes.
-An AEL toggle must not become a momentary hold. If the stock release
-would now select a different service, do not replay it blindly. Retire
-Snap, require stock reconciliation and block reactivation while a conflicting
-held state remains unresolved. The [changed-profile cases](README.md#press-and-release)
-show why passing a reclassified release is unsafe.
+Every up for a stock-owned press goes to stock and retires the entry,
+even with a missing, stale or contradictory sequence. A missing lookup
+uses the original binding. For a contradictory generation or assignment,
+withhold the prediction of a setter, retire an active selection and
+require independent focus reconciliation. The [changed-profile cases](README.md#press-and-release)
+show why a release cannot certify cleanup. Preserve the sequence checks
+for Snap-owned releases and the [orphan-release rules](../../penf_snap_focus/fn_release/README.md)
+after wake or restart.
 
-Follow the existing stale-edge and [orphan-release rules](../../penf_snap_focus/fn_release/README.md)
-after wake or restart. Drop expired ownership, preserve sequencing and
-never create a lock from a release. A new press must not be matched by an
-old release. A stock-owned key or unmatched release is no evidence for
-Snap. A binding change, uncertain owner or loss of event continuity cannot
-leave a confirmation in force.
+An unknown exposure level alone never blocks focus. With Snap off,
+pass an uncertain toggle to stock without predicting a level. With Snap
+active, reject the toggle and withdraw. A verified AEL-only rejection
+owns its release but permits immediate focus reconciliation. A possible
+AFL component remains a conflict. See the [per-key state machine](../CONTROLLER.md#per-key-state-machine)
+and [two-key results](README.md#a-hold-and-a-toggle-on-different-keys).
 
 ## Withdrawal and recovery
 

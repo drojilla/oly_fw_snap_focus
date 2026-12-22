@@ -144,6 +144,38 @@ configurable inputs. With 44 zero and `0x6160a854` set, the same
 lookup selects 69, action 9, which reaches AFL even without reading
 the MF profile. The second handler uses class 4 at `0x60ba60e7` for 9.
 
+### A hold and a toggle on different keys
+
+**N. The two keys share the held-action slot. Whether the hold updates
+the level read by the next toggle in time remains unknown.** The
+[two-key probe](two_keys.py) carries all 96 bytes from the first press
+to the second in fresh frames of the direct handler at `0x60ba4ea3`.
+The fixed logical key `0xfc` uses action 7, profile 0 and setting 2113
+zero. AEL(1) with a modeled successful result puts its key in slot 1.
+Releasing it alone requests AEL(0).
+
+With the first key still held, logical Fn1 (`0x5c`, setting 47 = 2247)
+uses either action 7 with 2113 changed to 1 or action 8 with setting
+44 = 1. The latter conversion does not apply to the fixed key. These
+are supplied settings. Simultaneous physical assignments are unverified.
+
+| Getter flags at `0x618658c0` | Getter `0x607375fc` | Fn1 request for either action | Slot 1 after Fn1 | Release of either key |
+| --- | ---: | --- | --- | --- |
+| `0x0000` | 0 | AEL(1) | Empty | No request |
+| `0x4000` | 1 | AEL(0) | Empty | No request |
+
+Both results use the same initial held array. The [four cases](two_keys.json)
+execute the getter separately with synthetic flags and pass its result
+back at the checked call site `0x60ba6038`. The two release frames
+return early at `0x60ba51fe`. In a control with a second hold, slot 1
+changes owner. The first release leaves the array intact and the second
+requests AEL(0). The experiment reuses the assignment and sleep window
+hashes, call models, instruction limits and wire traps. It omits delivery
+of the hold's [shooting event](#independent-shooting-operations) to the
+flags word. A successful request alone cannot predict a second key's
+getter result. The [virtual controller](../CONTROLLER.md#focus-conflicts-and-exposure-uncertainty)
+therefore leaves that toggle direction unknown.
+
 ### Sleep and the AEL toggle
 
 **N.** With modeled message delivery, stock sleep clears the same bit
@@ -186,7 +218,8 @@ reasserts AEL before the next toggle. They drop the latch on sleep.
 The first toggle after photo mode returns requests AEL(1). Snap stays
 off. **P.** Failed delivery, wake-time changes and exposure retention
 still need measurement. A real adapter needs a fresh stock reading.
-Unknown state cannot authorize a guessed toggle or a Ready indication.
+An unknown AEL level prevents a toggle prediction. Focus readiness
+depends on independent evidence of exclusive focus.
 
 ### Other callers that reach AFL
 
@@ -247,7 +280,7 @@ branches, including touch AF and recording, are outside this result.
 ## Reproduction
 
 Run at repository root with Python 3.12. The first command works with
-the checkout alone. For the second, supply the decoded 0100, 0101 and
+the checkout alone. For the native comparisons, supply the decoded 0100, 0101 and
 0106 components and the [pinned GNU engine](../../penf_snap_focus/penf-build-verified.json).
 Without `--compare` the probe prints JSON to standard output. Comparison
 verifies the saved windows and the complete generated report byte for byte.
@@ -256,6 +289,7 @@ verifies the saved windows and the complete generated report byte for byte.
 python3 -B -S research/penf_snap_integration/afl_assignments/test_evidence.py -v
 python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare
 python3 -B -S research/penf_snap_integration/afl_assignments/sleep.py --compare
+python3 -B -S research/penf_snap_integration/afl_assignments/two_keys.py --compare
 python3 -B -S research/penf_snap_integration/coexistence_stock/probe.py --compare
 sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py
@@ -271,6 +305,7 @@ sh research/penf_snap_focus/run_focus_checks.sh --compare
 | GNU MN10300 runner | `12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267` |
 | `evidence.json` | `088bb47afc30343aaa9e70914644a71f949b313eb3adbbcfdf11b2149b60c070` |
 | `sleep.json` | `905b849a26704601325c0ceacbeafa45037fdd63eeef59f8228f3f441d73afeb` |
+| `two_keys.json` | `3a63ee8c72ff01a3fc68c2a5d90daabc7ccca8100cf32bfe51a612911a8ab14c` |
 
 The [probe](probe.py) saves 77 half-open windows and ordered simulator
 input digests covering region hashes, registers, stops and limits.

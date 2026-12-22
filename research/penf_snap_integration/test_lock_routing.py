@@ -221,7 +221,7 @@ class EdgeCases(unittest.TestCase):
                                          Decision(True, withdraw=True))
                         adapter.reconcile_focus()
                         engine = adapter.trace.oracle if isinstance(adapter, Body) else adapter.controller
-                        self.assertTrue(engine.focus_pending and adapter.locks.conflicting)
+                        self.assertFalse(engine.focus_pending or adapter.locks.conflicting)
                         self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7, edge="long"),
                                          Decision(True))
                         self.assertEqual(adapter.lock_edge(0x94, hold, sequence=7), Decision(True))
@@ -233,7 +233,7 @@ class EdgeCases(unittest.TestCase):
                         self.assertFalse(adapter.locks.conflicting)
                         self.assertEqual(adapter.lock_edge(0x94, hold, sequence=51, edge="up").calls,
                                          ("AEL0",))
-                        self.assertTrue(engine.focus_pending)
+                        self.assertFalse(engine.focus_pending)
                         adapter.reconcile_focus()
                         self.assertFalse(engine.focus_pending or adapter.active)
 
@@ -249,22 +249,22 @@ class EdgeCases(unittest.TestCase):
                     adapter.sleep()
                 self.assertFalse(adapter.locks.held)
 
-    def test_only_a_fresh_down_replaces_rejection_and_old_up_cannot_unlock_it(self):
+    def test_stock_replacement_always_gets_its_up(self):
         hold = Binding(7, profile=1)
-        for adapter in dict(fixtures(False))["pending"]:
-            with self.subTest(adapter=type(adapter).__name__):
-                adapter.lock_edge(0x94, hold, sequence=None)
-                for generation in (False, 5):
-                    self.assertEqual(adapter.lock_edge(0x94, hold, sequence=10, generation=generation),
-                                     Decision(True))
-                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=11, generation=11).calls,
-                                 ("AEL1",))
-                for seq, generation in ((None, None), (6, None), (12, 5)):
-                    late = adapter.lock_edge(0x94, hold, sequence=seq, edge="up", generation=generation)
-                    self.assertFalse(late.calls)
-                    self.assertEqual(adapter.locks.held[0x94].generation, 11)
-                self.assertEqual(adapter.lock_edge(0x94, hold, sequence=13, edge="up", generation=11).calls,
-                                 ("AEL0",))
+        for seq, generation in ((None, None), (0, None), (6, None), (11, None),
+                                (12, 5), (12, 15), (12, False), (13, 11)):
+            for adapter in dict(fixtures(False))["pending"]:
+                with self.subTest(adapter=type(adapter).__name__, seq=seq, generation=generation):
+                    adapter.lock_edge(0x94, hold, sequence=None)
+                    for invalid in (False, 5):
+                        self.assertEqual(adapter.lock_edge(0x94, hold, sequence=10, generation=invalid),
+                                         Decision(True))
+                    self.assertEqual(adapter.lock_edge(0x94, hold, sequence=11, generation=11).calls,
+                                     ("AEL1",))
+                    up = adapter.lock_edge(0x94, hold, sequence=seq, edge="up", generation=generation)
+                    self.assertFalse(up.consumed or adapter.locks.held)
+                    self.assertEqual(up.calls, ("AEL0",) if generation in (None, 11) else ())
+                    self.assertEqual(adapter.lock_edge(0x94, hold, sequence=14).calls, ("AEL1",))
 
     def test_movie_release_uses_current_assignment_after_mode_change(self):
         body, session = dict(fixtures(False))["pending"]
@@ -566,7 +566,7 @@ class EdgeCases(unittest.TestCase):
         result = body.lock_edge(0x94, Binding(7, profile=1), edge="up", sequence=3)
         self.assertEqual((result.calls, result.consumed), (("AEL0",), False))
 
-    def test_owner_conflict_cannot_be_cleared_during_the_affected_hold(self):
+    def test_only_a_possible_focus_rebind_keeps_the_hold_conflicting(self):
         for conflict in ("generation", "rebind"):
             body = fixture(False)
             body.start()
@@ -580,7 +580,7 @@ class EdgeCases(unittest.TestCase):
             body.reconcile_focus()
             body.manual(body.trace.oracle.session, False, sequence=5)
             body.start()
-            self.assertFalse(body.active, conflict)
+            self.assertEqual(body.active, conflict == "generation")
 
     def test_corrupt_inputs_on_active_press_never_authorize_exposure(self):
         for source, generation in ((0x94, 2.0), (0x94, False), ([], 2), (0x94, "2")):
@@ -589,7 +589,7 @@ class EdgeCases(unittest.TestCase):
             result = body.lock_edge(source, Binding(8), sequence=2, generation=generation)
             self.assertEqual((result.calls, result.consumed, body.status), ((), True, "unavailable"))
 
-    def test_superseded_release_cannot_touch_a_new_stock_hold(self):
+    def test_contradictory_stock_generation_drops_prediction_and_owner(self):
         body = fixture(False)
         body.start()
         exposure = Binding(7, profile=1)
@@ -598,7 +598,7 @@ class EdgeCases(unittest.TestCase):
             if seq == 2:
                 body.lock_edge(0x94, exposure, sequence=3, edge="up")
         old = body.lock_edge(0x94, exposure, sequence=5, edge="up", generation=2)
-        self.assertTrue(old.consumed)
-        self.assertFalse(old.calls)
+        self.assertEqual(old, Decision(False, withdraw=True))
+        self.assertFalse(body.locks.held)
         current = body.lock_edge(0x94, exposure, sequence=6, edge="up", generation=4)
-        self.assertEqual(current.calls, ("AEL0",))
+        self.assertEqual(current, Decision())

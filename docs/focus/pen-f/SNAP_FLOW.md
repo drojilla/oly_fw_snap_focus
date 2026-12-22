@@ -35,7 +35,7 @@ assigned, each key acts once per press. Release it before pressing again.
   off. Release Fn1, resolve the interruption and press again to try.
   Holding Fn1 cannot do both.
 
-![Off leads through the lens, lock, MF switch and calibration checks to Focusing. Ready requires A3 submission, successful A3 ACK, independent motion stop, D1/AD activation, full reply copy and successful callback, in that order. Failed checks lead to Unavailable.](assets/snap-flow.svg)
+![Off leads through the lens, focus lock, MF switch and calibration checks to Focusing. Ready requires A3 submission, successful A3 ACK, independent motion stop, D1/AD activation, full reply copy and successful callback, in that order. Failed checks lead to Unavailable.](assets/snap-flow.svg)
 
 The [six steps](../../../research/penf_snap_focus/SNAP-FOCUS-STATUS.md#provisional-contract)
 must belong to the same attempt. After the A3 acknowledgement, Snap
@@ -62,31 +62,39 @@ for a later stop and a fresh query under the original deadline.
 
 While Snap is active, the [button's function in MF](../../../research/penf_snap_integration/afl_assignments/README.md#per-assignment-result)
 determines what happens. To meter a bright area and recompose, choose
-exposure lock. A hold lasts until you release the button. A toggle lasts
-until the next press.
+exposure lock. With one button, a hold lasts until you release it.
+A toggle lasts until the next press.
 
-![During Focusing or Ready, Snap keeps exposure lock and blocks focus lock when the two actions can be separated. If Snap is off, a possible focus lock prevents activation and an unordered toggle leaves the exposure state unknown.](assets/snap-locks.svg)
+![During Focusing or Ready, Snap keeps exposure lock and blocks focus lock when the two actions can be separated. A possible focus lock prevents activation. An unknown exposure level allows activation but prevents a toggle while Snap is active.](assets/snap-locks.svg)
 
 The [one-second notices](../../../research/penf_snap_integration/afl_assignments/NOTICE.md#behaviour-and-placement)
 describe what Snap blocked. Neither confirms exposure lock.
 [Sleep clears the simulated AEL toggle](../../../research/penf_snap_integration/afl_assignments/README.md#sleep-and-the-ael-toggle).
 
-**When you release a button**, the model remembers which lock the press
-started. Even if the assignment is missing on release, the same hold
-ends. A conflicting assignment or a release from an older press cannot
-unlock a newer hold.
+**When you release a button**, the camera receives the release of its
+own press, even if the event has no timestamp. A missing assignment uses
+the original hold. If the assignment changed, the model cannot guarantee
+which lock the camera will release.
 
 **While Snap is active**, an unknown assignment, a late or unsequenced
 lock press or an AFL request that gets through makes Snap **Unavailable**.
-A [rejected press](../../../research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation)
+A [rejected press](../../../research/penf_snap_integration/CONTROLLER.md#per-key-state-machine)
 starts no lock. Release that key to clear it. If the release is lost, a
 fresh press in sequence can replace it.
 
-**While Snap is off**, the camera's normal lock controls still apply.
-Even a late press can engage AFL. Snap cannot start until the model
-confirms that stock focus work has ended and checks the MF switch again.
-If the model loses track of an AEL toggle, it waits for a fresh reading
-or the simulated sleep reset before predicting the next toggle.
+**While Snap is off**, even a late press can engage AFL. If a button
+could have locked focus, release it. Snap also needs confirmation that
+stock focus work has ended and a new MF switch check.
+
+**An unknown exposure level still lets you start Snap.** If the model
+cannot tell which way a toggle would go, pressing it while Snap is
+active shows **Unavailable**. This can happen after an unordered toggle
+or when you hold exposure lock on one button and try to toggle it on
+another. With Snap off, the toggle goes to the camera. In the
+[two-button simulation](../../../research/penf_snap_integration/afl_assignments/README.md#a-hold-and-a-toggle-on-different-keys),
+that toggle cancels the first button's hold. Releasing it then sends
+no extra unlock. A fresh exposure reading or a new, complete hold and
+release gives the model a known level again.
 
 ## Verified offline and still to check on camera
 

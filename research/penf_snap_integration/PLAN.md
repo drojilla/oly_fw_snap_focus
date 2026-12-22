@@ -42,7 +42,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 150 local tests. The additional saved-input
+The [runner](verify.py) passes 154 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -53,6 +53,86 @@ missing, the runner still verifies the 123 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round thirteen digest changes
+
+Baseline `9196738840bbd8df01761b0a784d0a3470e96af2`, PEN-F E122 3.1 build 3101.
+The lock sources and reports at this base match `96d102d`. The
+[integration report](integration-evidence.json) changed from SHA-256
+`f9520245709fb344ce55717a6c8104a854816e1f98a8c1197f9140f194285d7e`
+to `27db176929b8127df32634db4ce3c0299e80c7774ba8222936097ca78a2822d9`.
+The table uses SHA-256 prefixes. Both routing sections cover the same
+two changed groups.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `c93ce03adab9` → `ecd3b10d1e3b` | Separate exposure prediction from focus conflicts, pass stock releases and track the single AEL slot. |
+| `lock_checks.py` | `8ccfabf8acf5` → `1c6eb470d6a4` | Check stock release ownership and focus reconciliation during a rejected exposure press. |
+| `lock_matrix` | `9902a879d06a` → `efdf316c3748` | Stock receives a changed-profile release even when its effect cannot be predicted. |
+| `lock_recovery` | `020d95a83634` → `245290cb1092` | Eight exposure-only rejection histories now allow an independent focus witness before key-up. |
+| `afl_assignments/probe.py` | `f1e5e56d02ff` → `b0a3d514cb21` | Carry the captured held array across press frames. The original assignment report is unchanged. |
+| `afl_assignments/two_keys.py` | new → `dfe0d57704d0` | Reuse the stock press, getter and release windows on two keys. |
+| `afl_assignments/two_keys.json` | new → `3a63ee8c72ff` | Four toggle cases and controls for a direct release and two holds. |
+| `afl_assignments/test_evidence.py` | `49bf342a01b5` → `166f33681d52` | Pin the two-key observations and the two underlying manifests. |
+| `test_lock_routing.py` | `3fea6f2265b1` → `640439790c8f` | Check stock up delivery after a replacement and contradictory generations. |
+| `test_lock_sequences.py` | `7dd12d4d5f03` → `8451acde20f5` | Explore unresolved bindings, repeated edges, overlapping keys and recovery without sleep. |
+
+The [per-key rules](CONTROLLER.md#per-key-state-machine) preserve the
+owner decision of 2026-12-22. Uncertain exposure never vetoes focus
+clearance. Active Snap rejects a toggle without a known level. Possible
+AFL still requires release and a separate focus witness. The
+[two-key probe](afl_assignments/README.md#a-hold-and-a-toggle-on-different-keys)
+establishes a shared held slot. The time at which a hold changes the
+getter remains unknown. No physical button test has run.
+
+Run `python3 -B tools/ci_offline.py lock_sequences` at the repository root.
+Both breadth-first searches start Off, Focusing and Ready and examine
+all prefixes through six inputs using the shortest path to each equivalent
+state. Only the presence of an ordered press or release matters for the
+next old ID of 1. The state retains selection, pending focus, each owner,
+release history, AEL slot and level, and AFL work. Both adapters run on
+the host. The independent stock model assumes successful setters.
+
+| Input set | States expanded | Inputs per state | Transitions | Recovery paths |
+| --- | ---: | ---: | ---: | ---: |
+| Up arrow, including unknown assignments, override, mismatched generation, repeat and long | 847 | 82 | 69,454 | 731 |
+| Up arrow hold or split and movie shortcut toggle or unverified override | 1,815 | 20 | 36,300 | 1,857 |
+
+Recovery also covers states first reached on the sixth input. It drains
+held keys, reconciles focus, checks the switch, resolves unknown AEL with
+a complete hold when needed and confirms a new attempt without sleep.
+Separate cases exercise the fixed key and Fn1, a shortcut conflict and
+the unverified override on `0x68`. Repeat the [native comparison](#reproduce-the-current-report)
+and the [assignment probes](afl_assignments/README.md#reproduction).
+The isolated controller, all 535 scenarios and 7,113 events, the 739
+interruption orders, display, stock and HSL digests are unchanged.
+
+The [space study](code_space/README.md#reproduction) pins the old
+integration report. Its input-free test runs in current CI. To reproduce
+its historical native comparison use the source tree at `9196738` with
+the same read-only inputs. Running its full probe against this revision
+stops at the expected integration hash check.
+
+A separate differential run with the current report changed the model
+digest from `5abe3fb823f5` to `1c093f026aa8`. Both compact variants
+matched it over 30,928 events each, including 4,913 distinct native
+inputs. Reproduce this comparison from the repository root without
+changing the historical study or its pinned inputs.
+
+```sh
+cd research/penf_snap_integration/code_space
+python3 -B -S - <<'PY'
+import json
+import probe
+from evidence import verify_engine
+verify_engine()
+raw = probe.checked(probe.verify.BASELINE, "27db176929b8127df32634db4ce3c0299e80c7774ba8222936097ca78a2822d9")
+measurements = probe.measurements()
+historical = json.loads((probe.HERE / "evidence.json").read_bytes())
+probe.verify.compare(measurements, historical["controller"], "controller sizes and hashes")
+print(probe.differential(json.loads(raw)["offline"], measurements))
+PY
+```
 
 ## Round twelve digest changes
 

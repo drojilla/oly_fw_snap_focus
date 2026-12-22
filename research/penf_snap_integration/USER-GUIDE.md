@@ -24,6 +24,12 @@ A button set to focus lock will not lock exposure for you.
 | Fn1, Fn2, another custom button, the movie button used as a shortcut, or a lens button | The same rule follows the function of the button when pressed. A button already assigned to Snap cannot also be assigned to a stock lock. |
 | Arrows, dials, menus and colour controls | Keep their usual jobs. A simulated arrow assigned to focus lock follows the lock rule. Normal navigation stays available. |
 
+An unknown exposure lock level still lets you start Snap. If you try
+to toggle exposure lock while that level is unknown, the preview blocks
+the press and shows **Unavailable**. This can happen when another button
+is holding exposure lock. Release the buttons and use a complete exposure
+hold and release to give the model a known level again.
+
 In the tests, selecting an AF target could turn a shortcut into focus lock,
 even for RAW, one-touch white balance, AF/MF switching, exposure preview,
 HDR bracketing, the bracketing menu, a test shot, AF home, magnification,
