@@ -29,7 +29,7 @@ No preset has physical acceptance.
 - [Code space](code_space/README.md) favors a single inline controller and built-in 17 mm table. Recheck sizing after controller changes and defer SD staging.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
-- [Button rules B1–B4](CONTROLLER.md#button-ownership) separate each press from its delivery order. The [button oracle](button_oracle.py) checks 4,710 host histories on the raw body and logical session.
+- [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -37,14 +37,14 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [281 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [279 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 226 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 184 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -56,6 +56,159 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty-three digest changes
+
+For PEN-F E122 3.1 build 3101, the [C1–C5 input contract](CONTROLLER.md#shared-input-clock)
+supersedes the delivery assumptions in rounds nineteen through twenty-two.
+Both host adapters require a strictly increasing positive 32-bit input
+sequence. A press carries its down sequence as generation on every edge.
+Turns and level observations are atomic. Controller evidence uses its
+own order. Each key has at most one live owner. The implementation
+removes per-generation owners, remembered releases, per-key clocks and
+synthetic fallback IDs.
+
+### Regressions and recovery
+
+All five [regressions](test_button_ownership.py) failed in 15 variants
+on `a46960cf9f4befa2cfbe567cdda76bb78410e181`.
+
+| Input | Observed outcome under C1–C5 |
+| --- | --- |
+| Untagged duplicate up 11 after down 12 | Withdraw, clear the press and pass both that edge and up 13 to stock. |
+| Fn1 up with an invalid generation | Pass through, release all claims and require a fresh manual clear before activation. |
+| AEL hold or shortcut down 14 with generation 101 | Reject both before routing. Neither advances the clock. |
+| Down 5, up 6, down 7, duplicate 6, up 8 | The duplicate and the implicit repeated down variant each invoke C4. Up 8 is an orphan. |
+| Draw with `session.display(now)` | Use the last UI tick. Both blocked-button labels survive until expiry. The catalogue and languages are unchanged. |
+
+An additional test checks the movie shortcut in all four starting
+states. A repeat or long edge carrying the original press ID keeps
+the explicit down assignment even if the lookup is absent. An ordinary
+movie indication still withdraws Snap.
+
+An anomaly discards the entire draft, the selection and its clearance.
+Both adapters show Unavailable until a fresh clear observation in settled
+photo mode on the current mount. A possible stock focus lock still needs
+independent reconciliation. Recovery leaves Snap off. The host uses the
+existing unknown SWITCH withdrawal on the controller ABI. The isolated
+GNU routine never receives a physical key. Its 1,940 bytes, 92-byte
+state and 72-byte event are unchanged.
+
+### Host oracle coverage
+
+The [button](button_oracle.py) and [lock](lock_oracle.py) oracles
+import no adapter or production ordering logic. Both generators branch
+at each position in a conforming history. They inject absent, boolean,
+float, string, zero, negative, oversized, older and tied sequences,
+invalid or mismatched generations, unknown phases, duplicate downs
+and orphan repeat, long and up deliveries where applicable. A rejected
+edge and subsequent releases of the original live keys must all pass
+through. Original valid histories continue on separate copies.
+
+| Generator | Histories | Valid steps | Anomalies | Later releases |
+| --- | ---: | ---: | ---: | ---: |
+| [Buttons, turns and setup](test_button_ownership.py) | 192 | 792 | 18,048 | 18,480 |
+| [Single lock](test_lock_sequences.py) | 240 | 960 | 22,320 | 16,560 |
+| [Two locks, both release orders](test_lock_sequences.py) | 512 | 3,072 | 71,680 | 94,720 |
+| Total per adapter | 944 | 4,824 | 112,048 | 129,760 |
+
+The first two groups start Off, Pending and Ready with setup open or
+closed and both shortcut assignment states. Stock Fn bindings require
+unassigned shortcuts. A bound arrow in setup has a separate navigation
+test. The two-key group crosses eight symbolic service routes in four
+starting states including transfer failure. Both adapters match after
+each step for input clock, live owners and generations, draft, assignment,
+preset, active state and status. Lock comparisons add service calls,
+exposure slot, latch and focus warnings. The [readiness sweep](readiness/PLAN.md)
+adds 100 paired inputs after each of 4,797 controller histories. Its
+45,662 controller events retain the same digest.
+
+The [24-entry table](code_space/README.md#other-read-only-data-writable-state-and-stack)
+now budgets 384 bytes, 96 more than the lock-only estimate. No RAM is
+qualified. Stock tolerance of a release without a down, physical ordering,
+generation availability and actual focus remain unverified.
+
+### Changed fingerprints
+
+SHA-256 prefixes compare the previous commit and this round. The first
+five files live in [the focus directory](../penf_snap_focus/).
+The two full report digests below pin the replay and its space study.
+
+| File | Previous | Current |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `4f965ca97fed` | `6935b01a7daa` |
+| `snap_focus_session.py` | `144fdf53b4a6` | `1573fe446083` |
+| `test_snap_focus_session.py` | `3cdb74f3bd65` | `245d2bbfd99d` |
+| `test_focus_workflow.py` | `d51a46ade46d` | `e4efca65e6d1` |
+| `test_wait_evidence.py` | `7359e7c7436d` | `330c97daa796` |
+| `coexistence_stock/test_evidence.py` | `2a4fd79cec39` | `78a495953eb6` |
+| `body.py` | `e923bcf7d167` | `fb3cd9d03471` |
+| `button_oracle.py` | `8bf85fe626a5` | `e6d67dac2d17` |
+| `code_space/budget.py` | `7061a887bdc1` | `25c3ad1e0ade` |
+| `code_space/evidence.json` | `4b9b358ee5f4` | `9cc2c4175616` |
+| `code_space/probe.py` | `7570551f4330` | `f66a82113bb0` |
+| `code_space/test_evidence.py` | `72845102c10f` | `984f444d0429` |
+| `integration-evidence.json` | `512b1d6c0824` | `86a53bf8055c` |
+| `interruption_order.py` | `beea7158e97b` | `3cfb935549c9` |
+| `lab.py` | `ee9c195c2775` | `e2f7cbd1fd33` |
+| `lock_checks.py` | `bb639f2be82d` | `cbe19302b597` |
+| `lock_oracle.py` | `8a8a06c817e9` | `cb6e1aed9d3a` |
+| `readiness/adapter_inputs.py` | `be396e1e3f3e` | `8492f13fb546` |
+| `readiness/coverage.json` | `f7961841fab9` | `92770c524f11` |
+| `routing.py` | `e6eedd5c1875` | `3a880acab3d9` |
+| `test_body.py` | `2db7ed6fcf7e` | `d6840805665e` |
+| `test_button_ownership.py` | `88a290a9f3a3` | `5974c7fcb791` |
+| `test_lock_routing.py` | `40842fbbd81e` | `5addb4ee0ad2` |
+| `test_lock_sequences.py` | `fb151916428a` | `69428fdb7165` |
+| `test_readiness.py` | `72747c9d518c` | `5e8532f190c1` |
+| `workflow.py` | `5639e8771048` | `769ddbcb06b7` |
+
+The [integration report](integration-evidence.json) now hashes to
+`86a53bf8055c9e0fe089cc9e22a83f75310f74a9f1be42c40d9a0a9d50c807b3`.
+Only source pins and six routing groups changed. The host and GNU
+comparisons agree on `model_sessions`, `lock_matrix`, `synthetic_locks`,
+`lock_recovery`, `routed_locks` and `inactive_locks`. Together with
+the seven unchanged groups they still cover 2,692 routing cases.
+The [space report](code_space/evidence.json) now hashes to
+`9cc2c4175616570cc5e52af7d4f0c43132c42655d987b025f96d3b24dbaf84a5`.
+Both compact replays match the Python summary
+`12166730da4473684cc3d65995e57164845b66c98379f47caa05afc365323d52`
+with 31,859 events and 4,939 distinct inputs per copy. The writable
+estimate and input pins changed. Stock windows, code sizes, HSL hashes
+and display frames are unchanged.
+
+### Reproduce round twenty-three
+
+Run from the repository root with the pinned local inputs. Offline CI
+includes the focus runner in offline mode, interruption ordering, the
+nine saved evidence suites and the integration tests. The focus comparison
+also runs the deferred switch and Fn release probes.
+
+```sh
+set -e
+focus=research/penf_snap_focus
+lab=research/penf_snap_integration
+python3 -B tools/ci_offline.py
+sh "$focus/run_focus_checks.sh" --compare
+python3 -B "$lab/verify.py" --native
+python3 -B tools/run_checks.py --native
+python3 -B "$focus/check_focus_rendering.py" --compare
+python3 -B "$lab/afl_assignments/sleep.py" --compare
+python3 -B "$lab/afl_assignments/two_keys.py" --compare
+python3 -B "$lab/variants/audit.py" --compare
+for script in "$focus"/*/probe.py "$lab"/*/probe.py; do
+    case "$script" in */fn_release/*|*/deferred_switches/*) continue ;; esac
+    python3 -B "$script" --compare
+done
+```
+
+Offline CI passed 279 main focus tests and all nine saved evidence suites.
+It checked the 739 interruption cases and 1,788 local links. Integration
+discovery found 184 tests. The offline run skips one GNU comparison.
+The native run passed all 184 tests, including 7,387 distinct readiness
+calls. The 1,105 main focus cases and deferred switch data matched byte
+for byte. The original controller and the stock replay remain separate
+from the host oracle tests. No camera was used.
 
 ## Round twenty-two digest changes
 

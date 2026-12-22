@@ -179,8 +179,10 @@ class CoexistenceTests(unittest.TestCase):
             with self.subTest(key=key):
                 body = self.ready_body()
                 old = dict(attempt=body.trace.oracle.attempt, query=body.trace.oracle.activation)
-                for edge in (0, 0x10000):
-                    self.assertFalse(body.route(KEYS[key][0] + edge))
+                down = body.key_clock + 1
+                for up in (0, 1):
+                    self.assertFalse(body.route(KEYS[key][0] + (up << 16),
+                                                sequence=down + up, generation=down))
                     self.assertEqual(body.status, "unavailable")
                     self.assertFalse(body.active)
                 body.observe(Op.CALLBACK, **old)
@@ -190,11 +192,13 @@ class CoexistenceTests(unittest.TestCase):
         # Only a synthetic focus-neutral shutter leaves the dial as the first interruption.
         body = self.ready_body()
         for key in ("1ST_RELEASE", "2ND_RELEASE"):
-            for edge in (0, 0x10000):
-                self.assertFalse(body.route(KEYS[key][0] + edge, focus_neutral=True))
+            down = body.key_clock + 1
+            for up in (0, 1):
+                self.assertFalse(body.route(KEYS[key][0] + (up << 16), focus_neutral=True,
+                                            sequence=down + up, generation=down))
                 self.assertEqual(body.status, "ready")
         old = dict(attempt=body.trace.oracle.attempt, query=body.trace.oracle.activation)
-        self.assertFalse(body.route(CHANGES["MODE_DIAL"][0]))
+        self.assertFalse(body.route(CHANGES["MODE_DIAL"][0], sequence=body.key_clock + 1))
         self.assertEqual((body.status, body.mode, body.bank), ("off", "S-AF", None))
         self.assertFalse(body.active or body.trace.oracle.clear)
         body.observe(Op.CALLBACK, **old)

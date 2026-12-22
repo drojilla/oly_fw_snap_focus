@@ -78,8 +78,16 @@ def replay(op, source, gap, native):
     events = list(STEPS)
     events.insert(gap, (source, op))
     body_attempt = 0
+    clock, fault, recovered = 2, False, False
     for index, (seq, event) in enumerate(events):
         now = index + 3
+        if index == gap or event in (Op.START, Op.SWITCH):
+            if seq is None or seq <= clock:
+                fault = True
+            else:
+                clock = seq
+                if event == Op.SWITCH and index != gap and fault and op != Op.LOST:
+                    fault, recovered = False, True
         if index == gap:
             if event == Op.MOVEMENT:
                 # A movement predating submission has no current attempt ID.
@@ -99,9 +107,9 @@ def replay(op, source, gap, native):
         elif event == Op.START:
             tr.begin(seq=seq)
             raw, logical = KEYS["CUSTOM_KEY"]
-            body.route(raw, sequence=seq)
+            body.route(raw, sequence=seq, generation=seq)
             body_attempt = body.trace.oracle.attempt
-            request = session.key_event(logical, sequence=seq, now=now, deadline=100,
+            request = session.key_event(logical, sequence=seq, generation=seq, now=now, deadline=100,
                                         calibration=PROFILE, tolerance=1)
             target = request[1] if request else None
         elif event == Op.SWITCH:
@@ -134,7 +142,11 @@ def replay(op, source, gap, native):
 
     if op == Op.LOST:
         require(not (tr.oracle.session or body.lens or session.session), "Session survived loss")
-    return compare((op.name, source, gap), expected_status(op, source, gap), tr, body, session, now)
+    expected = expected_status(op, source, gap)
+    host = "unavailable" if fault else "off" if recovered else expected
+    require(body.key_clock == session.key_clock == clock, (op, source, gap, clock))
+    require(body.locks.fault == session.locks.fault == fault, (op, source, gap, fault))
+    return compare((op.name, source, gap), expected, tr, body, session, now, host)
 
 
 def next_input(clear_first, native):
@@ -147,14 +159,16 @@ def next_input(clear_first, native):
     seq = 5 if clear_first else 3
     tr.begin(seq=seq)
     raw, logical = KEYS["CUSTOM_KEY"]
-    require(body.route(raw, sequence=seq), "First real press was lost")
-    session.key_event(logical, sequence=seq, now=tr.now, deadline=100,
+    require(body.route(raw, sequence=seq, generation=seq) == clear_first, "First press ownership")
+    session.key_event(logical, sequence=seq, generation=seq, now=tr.now, deadline=100,
                       calibration=PROFILE, tolerance=1)
     case = ("NEXT_CLEAR" if clear_first else "NEXT_PRESS", None, 0)
     return compare(case, "pending" if clear_first else "unavailable", tr, body, session, tr.now)
 
 
-def compare(case, expected, tr, body, session, now):
+def compare(case, expected, tr, body, session, now, host=None):
+    host = host or expected
+    ui = view(host, host in ("ready", "pending"))
     engine = session.controller
     wanted = view(expected, expected in ("ready", "pending"))
     display = session.display(now)
@@ -169,9 +183,10 @@ def compare(case, expected, tr, body, session, now):
     }
     if tr.native:
         outcomes["GNU"] = view(tr.state.name, bool(tr.state.attempt))
-    require(state == (expected if wanted[1] else "off"), (case, "session controller", state, wanted))
+    require(state == (host if ui[1] else "off"), (case, "session controller", state, wanted))
     for name, result in outcomes.items():
-        require(result == wanted, (case, name, result, wanted))
+        target = ui if name in ("body", "session") else wanted
+        require(result == target, (case, name, result, target))
     return (*case, *wanted[:4], tr.record())
 
 

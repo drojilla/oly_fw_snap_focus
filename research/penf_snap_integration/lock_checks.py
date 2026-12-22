@@ -28,11 +28,11 @@ def fixtures(native):
     body.assigned = session.assigned = True
     raw, key = KEYS["CUSTOM_KEY"]
     calibration = next(c for c in PROFILES if c.preset_mm == 2000)
-    require(body.route(raw, sequence=3), "Expected a claimed Fn1 down")
-    _, target = session.key_event(key, now=3, sequence=3, deadline=103,
+    require(body.route(raw, sequence=3, generation=3), "Expected a claimed Fn1 down")
+    _, target = session.key_event(key, now=3, sequence=3, generation=3, deadline=103,
                                   calibration=calibration, tolerance=1)
-    require(body.route(raw + 0x10000, sequence=4), "Expected a claimed Fn1 up")
-    session.key_event(key + 1, now=3, sequence=4, deadline=103)
+    require(body.route(raw + 0x10000, sequence=4, generation=3), "Expected a claimed Fn1 up")
+    session.key_event(key + 1, now=3, sequence=4, generation=3, deadline=103)
     body.assigned = session.assigned = False
     yield "pending", deepcopy((body, session))
     failed, other = deepcopy((body, session))
@@ -106,10 +106,10 @@ def lock_matrix(native=False):
             mismatch = down != up
             unlock = (cleanup,) if cleanup and not mismatch and not blocked else ()
             expected = (Decision(blocked, stock, notice, focus and not active),
-                        Decision(blocked), Decision(blocked and not mismatch, unlock, None, mismatch))
+                        Decision(blocked), Decision(blocked, unlock, None, mismatch))
             steps = []
             for index, edge in enumerate(("down", "repeat", "up")):
-                args = dict(sequence=10 + index, edge=edge, now=10 + index, ui_ms=100 * index)
+                args = dict(sequence=10 + index, generation=10, edge=edge, now=10 + index, ui_ms=100 * index)
                 observed = tuple(a.lock_edge(key, up if index == 2 else down, **args)
                                  for a in (body, session))
                 require(observed == (expected[index],) * 2, (key, initial, row, observed, expected))
@@ -141,11 +141,11 @@ def localized_notices(native=False):
             for seq, ms, action, kind in ((10, 0xFFFFFFFF, 9, "focus"), (12, 0, "mixed", "button")):
                 for up in (False, True):
                     now = seq + up
-                    args = dict(sequence=now, now=now, binding=Binding(action), ui_ms=ms)
+                    args = dict(sequence=now, generation=seq, now=now, binding=Binding(action), ui_ms=ms)
                     require(body.route(raw + (up << 16), **args), (mode, tag, action, up))
                     session.key_event(key + up, deadline=103, **args)
                     decision = Decision(True, notice=None if up else kind)
-                    require(body.locks.history[-1] == session.locks.history[-1] == decision,
+                    require(body.locks.last_decision == session.locks.last_decision == decision,
                             (mode, tag, decision))
                     steps.append(check_step(body, session, initial, now, ms,
                                             NOTICES[expected][kind], False))
@@ -172,10 +172,11 @@ def synthetic_locks(native=False):
             steps = []
             text = {"focus": "AFL blocked", "button": "Button blocked"}.get(down.notice)
             repeated = Decision(down.consumed, withdraw=down.withdraw)
-            orphan = Decision(withdraw=binding.action != "other")
+            if down.withdraw:
+                up = repeated
             for i, (edge, expected) in enumerate((("down", down), ("long", repeated),
-                                                 ("up", up), ("up", orphan))):
-                args = dict(sequence=10+i, edge=edge, now=10+i, ui_ms=100*i)
+                                                 ("repeat", repeated), ("up", up))):
+                args = dict(sequence=10+i, generation=10, edge=edge, now=10+i, ui_ms=100*i)
                 actual = [a.lock_edge(0x94, binding, **args) for a in (body, session)]
                 require(actual == [expected, expected], actual)
                 pending = down.withdraw or expected.withdraw
@@ -200,12 +201,19 @@ def lock_recovery(native=False):
         for sequence in (1, 2, None, 0):
             body, session = deepcopy(pair)
             steps = []
-            for edge, seq in (("down", sequence), ("repeat", 10), ("up", 11), ("up", 12)):
-                decisions = [a.lock_edge(0x94, hold, edge=edge, sequence=seq)
-                             for a in (body, session)]
-                require(decisions == [Decision(), Decision()], (sequence, edge, decisions))
-                require(body.locks.latched is session.locks.latched is None, (sequence, edge))
-                steps.append((decisions[0], check_step(body, session, initial, 10, 0, None, False)))
+            for adapter in (body, session):
+                bad = adapter.lock_edge(0x94, hold, sequence=sequence, generation=sequence)
+                require(bad == Decision(withdraw=True) and adapter.key_clock == 4, sequence)
+                require(not adapter.held and adapter.locks.latched is None, sequence)
+            steps.append((bad, check_step(body, session, "unavailable", 10, 0, None, False)))
+            body.manual(body.trace.oracle.session, False, sequence=5)
+            session.manual_switch(session.session, 5, False)
+            for edge, seq, call in (("down", 6, "AEL1"), ("up", 7, "AEL0")):
+                for adapter in (body, session):
+                    result = adapter.lock_edge(0x94, hold, sequence=seq, generation=6, edge=edge)
+                    require(result == Decision(False, (call,)), (seq, result))
+                steps.append((result, check_step(body, session, "off", 11, 0, None, False)))
+
             rows.append((initial, sequence, steps, body.trace.record()))
 
         body, session = pair
@@ -220,8 +228,8 @@ def lock_recovery(native=False):
                 require(body.status == session.controller.state(seq) == "off", "Wake restored Snap")
                 require(not (body.active or session.active or body.lens or session.session), "Stale mount")
             for adapter in (body, session):
-                down = adapter.lock_edge(0x94, toggle, sequence=seq)
-                up = adapter.lock_edge(0x94, toggle, sequence=seq + 1, edge="up")
+                down = adapter.lock_edge(0x94, toggle, generation=seq, sequence=seq)
+                up = adapter.lock_edge(0x94, toggle, generation=seq, sequence=seq + 1, edge="up")
                 require((down, up) == (Decision(False, (request,)), Decision()), (seq, down, up))
             steps.append((down, up))
         rows.append((initial, "sleep", steps, body.trace.record()))
@@ -232,15 +240,16 @@ def routed_cases():
     """Raw and logical edge pairs with independent ownership and call expectations."""
     held = Decision(False, ("AEL1",))
     released = Decision(False, ("AEL0",))
-    fresh = (("down", 20, held), ("up", 21, released))
+    bad = Decision(withdraw=True)
     for source in (KEYS["UP_KEY"], (MOVIE_PRESS, 0x50)):
-        replacement = (("down", 20, Decision()), ("up", 21, Decision()))
-        yield source, (("up", 6, Decision()), ("down", 5, Decision()), *replacement)
-        yield source, (("down", 5, held), ("up", 6, released))
-        for sequence in (None, 0):
-            down = ("down", sequence, Decision())
-            yield source, (down, ("up", sequence, Decision()), *fresh)
-            yield source, (down, *replacement)
+        down = ("down", 5, 5, held)
+        up = ("up", 6, 5, released)
+        yield source, (down, up)
+        yield source, (down, ("up", 5, 5, bad))
+        yield source, (down, ("up", 6, None, bad))
+        yield source, (("down", -1, -1, bad),)
+        yield source, (("up", 6, 5, bad),)
+        yield source, (down, up, ("up", 6, 5, bad))
 
 
 def check_routed_case(initial, pair, source, edges):
@@ -248,28 +257,25 @@ def check_routed_case(initial, pair, source, edges):
     raw, key = source
     hold = Binding(7, profile=1)
     steps = []
-    clocks = (body.key_clock, session._key_clock)
-    for index, (edge, sequence, expected) in enumerate(edges):
+    clock = 4
+    for index, (edge, sequence, generation, expected) in enumerate(edges):
         up = edge == "up"
         now = 10 + index
-        args = dict(sequence=sequence, binding=hold, now=now)
+        args = dict(sequence=sequence, generation=generation, binding=hold, now=now)
         consumed = body.route(raw + (up << 16), **args)
         session.key_event(key + up, deadline=103, **args)
-        clocks = tuple(max(clock, sequence or 0) for clock in clocks)
-        require((body.key_clock, session._key_clock) == clocks, (source, edge, sequence, clocks))
-        require(consumed == expected.consumed, (source, edge, sequence, consumed, expected))
+        if not expected.withdraw:
+            clock = sequence
+        require(body.key_clock == session.key_clock == clock, (source, edge, sequence, clock))
+        require(consumed == session.last_consumed == expected.consumed, (source, edge, sequence))
         for adapter in (body, session):
-            actual = adapter.locks.history[index:]
-            require(actual == [expected],
-                    (type(adapter).__name__, source, edge, sequence, actual, expected))
+            require(adapter.locks.last_decision == expected, (source, edge, expected))
             require(not adapter.locks.conflicting, (source, edge, sequence))
-        view = check_step(body, session, initial, now, 0, None, False)
-        steps.append((edge, sequence, body.locks.history[index], clocks, view))
-    for adapter in (body, session):
-        require(not adapter.locks.held, (source, edges, adapter.locks.held))
-    require(not (body.trace.oracle.focus_pending or session.controller.focus_pending), edges)
+        status = "unavailable" if expected.withdraw else initial
+        view = check_step(body, session, status, now, 0, None, False)
+        steps.append((edge, sequence, generation, expected, clock, view))
+    require(not body.held and not session.held, (source, edges))
     return initial, source, steps, body.trace.record()
-
 
 def routed_locks(native=False):
     return [check_routed_case(initial, pair, source, edges)
@@ -291,16 +297,18 @@ def inactive_locks(native=False):
                         adapter.bind_lock(key, binding)
                 # Only Fn1 has a registered assignment. The other lookups
                 # disappear before release, including the movie shortcut.
+                decisions = []
                 for up, stamp in ((False, sequence), (True, 6)):
-                    supplied = None if up or key == 0x5C else binding
-                    args = dict(sequence=stamp, binding=supplied, now=10 + up)
+                    supplied = None if (up and sequence == 5) or key == 0x5C else binding
+                    args = dict(sequence=stamp, generation=sequence, binding=supplied, now=10 + up)
                     require(not body.route(raw + (up << 16), **args), (key, stamp))
                     session.key_event(key + up, deadline=103, **args)
                     calls = (service + ("0" if up else "1"),) if sequence == 5 else ()
-                    expected = Decision(False, calls, withdraw=focus and not up)
+                    expected = Decision(False, calls, withdraw=sequence != 5 or (focus and not up))
+                    decisions.append(expected)
                     for adapter in (body, session):
-                        require(adapter.locks.history[-1] == expected, (key, stamp, expected))
-                        require((key in adapter.locks.held) == (not up), (key, stamp))
+                        require(adapter.locks.last_decision == expected, (key, stamp, expected))
+                        require((key in adapter.locks.held) == (not up and sequence == 5), (key, stamp))
                     if not up and focus:
                         body.reconcile_focus()
                         session.reconcile_focus()
@@ -308,5 +316,5 @@ def inactive_locks(native=False):
                         require(body.status == "unavailable", body.status)
                     require(body.trace.oracle.focus_pending == session.controller.focus_pending
                             == focus, (key, sequence, up))
-                rows.append((key, sequence, service, body.locks.history, body.trace.record()))
+                rows.append((key, sequence, service, decisions, body.trace.record()))
     return rows

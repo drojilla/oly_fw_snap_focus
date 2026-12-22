@@ -11,7 +11,7 @@ artifact, firmware hook or path to persistent camera settings.
 
 - [Guide to MF locks](USER-GUIDE.md) and [LCD/EVF preview](afl_assignments/NOTICE.md#try-the-virtual-label)
 - [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md) · [Lock rules R1–R4](CONTROLLER.md#per-key-state-machine)
-- [Button rules B1–B4](CONTROLLER.md#button-ownership) · [Independent comparison of 4,710 histories](PLAN.md#round-twenty-two-digest-changes)
+- [Input contract C1–C5](CONTROLLER.md#shared-input-clock) · [Independent button and lock comparisons](PLAN.md#round-twenty-three-digest-changes)
 - [Snap on stock 3101 without HSL](variants/README.md) · [Physical test plan](../penf_snap_focus/physical/TEST-PLAN.md) · [Printable charts](../penf_snap_focus/physical/focus_chart.py)
 
 ## Try it
@@ -114,7 +114,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 226 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 184 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
@@ -186,10 +186,11 @@ python3 -B tools/run_checks.py --native
   mode restoration, COLOR routing, HSL descriptors and capture tests.
   The [lock checks](CONTROLLER.md#lock-comparison-coverage) cover 1,612
   assignment cases. Both virtual adapters also run against an
-  [independent oracle](lock_oracle.py) on the host. The [lock searches](PLAN.md#round-twenty-digest-changes)
-  cover 248,002 transitions and 4,260 recovery paths. Separate checks
-  cover 6,200 Fn shortcut histories. The [paired input checks](PLAN.md#round-twenty-one-digest-changes)
-  compare ownership, draft edits and input order on both adapters.
+  [independent oracle](lock_oracle.py) on the host. The
+  [strict input checks](PLAN.md#round-twenty-three-digest-changes) inject
+  112,048 anomalies at 4,824 positions in conforming button and lock
+  histories. Both adapters discard the draft, release all claims and
+  require fresh manual clearance after an invalid edge.
   Two [bank tests](COEXISTENCE.md#bank-witnesses) run the stock RAM
   store routine in the simulator. The 55 synthetic controller calls
   check harness isolation with a read-only snapshot.

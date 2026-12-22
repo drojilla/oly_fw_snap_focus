@@ -16,16 +16,18 @@ def mounted(mode="S-AF", *, assigned=True):
     return session
 
 
-def key(session, event, sequence, preset=2000):
+def key(session, event, sequence, preset=2000, *, generation=None, edge=None):
+    if event in (FN1_PRESS, FN2_PRESS) and generation is None:
+        generation = sequence
     return session.key_event(
-        event, now=sequence, deadline=1000, sequence=sequence,
+        event, now=sequence, deadline=1000, sequence=sequence, generation=generation, edge=edge,
         calibration=Calibration("fixture", preset, 100, 0), tolerance=0,
     )
 
 
 def confirm(session):
     _, target = key(session, FN1_PRESS, 2)
-    key(session, FN1_RELEASE, 3)
+    key(session, FN1_RELEASE, 3, generation=2)
     session.controller.complete_a3(target, 0, 4, now=4)
     stop = target.motion_stopped(5)
     query = session.controller.activate_query(target, 6, now=6)
@@ -57,17 +59,17 @@ class SessionTests(unittest.TestCase):
         session = mounted("C-AF")
         confirm(session)
         session.manual_switch("foreign", None, True)
-        self.assertEqual(session.controller.state(9), "ready")
+        self.assertFalse(session.active)
         session.manual_switch(session.session, None, False)
         self.assertEqual((session.manual, session.active, session.mode, session.notice),
                          (None, False, "C-AF", "unavailable"))
         self.assertEqual((session._manual_sequence, session._key_clock), (1, 3))
 
-    def test_idle_takeover_blocks_late_press_without_creating_a_notice(self):
+    def test_idle_takeover_requires_fresh_clear_after_late_press(self):
         session = mounted("C-AF")
         session.manual_switch(session.session, 8, True)
         self.assertIsNone(key(session, FN1_PRESS, 6))
-        self.assertIsNone(session.display(9))
+        self.assertEqual(session.display(9).status, "Unavailable")
         session.manual_switch(session.session, 10, False)
         self.assertIsNotNone(key(session, FN1_PRESS, 11))
 
@@ -92,7 +94,7 @@ class SessionTests(unittest.TestCase):
         session.controller.complete_a3(target, 0, 11, now=11)
         self.assertEqual(session.controller.state(11), "off")
         self.assertEqual(session.display(11).status, "Unavailable")
-        key(session, FN1_RELEASE, 12)
+        key(session, FN1_RELEASE, 12, generation=10)
         self.assertIsNone(key(session, FN1_PRESS, 13))
         self.assertIsNone(session.display(13))
         self.assertFalse(session.active)
@@ -109,9 +111,9 @@ class SessionTests(unittest.TestCase):
                 self.assertIsNone(key(session, FN1_PRESS, 11))
                 self.assertIsNone(session.display(11))
                 self.assertEqual((session.mode, session.active, session.distance), ("C-AF", False, 2000))
-                self.assertIsNone(key(session, FN1_PRESS, 12))
+                self.assertIsNone(key(session, FN1_PRESS, 12, generation=11, edge="repeat"))
                 self.assertFalse(session.active)
-                key(session, FN1_RELEASE, 13)
+                key(session, FN1_RELEASE, 13, generation=11)
                 if not clear_first:
                     session.manual_switch(session.session, 14, False)
                 self.assertIsNotNone(key(session, FN1_PRESS, 15))
@@ -125,7 +127,6 @@ class SessionTests(unittest.TestCase):
         session.set_photo(True)
         identity = session.observe_lens("fixture")
         session.manual_switch(identity, 4, False)
-        key(session, FN2_PRESS, 3, preset=3500)
         self.assertEqual(session.distance, 2500)
         self.assertIsNotNone(key(session, FN1_PRESS, 5, preset=2500))
         self.assertIsNotNone(key(session, FN2_PRESS, 6, preset=3500))
@@ -138,9 +139,9 @@ class SessionTests(unittest.TestCase):
         self.assertEqual((session.mode, session.distance), ("S-AF", 2000))
         session = mounted()
         self.assertIsNotNone(key(session, FN1_PRESS, 2))
-        self.assertIsNone(key(session, FN1_PRESS, 3))
+        self.assertIsNone(key(session, FN1_PRESS, 3, generation=2, edge="repeat"))
         self.assertEqual(session.mode, "MF")
-        key(session, FN1_RELEASE, 4)
+        key(session, FN1_RELEASE, 4, generation=2)
         key(session, FN1_PRESS, 5)
         self.assertEqual(session.mode, "S-AF")
         self.assertIsNone(session.display(6))
@@ -150,59 +151,19 @@ class SessionTests(unittest.TestCase):
         seen = []
         for i in range(len(PRESETS_MM)):
             self.assertIsNone(key(session, FN2_PRESS, 2 + i * 3))
-            key(session, FN2_PRESS, 3 + i * 3)
-            key(session, FN2_RELEASE, 4 + i * 3)
+            key(session, FN2_PRESS, 3 + i * 3, edge="long", generation=2 + i * 3)
+            key(session, FN2_RELEASE, 4 + i * 3, generation=2 + i * 3)
             seen.append(session.distance)
         self.assertEqual(seen, [2500, 3500, 5000, None, 1000, 1500, 2000])
 
-    def test_old_key_presses_cannot_toggle_or_replace_a_request(self):
-        session = mounted()
-        _, old_query, old_copy, old_stop = confirm(session)
-        key(session, FN1_PRESS, 2)
-        self.assertTrue(session.display(8).confirmed)
-        _, target = key(session, FN2_PRESS, 9, preset=2500)
-        key(session, FN2_RELEASE, 10)
-        for event, sequence in ((FN2_PRESS, 9), (FN2_PRESS, 10), (FN1_PRESS, 8)):
-            self.assertIsNone(key(session, event, sequence, preset=3500))
-            self.assertEqual(session.distance, 2500)
-            self.assertEqual(session.display(11).status, "Focusing")
-        session.controller.complete_query(old_query, 0, old_copy, now=11, stop=old_stop, sequence=11)
-        session.controller.complete_a3(target, 0, 12, now=12)
-        query = session.controller.activate_query(target, 14, now=14)
-        session.controller.complete_query(
-            query, 0, query.response_copied(15, 4, 100), now=16, stop=target.motion_stopped(13), sequence=16)
-        self.assertEqual(session.display(16).label, "SNAP 2.5 m")
-        self.assertTrue(session.display(16).confirmed)
-
-    def test_delayed_key_release_rearms_only_its_own_press(self):
-        session = mounted()
-        key(session, FN1_PRESS, 10)
-        for stale in (9, 10, True, 10.5):
-            session.key_event(FN1_RELEASE, now=10, deadline=1000, sequence=stale, generation=8)
-            self.assertEqual(session._held, {FN1_PRESS: True})
-        key(session, FN1_PRESS, 11)
-        self.assertTrue(session.active)
-        key(session, FN2_PRESS, 13, preset=2500)
-        # A delayed Fn1 release still follows its own press.
-        key(session, FN1_RELEASE, 12)
-        key(session, FN1_PRESS, 14)
-        self.assertFalse(session.active)
-        session.key_event(FN2_RELEASE, now=14, deadline=1000, sequence=12, generation=11)
-        key(session, FN2_PRESS, 15)
-        self.assertEqual(session.distance, 2500)
-        key(session, FN2_RELEASE, 16)
-        key(session, FN2_PRESS, 17)
-        self.assertEqual(session.distance, 3500)
-
-    def test_invalid_key_inputs_leave_distance_and_held_state_unchanged(self):
-        session = mounted()
-        for event, sequence in ((float(FN2_PRESS), 20), (FN2_PRESS, None),
-                                (FN2_PRESS, True), (FN2_PRESS, float("nan")), (0xFFFF, 30)):
-            self.assertIsNone(key(session, event, sequence))
-            self.assertEqual(session.distance, 2000)
-        key(session, FN2_PRESS, 2)
-        self.assertEqual(session.distance, 2500)
-        self.assertIsNone(session.display(30))
+    def test_stale_down_and_orphan_up_withdraw_without_an_owner(self):
+        for event, sequence in ((FN1_PRESS, 1), (FN2_RELEASE, 10)):
+            session = mounted()
+            confirm(session)
+            key(session, event, sequence)
+            self.assertEqual((session._key_clock, session._held, session.distance), (3, {}, 2000))
+            self.assertFalse(session.last_consumed or session.active)
+            self.assertEqual(session.notice, "unavailable")
 
     def test_ring_change_orders_but_does_not_claim_the_next_shortcut(self):
         for event in (0xAF, 0xB0):
@@ -211,8 +172,10 @@ class SessionTests(unittest.TestCase):
             self.assertFalse(session.last_consumed)
             key(session, FN2_PRESS, 29)
             self.assertEqual((session._key_clock, session.distance, session._held),
-                             (30, 2000, {FN2_PRESS: False}))
-            key(session, FN2_PRESS, 31)
+                             (30, 2000, {}))
+            self.assertEqual(session.notice, "unavailable")
+            session.manual_switch(session.session, 31, False)
+            key(session, FN2_PRESS, 32)
             self.assertEqual(session.distance, 2500)
 
     def test_invalid_tolerance_disarms_ready_on_distance_change(self):
@@ -220,7 +183,7 @@ class SessionTests(unittest.TestCase):
         confirm(session)
         self.assertTrue(session.display(8).confirmed)
         self.assertIsNone(session.key_event(
-            FN2_PRESS, now=9, deadline=1000, sequence=9,
+            FN2_PRESS, now=9, deadline=1000, sequence=9, generation=9,
             calibration=Calibration("fixture", 2500, 100, 0), tolerance=65536))
         self.assertEqual((session.mode, session.active, session.display(9).status),
                          ("C-AF", False, "Unavailable"))
@@ -243,7 +206,7 @@ class SessionTests(unittest.TestCase):
             self.assertFalse(session.display(10).confirmed)
             session.manual_switch(session.session, 9, False)
             self.assertIsNone(key(session, FN1_PRESS, 11))
-            key(session, FN1_RELEASE, 12)
+            key(session, FN1_RELEASE, 12, generation=11)
             session.manual_switch(session.session, 13, False)
             session.controller.complete_query(query, 0, copy, now=14, stop=stop, sequence=14)
             self.assertEqual(session.controller.state(14), "off")
@@ -278,7 +241,7 @@ class SessionTests(unittest.TestCase):
                 confirm(session)
                 self.assertTrue(session.display(8).confirmed)
                 session.manual_switch(session.session, 11, False)
-                session.manual_switch("other-session", 10, level)
+                session.manual_switch("other-session", 12, level)
                 self.assertTrue(session.display(11).confirmed)
                 session.manual_switch(session.session, 10, level)
                 self.assertEqual((session.mode, session.active, session.display(12).status),
@@ -300,11 +263,9 @@ class SessionTests(unittest.TestCase):
                 session.manual_switch(old, 10, False)
                 session.manual_switch(new, 9, False)
                 self.assertIsNone(key(session, FN1_PRESS, 11))
-                key(session, FN1_RELEASE, 12)
+                key(session, FN1_RELEASE, 12, generation=11)
                 session.manual_switch(new, 13, False)
-                self.assertIsNone(key(session, FN1_PRESS, 14))
-                key(session, FN1_RELEASE, 15)
-                self.assertIsNotNone(key(session, FN1_PRESS, 16))
+                self.assertIsNotNone(key(session, FN1_PRESS, 14))
 
     def test_remount_cannot_replay_clearance_under_a_new_identity(self):
         session = mounted()
@@ -329,12 +290,12 @@ class SessionTests(unittest.TestCase):
         self.assertNotEqual(original, new)
         session.manual_switch(original, 10, False)
         self.assertIsNone(key(session, FN1_PRESS, 11))
-        key(session, FN1_RELEASE, 12)
+        key(session, FN1_RELEASE, 12, generation=11)
         self.assertEqual(session.display(12).status, "Unavailable")
         session.manual_switch(new, 13, False)
         self.assertIsNone(key(session, FN1_PRESS, 14))
         self.assertIsNone(session.display(14))
-        key(session, FN1_RELEASE, 15)
+        key(session, FN1_RELEASE, 15, generation=14)
         self.assertIsNotNone(key(session, FN1_PRESS, 16))
         session.controller.complete_a3(target, 0, 17, now=17)
         session.controller.complete_query(query, 0, copy, now=18, stop=stop, sequence=18)
@@ -367,14 +328,14 @@ class SessionTests(unittest.TestCase):
                 session = mounted("C-AF")
                 _, query, copy, stop = confirm(session)
                 key(session, event, sequence)
-                self.assertIsNone(session.display(9))
+                self.assertEqual(session.notice, None if sequence == 9 else "unavailable")
                 self.assertIsNone(session.manual)
                 session.controller.complete_query(query, 0, copy, now=10, stop=stop, sequence=10)
                 self.assertEqual(session.controller.state(10), "off")
                 session.manual_switch(session.session, 11, False)
                 self.assertIsNone(key(session, FN1_PRESS, 12))
                 self.assertFalse(session.active)
-                key(session, FN1_RELEASE, 13)
+                key(session, FN1_RELEASE, 13, generation=12)
                 session.external_mode("MF")
                 self.assertIsNone(session.manual)
                 session.manual_switch(session.session, 14, False)
@@ -421,7 +382,7 @@ class SessionTests(unittest.TestCase):
                 session = mounted()
                 controller = session.controller
                 _, original = key(session, FN1_PRESS, 2)
-                key(session, FN1_RELEASE, 3)
+                key(session, FN1_RELEASE, 3, generation=2)
                 streams = [iter(steps), iter(new_events + steps)]
                 targets = [original, None]
                 stops, queries, copies = [None, None], [None, None], [None, None]

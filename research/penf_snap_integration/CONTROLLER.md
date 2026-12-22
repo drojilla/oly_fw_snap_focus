@@ -69,8 +69,9 @@ rules cover negative evidence.
   encodes this as SWITCH with `seq = 0` and `value = 2` (unknown). For the
   current mount it revokes clearance, closes any selection and leaves
   `last_seq` and `switch_seq` unchanged. The body and session likewise keep
-  both input counters. The deadline clock still advances. A switch notice
-  for a foreign mount cannot revoke the current clearance.
+  both input counters. The deadline clock still advances. A controller switch notice
+  for a foreign mount cannot revoke the current clearance. C4 still
+  applies to an invalid stamp at the input boundary.
 - MOVEMENT must match the attempt and session. Its lower bound is the
   qualifying stop, or submission before a stop exists. A tie invalidates
   the stop. With a stop at 8, query at 10, copy at 12 and callback at 14,
@@ -96,127 +97,105 @@ photo mode. Exhausting the generated trace sequence is an error.
 ### Shared input clock
 
 The [raw body](body.py) and [logical session](../penf_snap_focus/snap_focus_session.py)
-keep the same high-water mark for a given input stream. For every
-recognized control, a positive unsigned 32-bit integer above the current
-mark advances it, including a press or turn passed to stock. Missing,
-malformed, tied and older stamps leave the mark unchanged. A boolean is
-invalid. An unknown event cannot reserve an ID. Only a proven queue drain
-permits [resetting the counter](#input-counter-and-sleep).
+use one [input contract](../penf_snap_focus/snap_focus_locks.py) for PEN-F
+E122 3101. This supersedes the earlier recovery heuristics. The producer
+must supply the following evidence.
 
-| Input | Effect in both adapters |
-| --- | --- |
-| Main and sub dials | Record a fresh stamp even for a rejected delta. Setup owns every turn. Only an integer step of +1 or −1 on a fresh turn edits the draft. |
-| Focus and zoom rings | Pass through and order subsequent keys. A turn alone supplies no direction or proof of focus. |
-| Arrows, Fn keys, OK and Menu | Track each press, including stock and unnumbered presses. Only a fresh press can start or apply a selection. Local unnumbered navigation can edit the open draft. A delayed release belongs to its own press. |
-| Both shutter stages | Pass down and up through to stock. A press without independent focus continuity withdraws Snap even when unnumbered. |
-| Assigned locks and movie shortcut | Follow the original owner through release. Use the same input mark for press eligibility and keep uncertain work blocked. |
-| Mode dial, playback, movie, sleep, lens and MF indications | Stock retains the event. Invalidate affected evidence even without a new ID. Neither logical MF indication (`0xE7`, `0xE8`) grants clearance. |
+1. **C1. Order every input.** Each recognized edge carries a Python
+   integer `sequence` from 1 through `0xffffffff`, strictly greater than
+   the last accepted input. Booleans are invalid. Keys, locks, both
+   shutter stages, dials, rings, mode, lens and manual indications share
+   this clock. Only a complete valid edge advances it. Only a verified
+   queue drain at sleep permits a reset.
+2. **C2. Identify the press.** Every down, repeat, long press and up
+   carries a positive 32-bit integer `generation` equal to the sequence
+   of that key's down. A down requires an idle key. All continuations
+   require a live down on that key. A translated press without an
+   explicit edge kind is a down. Repeats and long presses require their
+   own kind. A turn or level is atomic and needs only a sequence.
+3. **C3. Route conforming inputs.** Apply [B1–B4](#button-ownership)
+   and [R1–R4](#per-key-state-machine). Preserve the down's owner through
+   the matching up. A change of assignment can invalidate a service
+   prediction without transferring button ownership.
+4. **C4. Reject anomalies.** Missing, malformed, zero, negative,
+   oversized, late, tied or duplicate sequences, missing or invalid
+   generations, mismatches, second downs and orphan continuations all
+   go to stock. Discard the entire draft, transient notice, selection,
+   clearance and all live claims. Every later edge of the abandoned
+   presses goes to stock. A later orphan is itself an anomaly.
+   Snap shows Unavailable even from idle. Only a fresh clear MF
+   observation on the current mount in settled photo mode releases
+   the block. Existing stock focus conflicts still need independent
+   reconciliation. Recovery leaves Snap off. Start again explicitly.
+5. **C5. Bound the state.** A single table has at most one live record
+   per logical key. An up retires that record. Sleep or C4 empties the
+   table. Keep no past generations, release copies or per-key clocks.
+   The [RAM estimate](code_space/README.md) counts the whole key set.
 
-For example, after a turn at 8 the press at 7 cannot start or dismiss
-Snap, even when the dial belonged to stock or delivered a two-detent
-delta. [Paired histories](readiness/adapter_inputs.py) check the raw
-routing result against `SnapFocusSession.last_consumed`. The return
-value of `key_event` remains the optional controller request.
+The controller has its own sequence and deadline. Commands, lens
+observations and callbacks on that stream alone never advance input
+order. An explicit `input_sequence` also places an observation on the
+input stream. A missing stamp on an actual input is a fault. A
+controller-only observation omits the input argument entirely.
+`Body.manual` and `SnapFocusSession.manual_switch` always require an
+input stamp. The separate `controller_sequence` can order an observation
+against callbacks. The readiness fixture supplies both domains.
 
-The input counter is independent of controller order and elapsed time. Supply
-`input_sequence` to `Body.observe` or `Body.attach` when the lens observation
-also has a position in that stream. Movement in both `Body.observe`
-and `SnapFocusSession.observe_movement` has independent controller order
-by default. Pass an explicit `input_sequence` when the movement also
-orders keys, as in the interruption experiment. Neither a supplied
-nor a generated trace ID can supply that stamp. This lets the adapter reject an
-overtaken press without comparing independent hardware clocks. When the
-mount has a known input sequence, both the body and session require the
-first clear level to follow it strictly. With a missing or delayed stamp
-they retain the highest observed input sequence as a lower bound. A
-session token must identify the mount at acquisition. Retagging a queued
-snapshot at delivery would violate that assumption.
-A caller of `Body.manual` must supply a valid `sequence` for clearance.
-When a switch also has an independently known position in the controller
-stream, supply it as `controller_sequence` to both `Body.manual` and
-`SnapFocusSession.manual_switch`. A key ID alone cannot order a callback.
-The virtual body generates its own next trace ID when that argument is
-omitted. A session without that timestamp applies only the input observation.
-`Trace.send` generates ordered test inputs when `seq` is omitted. An explicit
-`None` simulates missing source data.
+The input gate runs before either the Python reference or GNU routine
+receives a selection. On C4 the body sends the existing unknown SWITCH
+with sequence zero for the current mount. This revokes controller
+clearance and the active attempt without taking a controller ID. The
+session revokes manual clearance directly. Both hosts latch Unavailable
+across disable, mode and mount changes until the independent level is
+accepted. The isolated controller consumes no raw key or generation.
+Its transport rules for late callbacks and movement remain in force.
+
+**Physical assumption.** Stock must tolerate a release whose down it
+never saw, including after Snap consumed a press and a different key
+triggered C4. Verify this on the camera along with input sequencing,
+generation availability, repeats, rollover and queue drain. No physical
+binding or safe stock handling has been demonstrated.
 
 ### Button ownership
 
-These are host rules for the proposed controls on E122 3101. The
-translator supplies press and release codes and dial changes. The test
-producer can separately identify a press generation, repeat or long
-press. Their availability on a camera is unknown. Assigned lock work
-still follows [R1–R4](#per-key-state-machine).
+- **B1.** Choose Snap or stock at down. A matching repeat or long
+  press does no new work. Release follows the owner across setup,
+  assignment and mode changes.
+- **B2.** Use C1 for every input, including a pass-through edge.
+  Controller ticks and UI milliseconds cannot order buttons.
+- **B3.** A new arrow, OK, Menu or dial turn in setup belongs to Snap.
+  Only a signed integer unit step edits with a dial. A conforming Menu
+  cancels and OK applies. Existing stock holds keep their owner.
+- **B4.** Only live presses can receive continuations. A lost release
+  followed by a second down triggers C4. Neither opening nor closing
+  setup creates an up or substitutes an ID.
 
-1. **B1. Decide once per press.** A down gives one key generation to
-   Snap or stock. Its repeat, long press and up follow that owner across
-   context changes without repeating the action. An up ends its own
-   generation even with an older, tied, malformed or missing stamp.
-   A duplicate or delayed up for that generation cannot release another.
-2. **B2. Order inputs independently.** Only a fresh positive 32-bit
-   input sequence advances the shared clock. A controller tick, movement
-   ID, generation tag or local change of context cannot advance it. Only
-   a fresh assigned photo Fn down can toggle Snap or cycle the distance.
-3. **B3. Reserve setup navigation.** While the draft is open, Snap owns
-   new arrows, OK, Menu and both dials regardless of order. An older,
-   tied or malformed press leaves the draft unchanged. A missing stamp
-   permits local arrow editing or cancellation with OK or Menu. Only
-   fresh OK can apply. Each dial turn is atomic and only a fresh signed
-   unit step edits. Earlier stock presses retain their continuations.
-4. **B4. Recover independently per key.** Sleep clears all press state.
-   Opening or closing setup lets a new down replace a lost hold. Neither
-   transition transfers an existing continuation to the new context.
-   Releasing a key never requires a higher stamp to rearm it.
-
-For both adapters, supply the same positive 32-bit `generation` on all edges
-of a press when deliveries may overlap. Tags are unique per key until
-sleep. A fresh numbered down can use its own stamp as the default tag.
-The host remembers one owner per numbered generation until sleep solely
-to route late copies. The history grows with the number of presses.
-A physical implementation would need a proven delivery bound to discard
-old tags safely. Only a live press can be released. An untagged up,
-`edge="repeat"` or `edge="long"` refers to the current press. After a
-lost up, supply a new generation or `edge="down"` to identify a new
-press even in the same context. Otherwise repeated press codes during
-the same hold are repeats. A new setup context or the first ordered
-press after an unordered down also starts a new hold. Untagged events
-cannot disambiguate overlapping generations from stamps alone. With no
-live press, an exact copy of the last untagged up keeps the original
-owner until the next down or sleep.
-
-For example, stock can receive Menu at 7 before setup opens. A new
-unnumbered Menu down with generation 8 cancels the draft locally.
-A delayed up labeled generation 7 goes to stock and leaves 8 held.
-The up for 8 stays with Snap even though setup is closed. Neither
-generation tag reserves an input ID. These transitions run on the host
-in the [button comparison](PLAN.md#round-twenty-two-digest-changes).
+For example, after a dial at 8, OK at 7 discards the draft and goes
+to stock. A valid down at 9 followed by up at 10 requires generation 9
+on both. A copy of up 10 after another down at 11 revokes the new claim.
+The test adapters cannot tell whether these delivery patterns occur
+on a PEN-F.
 
 ### Sequence synthesis audit
 
-**An unsequenced event may close or reject only the state it unambiguously
-belongs to. It never advances shared order or reserves a future ID.**
-This applies to the controller, both input adapters and each key's last
-numbered edge. The independent delivery time still checks expiry and
-rollback. A missing stamp cannot confirm a position, qualify a new mount
-or certify stock cleanup.
+No input adapter assigns a missing sequence or generation. A producer
+in [workflow.py](workflow.py), [lab.py](lab.py) or a test can choose a
+fresh down ID and carry it through the press. The [readiness replay](test_readiness.py)
+uses two input positions per delivered controller record so that a
+release has its own stamp. Its event IDs can still arrive out of order.
+Only the [historical replay](readiness/replay_base.py) exercises the old
+unsequenced release interface.
 
-| Site | Source of order and justification |
-| --- | --- |
-| [Python controller](../penf_snap_focus/snap_focus_controller.py), `begin`, `_Order.advance`, `_LiveQuery` | Submission initializes the attempt boundary. Only a supplied later integer advances it, including on an ordered foreign delivery. Request and retry increments distinguish local handles and retries only. |
-| `complete_query` | After the time check, a missing ID, zero or any value outside the positive unsigned 32-bit integer domain closes only the exact unfinished query object without advancing order. A foreign, retired or duplicate callback leaves the slot alone. A stale positive ID cannot close a query. |
-| [Session](../penf_snap_focus/snap_focus_session.py), lens, mode, switch, movement, lock and takeover inputs | Maxima retain actual supplied stamps. A snapshot of the key clock provides a lower bound for later switch clearance. Zero initializes the key clock and a proven queue drain permits reset. Lens session counters name objects only. |
-| [Both adapters](../penf_snap_focus/snap_focus_locks.py), `_route_control` and `Locks.edge` | Local ownership pairs an unnumbered menu down with its up. Neither edge writes a clock or per-key order without a stamp. Zero is the empty lower bound. A missing lock generation stays unknown. Button, selection and notice generations identify local lifetimes only. |
-| [Body](body.py), `route` | Only an omitted virtual Fn down explicitly requests the next synthetic key ID. Explicit `None` cannot start a shortcut. Dial changes and pass-through edges receive no substitute ID. Raw mode, switch and loss notices have no controller stamp and can only withdraw. |
-| `Body.attach`, `manual`, `observe`, `_lock_context`, `enter` | Input maxima use supplied stamps. Switch snapshots and drained resets follow the session rule. A lock's time check repeats the current controller ID for a clock-only tick. An omitted controller stamp on a modeled mount or ordered switch requests a trace fixture. Explicit `None` cannot establish either. |
-| [Trace builder](traces.py), [workflow](workflow.py) and [console](lab.py) | Omission in `Trace.send` requests a new ordered simulation event. It stops at the unsigned limit. Fixtures explicitly number taps, dial edits, levels and lock edges. The independent default time step and selection deadline are ticks. |
-| [ABI](protocol.py), [reference](reference.py) and [GNU routine](native_controller.py) | Removed `last_seq + 1` from callback conversion. Sequence zero denotes a withdrawal or a terminal rejection. A zero-ID CALLBACK checks time, session, attempt, activation and the finished flag. It can only close that query, even with result zero. Maxima and the native ordered branch advance only on supplied higher IDs. Zero also marks absent identities. Retry count and queue evidence cannot assign IDs. |
-| [Readiness generator](readiness/histories.py), [lock generator](test_lock_sequences.py) and their oracles | Only the producer of a numbered test input allocates the next ID. Missing deliveries leave it available. Deliberate gaps, ties and reversals test independently supplied order. The [historical replay](readiness/replay_base.py) excludes histories unsupported by the old record ABI. |
+The [trace builder](traces.py) allocates IDs only on its own simulation
+stream. A lock time check repeats the controller ID for a tick. The
+[reference](reference.py) and [GNU routine](native_controller.py)
+interpret an explicit missing controller ID as zero. For example, a
+matching zero-ID callback retires an unfinished live query without
+confirmation or advancing the controller clock. A foreign or retired
+callback cannot close it. The next controller ID remains available.
+A missing input ID independently invokes C4.
 
-With submission 1, ACK 2, stop 3, activation 4 and copy 5, an unidentified
-callback leaves 6 available for the real confirmation. A matching unnumbered
-callback instead leaves 6 available for a new activation. Neither case
-extends the deadline. The [readiness checks](test_readiness.py) compare
-the boundaries before and after each missing ID.
+The following table concerns controller evidence.
 
 | Observation | Decision |
 | --- | --- |
@@ -328,63 +307,42 @@ profile where applicable, hold or toggle behaviour, and independent
 currency and focus ownership checks. Guard and service results are
 synthetic inputs. This is separate from the proposed Fn1 and Fn2 Snap
 shortcuts. Only an explicit binding on movie press `0x0200120a` models a
-shortcut. An ordinary movie indication still withdraws immediately. Release
-`0x0201120a` (logical `0x51`) returns to the owner of `0x50`. If neither
-an explicit nor a registered assignment is available on release, the
-press supplies the binding and its saved cleanup calls. A release
-without an owner passes to stock. The [translation check](#remount-and-mode-indications)
+shortcut. An ordinary movie indication still withdraws immediately.
+Explicit repeat and long edges and release `0x0201120a` (logical `0x51`)
+return to the owner of `0x50`. If the continuation has no explicit or
+registered assignment, the live press supplies the binding. An orphan
+invokes C4. The [translation check](#remount-and-mode-indications)
 does not establish which physical assignment will be active.
 For keys with no verified physical edge use
 `lock_edge` with the logical ID, never an inferred hardware event.
 
 ### Per-key state machine
 
-The input clock advances only on positive unsigned 32-bit sequences.
-Fresh means strictly above that clock. A down's sequence is its generation.
-An explicit generation must be valid and identify that down. Compare the
-whole assignment except the service result. A missing follow-up lookup
-uses the stored binding. An unassigned key outside lock routing remains
-a normal control.
+The [input contract](#shared-input-clock) precedes service classification
+even for direct lock calls. These rules apply to conforming histories.
 
-1. **R1, ownership.** From idle, a fresh, current, conflict-free down
-   with a known route establishes one owner. With Snap active, consume
-   AFL, denied and inseparable actions. For a safe split, run only AEL.
-   Pass exposure and unrelated actions through. With Snap off, stock
-   owns a lock press. A matching up follows its owner across disable or
-   selection changes. Matching repeats and long events run nothing.
-   Only the original down can display a notice. A valid up whose source
-   sequence precedes the held generation cannot release that press.
-   Ignore it, retaining the current routing decision, AEL slot and level.
-   For a Snap owner this keeps both a duplicate up and the real release
-   from reaching stock.
-2. **R2, uncertainty.** Pass ambiguous edges to stock without predicting
-   calls. This includes an up after the down but behind another key,
-   tied or unsequenced input, contradictory generation or binding,
-   shortcut conflicts, unknown routes, orphan events and a new down
-   before release. After excluding older releases under R1, only an
-   exact replay of a Snap down or a consistent continuation with an
-   explicit matching generation can retain Snap ownership without
-   fresh order. Consider both routes when assessing possible effects.
-3. **R3, exposure.** An incompletely observed stock operation that
-   could affect AEL invalidates the level and the predicted AEL cleanup.
-   Only successful, ordered, classified operations supply a new level.
-   An otherwise classified toggle with unknown direction passes through
-   while off. While active, Snap owns that toggle, runs nothing and
-   withdraws. Exposure uncertainty alone never prevents focus clearance.
-4. **R4, lifetime.** Except for an up proven to predate the press, an
-   up retires the lock record. A missing stamp cannot prove age or
-   certify cleanup. An ambiguous press leaves only stock ownership
-   with no predicted cleanup. A new down replaces the old record
-   even after a lost up. Sleep clears keys
-   and models the stock sleep unlock. Neither disable nor start invents
-   a release. The clock survives sleep unless the adapter has independent
-   evidence that the old input stream has drained.
+1. **R1. Ownership.** While active, Snap consumes verified AFL, denied
+   and inseparable actions. For a safe split only AEL runs. Exposure and
+   unrelated actions pass through. Stock owns an inactive lock press.
+   Only down can show a notice. A continuation follows the original owner.
+2. **R2. Uncertainty.** A contradictory assignment, unknown route or
+   shortcut conflict cannot predict service calls. Consider both possible
+   effects. A missing continuation lookup uses the saved binding.
+3. **R3. Exposure.** Uncertain exposure invalidates the latch and
+   cleanup prediction. While active, a toggle with unknown direction
+   withdraws Snap. Exposure uncertainty alone cannot certify or revoke
+   independent focus clearance.
+4. **R4. Lifetime.** Up ends the record. Only a matching stock photo
+   release can end a focus warning outside sleep. C4 cannot certify
+   cleanup. Sleep models the stock unlock. Focus reconciliation and
+   a later manual clear remain separate requirements.
 
 ### Fn1 and Fn2 as Snap shortcuts
 
 **B1 applies to the actual press.** In photo mode, a fresh assigned
 Fn1 or Fn2 down gives Snap the shortcut until release, even if Snap was
-off or the action failed. A repeated down cannot toggle or cycle twice.
+off or the action failed. An explicit repeat keeps the owner. A second
+down triggers C4.
 Removing the assignment, disabling Snap or receiving a focus warning
 during the hold leaves this ownership intact. Conversely, assigning
 the shortcut during a pass-through press does not take its release.
@@ -394,10 +352,10 @@ refuses a registered stock binding or a live lock record on either
 shortcut. Setup OK drops the draft under the same conditions. A residual
 `focus_keys` warning alone permits assignment. Neither assigning a
 shortcut nor using it resolves a stock warning. If Fn1 previously
-requested stock AFL and its up had no sequence, a Snap start shows
-**Unavailable** and creates no target. Dismissing that indication and
-trying again leaves the warning in place. A warning during a Snap hold
-also leaves the release with Snap.
+requested stock AFL and its up had no sequence, the preview shows
+**Unavailable**. Fn1 cannot dismiss that indication or start a target
+during an input fault. A separate focus warning during a conforming
+Snap hold leaves the release with Snap.
 
 To recover, return the key to stock and deliver an ordered press and
 matching release in settled photo mode, or use sleep and re-establish
@@ -419,11 +377,9 @@ assumes a verified assignment change and exclusive control of both
 shortcuts in the current context. The simulation writes no stock setting.
 
 Both adapters use the [same button rules](#button-ownership).
-Releasing a shortcut cannot certify stock cleanup. A missing down ID
-cannot start Snap. In the virtual body,
-omitting the argument on a shortcut press requests a synthetic ID.
-An explicit `None` supplies missing data. The [tap fixture](workflow.py)
-supplies consecutive IDs for both edges.
+Releasing a shortcut cannot certify stock cleanup. The [tap fixture](workflow.py)
+supplies two fresh sequence numbers and uses the first as the generation
+on both edges. Omission and explicit `None` have the same C4 outcome.
 
 ### Lock inputs in the proposed setup menu
 
@@ -457,26 +413,19 @@ moving the row. New Fn shortcuts and photo lock services are ineligible
 while editing. A matching continuation of an existing lock follows its
 original owner. New locks in video, during a mode transition or in setup
 cannot witness photo cleanup, even when released back in photo.
-An unnumbered arrow can edit only the open draft. An unnumbered OK or
-Menu closes it without applying changes. A fresh OK is required to
-commit. With key clock 6, an unnumbered OK leaves both the clock and
-the previous OK stamp intact. Release 7 ends the hold.
+An unnumbered arrow, OK or Menu invokes C4. No partial change survives.
+Both adapters reserve the setup dials (`0xAD` and `0xAE`) on a valid
+turn. An invalid delta leaves the draft unchanged and advances the
+clock. A timing anomaly passes the turn to stock and drops the draft.
+Outside setup, valid turns advance input order and pass through.
 
-Both adapters own the setup dials (`0xAD` and `0xAE`). A missing,
-invalid, tied or older sequence consumes the turn without changing the
-draft or any clock. On a fresh turn the [shared input clock](#shared-input-clock)
-advances even for a rejected delta. Multiple detents, zero, a missing
-direction, floats and booleans leave the draft unchanged. Outside
-setup, the dials pass through to stock.
-
-An arrow reserved for navigation stays consumed even if its down is
-stale. For any press that reaches lock classification during setup,
+For any press that reaches lock classification during setup,
 a focus, mixed, split or unknown route can affect focus even before
 the first selection. Both adapters discard the draft, withdraw any live
 selection and record the conflict before passing the press to stock.
 Holding AFL across a numbered OK cannot start Snap. The model predicts
-no service call in setup. Recovery requires a matching stock photo pair, independent
-reconciliation and a fresh switch clear.
+no service call in setup. Recovery requires a matching stock photo pair,
+independent reconciliation and a fresh switch clear.
 Mode indications, lens loss, manual takeover and escaped focus work
 discard the draft. [Physical menu dispatch and cleanup](../penf_snap_focus/physical/TEST-PLAN.md#what-would-close-each-open-question)
 remain unknown.
@@ -591,37 +540,23 @@ the shot. A later tick cannot change an earlier exposure.
 
 The [raw body](body.py) with either controller and the [logical session](../penf_snap_focus/snap_focus_session.py)
 share [LockInputs and Locks](../penf_snap_focus/snap_focus_locks.py).
-The [oracle](lock_oracle.py) tracks the same evidence independently.
-`conflicting` is derived from `focus_keys`. The oracle calls this set
-`blocked`. The exposure level `latched` (oracle `exposure`) is separate.
-`False` means known off and `None` means unknown. Neither value certifies
-that AFL stopped.
+The [stock oracle](lock_oracle.py) tracks the same evidence with
+symbolic assignments. Both start with AEL off and no conflicts.
+AEL can also be explicitly seeded in the assignment matrix.
 
 | Site | Rule and effect |
 | --- | --- |
-| `Locks.__init__` and `Oracle` defaults | A new fixture assumes no held keys, no warnings and AEL off. The assignment matrix in `lock_checks.lock_matrix` can seed a stock level before the press. |
-| `Locks.edge` at `released` | R1, R2 and R4. Require a fresh up, matching generation if supplied, no conflict and a matching stock record from photo, including an uncertain one. The press stores its origin. An orphan up, even with an ordinary navigation lookup after unbinding, cannot discard a warning. |
-| `Oracle.edge` in the ordered continuation and fallback branches | R1 and R2. Both require a matching record outside the oracle's set of non-photo presses. Only an observed stock owner predicts cleanup. An ordered matching up of an uncertain stock record can end the conflict without predicting a call. |
-| `Locks.sleep` via `Body.observe(SLEEP)` or `SnapFocusSession.mode_indication("sleep")`, and the sleep branch in `LockSequences.step` | R4. Clear all warnings and holds, reset AEL to off and empty the slot. The generator constructs a new oracle carrying the pending focus block. Restart uses sleep. |
-| `Locks._down` and `Oracle.edge` on a classified press | R1 and R3. A successful toggle can turn AEL off. A successful hold or toggle supplies its level, including the exposure part of a safe split. An unsuccessful service, a stock toggle with unknown direction or an inseparable stock action invalidates the level. An active blind toggle runs no service. |
-| `Locks._release` and `Oracle.edge` on a matching release | R1 and R3. Only the key holding the exposure slot predicts AEL off. Failure leaves the level unknown. This includes a split where Snap consumed AFL but stock ran AEL. |
-| `Locks._uncertain` and the fallback in `Oracle.edge` | R2 and R3. If either route could have changed exposure, drop both the level and the predicted cleanup. |
-| `Locks.edge` and `Oracle.edge` on an identified but unordered Snap up | R2 and R3. A split can still own the exposure slot. Invalidate that prediction without asserting an unlock. |
-| `LockInputs.lock_edge` with an invalid source | R2. No usable key identity exists. Invalidate the exposure prediction and withdraw focus. The oracle generates known source IDs only. |
+| `Locks.edge` | R1 and R4. Only a matching, observed stock photo release on an unchanged assignment can remove that key's focus warning. |
+| `Locks._down` and `Locks._release` | R3. A successful hold or toggle supplies the level. Only the key holding the exposure slot predicts AEL off on release. Failure leaves the affected level uncertain. |
+| `Locks._uncertain` | R2. Ambiguous assignments preserve the owner and can invalidate exposure or add a focus warning. |
+| `Locks.reject` | C4. Clear every press, discard any pending exposure cleanup and keep focus warnings. A possible stock AFL down adds a warning. |
+| `Locks.sleep` | R4. Clear the holds and key warnings and model stock unlock. The separate focus and input blocks survive. |
 
-`Body.route`, `SnapFocusSession.key_event`, `Oracle.shortcut`, the shared
-assignment setter, setup OK and `bind_lock` (including removal) have no clearing authority.
-A rebind can add a warning during a blocked lock press. Its matching
-Snap up ends the press and preserves the warning, even when a split
-also releases AEL. Start and disable can cancel transient
-messages without changing either kind of lock evidence.
-
-`Body.observe` gates FOCUS_CLEAR and `SnapFocusSession.reconcile_focus`
-gates `focus_reconciled()` on an empty set. Only an independent witness
-can then clear `focus_pending`. The [reference](reference.py) and
-[GNU controller](native_controller.py) require an ordered FOCUS_CLEAR
-for the current session. They have no assignment input. The generator
-models that witness and a later switch sample in its reconcile step.
+Assignment changes, OK, disable and a new selection cannot remove those
+warnings. Both adapters require the warning set to be empty before
+accepting an independent focus witness. The [reference](reference.py)
+and [GNU controller](native_controller.py) require an ordered FOCUS_CLEAR
+for the current session. A later fresh MF clearance is still necessary.
 
 ### Lock handling at the deadline
 
@@ -633,56 +568,27 @@ Blocking AFL never extends the deadline. Fn1 disables the selection and a
 subsequent stock press follows its normal route. Fn2 can start
 a fresh attempt for a different preset.
 
-The [generator](test_lock_sequences.py) orders each input against the
-current trace time, including ticks used by callbacks and recovery.
-It advances by 100 synthetic ticks to cross deadlines and compares
-both target deadlines with the oracle after each step. The boundary
-test delivers AFL one tick before, at and one tick after expiry from
-Focusing, Ready and transfer failure. These ticks have no measured
-relationship to camera time.
+The [boundary test](test_lock_sequences.py) delivers AFL one tick before,
+at and one tick after expiry from Focusing, Ready and transfer failure.
+Controller ticks have no measured relationship to camera time.
 
 ### Lock comparison coverage
 
 [Lock checks](lock_checks.py) derive expected calls from the
-[stock observations](afl_assignments/evidence.json), independently of
-the button resolver. Each of 209 ordinary pairs, 36 changed releases
-and 158 alternate handlers runs Off, Focusing, Ready and in transfer
-error. Twelve additional histories cover both combined controls,
-unrelated functions, invalid profiles, stale evidence, loss of focus
-ownership and a deferred request. Ten recovery histories exercise late,
-tied, missing and zero press sequences and toggle–sleep–toggle from
-Focusing and Ready. [Round eleven](PLAN.md#round-eleven-digest-changes)
-adds 24 comparisons of raw and logical events on the up arrow and movie
-key, including a lost release and a release delivered before its press.
-[Round twelve](PLAN.md#round-twelve-digest-changes) adds 30 initially
-inactive cases and a [bounded test](test_lock_sequences.py) of both
-adapters against a separate stock model. [Round thirteen](PLAN.md#round-thirteen-digest-changes)
-extends the comparison to unknown assignments, two keys and recovery
-without sleep. [Round fourteen](PLAN.md#round-fourteen-digest-changes)
-compares both adapters against a [symbolic oracle](lock_oracle.py).
-[Round fifteen](PLAN.md#round-fifteen-digest-changes) adds service
-results, ordinary, alternate and target-AF contexts, denied guards
-and both shortcuts. A denied guard predicts no service or cleanup.
-Only a successful ordinary stock AFL press predicts AFL off on release.
-A failed AFL cleanup withdraws focus. A failed AEL cleanup leaves the
-exposure level unknown. Changing only the result preserves ownership.
-[Round sixteen](PLAN.md#round-sixteen-digest-changes) checks residual
-warnings across assignment changes, blocked releases and deadline
-expiry. [Round seventeen](PLAN.md#round-seventeen-digest-changes) adds
-alternate orphan releases, registered shortcut recovery, video and
-unsettled mode taps. The [backlog comparison](PLAN.md#backlog-digest-changes)
-adds cross-context lock presses, duplicate releases after a new press,
-menu navigation and recovery after unbinding. [Round nineteen](PLAN.md#round-nineteen-digest-changes)
-adds 36 menu histories and 72 possible focus presses in setup.
-[Round twenty](PLAN.md#round-twenty-digest-changes) extends the press
-matrix to 96 by including Snap off and checks 72 rejected dial turns.
-[Round twenty-one](PLAN.md#round-twenty-one-digest-changes) also
-injects loss of photo context before normal withdrawal. Until withdrawal
-completes, a possible focus press must register a conflict even outside
-setup. This is a conservative test of an inconsistent input snapshot.
-The input adapter runs on the host.
-Only the isolated controller executes on GNU. No button or display hook,
-hardware timing, movement or physical exposure result is implied.
+[stock observations](afl_assignments/evidence.json). Each of 209 ordinary
+pairs, 36 changed releases and 158 alternate handlers runs Off, Focusing,
+Ready and in transfer error. The routing matrix also covers 12 synthetic
+lock histories, 10 recovery cases, 24 arrow and movie histories, 30
+initially inactive cases and 72 notice comparisons. The checks include
+the reference and isolated GNU controller. Neither executes raw key code.
+
+The [host generators](PLAN.md#round-twenty-three-digest-changes) inject
+112,048 faulty deliveries at 4,824 positions in conforming button and
+lock histories. They compare both adapters against two independent
+oracles after each step, including 129,760 releases after withdrawal.
+Opening setup, switching assignments, focus reconciliation and sleep
+have additional targeted tests. No physical input ordering, timing,
+movement or exposure behavior is established.
 
 ## Differential evidence
 
@@ -755,16 +661,20 @@ For controllers without a UI it projects the status and attempt onto
 the same C-AF and MF modes. Both the raw trace and the virtual body run
 on GNU MN10300 with `--native` or `--controller-only`.
 
-The original 726 cases still cover 9,438 raw events. A separate set of 11
+For the raw controller alone, the original 726 cases cover 9,438 raw events. A separate set of 11
 cases inserts an unsequenced SWITCH at each delivery point. All end
 Unavailable. Two more start with mount 1, clear 2 and a missing sequence.
 The real press at 3 reaches Unavailable. In the other case the real clear
 at 3 permits a press at 5 to enter Focusing. Neither path loses event 3.
 
-The 739 cases cover 9,590 raw events. Totals are 424 Unavailable, 129
+The 739 cases cover 9,590 raw controller events. Controller totals are 424 Unavailable, 129
 Focusing, 108 Off and 78 Ready. Off means the critical input overtook
 the press. Every Ready result has movement strictly before the qualifying
 stop. No loss, takeover or movement at or after the stop leaves Ready.
+The host expectation separately applies C1–C4 to the press at 6, the
+level at 20 and the inserted input. A fault withdraws Snap. A later
+valid clearance can leave the host Off if the mount survived. The
+test checks both host clocks and fault flags in addition to the UI.
 These are synthetic delivery orders. Physical scheduling remains unknown.
 
 Synthetic fixture pulses, a one-pulse tolerance, the 100-tick request

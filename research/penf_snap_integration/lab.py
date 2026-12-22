@@ -43,7 +43,8 @@ class Lab:
         body, model = self.body, self.body.trace.oracle
         prefix = key
         if key in KEYS:
-            owned = [body.route(edge(KEYS[key], release, self.native), sequence=body.key_clock + 1)
+            gen = body.key_clock + 1
+            owned = [body.route(edge(KEYS[key], release, self.native), sequence=gen + release, generation=gen)
                      for release in (0, 1)]
             if not any(owned):
                 prefix += " passed through"
@@ -60,11 +61,11 @@ class Lab:
         elif key == "remove":
             body.attach(None)
         elif key == "hint":
-            body.route(MF_SWITCH)
+            body.route(MF_SWITCH, sequence=body.key_clock + 1)
         elif key in ("clear", "manual"):
             if not model.session:
                 raise ValueError("Attach the synthetic lens first")
-            # These commands generate ordered synthetic levels. The hint has no ID.
+            # These commands generate ordered synthetic levels. The hint cannot attest to a clear level.
             body.manual(model.session, key == "manual", sequence=body.key_clock + 1)
         elif key in ("ack", "old-ack", "retry", "stop", "move", "sample", "stale", "miss", "timeout"):
             if not body.active or body.status in ("timeout", "transfer_error"):

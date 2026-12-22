@@ -119,17 +119,23 @@ comparison requires `finished=1`, `callback=0` and Pending immediately.
 All four Python paths must close the query without a confirmation ID.
 Foreign, retired and already completed queries retain their own evidence.
 
-After each history, [220 paired inputs](adapter_inputs.py) continue from
-the resulting adapter state. The sweep settles photo mode, then tests
-both dials with setup closed and open. Ten delta values and four ordering
-cases per dial and context give 160 turns. The other 60 inputs include
-overtaken Fn1 presses, both rings, every translated button edge, both
-shutter stages with and without verified focus continuity, the lens and
-MF indications, mode changes and sleep. These add 1,055,340 host checks
-per corpus run. They leave the controller event digest unchanged.
-The [lock generator](../test_lock_sequences.py) uses the same continuation
-after its retained prefixes, recovery paths, generation matrix and
-shortcut histories. No camera input source or physical timing is implied.
+## Round twenty-three input checks
+
+Each delivered record has two reserved input positions. The Fn1 down
+uses the first as its generation and the up uses the second as sequence.
+Controller IDs can still arrive late or go missing. C1–C5 apply to the
+separate input stream. The frozen historical adapters retain their
+original interface.
+
+After each history, [100 paired inputs](adapter_inputs.py) continue from
+the final state. The sweep settles photo mode, then tests both dials
+with ten deltas inside and outside setup. It also covers both rings,
+translated press and release pairs, both shutter stages with and without
+verified focus continuity, lens and MF indications, mode changes, three
+invalid dial deliveries and sleep. These add 479,700 paired host steps.
+The [new generators](../PLAN.md#round-twenty-three-digest-changes) inject
+anomalies at each position of conforming button and lock histories.
+The 45,662 controller events retain their original digest.
 
 ## Coverage and reproduction
 

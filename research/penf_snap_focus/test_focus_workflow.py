@@ -98,9 +98,9 @@ def select(calibration, lens="fixture"):
     session = SnapFocusSession("S-AF", preference=encode_preference(calibration.preset_mm), assigned=True)
     identity = session.observe_lens(lens)
     session.manual_switch(identity, 1, False)
-    request = session.key_event(FN1_PRESS, now=2, deadline=20, sequence=2,
+    request = session.key_event(FN1_PRESS, now=2, deadline=20, sequence=2, generation=2,
                                 calibration=calibration, tolerance=1)
-    session.key_event(FN1_RELEASE, now=3, deadline=20, sequence=3)
+    session.key_event(FN1_RELEASE, now=3, deadline=20, sequence=3, generation=2)
     return session, request
 
 
@@ -143,7 +143,7 @@ class PresetWorkflowTests(unittest.TestCase):
         self.complete(session, target, "success")
         self.assertTrue(session.display(11).confirmed)
         self.assertEqual(session.display(11).status, "Ready")
-        session.key_event(FN1_PRESS, now=12, deadline=20, sequence=12)
+        session.key_event(FN1_PRESS, now=12, deadline=20, sequence=12, generation=12)
         self.assertEqual(session.mode, "S-AF")
         self.assertIsNone(session.display(13))
 

@@ -33,20 +33,21 @@ class Direct:
         self.c = session.controller if session else SnapFocusController()
         self.targets, self.stops, self.queries, self.copies = {}, {}, {}, {}
 
-    def send(self, e, *, release=True):
+    def send(self, e, *, input_id=None):
         c, s, op, seq, now = self.c, self.session, e.op, e.seq, e.now
+        stamp = seq if input_id is None else input_id
         attempt = e.session, e.attempt
         key = *attempt, e.query
         target, query = self.targets.get(attempt), self.queries.get(key)
         if op in (Op.ATTACH, Op.LOST):
             lens = SUPPORTED if op == Op.ATTACH else None
             if s:
-                s.observe_lens(lens, input_sequence=seq, remount=True)
+                s.observe_lens(lens, input_sequence=stamp, remount=True)
             else:
                 c.observe_lens(lens, str(seq) if lens else None)
         elif op == Op.SWITCH:
             if s:
-                s.manual_switch(s.session, seq, bool(e.value), controller_sequence=seq)
+                s.manual_switch(s.session, stamp, bool(e.value), controller_sequence=seq)
             elif e.value:
                 c.manual_takeover()
             else:
@@ -63,8 +64,10 @@ class Direct:
         elif op == Op.START:
             args = dict(now=now, deadline=e.deadline, sequence=seq, tolerance=e.tolerance)
             if s:
+                if input_id is not None:
+                    args.update(sequence=stamp, generation=stamp, controller_sequence=seq)
                 result = s.key_event(KEY, calibration=PROFILE, **args)
-                if release:
+                if input_id is None:  # Frozen historical adapter
                     s.key_event(KEY + 1, now=now, deadline=e.deadline, sequence=None)
             else:
                 try:
@@ -110,16 +113,17 @@ class Direct:
         return status, status == "ready"
 
 
-def body_step(body, e, *, release=True):
+def body_step(body, e, *, input_id=None):
+    stamp = e.seq if input_id is None else input_id
     if e.op == Op.ATTACH:
-        body.attach(SUPPORTED, [PROFILE], input_sequence=e.seq)
+        body.attach(SUPPORTED, [PROFILE], input_sequence=stamp)
     elif e.op == Op.LOST:
-        body.attach(None, input_sequence=e.seq)
+        body.attach(None, input_sequence=stamp)
     elif e.op == Op.SWITCH:
-        body.manual(e.session, bool(e.value), sequence=e.seq, controller_sequence=e.seq)
+        body.manual(e.session, bool(e.value), sequence=stamp, controller_sequence=e.seq)
     elif e.op == Op.START:
-        body.route(RAW, sequence=e.seq)
-        if release:
+        body.route(RAW, sequence=stamp, generation=stamp)
+        if input_id is None:  # Frozen historical adapter
             body.route(RAW + 0x10000, sequence=None)
     else:
         body.observe(**vars(e))
@@ -143,16 +147,20 @@ def replay(words, native=None, digest=None, inputs=None):
                        and not ref.finished)
         oracle.update(e)
         expected = oracle.status, oracle.status == "ready"
-        results = {"controller": controller.send(e), "session": session.send(e, release=False),
-                   "body": body_step(body, e, release=False), "reference": (ref.update(e), ref.status == "ready")}
+        # Input delivery and controller evidence have independent order.
+        # Reserve a second fresh input ID for each physical Fn1 release.
+        down = 2 * (i + 1)
+        results = {"controller": controller.send(e), "session": session.send(e, input_id=down),
+                   "body": body_step(body, e, input_id=down), "reference": (ref.update(e), ref.status == "ready")}
         if native:
             state = native(state, e)
             results["GNU"] = state.name, state.name == "ready"
         try:
             check_adapters(body, session.session)
             if e.op == Op.START:
-                claimed = body.route(RAW + 0x10000, sequence=None)
-                session.session.key_event(KEY + 1, now=e.now, deadline=e.deadline, sequence=None)
+                claimed = body.route(RAW + 0x10000, sequence=down + 1, generation=down)
+                session.session.key_event(KEY + 1, now=e.now, deadline=e.deadline,
+                                          sequence=down + 1, generation=down)
                 if claimed != session.session.last_consumed:
                     raise AssertionError("Fn1 release ownership differs")
                 check_adapters(body, session.session)

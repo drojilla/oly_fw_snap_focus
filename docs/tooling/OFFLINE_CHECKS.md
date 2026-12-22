@@ -13,7 +13,7 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 281 tests across 18 modules with Pillow, including nine rendering
+discovers 279 tests across 18 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
@@ -45,27 +45,22 @@ and all 18 direct focus test modules without private inputs.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).
-The [lock searches](../../research/penf_snap_integration/PLAN.md#round-twenty-digest-changes)
-cover 248,002 transitions through six inputs and 4,260 recovery paths.
-Separate checks cover 28,800 generation comparisons, 6,200 Fn shortcut
-histories, 18 duplicate or late releases, four menu arrow histories,
-36 interleaved menu histories, 96 possible focus presses in setup, 72 rejected dial turns,
-ten unbinding histories and the
-[deadline boundary](../../research/penf_snap_integration/CONTROLLER.md#lock-handling-at-the-deadline).
-Both adapters run against an independent oracle. The default workflow
-runs these tests once through integration discovery.
-
-The [shared input checks](../../research/penf_snap_integration/PLAN.md#round-twenty-one-digest-changes)
-compare 33 raw/logical pairs in 1,386 cases. The lock and readiness
-generators also exercise 220 paired host inputs per generated history,
-including 160 dial turns inside and outside setup.
-
-The [button comparison](../../research/penf_snap_integration/PLAN.md#round-twenty-two-digest-changes)
-checks 4,710 histories and 67,830 steps per adapter against a separate
-oracle. Run it alone from `research/penf_snap_integration` with
+The [strict input checks](../../research/penf_snap_integration/PLAN.md#round-twenty-three-digest-changes)
+compare the raw and logical adapters with independent button and lock
+oracles. They inject 112,048 anomalies at 4,824 positions in 944
+conforming histories and check 129,760 releases after withdrawal.
+Additional tests cover the
+[deadline boundary](../../research/penf_snap_integration/CONTROLLER.md#lock-handling-at-the-deadline),
+the 24-key limit and focus recovery. The default workflow runs these
+tests through integration discovery. Run the button checks alone from
+`research/penf_snap_integration` with
 `python3 -B -m unittest -v test_button_ownership`.
 
-The integration step requires the pinned UI page and discovers 226 tests.
+The [input sweep](../../research/penf_snap_integration/readiness/PLAN.md#round-twenty-three-input-checks)
+adds 100 paired host steps after each readiness history, including both
+dials inside and outside setup.
+
+The integration step requires the pinned UI page and discovers 184 tests.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
 checks 4,797 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`

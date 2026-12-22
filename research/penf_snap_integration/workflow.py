@@ -33,8 +33,9 @@ def edge(key, release, stock):
 
 
 def tap(body, key, stock=False):
+    generation = body.key_clock + 1
     for release in (0, 1):
-        require(body.route(edge(key, release, stock), sequence=body.key_clock + 1),
+        require(body.route(edge(key, release, stock), sequence=generation + release, generation=generation),
                 f"Unexpected routing of {key}")
 
 
@@ -136,13 +137,13 @@ def interruptions(native=False, stock=False):
     attempt = body.trace.oracle.attempt
     session = body.trace.oracle.session
     raw = CHANGES["FOCUS_RING"][0]
-    require(not body.route(raw) and body.status == "ready", "Ambiguous ring observation")
+    require(not body.route(raw, sequence=body.key_clock + 1) and body.status == "ready", "Ambiguous ring observation")
     frames.append(record(body, "A ring notification alone does not establish manual takeover."))
     if stock:
         from stock_inputs import switch_case, switch_delivery, MF
         switch = switch_case(0, 0, 1, 1, 0, switch_delivery(MF, 1))
         require(switch["after"] == "0xe7", "Simulated switch event")
-    require(not body.route(MF_SWITCH), "Switch event must reach stock handling")
+    require(not body.route(MF_SWITCH, sequence=body.key_clock + 1), "Switch event must reach stock handling")
     require(body.status == "unavailable" and body.mode == "C-AF", "Switch uncertainty")
     frames.append(record(body, "The switch is now uncertain. Snap restores C-AF."))
     body.attach(None)
@@ -232,8 +233,9 @@ def lock_preview(native=False, stock=False):
     body.observe(Op.STOP, value=1)
     query(body, stock=stock)
     exposure = Binding(7, profile=1)
+    generation = body.key_clock + 1
     for edge, call in (("down", "AEL1"), ("up", "AEL0")):
-        result = body.lock_edge(0x94, exposure, sequence=body.key_clock+1, edge=edge)
+        result = body.lock_edge(0x94, exposure, sequence=body.key_clock+1, generation=generation, edge=edge)
         require(not result.consumed and result.calls == (call,), result)
     frames = [record(body, "A stock exposure hold still works. The distance stays confirmed.")]
     notice = body.locks.notice
@@ -257,7 +259,9 @@ def lock_preview(native=False, stock=False):
         mixed = Binding("mixed")
         for offset, binding, edge in ((0, focus, "down"), (300, focus, "repeat"),
                                       (400, focus, "up"), (500, mixed, "down"), (600, mixed, "up")):
-            result = body.lock_edge(0x94, binding, sequence=body.key_clock+1,
+            if edge == "down":
+                generation = body.key_clock + 1
+            result = body.lock_edge(0x94, binding, generation=generation, sequence=body.key_clock+1,
                                     edge=edge, ui_ms=base+offset)
             require(result.consumed and not result.calls and body.status == "ready", result)
             if edge == "down":
@@ -266,7 +270,7 @@ def lock_preview(native=False, stock=False):
                 capture(base+offset, f"{label} · {description}", blocked=True)
         capture(base+1500, "One second has passed. Only the distance and status remain.")
     end = 2000 * len(menus)
-    body.lock_edge(0x94, focus, sequence=body.key_clock+1, ui_ms=end)
+    body.lock_edge(0x94, focus, sequence=body.key_clock+1, generation=body.key_clock+1, ui_ms=end)
     body.observe(Op.AFL_ON, seq=None)
     capture(end+100, "A separate focus lock request got through. The old confirmation is gone.")
     return frames

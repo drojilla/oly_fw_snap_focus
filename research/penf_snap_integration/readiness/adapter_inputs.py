@@ -3,7 +3,7 @@
 from itertools import product
 
 from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS,
-                      MOVIE_RELEASE, PLAY_PRESS, SLEEP_REQUEST)
+                      PLAY_PRESS, SLEEP_REQUEST)
 from snap_focus_calibration import PRESETS_MM
 
 
@@ -11,12 +11,12 @@ def check_adapters(body, session):
     """Compare input ownership and Snap state without advancing delivery time."""
     raw, logical = body.locks, session.locks
     ref, engine = body.trace.oracle, session.controller
-    left = (body.key_clock, body.held, body.last_edge, raw.held, raw.focus_keys,
+    left = (body.key_clock, body.held, raw.fault, raw.held, raw.focus_keys,
             raw.bindings, raw.slot, raw.latched, body.draft, body.assigned, body.distance,
             body.switch_clock if body.lens else None, body.clear_at_selection,
             body.active, body.mode, body.previous, body.photo_available, body.lens is not None,
             ref.clear, ref.focus_pending, ref.engine.mode_pending, body.status)
-    right = (session._key_clock, session._held, session._key_sequences, logical.held, logical.focus_keys,
+    right = (session.key_clock, session.held, logical.fault, logical.held, logical.focus_keys,
              logical.bindings, logical.slot, logical.latched, session.draft, session.assigned, session.distance,
              session._manual_sequence if session.session else None, session._clear_at_selection,
              session.active, session.mode, session._previous, session.photo_available, session.session is not None,
@@ -30,10 +30,10 @@ def check_adapters(body, session):
 DELTAS = (-2, -1, 0, 1, 2, None, False, True, 1.0, "1")
 DIALS = (CHANGES["MAIN_DIAL"], CHANGES["SUB_DIAL"])
 RINGS = (CHANGES["FOCUS_RING"], CHANGES["ZOOM_RING"])
-DIAL_CASES = tuple(product(DIALS, DELTAS, ("fresh", "old", "tied", None)))
+DIAL_CASES = tuple(product(DIALS, DELTAS))
 NOTICES = ((MF_SWITCH, 0xE7), (MF_SWITCH, 0xE8),
            (LENS_NOTICES[0], 0x16), (LENS_NOTICES[0], 0x17), (LENS_NOTICES[1], 0x18),
-           CHANGES["MODE_DIAL"], (PLAY_PRESS, 0x4C), (MOVIE_PRESS, 0x50), (MOVIE_RELEASE, 0x51))
+           CHANGES["MODE_DIAL"], (PLAY_PRESS, 0x4C), (MOVIE_PRESS, 0x50))
 
 
 def exercise_inputs(body, session):
@@ -42,14 +42,14 @@ def exercise_inputs(body, session):
     seen = set()
     steps = 0
 
-    def send(pair, timing="fresh", delta=None, *, neutral=None):
+    def send(pair, timing="fresh", delta=None, *, neutral=None, generation=None):
         nonlocal steps
         raw, logical = pair
         clock = body.key_clock
         seq = {"fresh": clock + 2, "old": clock - 1, "tied": clock, None: None}[timing]
         seen.add(raw)
         now = max(body.trace.now, session.controller._last_time or 0) + 1
-        args = dict(sequence=seq, now=now, delta=delta, focus_neutral=neutral)
+        args = dict(sequence=seq, generation=generation, now=now, delta=delta, focus_neutral=neutral)
         mm = session.distance
         if session.draft is not None:
             mm = session.draft.distance
@@ -73,8 +73,9 @@ def exercise_inputs(body, session):
 
     def tap(name, **options):
         raw, key = KEYS[name]
-        send((raw, key), **options)
-        send((raw + 0x10000, key + 1))
+        generation = body.key_clock + 2
+        send((raw, key), generation=generation, **options)
+        send((raw + 0x10000, key + 1), generation=generation)
 
     # Settle photo mode if necessary. Neither adapter may clear a held key
     # or a focus warning at this boundary.
@@ -86,10 +87,9 @@ def exercise_inputs(body, session):
             body.open_setup()
             session.open_setup()
             check_adapters(body, session)
-        for dial, delta, timing in DIAL_CASES:
-            if send(dial, timing, delta) != setup:
-                raise AssertionError("Unexpected dial ownership", setup, dial, timing, delta)
-        send(KEYS["CUSTOM_KEY"], "old")
+        for dial, delta in DIAL_CASES:
+            if send(dial, delta=delta) != setup:
+                raise AssertionError("Unexpected dial ownership", setup, dial, delta)
         for ring in RINGS:
             if send(ring):
                 raise AssertionError("Ring claimed by Snap", ring)
@@ -102,6 +102,9 @@ def exercise_inputs(body, session):
         tap(name)
     for pair in NOTICES:
         send(pair)
+    for timing in ("old", "tied", None):
+        if send(DIALS[0], timing) or body.status != "unavailable":
+            raise AssertionError("Invalid dial did not withdraw Snap", timing)
     stamp = body.key_clock + 1
     if body.route(SLEEP_REQUEST, sequence=stamp):
         raise AssertionError("Sleep claimed by Snap")

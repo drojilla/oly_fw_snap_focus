@@ -14,7 +14,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "4b9b358ee5f40964ecb983319a9b6b02a29927fc5c3779687932da981233ed07":
+        if sha256(raw).hexdigest() != "9cc2c4175616570cc5e52af7d4f0c43132c42655d987b025f96d3b24dbaf84a5":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]
@@ -162,7 +162,8 @@ class SpaceStudy(unittest.TestCase):
                         self.assertGreaterEqual(row["slack"], 0)
                 self.assertLess(plan["high"][phase + "_margin"], 0)
         ram = self.report["writable_estimate"]
-        self.assertEqual(sum(ram["first"].values()), 636)
+        self.assertEqual(ram["first"]["lock_edges"], 24 * 16)
+        self.assertEqual(sum(ram["first"].values()), 732)
         self.assertEqual(sum(ram["sd_extra"].values()), 572)
         self.assertEqual(ram["qualified_bytes"], 0)
 

@@ -19,7 +19,7 @@ def start_request():
     lens = session.observe_lens("fixture")
     session.manual_switch(lens, 1, False)
     _, target = session.key_event(
-        FN1_PRESS, now=2, deadline=20, sequence=2,
+        FN1_PRESS, now=2, deadline=20, sequence=2, generation=2,
         calibration=Calibration("fixture", 2000, 100, 0), tolerance=0,
     )
     session.controller.complete_a3(target, 0, 3, now=3)

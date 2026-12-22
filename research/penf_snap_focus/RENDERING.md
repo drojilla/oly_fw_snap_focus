@@ -308,7 +308,11 @@ driver execution or evidence that a paint was delivered on the camera.
 The [design](../../docs/focus/pen-f/SNAP_UI_DESIGN.md) and
 [session](snap_focus_session.py) already define the presentation.
 Use a single synchronized `session.display(now)` result in the offline
-model. A future adapter would need equivalent qualified input and a
+model. Here `now` orders controller time. Both `session.display(now)`
+and `body.display()` reuse the last UI tick when `ui_ms` is omitted.
+Pass `ui_ms` in milliseconds to advance notice time. A notice shown at
+20 ms stays visible through 1,019 ms and expires at 1,020 ms. Explicit
+`ui_ms=None` cancels it. A future adapter would need equivalent qualified input and a
 separately owned control. The panel matrix includes panel 10 even with
 `tft_display` clear. A control on the candidate panel 13 alone could miss
 ordinary still-photo layouts. Find the equivalent presentation on panel 10

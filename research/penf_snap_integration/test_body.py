@@ -96,7 +96,7 @@ class LensSafety(unittest.TestCase):
                 self.assertEqual(body.status, stage)
                 body.open_setup()
                 self.assertFalse(body.route(raw, sequence=seq))
-                expected = "off" if stage == "off" else "unavailable"
+                expected = "off" if stage == "off" and seq in (2, 12) else "unavailable"
                 self.assertEqual((body.status, body.mode, body.lens, body.draft),
                                  (expected, "C-AF", None, None))
                 self.assertFalse(body.profiles or body.trace.oracle.session)
@@ -125,6 +125,8 @@ class LensSafety(unittest.TestCase):
                 body.manual(new, False, sequence=10)
                 body.start()
                 self.assertEqual(body.status, "unavailable")
+                self.assertFalse(new)
+                new = body.attach(SUPPORTED, PROFILES)
                 body.manual(new, False, sequence=11)
                 body.start()
                 self.assertEqual(body.status, "pending")
@@ -140,11 +142,11 @@ class LensSafety(unittest.TestCase):
                 body = Body(assigned=True)
                 ident = body.attach(SUPPORTED, PROFILES, input_sequence=10)
                 body.manual(ident, False, sequence=seq)
-                body.route(FN1, sequence=12)
+                body.route(FN1, sequence=12, generation=12)
                 session = SnapFocusSession("S-AF", assigned=True)
                 lens = session.observe_lens(SUPPORTED, input_sequence=10)
                 session.manual_switch(lens, seq, False)
-                session.key_event(KEYS["CUSTOM_KEY"][1], sequence=12, calibration=profile,
+                session.key_event(KEYS["CUSTOM_KEY"][1], sequence=12, generation=12, calibration=profile,
                                   tolerance=1, now=3, deadline=100)
                 self.assertEqual((body.status, session.notice or session.controller.state(3)),
                                  (status, status))
@@ -221,7 +223,7 @@ class LensSafety(unittest.TestCase):
                 body.manual(ident, False, sequence=2)
                 body.open_setup()
                 body.manual(ident + 1, True, sequence=bad)
-                self.assertIsNotNone(body.draft)
+                self.assertIsNone(body.draft)
                 body.manual(ident, False, sequence=bad)
                 self.assertIsNone(body.draft)
                 self.assertFalse(body.trace.oracle.clear)
@@ -230,7 +232,7 @@ class LensSafety(unittest.TestCase):
                 body.manual(ident, False, sequence=2)
                 self.assertFalse(body.trace.oracle.clear)
                 body.manual(ident, False, sequence=3)
-                self.assertTrue(body.route(FN1, sequence=5))
+                self.assertTrue(body.route(FN1, sequence=5, generation=5))
                 self.assertEqual((body.status, body.mode), ("pending", "MF"))
                 self.assertFalse(body.route(MF_SWITCH))
                 self.assertEqual((body.key_clock, body.switch_clock), (5, 3))
@@ -240,15 +242,15 @@ class LensSafety(unittest.TestCase):
         body = Body(assigned=True)
         ident = body.attach(SUPPORTED, PROFILES, input_sequence=1)
         body.manual(ident, False)
-        self.assertTrue(body.route(FN1, sequence=2))
+        self.assertFalse(body.route(FN1, sequence=2, generation=2))
         self.assertEqual(body.status, "unavailable")
 
     def test_raw_mf_hint_never_authorizes(self):
         body = fixture(False)
         tap(body, "CUSTOM_KEY")
-        self.assertFalse(body.route(MF_SWITCH))
+        self.assertFalse(body.route(MF_SWITCH, sequence=body.key_clock + 1))
         self.assertEqual((body.status, body.mode), ("unavailable", "S-AF"))
-        self.assertFalse(body.route(MF_SWITCH))
+        self.assertFalse(body.route(MF_SWITCH, sequence=body.key_clock + 1))
         tap(body, "CUSTOM_KEY")
         self.assertFalse(body.active)
 
@@ -257,11 +259,12 @@ class LensSafety(unittest.TestCase):
         session = body.trace.oracle.session
         body.manual(session, True, sequence=9)
         body.manual(session, False, sequence=8)
-        tap(body, "CUSTOM_KEY")
+        self.assertFalse(body.route(FN1, sequence=10, generation=10))
         self.assertEqual(body.status, "unavailable")
         body.manual(session, False, sequence=12)
         body.route(MF_SWITCH, sequence=11)
-        tap(body, "CUSTOM_KEY")
+        self.assertEqual(body.status, "unavailable")
+        body.manual(session, False, sequence=13)
         self.assertEqual((body.status, body.active), ("off", False))
         tap(body, "CUSTOM_KEY")
         self.assertTrue(body.active)
@@ -277,14 +280,13 @@ class LensSafety(unittest.TestCase):
         body = fixture(False, mode="C-AF")
         session = body.trace.oracle.session
         body.manual(session, False, sequence=4)
-        body.route(FN1, sequence=8)
+        body.route(FN1, sequence=8, generation=8)
         acknowledge(body, 0, False)
         body.observe(Op.STOP, value=1)
         query(body)
         body.manual(session, False, sequence=12)
         body.manual(session, True, sequence=3)
-        self.assertEqual(body.status, "ready")
-        # A takeover at 6 could still have been in effect at selection 8.
+        self.assertEqual(body.status, "unavailable")
         body.manual(session, True, sequence=6)
         self.assertEqual((body.mode, body.active, body.status), ("C-AF", False, "unavailable"))
 
@@ -298,7 +300,7 @@ class LensSafety(unittest.TestCase):
                 body.observe(Op.STOP, value=1)
                 query(body)
                 body.manual(session, False, sequence=12)
-                body.manual(session + 1, level, sequence=11)
+                body.manual(session + 1, level, sequence=13)
                 self.assertEqual(body.status, "ready")
                 body.manual(session, level, sequence=11)
                 self.assertEqual((body.mode, body.active, body.status), ("C-AF", False, "unavailable"))
@@ -334,33 +336,13 @@ class Interactions(unittest.TestCase):
                 body.observe(Op.PHOTO, seq=last + 1)
                 self.assertTrue(body.photo_available)
 
-    def test_unsequenced_dial_and_pass_through_leave_next_key_free(self):
-        for raw in (CHANGES["MAIN_DIAL"][0], CHANGES["FOCUS_RING"][0],
-                    KEYS["1ST_RELEASE"][0], KEYS["MENU_KEY"][0]):
-            with self.subTest(raw=raw):
-                body = fixture(False)
-                if raw == CHANGES["MAIN_DIAL"][0]:
-                    body.open_setup()
-                self.assertEqual(body.route(raw, sequence=None, delta=1, focus_neutral=True),
-                                 raw == CHANGES["MAIN_DIAL"][0])
-                stock = {EVENTS[raw][0]: False} if raw in (KEYS["1ST_RELEASE"][0],
-                                                           KEYS["MENU_KEY"][0]) else {}
-                self.assertEqual((body.key_clock, body.last_edge, body.held), (1, {}, stock))
-                if body.setup_open:
-                    self.assertTrue(body.route(raw, sequence=2, delta=1))
-                else:
-                    self.assertTrue(body.route(FN1, sequence=2))
-
-    def test_missing_ok_closes_draft_without_submitting_an_unordered_request(self):
+    def test_missing_ok_discards_an_edited_draft(self):
         body = fixture(False)
         body.open_setup()
         tap(body, "RIGHT_KEY")
-        before = body.trace.record()
-        self.assertTrue(body.route(KEYS["OK_KEY"][0], sequence=None))
-        self.assertFalse(body.setup_open or body.active)
-        self.assertEqual(body.trace.record(), before)
-        self.assertTrue(body.route(KEYS["OK_KEY"][0] + RELEASE, sequence=4))
-        self.assertFalse(body.held)
+        self.assertFalse(body.route(KEYS["OK_KEY"][0], sequence=None))
+        self.assertEqual((body.key_clock, body.draft, body.status), (3, None, "unavailable"))
+        self.assertFalse(body.active or body.held or body.store.record)
 
     def test_early_stock_indication_precedes_key_filter_and_draft_edit(self):
         for raw, seq in product((0x02021901, 0x0200120A, 0x02000087, 0x03000055),
@@ -371,14 +353,14 @@ class Interactions(unittest.TestCase):
                 body.open_setup()
                 self.assertFalse(body.route(raw, sequence=seq))
                 self.assertEqual((body.status, body.active, body.draft, body.bank),
-                                 ("off", False, None, None))
+                                 ("off" if seq == 12 else "unavailable", False, None, None))
                 self.assertEqual(body.store.record, b"")
                 self.assertFalse(body.trace.oracle.clear)
                 if raw == 0x03000055:
                     self.assertIsNone(body.lens)
                 body.manual(body.trace.oracle.session, False, sequence=13)
-                self.assertFalse(body.route(FN1, sequence=14))
-                self.assertFalse(body.route(FN1 + RELEASE, sequence=15))
+                self.assertFalse(body.route(FN1, sequence=14, generation=14))
+                self.assertFalse(body.route(FN1 + RELEASE, sequence=15, generation=14))
                 body.open_setup()
                 body.start()
                 self.assertIsNone(body.draft)
@@ -404,10 +386,10 @@ class Interactions(unittest.TestCase):
         body = fixture(False)
         tap(body, "CUSTOM_KEY")
         self.assertFalse(body.route(0x02021901, sequence=1 << 32))
-        self.assertEqual((body.key_clock, body.status), (3, "off"))
+        self.assertEqual((body.key_clock, body.status), (3, "unavailable"))
         body.change_mode("MF", bank="C1")
         body.manual(body.trace.oracle.session, False, sequence=4)
-        self.assertTrue(body.route(FN1, sequence=5))
+        self.assertTrue(body.route(FN1, sequence=5, generation=5))
         self.assertEqual(body.status, "pending")
 
     def test_unassigned_defaults(self):
@@ -426,19 +408,17 @@ class Interactions(unittest.TestCase):
 
     def test_only_one_action_per_edge(self):
         body = fixture(False)
-        self.assertTrue(body.route(FN1, sequence=2))
-        self.assertTrue(body.route(FN2, sequence=4))
+        self.assertTrue(body.route(FN1, sequence=2, generation=2))
+        self.assertTrue(body.route(FN2, sequence=4, generation=4))
         request = body.trace.record()
-        for sequence in (4, 5, 6):
-            self.assertTrue(body.route(FN2, sequence=sequence))
+        for seq, edge in ((5, "repeat"), (6, "long")):
+            self.assertTrue(body.route(FN2, sequence=seq, generation=4, edge=edge))
         self.assertEqual(body.trace.record(), request)
-        self.assertTrue(body.route(FN1 + RELEASE, sequence=3))
-        self.assertTrue(body.route(FN2 + RELEASE, sequence=5))
+        self.assertTrue(body.route(FN1 + RELEASE, sequence=7, generation=2))
+        self.assertTrue(body.route(FN2 + RELEASE, sequence=8, generation=4))
         self.assertFalse(body.held)
-        self.assertTrue(body.route(FN2, sequence=7))
+        tap(body, "CUSTOM2_KEY")
         self.assertEqual(body.trace.record()["events"], request["events"] + 1)
-        self.assertTrue(body.route(FN2 + RELEASE, sequence=8))
-        self.assertFalse(body.route(FN2, sequence=7))
         self.assertEqual(body.distance, 3500)
         tap(body, "CUSTOM2_KEY")
         self.assertEqual(body.distance, 5000)
@@ -452,12 +432,13 @@ class Interactions(unittest.TestCase):
                 if clear_first:
                     body.manual(body.trace.oracle.session, False, sequence=body.key_clock + 1)
                 self.assertEqual((body.status, body.active), ("unavailable", False))
-                self.assertTrue(body.route(FN1))
+                gen = body.key_clock + 1
+                self.assertTrue(body.route(FN1, sequence=gen, generation=gen))
                 self.assertEqual((body.status, body.active, body.mode), ("off", False, "S-AF"))
                 self.assertEqual(body.trace.history[-1][0].op, Op.DISABLE)
-                self.assertTrue(body.route(FN1))
+                self.assertTrue(body.route(FN1, sequence=gen + 1, generation=gen, edge="repeat"))
                 self.assertFalse(body.active)
-                self.assertTrue(body.route(FN1 + RELEASE))
+                self.assertTrue(body.route(FN1 + RELEASE, sequence=gen + 2, generation=gen))
                 if not clear_first:
                     body.manual(body.trace.oracle.session, False, sequence=body.key_clock + 1)
                 tap(body, "CUSTOM_KEY")
@@ -465,7 +446,7 @@ class Interactions(unittest.TestCase):
 
     def _after_consumed_press(self, raw, transition):
         body = fixture(False)
-        self.assertTrue(body.route(raw, sequence=5))
+        self.assertTrue(body.route(raw, sequence=5, generation=5))
         self.assertEqual((body.active, body.distance),
                          (True, 2000) if raw == FN1 else (False, 2500))
         if transition == "sleep":
@@ -476,7 +457,7 @@ class Interactions(unittest.TestCase):
         self.assertEqual(body.assigned, transition == "sleep")
         self.assertFalse(body.active)
         self.assertEqual(body.key_clock, 5)
-        self.assertFalse(body.held or body.last_edge)
+        self.assertFalse(body.held)
         return body
 
     def test_orphan_fn_release_after_sleep_or_restart(self):
@@ -485,72 +466,52 @@ class Interactions(unittest.TestCase):
                 for sequence in (6, 4):
                     with self.subTest(raw=raw, transition=transition, release=sequence):
                         body = self._after_consumed_press(raw, transition)
-                        before = body.trace.record(), body.distance, body.store.record
+                        before = body.distance, body.store.record
                         # False hands off the release. No stock consumer runs here.
-                        self.assertFalse(body.route(raw + RELEASE, sequence=sequence))
-                        self.assertEqual(body.key_clock, max(5, sequence))
-                        self.assertFalse(body.route(raw + RELEASE, sequence=sequence + 1))
-                        self.assertEqual((body.trace.record(), body.distance, body.store.record), before)
+                        self.assertFalse(body.route(raw + RELEASE, sequence=sequence, generation=5))
+                        self.assertEqual(body.status, "unavailable")
+                        self.assertEqual(body.key_clock, 5)
+                        self.assertFalse(body.route(raw + RELEASE, sequence=sequence + 1, generation=5))
+                        self.assertEqual((body.distance, body.store.record), before)
                         self.assertFalse(body.active)
 
-    def test_new_fn_press_after_lost_or_delayed_release(self):
-        for raw, transition, late in product((FN1, FN2), ("sleep", "restart"), (False, True)):
-            with self.subTest(raw=raw, transition=transition, late=late):
-                body = self._after_consumed_press(raw, transition)
-                body.manual(body.attach(SUPPORTED, PROFILES), False, sequence=7)
-                before = body.trace.record(), body.distance
-                self.assertFalse(body.route(raw, sequence=5))
-                self.assertEqual((body.trace.record(), body.distance), before)
-                # The previous press still has no matching release.
-                snap = transition == "sleep"
-                self.assertEqual(body.route(raw, sequence=8), snap)
-                self.assertEqual(body.active, snap and raw == FN1)
-                self.assertEqual(body.distance, 2000 if raw == FN1 else (3500 if snap else 2500))
-                after = body.trace.record(), body.distance
-                if late:
-                    self.assertFalse(body.route(raw + RELEASE, sequence=6, generation=5))
-                # In the lost-release control only the new release arrives.
-                self.assertEqual(body.key_clock, 8)
-                self.assertEqual(body.held, {EVENTS[raw][0]: snap})
-                self.assertEqual(body.route(raw + RELEASE, sequence=9), snap)
-                self.assertFalse(body.held)
-                self.assertFalse(body.route(raw + RELEASE, sequence=10))
-                self.assertEqual((body.trace.record(), body.distance), after)
+
 
     def test_restart_releases_assigned_keys_for_stock_even_if_key_up_was_lost(self):
         for raw in (FN1, FN2):
             with self.subTest(raw=raw):
                 body = fixture(False)
-                self.assertTrue(body.route(raw, sequence=5))
+                self.assertTrue(body.route(raw, sequence=5, generation=5))
                 body.restart()
                 self.assertFalse(body.assigned)
-                self.assertFalse(body.route(raw, sequence=7))
-                self.assertFalse(body.route(raw + RELEASE, sequence=8))
+                self.assertFalse(body.route(raw, sequence=7, generation=7))
+                self.assertFalse(body.route(raw + RELEASE, sequence=8, generation=7))
 
     def test_sleep_clears_ownership_without_reviving_old_presses(self):
         body = fixture(False)
-        self.assertTrue(body.route(FN1, sequence=4))
-        self.assertTrue(body.route(FN2, sequence=5))
+        self.assertTrue(body.route(FN1, sequence=4, generation=4))
+        self.assertTrue(body.route(FN2, sequence=5, generation=5))
         body.enter("sleep")
         body.enter("photo")
         body.manual(body.attach(SUPPORTED, PROFILES), False, sequence=6)
-        self.assertFalse(body.route(FN1, sequence=4))
-        self.assertFalse(body.route(FN2 + RELEASE, sequence=6))
+        self.assertFalse(body.route(FN1, sequence=4, generation=4))
+        self.assertFalse(body.route(FN2 + RELEASE, sequence=6, generation=5))
         self.assertFalse(body.active)
-        self.assertTrue(body.route(FN1, sequence=7))
+        body.manual(body.trace.oracle.session, False, sequence=7)
+        self.assertTrue(body.route(FN1, sequence=8, generation=8))
         self.assertTrue(body.active)
-        self.assertTrue(body.route(FN2, sequence=8))
+        self.assertTrue(body.route(FN2, sequence=9, generation=9))
         self.assertEqual(body.distance, 3500)
 
     def test_key_ownership_survives_context_change(self):
         body = fixture(False)
-        self.assertTrue(body.route(FN1))
+        self.assertTrue(body.route(FN1, sequence=2, generation=2))
         body.enter("hsl")
-        self.assertTrue(body.route(FN1 + RELEASE))
-        self.assertFalse(body.route(FN1))
+        self.assertTrue(body.route(FN1 + RELEASE, sequence=3, generation=2))
+        self.assertFalse(body.route(FN1, sequence=4, generation=4))
         body.enter("photo")
-        self.assertFalse(body.route(FN1))
-        self.assertFalse(body.route(FN1 + RELEASE))
+        self.assertFalse(body.route(FN1, sequence=5, generation=4, edge="repeat"))
+        self.assertFalse(body.route(FN1 + RELEASE, sequence=6, generation=4))
         self.assertFalse(body.active)
         tap(body, "CUSTOM_KEY")
         self.assertTrue(body.active)
@@ -568,8 +529,8 @@ class Interactions(unittest.TestCase):
         tap(body, "RIGHT_KEY")
         tap(body, "DOWN_KEY")
         tap(body, "LEFT_KEY")
-        self.assertFalse(body.route(FN1))
-        self.assertFalse(body.route(FN1 + RELEASE))
+        self.assertFalse(body.route(FN1, sequence=8, generation=8))
+        self.assertFalse(body.route(FN1 + RELEASE, sequence=9, generation=8))
         tap(body, "MENU_KEY")
         self.assertEqual((body.active, body.assigned, body.distance, body.store.record),
                          (False, False, 2000, b""))
@@ -589,14 +550,13 @@ class Interactions(unittest.TestCase):
     def test_dial_input_requires_known_direction_and_new_sequence(self):
         body = fixture(False)
         dial = CHANGES["MAIN_DIAL"][0]
-        self.assertFalse(body.route(dial, delta=1))
+        self.assertFalse(body.route(dial, delta=1, sequence=2))
         body.open_setup()
         tap(body, "DOWN_KEY")
-        for sequence, value in enumerate((None, False, True, 0, -2, 1.0), 4):
+        for sequence, value in enumerate((None, False, True, 0, -2, 1.0), 5):
             self.assertTrue(body.route(dial, delta=value, sequence=sequence))
             self.assertEqual(body.draft.distance, 2000)
         self.assertTrue(body.route(dial, delta=-1, sequence=25))
-        self.assertTrue(body.route(dial, delta=1, sequence=25))
         self.assertEqual((body.distance, body.draft.distance), (2000, 1500))
         tap(body, "OK_KEY")
         self.assertEqual(body.distance, 1500)

@@ -1,7 +1,7 @@
 """Planning assumptions for variant A. No firmware addresses are assigned."""
 
 from calibration_loading.calibration_file import CHECK, HEADER, RECORD
-from snap_focus_locks import SOURCES
+from snap_focus_locks import CONTROLS, SOURCES
 
 import catalogue
 
@@ -117,7 +117,7 @@ def planning(rows, controller, option):
 
 def ram(state, event):
     """One serialized event and one outstanding transaction, excluding stack."""
-    return dict(first=dict(controller=state, event=event, lock_edges=len(SOURCES) * 4 * 4,
+    return dict(first=dict(controller=state, event=event, lock_edges=len(CONTROLS) * 4 * 4,
                            generations_and_mode=8 * 4, lens_transaction=12 * 4,
                            display_and_notice=10 * 4, label_buffer=32 * 2),
                 sd_extra=dict(sector=512, selected=RECORD.size, generations=4 * 4),

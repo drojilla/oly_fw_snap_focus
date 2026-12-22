@@ -24,21 +24,18 @@ A button set to focus lock will not lock exposure for you.
 | Fn1, Fn2, another custom button, the movie button used as a shortcut, or a lens button | The same rule follows the function of the button when pressed. A button already assigned to Snap cannot also be assigned to a stock lock. |
 | Arrows, dials, menus and colour controls | Keep their usual jobs outside Snap setup. A simulated arrow assigned to focus lock follows the lock rule. |
 
-In the simulated Snap setup menu, either dial edits the selected row
-one click at a time. If the preview receives several clicks as a single
-turn or cannot tell their direction or order, it leaves the row alone.
-Turning a dial in this menu cannot change the simulated exposure.
-If OK or Menu arrives late or tied with another input, the draft stays
-open and unchanged. Release the key and press it again to apply or cancel.
+In Snap setup, turn either dial one click at a time. Multiple clicks
+delivered as one turn or an unclear direction leave the row unchanged.
+If you change a shortcut while holding Fn1 or Fn2, the function that
+handled the press still handles a matching release.
 
-These actions assume Snap can identify the press. The camera handles
-a lock press that arrives out of order or follows a missed release. It also
-receives a release that contradicts the original assignment. Snap cannot
-predict the result. Possible focus lock ends the attempt.
-
-If Snap handled an Fn1 or Fn2 shortcut, it keeps the release even if
-you remove the shortcut while holding the key. Releasing it rearms the
-shortcut even if the release arrives with an old or missing timestamp.
+**If the preview loses track of an input**, Snap shows **Unavailable**
+and discards unsaved setup changes. This can happen when an event arrives
+late, repeats unexpectedly or lacks a matching press. The camera gets
+that input and any remaining releases. Fn1 cannot dismiss this warning.
+Let go of all buttons, return to still photo mode and wait for a fresh
+check that the lens is present and the MF switch is clear. Once the
+warning clears, Snap is off. Press Fn1 to start again.
 
 If the camera may still have focus locked on that key, assigning it to
 Snap and pressing it again cannot clear the lock. A start attempt shows
@@ -101,8 +98,8 @@ mode. Release it and press again to retry.
 
 ## Back to normal
 
-Turn Snap off and release held buttons. Snap still handles the matching
-release of a blocked press. The next press uses the normal assignment. To restore a shortcut
+For a normal stop, turn Snap off and release held buttons. Snap still
+handles the matching release of a blocked press. The next press uses the normal assignment. To restore a shortcut
 you assigned to Snap, change its assignment back. Snap starts off after a restart.
 
 If the preview cannot verify that you released **Fn1** or **Fn2** after

@@ -34,17 +34,20 @@ def model_sessions(native=False):
             require(a == b, (sequence, a, b))
             steps.append((sequence, body.mode, body.distance, body.status))
 
-        def key(name, release, sequence):
+        def key(name, release, sequence, generation, phase=None):
             raw, logical = KEYS[name]
-            body.route(raw + (release << 16), sequence=sequence)
+            body.route(raw + (release << 16), sequence=sequence, generation=generation, edge=phase)
             target = cycle(other.distance, 1) if name == "CUSTOM2_KEY" else other.distance
             other.key_event(logical + release, now=sequence, deadline=sequence + 100,
-                            sequence=sequence, calibration=profiles[target], tolerance=1)
+                            sequence=sequence, generation=generation, edge=phase, calibration=profiles[target], tolerance=1)
 
-        for seq, fn, release in ((2, 1, 0), (3, 1, 0), (5, 2, 0), (4, 1, 1), (6, 2, 1),
-                                 (5, 2, 0), (7, 1, 0), (8, 1, 1), (9, 1, 0), (10, 1, 1)):
-            key("CUSTOM_KEY" if fn == 1 else "CUSTOM2_KEY", release, seq)
-            check(max(steps[-1][0], seq) if steps else seq)
+        for seq, fn, release, gen, phase in (
+                (2, 1, 0, 2, None), (3, 1, 0, 2, "repeat"), (4, 2, 0, 4, None),
+                (5, 1, 1, 2, None), (6, 2, 1, 4, None), (7, 1, 0, 7, None),
+                (8, 1, 1, 7, None), (9, 1, 0, 9, None), (10, 1, 1, 9, None)):
+            key("CUSTOM_KEY" if fn == 1 else "CUSTOM2_KEY", release, seq, gen, phase)
+            check(seq)
+
         body.manual(identity, True, sequence=11)
         other.manual_switch(session, 11, True)
         check(11)
@@ -55,7 +58,7 @@ def model_sessions(native=False):
         other.observe_lens(SUPPORTED)
         body.manual(identity, False, sequence=13)
         other.manual_switch(session, 13, False)
-        key("CUSTOM_KEY", 0, 14)
+        key("CUSTOM_KEY", 0, 14, 14)
         check(14)
         body.enter("video")
         other.set_photo(False)
@@ -90,16 +93,16 @@ def clock_failures(native=False):
         check(2, False, mode, "off")
         body.observe(Op.TICK, now=9)
         check(9, False, mode, "off")
-        require(body.route(raw, sequence=10), "Fn1 press")
-        other.key_event(logical, now=10, deadline=110, sequence=10, calibration=profile, tolerance=1)
+        require(body.route(raw, sequence=10, generation=10), "Fn1 press")
+        other.key_event(logical, now=10, deadline=110, sequence=10, generation=10, calibration=profile, tolerance=1)
         check(10, True, "MF", "pending")
         body.observe(Op.TICK, now=5)
         check(5, False, mode, "unavailable")
-        require(body.route(raw + 0x10000, sequence=11), "Fn1 release")
-        other.key_event(logical + 1, now=11, deadline=111, sequence=11)
+        require(body.route(raw + 0x10000, sequence=11, generation=10), "Fn1 release")
+        other.key_event(logical + 1, now=11, deadline=111, sequence=11, generation=10)
         check(11, False, mode, "unavailable")
-        require(body.route(raw, sequence=12), "Dismiss notice")
-        other.key_event(logical, now=12, deadline=112, sequence=12, calibration=profile, tolerance=1)
+        require(body.route(raw, sequence=12, generation=12), "Dismiss notice")
+        other.key_event(logical, now=12, deadline=112, sequence=12, generation=12, calibration=profile, tolerance=1)
         check(12, False, mode, "off")
         rows.append((mode, steps))
     return rows
@@ -118,8 +121,10 @@ def focus_modes(native=False):
         old = dict(attempt=body.trace.oracle.attempt, query=body.trace.oracle.activation)
         previous = body.store.record
         for key in ("1ST_RELEASE", "2ND_RELEASE"):
+            gen = body.key_clock + 1
             for release in (0, 1):
-                require(not body.route(KEYS[key][0] + (release << 16), focus_neutral=True), key)
+                require(not body.route(KEYS[key][0] + (release << 16), focus_neutral=True,
+                                       sequence=gen + release, generation=gen), key)
         require(body.status == "ready", "Shutter affected the request")
         expected = mode if bank is None else MODES[(MODES.index(mode) + 1) % len(MODES)]
         if bank is None:
@@ -149,9 +154,9 @@ def early_indications(native=False):
 
         def tap_both(seq):
             tap(body, "CUSTOM_KEY")
-            result = session.key_event(logical, sequence=seq, now=seq, deadline=100,
+            result = session.key_event(logical, sequence=seq, generation=seq, now=seq, deadline=100,
                                        calibration=profile, tolerance=1)
-            session.key_event(logical + 1, sequence=seq + 1, now=seq + 1, deadline=100)
+            session.key_event(logical + 1, sequence=seq + 1, generation=seq, now=seq + 1, deadline=100)
             return result
 
         _, target = tap_both(2)
@@ -181,7 +186,7 @@ def early_indications(native=False):
         require(body.trace.history[-1][0].op == op, op)
         require(body.status == engine.state(9) == "off" and body.mode == session.mode == "C-AF", op)
         require(not (body.active or session.active or body.setup_open or session.setup_open or body.bank), op)
-        require(not body.route(raw, sequence=10) and not body.route(raw + 0x10000, sequence=11), op)
+        require(not body.route(raw, sequence=10, generation=10) and not body.route(raw + 0x10000, sequence=11, generation=10), op)
         body.change_mode("MF", bank="C1" if op in (Op.BANK, Op.MYSET) else None)
         session.external_mode("MF")
         if op == Op.SLEEP:
@@ -208,7 +213,11 @@ def pass_through(native=False):
         start = (body.mode, body.distance, body.status, body.store.record)
         require(start[:3] == ("C-AF + TR", 2000, "off"), start)
         for event in (*EVENTS, MF_SWITCH, 0, 0xFFFFFFFF):
-            require(not body.route(event, delta=1), (context, event))
+            seq = body.key_clock + 1
+            gen = None
+            if event in EVENTS and EVENTS[event][0] < 0xAC:
+                gen = seq - (EVENTS[event][0] & 1)
+            require(not body.route(event, delta=1, sequence=seq, generation=gen), (context, event))
             require((body.mode, body.distance, body.status, body.store.record) == start,
                     (context, event))
             rows.append((context, event, body.status, body.mode))

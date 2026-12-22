@@ -16,7 +16,7 @@ Neither version is ready to build or test on a camera.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [integration report with readiness checks](../PLAN.md#round-twenty-two-digest-changes).
+replay pins the [integration report with readiness checks](../PLAN.md#round-twenty-three-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -60,8 +60,8 @@ section 1 alone by 8 bytes, leaving too little for the local observers.
 554 controller scenarios and 7,303 events, 2,692 routing cases and 132
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 31,478 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 4,948 distinct inputs
+There were 31,859 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 4,939 distinct inputs
 run in fresh GNU processes. The longest observed calls used 131 and 155
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The display comparisons
@@ -304,10 +304,17 @@ two-language layout separately. Do not add font data.
 | Lock inputs | 72 RO | 18 logical sources × 4 bytes for compact key descriptors |
 | Notice fallback icons | 64 RO | Two proposed 16×16 one-bit shapes, subject to comprehension tests |
 | Controller and one event | 164 RAM | 92 + 72 measured. Event is read-only to the controller but assembled in private RAM. |
-| Adapter state | 472 RAM | 18 × 4 words for key ownership and sequence, 8 mode/generation words, 12 transaction words, 10 display/notice words, 32 wide characters |
+| Adapter state | 568 RAM | 24 × 4 words per live key, 8 words for mode, clock and fault state, 12 transaction words, 10 display/notice words, 32 wide characters |
 | Hybrid increment | 572 RAM | One aligned 512-byte sector, 44-byte selected row and four generation words |
 
-The illustrative writable totals are **636 bytes** and **1,208 bytes**,
+The [shared table](../CONTROLLER.md#shared-input-clock) covers 18 lock
+sources, two shutter stages, OK, Menu and two dial controls. Allow 16
+bytes per record for the down ID, compact assignment and owner, service
+and origin flags. The table therefore costs 384 bytes, 96 more than the
+previous 18-key estimate. There is no per-generation history. These
+are planning allowances for a packed representation.
+
+The illustrative writable totals are **732 bytes** and **1,304 bytes**,
 assuming serialized processing. No RAM is qualified. Add 72 bytes per
 additional queued event, private snapshots, live transport buffers,
 alignment, allocator overhead and any extra outstanding requests.
@@ -468,7 +475,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `512b1d6c082406f1d5fb6dc18e5fd609ac7e2e5f7194f3f1840b3fea36ad875f` |
+| Integration report | `86a53bf8055c9e0fe089cc9e22a83f75310f74a9f1be42c40d9a0a9d50c807b3` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

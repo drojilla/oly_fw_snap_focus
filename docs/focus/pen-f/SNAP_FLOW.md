@@ -34,15 +34,20 @@ assigned, each key acts once per press. Release it before pressing again.
 - **Fn1** starts Snap if the checks pass. Snap remembers your focus mode
   and uses manual focus (MF). Press Fn1 again to turn Snap off and
   restore your mode.
-- **If Unavailable is showing**, press Fn1 once to dismiss it. Snap stays
-  off. Release Fn1, resolve the interruption and press again to try.
-  Holding Fn1 cannot do both.
+- **After an ordinary interruption**, press Fn1 once to dismiss
+  **Unavailable**. Release Fn1, resolve the interruption and press
+  again to try. Holding Fn1 cannot do both.
 
 If you change the assignment while holding Fn1 or Fn2, the original
-function still handles the release. In the preview, Snap accepts the
-release of its own shortcut even when the event number is missing.
-You can then press the key again. A delayed release from an older
-numbered press cannot end a newer hold.
+function still handles a matching release.
+
+**If an input is late, duplicated or missing its press information**,
+Snap shows **Unavailable** and discards any open setup changes. The
+camera gets the input and the remaining releases. Fn1 cannot dismiss
+this warning. Release all buttons and return to still photo mode.
+The preview needs a fresh check of the lens and a clear MF switch.
+Once any focus lock is resolved and the warning clears, Snap is off.
+Start a new attempt to obtain a new **Ready** indication.
 
 ![Off leads through the lens, focus lock, MF switch and calibration checks to Focusing. Ready requires A3 submission, successful A3 ACK, independent motion stop, D1/AD activation, full reply copy and successful callback, in that order. Failed checks lead to Unavailable.](assets/snap-flow.svg)
 
@@ -88,16 +93,13 @@ menu will switch to English notices. Spanish stays available.
 
 **When you release a button**, a matching release follows the original
 press, even if you have switched Snap off. The model uses the saved
-assignment if the lookup is missing. If the assignment or press number
-disagrees, the camera receives the release. The model cannot tell which
-lock the camera released.
+assignment if the lookup is missing. A changed assignment can prevent
+the preview from telling which lock the camera released.
 
-**If Snap cannot identify a lock press**, the camera handles it. This can
-happen with a late event, an unknown assignment or a second press after
-a missed release. Snap [makes no prediction](../../../research/penf_snap_integration/CONTROLLER.md#per-key-state-machine)
-about which lock ran. If the button could affect focus, Snap withdraws
-**Ready** and shows **Unavailable**. A problem confined to exposure
-leaves focus unchanged.
+**If the lock function is unknown**, the camera handles the press.
+A possible focus lock ends the attempt. An uncertain exposure level
+alone leaves focus unchanged. The [input checks](../../../research/penf_snap_integration/CONTROLLER.md#shared-input-clock)
+still apply to every press, even when it controls exposure alone.
 
 **Before starting again**, release the button. If the preview cannot
 verify that release, assigning the focus lock key to Snap leaves the
