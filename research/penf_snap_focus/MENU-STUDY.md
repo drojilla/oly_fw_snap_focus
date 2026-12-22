@@ -973,6 +973,31 @@ turn. An unexpected access, stop, truncated trace or exhausted
 budget fails the run. No scheduler, final drawing, camera or
 persistent write is exercised.
 
+## Adding Snap entries
+
+**I.** For the two-button design, assign **Snap** to Fn1 for on/off.
+Assign **Snap distance** to Fn2 for an immediate dial selection while
+Snap is on. The strip has 0.3, 0.5, 1, 1.5, 2, 2.5, 3.5, 5 m and ∞.
+Off belongs to the toggle. This variant replaces the combined choice
+in section 6 for this experiment. Keep both assignments volatile.
+
+**V, GNU.** The [table inventory and picker trials](menu_trace/FN-ENTRY.md#two-choices-in-button-function)
+extend both settings to 26 choices with synthetic data. Both additions
+are reachable in photo and ART and skipped in the two movie fixtures.
+Their unmodified application lookup returns action 0. With stock ISO/WB
+assignments the [press and release traces](menu_trace/FN-ENTRY.md#which-handler-owns-the-edge)
+reach different handlers as the active state changes. A
+[single direct control](menu_trace/FN-ENTRY.md#one-strip-with-nine-values)
+can use the same child as the pair, apply a private value on each turn
+and dispatch OK to a per-instance callback. A failed write can leave
+the cursor ahead of the actual value.
+
+**U.** No new action, physical release owner, display resource or
+placement is qualified. The [space comparison](menu_trace/FN-ENTRY.md#space-on-3101)
+rules out straightforward table copies within the surveyed budget.
+See the [bounded checks](menu_trace/FN-ENTRY.md#reproduction) for
+the exact simulator boundaries.
+
 ## Reproduce the bounded traces
 
 The [probe](menu_trace/probe.py) uses `tools/penf_emulator.py` and the
