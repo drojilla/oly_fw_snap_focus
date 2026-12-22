@@ -274,11 +274,17 @@ the shortcut during a pass-through press does not take its release.
 **R4 keeps warnings separate from ownership.** The assignment setter
 refuses a registered stock binding or a live lock record on either
 shortcut. Setup OK drops the draft under the same conditions. A residual
-`focus_keys` warning alone permits assignment. Only a fresh, accepted
-shortcut press clears that key's old warning. The controller still
-requires independent focus reconciliation and a subsequent clear MF
-switch observation. A warning that arrives during a Snap hold cannot
-redirect its release to stock or be cleared by that release.
+`focus_keys` warning alone permits assignment. Neither assigning a
+shortcut nor using it resolves a stock warning. If Fn1 previously
+requested stock AFL and its up had no sequence, a Snap start shows
+**Unavailable** and creates no target. Dismissing that indication and
+trying again leaves the warning in place. A warning during a Snap hold
+also leaves the release with Snap.
+
+To recover, return the key to stock and deliver an ordered press and
+matching release, or use sleep and re-establish photo mode and the
+mount. Both paths still need independent focus reconciliation, a later
+clear MF switch observation and an explicit new selection.
 
 Both adapters use the [same button check](../penf_snap_focus/snap_focus_locks.py).
 A numbered release must follow the latest down of its own key, even
@@ -361,9 +367,9 @@ IDs. Until then, ordinary wake retains the old input boundary.
 Possible stock AFL withdraws the selection and marks the key as
 conflicting. This includes unknown assignments and unverified overrides.
 The observed arrow navigation override is unrelated. A contradictory
-or unordered up can leave a conflict after ownership ends. A fresh,
-consistent release or a fresh classified observation on that key
-resolves the key evidence. Another key cannot clear it. An independent
+or unordered up can leave a conflict after ownership ends. Only an
+ordered, unconflicted stock release of that key or sleep clears the
+warning. Even a fresh stock down leaves it in place. An independent
 focus witness and then a new clear switch level are still required.
 A confirmed AEL-only route cannot acquire a focus conflict through a
 timing or generation error alone.
@@ -396,6 +402,62 @@ witness of stock reconciliation and a fresh independent switch check.
 An AFL warning rules out every shot at that tick, even when logged after
 the shot. A later tick cannot change an earlier exposure.
 
+### Clearing-site audit
+
+The [raw body](body.py) with either controller and the [logical session](../penf_snap_focus/snap_focus_session.py)
+share [LockInputs and Locks](../penf_snap_focus/snap_focus_locks.py).
+The [oracle](lock_oracle.py) tracks the same evidence independently.
+`conflicting` is derived from `focus_keys`. The oracle calls this set
+`blocked`. The exposure level `latched` (oracle `exposure`) is separate.
+`False` means known off and `None` means unknown. Neither value certifies
+that AFL stopped.
+
+| Site | Rule and effect |
+| --- | --- |
+| `Locks.__init__` and `Oracle` defaults | A new fixture assumes no held keys, no warnings and AEL off. The assignment matrix in `lock_checks.lock_matrix` can seed a stock level before the press. |
+| `Locks.edge` at `released` | R1, R2 and R4. The only per-key discard requires a fresh up, matching generation if supplied, no conflict and a matching stock record, including an uncertain one. With no record, only the unrelated route (`other`, including a missing lookup) qualifies. An up owned by Snap never qualifies. |
+| `Oracle.edge` in the ordered continuation and fallback branches | R1 and R2. The first discards only for the stock owner on a matching up. The second requires an ordered, consistent stock up of an uncertain record or an unowned navigation release. Neither predicts cleanup for an uncertain record. |
+| `Locks.sleep` via `Body.observe(SLEEP)` or `SnapFocusSession.mode_indication("sleep")`, and the sleep branch in `LockSequences.step` | R4. Clear all warnings and holds, reset AEL to off and empty the slot. The generator constructs a new oracle carrying the pending focus block. Restart uses sleep. |
+| `Locks._down` and `Oracle.edge` on a classified press | R1 and R3. A successful toggle can turn AEL off. A successful hold or toggle supplies its level, including the exposure part of a safe split. An unsuccessful service, a stock toggle with unknown direction or an inseparable stock action invalidates the level. An active blind toggle runs no service. |
+| `Locks._release` and `Oracle.edge` on a matching release | R1 and R3. Only the key holding the exposure slot predicts AEL off. Failure leaves the level unknown. This includes a split where Snap consumed AFL but stock ran AEL. |
+| `Locks._uncertain` and the fallback in `Oracle.edge` | R2 and R3. If either route could have changed exposure, drop both the level and the predicted cleanup. |
+| `Locks.edge` and `Oracle.edge` on an identified but unordered Snap up | R2 and R3. A split can still own the exposure slot. Invalidate that prediction without asserting an unlock. |
+| `LockInputs.lock_edge` with an invalid source | R2. No usable key identity exists. Invalidate the exposure prediction and withdraw focus. The oracle generates known source IDs only. |
+
+`Body.route`, `SnapFocusSession.key_event`, `Oracle.shortcut`, the shared
+assignment setter, setup OK and `bind_lock` have no clearing authority.
+A rebind can add a warning during a blocked lock press. Its matching
+Snap up ends the press and preserves the warning, even when a split
+also releases AEL. Start and disable can cancel transient
+messages without changing either kind of lock evidence.
+
+`Body.observe` gates FOCUS_CLEAR and `SnapFocusSession.reconcile_focus`
+gates `focus_reconciled()` on an empty set. Only an independent witness
+can then clear `focus_pending`. The [reference](reference.py) and
+[GNU controller](native_controller.py) require an ordered FOCUS_CLEAR
+for the current session. They have no assignment input. The generator
+models that witness and a later switch sample in its reconcile step.
+
+### Lock handling at the deadline
+
+At the deadline any earlier Ready expires. The selection still owns
+MF. R1 suppresses a verified AFL press and its matching release.
+**Timed out** takes priority over a transient notice. A transfer
+failure keeps **Focus error** even after the deadline.
+Blocking AFL never extends the deadline. Fn1 disables the selection and a
+subsequent stock press follows its normal route. Fn2 can start
+a fresh attempt for a different preset.
+
+The [generator](test_lock_sequences.py) orders each input against the
+current trace time, including ticks used by callbacks and recovery.
+It advances by 100 synthetic ticks to cross deadlines and compares
+both target deadlines with the oracle after each step. The boundary
+test delivers AFL one tick before, at and one tick after expiry from
+Focusing, Ready and transfer failure. These ticks have no measured
+relationship to camera time.
+
+### Lock comparison coverage
+
 [Lock checks](lock_checks.py) derive expected calls from the
 [stock observations](afl_assignments/evidence.json), independently of
 the button resolver. Each of 209 ordinary pairs, 36 changed releases
@@ -419,7 +481,9 @@ and both shortcuts. A denied guard predicts no service or cleanup.
 Only a successful ordinary stock AFL press predicts AFL off on release.
 A failed AFL cleanup withdraws focus. A failed AEL cleanup leaves the
 exposure level unknown. Changing only the result preserves ownership.
-The input adapter runs on the host.
+[Round sixteen](PLAN.md#round-sixteen-digest-changes) checks residual
+warnings across assignment changes, blocked releases and deadline
+expiry. The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.
 

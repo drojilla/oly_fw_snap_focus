@@ -199,7 +199,6 @@ class SnapFocusSession(LockInputs):
         self._held[event] = self.assigned and self.photo and not self.controller.mode_pending
         if not self._held[event]:
             return None
-        self.locks.focus_keys.discard(event)
         if event == FN1_PRESS and (self.active or self.notice == "unavailable"):
             self.disable()
             return None

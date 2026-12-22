@@ -33,6 +33,10 @@ If Snap handled an Fn1 or Fn2 shortcut, it keeps the release even if
 you remove the shortcut while holding the key. An unnumbered release
 also lets you press the key again.
 
+If the camera may still have focus locked on that key, assigning it to
+Snap and pressing it again cannot clear the lock. A start attempt shows
+**Unavailable**. See [how to recover](#back-to-normal).
+
 An unknown exposure lock level still lets you start Snap. If you try
 to toggle exposure lock while that level is unknown, the preview blocks
 the press and shows **Unavailable**. This can happen when another button
@@ -61,6 +65,11 @@ Holding the button or switching displays does not extend it. Warnings and
 errors take priority. Translations and how well the icons work on the
 physical displays still need checking.
 
+When **Timed out** appears, any earlier **Ready** has expired. Snap still
+uses MF and blocks focus lock. Pressing the lock button leaves the timeout
+visible. Press **Fn1** to turn Snap off and restore the previous focus
+mode. Release it and press again to retry.
+
 ## When Ready disappears
 
 - Both shutter stages stay available. If either could start autofocus or
@@ -84,7 +93,17 @@ Turn Snap off and release held buttons. Snap still handles the matching
 release of a blocked press. The next press uses the normal assignment. To restore a shortcut
 you assigned to Snap, change its assignment back. Snap starts off after a restart.
 
-With the preview's default shortcuts, press **Fn1** once to dismiss
-Unavailable. Wait for any other focusing or lock operation to finish.
-Once the lens and switches have been checked again, press **Fn1** a second
-time to start a new attempt. Wait for a new Ready indication.
+If the preview cannot verify that you released **Fn1** or **Fn2** after
+using it for focus lock, there are two ways to recover.
+
+- Return that key to the camera, then press and release it once so the
+  preview can recognise both events in order. You can then reassign it
+  to Snap.
+- Let the camera sleep. After waking, return to still photos and wait
+  for the preview to identify the lens again.
+
+In both cases, the preview must confirm that the camera has finished
+focusing and check the MF switch again. With the shortcuts assigned,
+press **Fn1** once to dismiss **Unavailable** if it is still showing,
+then release the key. Press **Fn1** to start a new attempt and wait
+for a new **Ready** indication.

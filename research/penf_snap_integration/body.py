@@ -347,8 +347,6 @@ class Body(LockInputs):
             if owned is not None:
                 return owned
             self.held[key] = self._press(key, delta)
-            if self.held[key] and key in SHORTCUTS:
-                self.locks.focus_keys.discard(key)
             return self.held[key]
         if not valid_switch_sequence(sequence) or sequence <= self.key_clock:
             return False

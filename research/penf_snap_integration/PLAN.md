@@ -42,7 +42,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 168 local tests. The additional saved-input
+The [runner](verify.py) passes 171 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -53,6 +53,121 @@ missing, the runner still verifies the 123 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round sixteen digest changes
+
+Starting at `c97539d6533bb1402c16ec85b64439fb4a55dd93`, PEN-F E122 stock 3.1
+build 3101, the [integration report](integration-evidence.json) changed from
+`d780b70a7ce1dc5fe16eee89b2ec14a4edf893d3ebd77cb4be9d83b2e2fb5344`
+to `a2cde02c1d4cb43165bebd0d40f51465ba51eaed66ba4c7ef2269cee4eda6aea`.
+Only the first four source fingerprints below changed in that report.
+The [space study](code_space/README.md#reproduction) changed from
+`dacb956eb1026a9ef098b2adf714560bc5aa856a161b5b6e9d5b266bcf02dc98`
+to `5058ddf85a39b348d0edc22de4b5cba727173a12a958f50fd20f5ac7a898544d`.
+Both compact replays and all measurements are unchanged. The table uses
+SHA-256 prefixes.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `cf7c415d873c` → `1a572263f313` | Restrict per-key warning removal to an ordered, unconflicted stock release. |
+| `snap_focus_session.py` | `c68125e87d03` → `dd2aa484311a` | Preserve warnings on logical Snap presses. |
+| `body.py` | `7cbb0aae043f` → `34aab9ab1f55` | Preserve warnings on raw Snap presses. |
+| `lock_oracle.py` | `e157ff54f75b` → `8653c4f752bc` | Distinguish an old warning from a new focus action and retain MF ownership after expiry. |
+| `test_lock_sequences.py` | `2b8edc80b035` → `69e3e52bc0ae` | Exercise both recovery paths, rebind during a blocked press and deadlines on a monotonic clock. |
+| `code_space/probe.py` | `288a2afcda1b` → `acb8f5f53e7e` | Pin the integration report. |
+| `code_space/evidence.json` | `dacb956eb102` → `5058ddf85a39` | Only the integration and probe hashes changed. |
+| `code_space/test_evidence.py` | `21a6a9c3334d` → `0ede0b75a92c` | Pin the space study. |
+
+### Stock release and deadline coverage
+
+With the starting adapters, `test_snap_press_cannot_authorize_focus_after_unordered_stock_afl_up`
+reached Focusing after an unnumbered stock AFL release on Fn1, reassignment
+and a Snap press. The [generator](test_lock_sequences.py) first diverged
+on that press, before reconciliation. The original shortcut release test
+also caught the missing warning. A separate rebind test caught a blocked
+lock up clearing a warning raised during its hold. The [audit](CONTROLLER.md#clearing-site-audit)
+lists every clearing site. The updated tests require Unavailable and no
+target until the [recovery conditions](USER-GUIDE.md#back-to-normal) hold.
+
+The three searches still expand one shortest path per symbolic state
+through five inputs and compare every sixth input. The added 100-tick
+advance expires any live selection within its synthetic budget. The
+other operations in these short prefixes cannot exhaust a fresh budget.
+The [boundary test](CONTROLLER.md#lock-handling-at-the-deadline) checks
+the adjacent ticks separately. The [oracle](lock_oracle.py) rejects
+backwards time. Delayed input IDs remain valid test cases.
+
+| Search | States expanded | Inputs per state | Transitions | Recoveries without sleep |
+| --- | ---: | ---: | ---: | ---: |
+| Arrow | 481 | 95 | 45,695 | 344 |
+| Arrow and movie shortcut | 538 | 31 | 16,678 | 477 |
+| Movie shortcut with service outcomes | 523 | 33 | 17,259 | 358 |
+| Total | 1,542 | | 79,632 | 1,179 |
+
+The generation matrix still checks 28,800 cases. Adding expiry alongside
+confirmation and disable yields 6,144 Fn histories. Another 32 inject a
+warning during a Snap hold and exercise sleep, remount and reconciliation.
+The model must still obtain a new switch level and confirm a fresh request.
+The nine deadline cases check the display, ownership and lack of an AFL
+call from Focusing, Ready and transfer failure at three delivery times.
+No optical or physical button result follows from these checks.
+
+Run `python3 -B tools/ci_offline.py lock_sequences` from the root for all
+21 lock sequence tests. The [full verification](#reproduce-the-current-report)
+uses the original controller and pinned GNU engine. To repeat the four
+focused tests with the isolated GNU controller, run the following from
+`research/penf_snap_integration`. Input routing still runs on the host.
+
+```sh
+python3 -B - <<'PY'
+import unittest
+from unittest.mock import patch
+import test_lock_sequences as tests
+from evidence import verify_engine
+from lock_checks import fixtures
+verify_engine()
+suite = unittest.TestSuite(tests.LockSequences(name) for name in (
+    "test_snap_press_cannot_authorize_focus_after_unordered_stock_afl_up",
+    "test_snap_release_after_unordered_stock_afl_up",
+    "test_consumed_lock_release_preserves_warning_from_rebind",
+    "test_afl_at_deadline_keeps_mf_without_confirming_or_showing_a_notice",
+))
+with patch.object(tests, "fixtures", lambda _: fixtures(True)):
+    assert unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful()
+PY
+```
+
+### Round sixteen index suggestions
+
+`research/penf_snap_focus/SNAP-FOCUS-STATUS.md`
+
+```md
+| SF-011 follow-up | [Snap shortcuts retain stock focus warnings](../penf_snap_integration/CONTROLLER.md#clearing-site-audit). Physical AFL cleanup remains unverified. |
+```
+
+`research/penf_snap_focus/OFFLINE-PLAN.md`
+
+```md
+- Run `python3 -B tools/ci_offline.py lock_sequences` for [stock release and deadline coverage](../penf_snap_integration/PLAN.md#stock-release-and-deadline-coverage).
+```
+
+`research/penf_snap_focus/README.md`
+
+```md
+- [Recovering from an uncertain stock focus lock](../penf_snap_integration/USER-GUIDE.md#back-to-normal)
+```
+
+`RESEARCH.md`
+
+```md
+- [Round sixteen](research/penf_snap_integration/PLAN.md#round-sixteen-digest-changes) checks focus warnings after reassignment and AFL suppression at the deadline in the model.
+```
+
+`ROADMAP.md`
+
+```md
+- [ ] Identify a reliable [stock focus reconciliation signal](research/penf_snap_integration/CONTROLLER.md#clearing-site-audit) on PEN-F 3101 after a missed release or sleep.
+```
 
 ## Round fifteen digest changes
 

@@ -51,12 +51,28 @@ class Oracle:
     assigned: bool = True
     distance: int | None = 2000
     status: str = "off"
+    now: int = 0
+    deadline: int | None = None
     pending: bool = False
     clock: int = 0
 
     @property
     def active(self):
-        return self.status in ("pending", "ready", "transfer_error")
+        # A failed selection still owns MF until disabled or interrupted.
+        return self.status in ("pending", "ready", "transfer_error", "timeout", "out_of_tolerance")
+
+    def advance(self, now):
+        if now < self.now:
+            raise ValueError("Generated time moved backwards")
+        self.now = now
+        if self.deadline is not None and now >= self.deadline and self.status != "transfer_error":
+            self.status = "timeout"
+
+    def withdraw(self):
+        self.pending = True
+        self.deadline = None
+        if self.active:
+            self.status = "unavailable"
 
     def shortcut(self, key, up, seq):
         """Return ownership and any stock decisions for one photo shortcut."""
@@ -82,7 +98,6 @@ class Oracle:
             return owned, []
         self.buttons[key] = (stamp, self.assigned)
         if self.assigned:
-            self.blocked.discard(key)
             if key == FN1:
                 if self.status == "off":
                     self.status = "unavailable" if self.pending else "pending"
@@ -91,6 +106,7 @@ class Oracle:
             else:
                 self.distance = PRESETS[(PRESETS.index(self.distance) + 1) % len(PRESETS)]
                 self.status = "pending" if self.active else "off"
+            self.deadline = self.now + 100 if self.active else None
         return self.assigned, []
 
     def edge(self, key, supplied, op, seq, gen, conflict=False):
@@ -109,7 +125,6 @@ class Oracle:
         reliable = matches and not conflict and current[:2] in ACTIONS
 
         if old is None and op == "down" and ordered and reliable:
-            self.blocked.discard(key)
             blind = action == "toggle" and (self.exposure is None or self.slot is not None)
             snap = self.active and ("F" in effects or blind or current.kind == "denied")
             self.keys[key] = (seq, current, "snap" if snap else "stock")
@@ -125,20 +140,22 @@ class Oracle:
                     self.slot = None
                 elif not current.result:
                     self.slot = key
-            if "F" in effects and not self.active:
+            stock_focus = "F" in effects and not self.active
+            if stock_focus:
                 if current.kind == "mixed":
                     self.exposure = self.slot = None
                 self.blocked.add(key)
                 calls += ("AFL1",)
             visible = snap and self.status in ("pending", "ready")
-            return snap, calls, notice if visible else None, key in self.blocked
+            return snap, calls, notice if visible else None, stock_focus
 
         same = current[:2] == original[:2]
         if owner in ("snap", "stock") and reliable and same:
             if op != "down" and ordered:
                 calls = ()
                 if op == "up":
-                    self.blocked.discard(key)
+                    if owner == "stock":
+                        self.blocked.discard(key)
                     if key == self.slot:
                         self.slot, self.exposure = None, None if current.result else False
                         calls = ("AEL0",)
@@ -156,7 +173,7 @@ class Oracle:
             self.exposure = self.slot = None
         if op != "up":
             self.keys[key] = (stamp, current, "uncertain")
-        if op == "up" and ordered and matches and not conflict and same:
+        if op == "up" and owner != "snap" and ordered and matches and not conflict and same:
             self.blocked.discard(key)
             return False, (), None, False
         if "F" in possible:

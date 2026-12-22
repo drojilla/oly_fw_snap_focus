@@ -183,14 +183,11 @@ class Locks:
         focus = bool(routes.intersection(POSSIBLE_FOCUS))
         if edge != "up":
             self.held[key] = Press(stamp, binding, observed=False)
-        if released:
-            self.focus_keys.discard(key)
-        elif focus:
+        if focus and not released:
             self.mark_conflict(key)
         return Decision(withdraw=focus and not released)
 
     def _down(self, key, binding, route, sequence, active, show):
-        self.focus_keys.discard(key)
         focus = route in FOCUS_ROUTES
         toggle = route == "toggle" or (route == "split" and binding.toggle)
         uncertain = toggle and (self.latched is None or self.slot is not None)
@@ -217,7 +214,6 @@ class Locks:
         return Decision(consumed, calls, notice, stock_afl)
 
     def _release(self, key, prior, failed):
-        self.focus_keys.discard(key)
         calls = ()
         if self.slot == key:
             calls = ("AEL0",)
@@ -254,6 +250,12 @@ class Locks:
         # A service result may change between calls. It is not an assignment.
         same = (prior is not None and prior.binding.resolve(key) == route
                 and prior.binding == replace(binding, result=prior.binding.result))
+        # Only a stock up can retire this key's warning. Even then the
+        # controller still needs a separate witness that focus work ended.
+        released = edge == "up" and fresh and current and not conflict and (
+            (same and not prior.consumed) or (prior is None and route == "other"))
+        if released:
+            self.focus_keys.discard(key)
         continuation = edge in ("up", "repeat", "long")
         if same and consistent and prior.observed:
             if fresh and continuation:
@@ -269,8 +271,6 @@ class Locks:
                     self.latched = self.slot = None
                 return Decision(True)
 
-        released = edge == "up" and fresh and current and not conflict and (
-            same or (not prior and route == "other"))
         return self._uncertain(key, prior, binding, route, edge, stamp, released)
 
 

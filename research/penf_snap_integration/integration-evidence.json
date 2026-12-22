@@ -267,7 +267,7 @@
       "sha256": "8643e56d7e8de30302d680d791ad70b9b1ebfb419f9f09a277394a466cd3b68d"
     },
     "integration_sources": {
-      "research/penf_snap_integration/body.py": "7cbb0aae043f5f955572a21628227f0dad0607b51844d83b4e3b9cc4ac87ff2e",
+      "research/penf_snap_integration/body.py": "34aab9ab1f55a3e04b811d87a3c2c8bbf73ddb83979f1c053eeebede0a6c2b17",
       "research/penf_snap_integration/browser.js": "fc8509dbca9d80e70f4f59ece127da2a11911bf73ba27a583f21fe3cdf5d7bf5",
       "research/penf_snap_integration/browser.py": "a7740d3781550e032f13713021f7a403ac100aafcc345a0b90d13b1ad28f6d7e",
       "research/penf_snap_integration/coexist.py": "b52aa11e755c217ade75a2153115ffd82a4602fd84d7755e1611846ede9049aa",
@@ -280,7 +280,7 @@
       "research/penf_snap_integration/lab.py": "10dbf950e785ded129d9c178de54ed0e49b949a122e1f6a0dd3800f04c60a1ef",
       "research/penf_snap_integration/lab_paths.py": "e6597dd6c431e0faaa0cc1a099b9a515592324b7e69f3668f7cb70da088bdbb2",
       "research/penf_snap_integration/lock_checks.py": "9a237f497a700b3c6c5a24a5221b302eb60158c5683870683a31266eb422d2db",
-      "research/penf_snap_integration/lock_oracle.py": "e157ff54f75b428239921f79edfaf4579e59653abb9ac6e6588e7dd2bfaffe2e",
+      "research/penf_snap_integration/lock_oracle.py": "8653c4f752bcd94fac7652980b5fa512daa5865df9fe05de2cac845856f2a1b0",
       "research/penf_snap_integration/mn103.py": "da37773ea38d488c3b68d715f20d14cc7c8b8176b31b9bce926a1698cdbbd0d7",
       "research/penf_snap_integration/native_controller.py": "d0cbcb083cae86e3b424dacaffb2cfba4217cd034cbdf66f2b34e26e08374798",
       "research/penf_snap_integration/notice.js": "89152f5ea64a8873d053eedab9e7160de3e955b34492ea30b01e3e6af921f222",
@@ -301,9 +301,9 @@
       "research/penf_snap_focus/focus_trace.py": "c7966be16ec10f87ea5f80a47831e6bd15abf1f532882d7be80472105b460735",
       "research/penf_snap_focus/snap_focus_calibration.py": "55fcdd94de838b911f4691f5b846894198b1faadca8253eb920962873b591550",
       "research/penf_snap_focus/snap_focus_controller.py": "a905c68ccc121c6f635e25a7b4624adc4a739b4eb377b79df08b88d1e043e68b",
-      "research/penf_snap_focus/snap_focus_locks.py": "cf7c415d873c00cccd1d5e812d0e1c27decc4fb064fb3979fe89a7b00ef2123f",
+      "research/penf_snap_focus/snap_focus_locks.py": "1a572263f3132bce3d00b1d02972ff1a2f13cbd3b1bc7795024ed4229825545f",
       "research/penf_snap_focus/snap_focus_model.py": "1c2292fcea874db39eebe43e550ae92197a94a6182c32eba0a5ec2b5d3b080bf",
-      "research/penf_snap_focus/snap_focus_session.py": "c68125e87d0353e17e59033f49c2816613d45f6e683b1d893256673353899352",
+      "research/penf_snap_focus/snap_focus_session.py": "dd2aa484311a44622039b39cdbaecab6745ca20172b52538e24fc354bab5b3ce",
       "research/penf_snap_focus/snap_focus_ui.py": "067e9ab6b1efcc9a4f6ebb29357b6dedc6b69d2fa842e8a7f47257e436a59fe6"
     },
     "routing": {

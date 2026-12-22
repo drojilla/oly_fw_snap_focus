@@ -17,6 +17,9 @@ Switching displays alone leaves the result unchanged.
 **Off** hides the label. **Unavailable** leaves the chosen distance visible
 with Snap inactive. The [other results](../../../research/penf_snap_integration/CONTROLLER.md#identity-time-and-decisions)
 are **Focus error**, **Timed out** and **Out of tolerance**. None confirms focus.
+At **Timed out**, Snap still uses MF and blocks focus lock. The timeout
+takes priority over the one-second notice. Press **Fn1** to turn Snap off,
+then release it and press again to try the same distance.
 
 ## Choose a distance and start Snap
 
@@ -90,13 +93,14 @@ about which lock ran. If the button could affect focus, Snap withdraws
 **Ready** and shows **Unavailable**. A problem confined to exposure
 leaves focus unchanged.
 
-**Before starting again**, release the button. Snap needs a reliable
-observation of that key, confirmation that stock focus work has ended
-and a new MF switch check. This also applies if the camera could have
-locked focus while Snap was off.
-If you have since assigned that key to Snap, a fresh shortcut press
-clears the old warning for that key. The [focus and switch checks](../../../research/penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
-still apply.
+**Before starting again**, release the button. If the preview cannot
+verify that release, assigning the focus lock key to Snap leaves the
+warning in place. Trying to start Snap shows **Unavailable**. Return
+the key to the camera and press and release it once in order, or let
+the camera sleep and return to still photos after waking. Either way,
+Snap needs confirmation that the camera has finished focusing and a
+new MF switch check. Follow the [recovery steps](../../../research/penf_snap_integration/USER-GUIDE.md#back-to-normal)
+even if the camera may have locked focus while Snap was off.
 
 **An unknown exposure level still lets you start Snap.** If the model
 cannot tell which way a toggle would go, pressing it while Snap is
