@@ -22,7 +22,8 @@ clean checkout. The [companion files](ENGINE-SOURCES.md) include
 for transport replay.
 
 Run from the repository root. Python 3.10 or later is required. The console
-and unit tests work without Node, a browser, a stock image or a simulator.
+and unit tests work without a browser, stock image or simulator. Without
+Node.js the unit suite skips the [standalone HTML check](test_lab.py).
 
 ```sh
 python3 -B research/penf_snap_integration/lab.py fn1 ack sample stop sample
@@ -42,6 +43,8 @@ simulated Fn1/Fn2 assignment and a synthetic, cleared lens session.
 When Snap is inactive and shows `Unavailable`, one Fn1 press dismisses it.
 A second press tries to activate Snap. Try `fn1 manual clear fn1 fn1` to
 see the separate dismissal and activation.
+Try `fn1 manual clear setup right ok` to enable Snap again from setup
+at the same distance. Omitting `clear` leaves Snap unavailable.
 Use `restart` to restore the distance from the same in-memory record
 with Snap off. A fresh body starts at 2 m, off and unassigned. The commands
 `attach clear setup up right ok fn1` then supply a new lens and switch
@@ -85,21 +88,21 @@ from the checkout by default. The [new interactive mockup](../../docs/focus/pen-
 is independent of the lab and its digests. The historical HTML and [session replay generator](../../docs/focus/pen-f/prototype/replay.py)
 derive from `research/snap-ui` commit `40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e`.
 Round thirty updates the distance list, scale and embedded session.
-Round thirty-one keeps Unavailable visible on a distance change and
-refreshes the session source hash. The 54 embedded frames are unchanged.
-The current Git blob is `4ff7a271a5fe32c5a073a5c6dd339ad0f3f21cab`.
+Round thirty-one keeps Unavailable visible on a distance change.
+Round thirty-two moves the Fn1 dismissal action, label and help into
+the HTML source. The 54 embedded frames are unchanged.
+The current Git blob is `ddf18490630a5ee146ada39c6180c6b0433bd157`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`d8759ab3e1c70fb36d29cef7ad12393cb59061a0009fc7e97bf3c194eabed037`.
+`a412d27b9e3485c9efd1ca0b707868b0fbd1dc350362665205b7b1710fe12fb4`.
 No Git object lookup or network access is required.
 
 Check the 54 embedded frames with
 `python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus`.
 Append `--update` only when intentionally regenerating the fixture.
-The manual sandbox retains the original retry button.
-The generator replaces the replay, Fn1 action, label and help in memory.
-Use the generated preview to inspect the current controller and dismissal
-behavior. Firmware rendering and physical lens behavior remain unverified.
+In both pages, **Fn1 · Dismiss notice** returns to Off without starting
+a request. The generator replaces the replay and adds the lock controls.
+Firmware rendering and physical lens behavior remain unverified.
 
 If the default page is absent, `verify.py` checks the controller, routing,
 console, all 132 frame records and their hashes. The report marks rendering
@@ -121,7 +124,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 228 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 233 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |

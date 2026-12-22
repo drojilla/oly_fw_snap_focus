@@ -59,13 +59,30 @@ Ready means it accepted fresh evidence for this attempt. If Ready
 disappears, you can still take a picture. Check focus yourself or start
 Snap again and wait for fresh confirmation.
 
+All seven distances are nominal and pending physical calibration. The
+[lab](workflow.py) supplies a test row with a simulated pulse for each
+one. A future lens profile may disable individual presets. Choosing a
+distance [without a calibration row](test_body.py) clears any previous
+**Ready** indication and shows **Unavailable**. The minimum focus distance
+reported by the first-generation 17 mm f/1.8 remains unverified.
+
 The lab retains the historical Fn2 shortcut that cycles through presets
 even with Snap off. With an ordinary **Unavailable** notice, [Fn2 changes
 the distance](CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts) without starting
-Snap or dismissing the notice. Its [setup draft](CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu)
-uses either dial, one click at a time. OK applies the draft and MENU
-discards it. Those rules apply only to the lab. The following lock,
-notice and recovery instructions describe that preview.
+Snap or dismissing the notice. **Fn1** dismisses it without starting
+a new request.
+
+In the [console](README.md#try-it), edit the [setup draft](CONTROLLER.md#lock-inputs-in-the-proposed-setup-menu)
+with either dial, one click at a time. OK applies the draft and MENU
+discards it. Fn1 has no Snap action while you edit.
+
+After an MF clutch interruption, setup opens with Snap off. Release the
+clutch, turn Snap on in the first row and press **OK** to request focus
+again, even at the same distance. If the clutch stays engaged, Snap
+remains **Unavailable**. **MENU** keeps the original notice.
+
+Those rules apply only to the lab. The following lock, notice and
+recovery instructions describe that preview.
 
 ## Using exposure lock
 

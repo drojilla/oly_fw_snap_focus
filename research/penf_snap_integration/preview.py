@@ -12,9 +12,9 @@ from snap_focus_calibration import PRESETS_MM
 from snap_focus_notices import NOTICES, TAGS, notice_language
 from snap_focus_ui import display_snap
 
-REVISION = "blob 4ff7a271a5fe32c5a073a5c6dd339ad0f3f21cab"
+REVISION = "blob ddf18490630a5ee146ada39c6180c6b0433bd157"
 SOURCE = "docs/focus/pen-f/prototype/index.html"
-UI_HASH = "d8759ab3e1c70fb36d29cef7ad12393cb59061a0009fc7e97bf3c194eabed037"
+UI_HASH = "a412d27b9e3485c9efd1ca0b707868b0fbd1dc350362665205b7b1710fe12fb4"
 
 
 class MissingUI(ValueError):
@@ -152,12 +152,6 @@ def render(scenarios, native, *, source=None):
         ("Python model · Synthetic inputs", mode + " · Synthetic inputs"),
         ("Recorded from the offline session model.", "Controller replay with simulated lens evidence."),
         ("'Exit replay':'Replay session'", "'Explore controls':'Controller replay'"),
-        ("By default Fn1 toggles Snap and Fn2 cycles distances.",
-         "Fn1 dismisses Unavailable without starting a request. Press it again to enable Snap. "
-         "Otherwise Fn1 toggles Snap and Fn2 cycles distances."),
-        ("if(!snapActive() && binding!=='None') startRequest();",
-         "if(state.value==='Off' && binding!=='None') startRequest();"),
-        ("warning?' · Retry Snap'", "warning?' · Dismiss notice'"),
         ("<div id=\"manual\">", '<div id="manual"><p><strong>Visual sandbox</strong> · '
          'States here are injected manually. Return to Controller replay for measured software results.</p>'),
         ("</script>", "find('run').click();\n</script>"),

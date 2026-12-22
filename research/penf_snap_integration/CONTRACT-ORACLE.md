@@ -1,11 +1,36 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **75,966 histories and 312,885 steps per adapter**. The oracle derives
+in **76,182 histories and 316,017 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round thirty-two
+
+The [generator](test_contract_oracle.py) adds 216 `setup-notice`
+histories and 3,132 steps per adapter. Engage the clutch before the
+first Fn1 selection or interrupt Pending or Ready. Each start crosses
+both clutch levels at entry, both draft enable settings and both
+distances (keep 2 m or change to 3 m). Nine endings exercise each
+combination. The comparison now also checks whether a lens is mounted
+and whether a request is pending at every step.
+
+| Ending | Histories | Expected result |
+| --- | ---: | --- |
+| OK | 24 | Commit the distance. A disabled draft clears the notice. Enabling starts a request only with fresh clearance, including at the same distance. |
+| Menu | 24 | Keep the original distance and notice. |
+| Default REC or stock AFL | 48 | Discard edits. REC leaves photo dispatch. AFL revokes clearance and requires reconciliation. |
+| OK without a generation | 24 | C4 discards the draft and blocks both shortcuts. |
+| Fn1 held through Menu | 24 | Stock owns the whole press. A new Fn1 down dismisses the notice. |
+| Fn1 held through sleep | 24 | Sleep retires the press. The orphan up triggers C4. |
+| Fn1 held through lens loss or remount | 48 | Discard the draft and clearance. Stock retains the up. A new request fails without a fresh clear level. |
+
+The [button oracle](button_oracle.py) models the visible status directly.
+This contract instead keeps an inactive state and a separate notice.
+The [two representations](PLAN.md#round-thirty-two-digest-changes) agree
+with both hosts on the setup cases. Neither assigns Fn1 a menu action.
 
 ## Round thirty-one
 
@@ -410,7 +435,7 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 228 tests, including all twenty oracle tests, and skips the GNU
+discovers 233 tests, including all 21 oracle tests, and skips the GNU
 readiness comparison offline. The model checks 561 scenarios, 7,415 events,
 132 frames and 264 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.

@@ -267,6 +267,11 @@ and 0.3 m. Only OK applies a draft. The order and encodings are fixed.
 All seven presets are **nominal, pending physical calibration**.
 [Workflow pulses](workflow.py) are arbitrary inputs to the virtual
 body. No lens measurements or interpolation supplied these values.
+A future lens profile may disable individual presets. The
+[partial test fixture](test_button_ownership.py) omits 300, 500 and
+3000 mm together. Selecting any missing row yields **Unavailable**
+with no active target. The other four rows remain usable in the model.
+There is no per-lens profile implementation in this experiment.
 The [minimum focus distance reported through the first-generation
 17 mm f/1.8](../penf_snap_focus/PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
 is unverified. No physical adapter supplies a validated range. Such an
@@ -486,7 +491,7 @@ Removing the assignment, disabling Snap or receiving a focus warning
 during the hold leaves this ownership intact. Conversely, assigning
 the shortcut during a pass-through press does not take its release.
 
-**Only Fn1 dismisses an ordinary Unavailable notice.**
+**Of the two shortcuts, only Fn1 dismisses an ordinary Unavailable notice.**
 While Snap is inactive, Fn2 advances the distance once
 and keeps the notice visible. For example, with the MF clutch engaged,
 a failed Fn1 selection shows `SNAP 2.0 m` and **Unavailable**. Fn2 changes
@@ -559,6 +564,14 @@ fresh OK applies the enabled flag, preset and assignment. The body
 saves the distance in its isolated record. The session needs the matching
 calibration and tolerance on an OK that starts or replaces a request.
 A stock Menu press alone never establishes this context.
+
+After an ordinary interruption, setup opens with Snap disabled.
+Enabling it and pressing OK requests the selected distance even if
+it is unchanged. With a clear switch and a valid row the request
+starts in Focusing. An engaged clutch keeps Snap unavailable.
+OK with Snap disabled turns it off. Menu discards the draft and
+preserves the original notice. [The setup histories](CONTRACT-ORACLE.md#round-thirty-two)
+check these exits separately from C4, which prevents setup entry.
 
 Both adapters reserve navigation for the open draft. An arrow press
 that moved a row owns its up even after cancellation. A residual AFL

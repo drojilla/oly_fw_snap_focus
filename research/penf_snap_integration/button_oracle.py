@@ -20,10 +20,25 @@ class Oracle:
     draft: tuple | None = None
     live: dict = field(default_factory=dict)
     fault: bool = False
+    cleared: bool = True
+    photo: bool = True
 
     def open(self):
-        if not self.fault:
+        if self.photo and not self.fault and self.draft is None:
             self.draft = (self.status not in ("off", "unavailable"), self.distance, self.assigned, 0)
+
+    def request(self):
+        self.status = "pending" if self.cleared else "unavailable"
+
+    def interrupt(self, sequence, *, sleep):
+        """A fresh sleep or lens notice discards edits and invalidates clearance."""
+        assert self.clock < sequence < 2**32
+        self.clock, self.draft, self.cleared = sequence, None, False
+        interrupted = self.status not in ("off", "unavailable")
+        self.status = "unavailable" if self.fault or (interrupted and not sleep) else "off"
+        if sleep:
+            self.photo = False
+            self.live.clear()
 
     def valid(self, key, seq, gen, phase):
         if type(seq) is not int or not self.clock < seq < 2**32:
@@ -40,6 +55,7 @@ class Oracle:
     def deliver(self, key, seq, gen, phase, delta=1):
         if not self.valid(key, seq, gen, phase):
             self.live.clear()
+            self.cleared = False
             self.status, self.draft, self.fault = "unavailable", None, True
             return False
         self.clock = seq
@@ -57,13 +73,16 @@ class Oracle:
             if snap:
                 self.edit(key, -1 if key == "LEFT_KEY" else 1)
         else:
-            snap = not self.fault and self.assigned and key in SHORTCUTS
+            snap = self.photo and not self.fault and self.assigned and key in SHORTCUTS
             if snap and key == "CUSTOM_KEY":
-                self.status = "pending" if self.status == "off" else "off"
+                if self.status == "off":
+                    self.request()
+                else:
+                    self.status = "off"
             elif snap:
                 self.distance = step_mm(self.distance, 1)
                 if self.status not in ("off", "unavailable"):
-                    self.status = "pending"
+                    self.request()
         self.live[key] = (gen, snap)
         return snap
 
@@ -73,8 +92,8 @@ class Oracle:
             if key == "OK_KEY":
                 if not enabled:
                     self.status = "off"
-                elif self.status == "off" or self.distance != mm:
-                    self.status = "pending"
+                elif self.status in ("off", "unavailable") or self.distance != mm:
+                    self.request()
                 self.distance, self.assigned = mm, assigned
             self.draft = None
             return

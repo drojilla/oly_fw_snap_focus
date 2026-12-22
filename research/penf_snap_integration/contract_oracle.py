@@ -26,7 +26,7 @@ class Contract:
         self.state, self.assigned, self.clock = state, assigned, clock
         self.preset, self.draft = DISTANCES.index(2000), None
         self.cleared, self.notice, self.needs_witness = True, False, False
-        self.fault, self.photo = False, True
+        self.fault, self.photo, self.mounted = False, True, True
         self.live = {}  # key -> (down sequence, Snap owns press, service)
         self.movie = None
         self.rec_generation = None
@@ -48,6 +48,12 @@ class Contract:
         self.close()
         self.photo = True
 
+    def lens_change(self, mounted):
+        """Only an interrupted live selection leaves a new ordinary notice."""
+        self.close()
+        self.notice = self.fault or self.state != "off"
+        self.state, self.cleared, self.mounted = "off", False, mounted
+
     def sleep(self):
         self.close()
         self.live.clear()
@@ -56,6 +62,7 @@ class Contract:
         self.warnings.clear()
         self.level, self.hold = False, None
         self.state, self.cleared, self.photo = "off", False, False
+        self.mounted = False
         self.notice = self.fault
 
     def manual_switch(self, sequence, engaged):
@@ -63,6 +70,8 @@ class Contract:
             self.withdraw(anomaly=True)
             return
         self.clock = sequence
+        if not self.mounted:
+            return
         if engaged:
             self.withdraw(anomaly=False)
             return

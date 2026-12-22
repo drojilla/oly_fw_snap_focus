@@ -240,7 +240,7 @@ body:has(#preview[data-view="evf"]){background:#030405}
   </footer>
  </form>
 </dialog>
-<p>Choose a preset, then select SNAP in AF mode. By default Fn1 toggles Snap and Fn2 cycles distances. Change these shortcuts in Menu · AF/MF. Select Ready to simulate confirmation. The white mark shows the requested distance. The band estimates depth of field at the requested distance. Green indicates simulated confirmation.</p>
+<p>Choose a preset, then select SNAP in AF mode. Fn1 dismisses Unavailable without starting a request. Press it again to enable Snap. Otherwise Fn1 toggles Snap and Fn2 cycles distances. Change these shortcuts in Menu · AF/MF. Select Ready to simulate confirmation. The white mark shows the requested distance. The band estimates depth of field at the requested distance. Green indicates simulated confirmation.</p>
 <p>Offline design study · Proposed button assignments · 17 mm thin lens, 0.015 mm circle of confusion. No lens measurements or camera connection.</p>
 </div>
 </main>
@@ -466,7 +466,7 @@ function drawScale(){
  find('estimate').textContent='Est. DOF '+near.toFixed(2)+' m – '+(far===Infinity?'∞':far.toFixed(2)+' m');
 }
 find('toggle').onclick=()=>{
- if(!snapActive() && binding!=='None') startRequest();
+ if(state.value==='Off' && binding!=='None') startRequest();
  else state.value='Off';
  render();
 };
@@ -502,7 +502,7 @@ function render(){
  const warning=state.value==='Unavailable';
  find('toggle').hidden=binding==='None' && !warning;
  find('toggle').textContent=warning && binding==='None'?'Clear warning':
-  binding+(active?' · Disable Snap':warning?' · Retry Snap':' · Enable Snap');
+  binding+(active?' · Disable Snap':warning?' · Dismiss notice':' · Enable Snap');
  find('next').textContent=distanceKey(binding)+' · Next distance';
  find('toggle').setAttribute('aria-pressed',String(active));
  const toggleKey=shortcut[binding];

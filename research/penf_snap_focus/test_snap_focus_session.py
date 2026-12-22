@@ -4,6 +4,7 @@ from itertools import combinations, product
 import unittest
 
 from snap_focus_calibration import Calibration, PRESETS_MM
+from snap_focus_locks import DOWN, OK, RIGHT
 from snap_focus_session import (
     FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE, SnapFocusSession,
 )
@@ -176,6 +177,32 @@ class SessionTests(unittest.TestCase):
         self.assertIsNone(key(session, FN1_PRESS, 8, 3000))
         self.assertIsNone(session.display(8))
         self.assertTrue(session.manual)
+
+    def test_setup_ok_from_unavailable_needs_a_fresh_clear_level(self):
+        for released, mm in product((False, True), (2000, 3000)):
+            with self.subTest(released=released, mm=mm):
+                session = mounted("C-AF")
+                confirm(session)
+                session.manual_switch(session.session, 9, True)
+                if released:
+                    session.manual_switch(session.session, 10, False)
+                session.open_setup()
+                self.assertFalse(session.draft.enabled)
+                edits = (RIGHT,) if mm == 2000 else (RIGHT, DOWN, RIGHT)
+                for n, code in enumerate(edits):
+                    seq = 11 + 2 * n
+                    self.assertIsNone(key(session, code, seq, generation=seq))
+                    self.assertIsNone(key(session, code + 1, seq + 1, generation=seq))
+                self.assertEqual((session.notice, session.distance), ("unavailable", 2000))
+                request = key(session, OK, 17, mm, generation=17)
+                self.assertTrue(session.last_consumed)
+                self.assertIsNone(key(session, OK + 1, 18, mm, generation=17))
+                self.assertIsNone(session.draft)
+                self.assertEqual((session.distance, session.active, request is not None), (mm, released, released))
+                shown = session.display(18)
+                self.assertEqual((shown.status, session.mode),
+                                 ("Focusing", "MF") if released else ("Unavailable", "C-AF"))
+                self.assertFalse(shown.confirmed)
 
     def test_stale_down_and_orphan_up_withdraw_without_an_owner(self):
         for event, sequence in ((FN1_PRESS, 1), (FN2_RELEASE, 10)):

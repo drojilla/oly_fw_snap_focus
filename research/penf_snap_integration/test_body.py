@@ -463,6 +463,33 @@ class Interactions(unittest.TestCase):
         self.assertIsNone(body.display())
         self.assertFalse(body.active or body.trace.oracle.clear)
 
+    def test_setup_ok_retries_unavailable_once_with_the_committed_distance(self):
+        for released, mm in product((False, True), (2000, 3000)):
+            with self.subTest(released=released, mm=mm):
+                body = fixture(False)
+                tap(body, "CUSTOM_KEY")
+                lens = body.trace.oracle.session
+                body.manual(lens, True, sequence=4)
+                if released:
+                    body.manual(lens, False, sequence=5)
+                self.assertEqual(body.status, "unavailable")
+                before = len(body.trace.history)
+                body.open_setup()
+                self.assertFalse(body.draft.enabled)
+                tap(body, "RIGHT_KEY")
+                if mm != 2000:
+                    tap(body, "DOWN_KEY")
+                    tap(body, "RIGHT_KEY")
+                self.assertEqual((body.distance, len(body.trace.history)), (2000, before))
+                tap(body, "OK_KEY")
+                self.assertIsNone(body.draft)
+                self.assertEqual((body.distance, body.store.read()), (mm, mm))
+                self.assertEqual([(e.op, e.mm, e.target) for e, _ in body.trace.history[before:]],
+                                 [(Op.START, mm, PULSES[mm])])
+                self.assertEqual((body.active, body.status, body.mode),
+                                 (True, "pending", "MF") if released else (False, "unavailable", "S-AF"))
+                self.assertFalse(body.display().confirmed)
+
     def test_fn1_first_dismisses_inactive_notice_without_starting_an_attempt(self):
         for clear_first in (True, False):
             with self.subTest(clear_first=clear_first):

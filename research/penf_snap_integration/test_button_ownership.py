@@ -9,16 +9,17 @@ from controls import CHANGES, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS, PLAY_P
 from lock_checks import fixtures
 from protocol import Op
 from readiness.adapter_inputs import check_adapters
-from workflow import PROFILES, cycle
+from workflow import PROFILES, PULSES, cycle
 from snap_focus_locks import Binding, Decision
 
 PROFILES_BY_MM = {p.preset_mm: p for p in PROFILES}
+PARTIAL_ROWS = {mm: row for mm, row in PROFILES_BY_MM.items() if mm not in (300, 500, 3000)}
 FN = "CUSTOM_KEY"
 DIALS = ("MAIN_DIAL", "SUB_DIAL")
 BAD = (None, False, True, 0, -1, 2**32, 1.0, "1")
 
 
-def send(pair, name, sequence, generation=None, edge=None, **options):
+def send(pair, name, sequence, generation=None, edge=None, *, profiles=PROFILES_BY_MM, **options):
     body, session = pair
     raw, key = KEYS.get(name) or CHANGES[name]
     if edge == "turn":
@@ -33,7 +34,7 @@ def send(pair, name, sequence, generation=None, edge=None, **options):
     if name == "CUSTOM2_KEY":
         mm = cycle(session.distance, 1)
     consumed = body.route(raw, **args)
-    session.key_event(key, deadline=args["now"] + 100, calibration=PROFILES_BY_MM[mm],
+    session.key_event(key, deadline=args["now"] + 100, calibration=profiles.get(mm),
                       tolerance=1, **args)
     if consumed != session.last_consumed:
         raise AssertionError(name, sequence, consumed, session.last_consumed)
@@ -53,6 +54,36 @@ class ButtonRegressions(unittest.TestCase):
         self.pair = next(fixtures(False))[1]
         for adapter in self.pair:
             adapter.assigned = True
+
+    def test_setup_retry_for_every_nominal_row_and_a_partial_fixture(self):
+        order = (2000, 3000, 5000, None, 300, 500, 1000)
+        self.assertEqual(set(PROFILES_BY_MM), set(order))
+        self.assertEqual(set(PARTIAL_ROWS), {1000, 2000, 5000, None})
+        for rows, mm in product((PROFILES_BY_MM, PARTIAL_ROWS), order):
+            with self.subTest(rows=len(rows), mm=mm):
+                body, session = pair = deepcopy(self.pair)
+                lens = body.attach(body.lens, rows.values())
+                session.observe_lens(body.lens, remount=True)
+                body.manual(lens, True, sequence=3)
+                session.manual_switch(session.session, 3, True)
+
+                def tap(name):
+                    n = body.key_clock + 1
+                    self.assertTrue(send(pair, name, n, n, profiles=rows))
+                    self.assertTrue(send(pair, name, n + 1, n, "up", profiles=rows))
+
+                tap(FN)
+                for _ in range(order.index(mm)):
+                    tap("CUSTOM2_KEY")
+                clear(pair, body.key_clock + 1)
+                self.assertEqual((body.distance, body.status), (mm, "unavailable"))
+                for adapter in pair:
+                    adapter.open_setup()
+                tap("RIGHT_KEY")
+                tap("OK_KEY")
+                self.assertEqual(body.status, "pending" if mm in rows else "unavailable")
+                for target in (body.trace.oracle.target, session.controller._target):
+                    self.assertEqual(target.position if target else None, PULSES[mm] if mm in rows else None)
 
     def test_controller_movement_41_leaves_input_13_for_fn1(self):
         body, session = self.pair
@@ -163,6 +194,13 @@ def mutations(clock, seq, gen, phase):
 def compare(pair, model, ids=None):
     """Compare each adapter against symbolic owners and complete menu state."""
     check_adapters(*pair)
+    if isinstance(model, Oracle):  # The lock oracle tracks focus conflicts separately.
+        body, session = pair
+        expected = model.cleared, model.photo
+        for observed in ((body.trace.oracle.clear, body.photo_available),
+                         (session.manual is False, session.photo_available)):
+            if observed != expected:
+                raise AssertionError("Unexpected clearance or photo context", observed, expected)
     owners = {(ids[key][1] if ids else key): value for key, value in model.live.items()}
     active = model.status in ("pending", "ready", "transfer_error")
     expected = (model.clock, owners, model.fault, model.draft, model.distance,
@@ -223,7 +261,7 @@ class ButtonHistories(unittest.TestCase):
         body.assigned = session.assigned = True
         body.manual(body.trace.oracle.session, True, sequence=5)
         session.manual_switch(session.session, 5, True)
-        model = Oracle("unavailable", True, 5)
+        model = Oracle("unavailable", True, 5, cleared=False)
         compare(pair, model, KEYS)
         for n, phase in enumerate(("down", "repeat", "long", "up"), 6):
             self.deliver(pair, model, "CUSTOM2_KEY", n, 6, phase)
@@ -237,6 +275,59 @@ class ButtonHistories(unittest.TestCase):
         self.deliver(pair, model, FN, 12, 12, "down")
         self.deliver(pair, model, FN, 13, 12, "up")
         self.assertEqual(model.status, "off")
+
+    def test_setup_from_unavailable(self):
+        exits = ("OK_KEY", "MENU_KEY", FN, "sleep", "lens")
+        for released, enable, change, end in product((False, True), (False, True), (False, True), exits):
+            with self.subTest(released=released, enable=enable, change=change, end=end):
+                body, session = pair = dict(fixtures(False))["ready"]
+                body.assigned = session.assigned = True
+                body.manual(body.trace.oracle.session, True, sequence=5)
+                session.manual_switch(session.session, 5, True)
+                if released:
+                    clear(pair, 6)
+                model = Oracle("unavailable", True, 6 if released else 5, cleared=released)
+                compare(pair, model, KEYS)
+                for adapter in pair:
+                    adapter.open_setup()
+                model.open()
+                compare(pair, model, KEYS)
+                if enable:
+                    self.deliver(pair, model, "RIGHT_KEY", 7, 7, "down")
+                    self.deliver(pair, model, "RIGHT_KEY", 8, 7, "up")
+                if change:
+                    self.deliver(pair, model, "DOWN_KEY", 9, 9, "down")
+                    self.deliver(pair, model, "DOWN_KEY", 10, 9, "up")
+                    self.deliver(pair, model, "MAIN_DIAL", 11, None, "turn")
+                self.assertEqual(model.draft[:2], (enable, 3000 if change else 2000))
+                if end in ("OK_KEY", "MENU_KEY"):
+                    for n, phase in enumerate(("down", "repeat", "long", "up"), 12):
+                        self.deliver(pair, model, end, n, 12, phase)
+                    continue
+                # Fn1 belongs to stock in setup, including after a menu or lens exit.
+                self.deliver(pair, model, FN, 12, 12, "down")
+                self.assertIsNotNone(model.draft)
+                if end == FN:
+                    self.deliver(pair, model, "MENU_KEY", 13, 13, "down")
+                    self.deliver(pair, model, "MENU_KEY", 14, 13, "up")
+                else:
+                    sleep = end == "sleep"
+                    model.interrupt(13, sleep=sleep)
+                    if sleep:
+                        self.assertFalse(body.route(SLEEP_REQUEST, sequence=13))
+                        session.mode_indication("sleep", input_sequence=13)
+                    else:
+                        self.assertFalse(body.route(LENS_NOTICES[0], sequence=13))
+                        session.key_event(0x16, sequence=13, now=15, deadline=100)
+                        self.assertFalse(session.last_consumed)
+                    compare(pair, model, KEYS)
+                    self.assertIsNone(body.lens)
+                    if sleep:
+                        self.deliver(pair, model, FN, 15, 12, "up", anomaly=True)
+                        continue
+                self.deliver(pair, model, FN, 15, 12, "up")
+                self.deliver(pair, model, FN, 16, 16, "down")
+                self.deliver(pair, model, FN, 17, 16, "up")
 
     def test_inject_at_every_button_and_turn(self):
         points = faults = releases = 0

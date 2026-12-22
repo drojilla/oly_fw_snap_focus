@@ -1,6 +1,7 @@
 """Exercise the file-free console, display projection and report safeguards."""
 
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -88,6 +89,36 @@ class Console(unittest.TestCase):
 
 
 class Projection(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for the standalone DOM")
+    def test_standalone_fn1_dismisses_without_preview_substitutions(self):
+        if not (verify.ROOT / SOURCE).exists():
+            self.skipTest("Local prototype absent")
+        script = original().split("<script>")[1].split("</script>")[0]
+        checks = """
+const assert = require('node:assert/strict');
+for (const released of [false, true]) {
+  find('restart').click();
+  clutch.value = 'Engaged';
+  clutch.onchange();
+  find('toggle').click();
+  if (released) {
+    clutch.value = 'Released';
+    clutch.onchange();
+  }
+  assert.equal(state.value, 'Unavailable');
+  assert.equal(find('toggle').textContent, 'Fn1 · Dismiss notice');
+  const before = request;
+  find('toggle').click();
+  assert.equal(state.value, 'Off');
+  assert.equal(request, before);
+  find('toggle').click();
+  assert.equal(state.value, released ? 'Focusing' : 'Unavailable');
+  assert.equal(request, before + 1);
+}
+"""
+        code = "\n".join([(verify.HERE / "dom.js").read_text(), script, checks])
+        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=20)
+
     def test_embedded_session_replay(self):
         page = verify.ROOT / SOURCE
         if not page.exists():

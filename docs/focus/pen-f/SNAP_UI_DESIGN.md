@@ -187,10 +187,11 @@ for the Inconsolata source, copyright and SIL Open Font License 1.1.
 ## Historical illustrations and prototype
 
 The [pinned prototype](prototype/index.html) and the SVGs below preserve
-earlier concepts, including the retired selector, submenu, scale and retry
-action. These are historical illustrations. The [integration replay](../../../research/penf_snap_integration/README.md#lcd-and-evf)
+earlier concepts, including the retired selector, submenu and scale.
+The [integration replay](../../../research/penf_snap_integration/README.md#lcd-and-evf)
 uses the pinned page for controller tests. The [standalone mockup](prototype/snap-flow.html)
-illustrates the 2026-12-22 design independently.
+illustrates the 2026-12-22 design independently. In both pages, **Fn1**
+dismisses an ordinary **Unavailable** notice without starting a new request.
 
 ![Historical sixth focus choice](assets/focus-mode.svg)
 ![Earlier button layout](assets/snap-buttons.svg)

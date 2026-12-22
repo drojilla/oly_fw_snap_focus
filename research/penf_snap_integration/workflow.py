@@ -9,9 +9,9 @@ from preview import frame
 from protocol import Op
 from snap_focus_model import encode_a3_distance
 
-# Deliberately non-monotone, arbitrary fixtures. No optical meaning.
+# Every nominal preset needs a test row. These arbitrary pulses have no optical meaning.
 PULSES = {300: 110, 500: 93, 1000: 104, 2000: 100, 3000: 107, 5000: 101, None: 98}
-PROFILES = tuple(Calibration(SUPPORTED, mm, target, 0) for mm, target in PULSES.items())
+PROFILES = tuple(Calibration(SUPPORTED, mm, PULSES[mm], 0) for mm in PRESETS_MM)
 BINDINGS = {
     "CUSTOM_KEY": (1, 2), "CUSTOM2_KEY": (1, 1),
     "OK_KEY": (0, 4), "MENU_KEY": (5, 0),

@@ -77,6 +77,23 @@ class ContractRules(unittest.TestCase):
         self.assertTrue(c.edge("FN1", "down", 8, 8))
         self.assertEqual((c.state, c.notice, c.cleared), ("off", False, False))
 
+    def test_setup_retry_requires_clearance_even_after_a_distance_change(self):
+        for released, change in product((False, True), repeat=2):
+            c = Contract("ready")
+            c.manual_switch(5, True)
+            if released:
+                c.manual_switch(6, False)
+            c.setup()
+            self.assertEqual(c.draft, [False, 3, True])
+            self.assertTrue(c.edge("RIGHT", "down", 7, 7))
+            if change:
+                self.assertTrue(c.edge("DOWN", "down", 8, 8))
+                self.assertTrue(c.edge("MAIN", "down", 9, 9))
+            self.assertTrue(c.edge("OK", "down", 10, 10))
+            self.assertIsNone(c.draft)
+            self.assertEqual((c.state, c.notice, c.preset),
+                             ("pending" if released else "off", not released, 4 if change else 3))
+
     def test_c3_menu(self):
         for key in SETUP:
             c = Contract()
@@ -429,6 +446,30 @@ def assignment_histories(base):
         yield base, "rec-boundary", path
 
 
+def setup_notice_histories(base, blocked):
+    """Cross clearance, activation and distance with each way out of setup."""
+    for released, enable, change in product((False, True), repeat=3):
+        path = ["clutch", *blocked]
+        if released:
+            path.append("clear")
+        path.append("open")
+        if enable:
+            path.extend(press("RIGHT", 14))
+        if change:
+            path.extend(press("DOWN", 18))
+            path.extend(press("MAIN", 22))
+        for key in ("OK", "MENU", "MOVIE", "AFL"):
+            yield base, "setup-notice", [*path, *press(key, 26)]
+        # A malformed OK discards the draft, even if the clutch is clear.
+        yield base, "setup-notice", [*path, ("OK", "down", 26, None)]
+        # Fn1 does not close setup. Its stock press spans cancellation,
+        # sleep (which retires it), loss or a new mount of the same lens.
+        for exit_events in (press("MENU", 27), ["sleep"], ["loss"], ["remount"]):
+            yield base, "setup-notice", [
+                *path, ("FN1", "down", 26, 26), *exit_events, ("FN1", "up", 31, 26),
+                *press("FN1", 32)]
+
+
 def histories():
     rng = Random(SEED)
     symbols = tuple(product(KEYS, EDGES))
@@ -438,6 +479,7 @@ def histories():
         if assigned and not editing:
             # A blocked first press and an interrupted selection leave the same notice.
             blocked = [("FN1", "down", 6, 6), ("FN1", "up", 7, 6)] if state == "off" else []
+            yield from setup_notice_histories(base, blocked)
             for recovery in ([], ["clear"]):
                 yield base, "fn2-notice", [
                     "clutch", *blocked, *press("FN2", 8), *recovery,
@@ -645,6 +687,10 @@ class Driver:
         elif event == "sleep":
             b.enter("sleep")
             s.sleep()
+        elif event in ("loss", "remount"):
+            lens = self.lens if event == "remount" else None
+            self.mount = b.attach(lens, tuple(self.profiles.values()))
+            s.observe_lens(lens, remount=True)
         elif event == "tick":
             b.observe(self.op.TICK, seq=1000, now=now)
             s.controller.observe_sequence(1000)
@@ -694,11 +740,13 @@ class Driver:
             # A non-lock event may leave the preceding decision intact.
             decision = lock.last_decision
             calls = () if decision is None or decision is self.previous[adapter] else decision.calls
+            mounted = b.lens is not None if adapter is b else s.session is not None
             yield (consumed, adapter.active, status == "ready", clear,
                    draft, adapter.distance, adapter.assigned, notice == "unavailable",
                    owners, adapter.locks.fault, adapter.photo_available, warnings,
                    pending, lock.latched, None if lock.slot is None else self.names[lock.slot],
-                   tuple(call for call in calls if call.startswith("AEL")), adapter.key_clock)
+                   tuple(call for call in calls if call.startswith("AEL")), mounted,
+                   status == "pending", adapter.key_clock)
 
 
 def expected(c, event):
@@ -709,6 +757,8 @@ def expected(c, event):
         c.return_to_photo()
     elif event == "sleep":
         c.sleep()
+    elif event in ("loss", "remount"):
+        c.lens_change(event == "remount")
     elif event == "clutch":
         c.manual_switch(5, True)
     elif event == "clear":
@@ -727,12 +777,12 @@ def expected(c, event):
     return (consumed, c.state != "off", c.state == "ready", c.cleared, draft,
             DISTANCES[c.preset], c.assigned, c.notice, owners, c.fault, c.photo,
             c.warnings.copy(), c.needs_witness, c.level, c.hold,
-            c.ael_calls if consumed is not None else (), c.clock)
+            c.ael_calls if consumed is not None else (), c.mounted, c.state == "pending", c.clock)
 
 
 FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment",
           "unavailable", "owners", "fault", "photo", "warnings", "focus-pending",
-          "level", "hold", "ael-calls", "clock")
+          "level", "hold", "ael-calls", "mounted", "pending", "clock")
 ADAPTERS = ("Body", "SnapFocusSession")
 
 
@@ -869,7 +919,8 @@ class Differential(unittest.TestCase):
         self.assertEqual(coverage["rec-registration"], 12 * 4 * 2)
         self.assertEqual(coverage["rec-boundary"], 12 * 7)
         self.assertEqual(coverage["fn2-notice"], 6)
-        self.assertEqual((sum(coverage.values()), steps), (75966, 312885))
+        self.assertEqual(coverage["setup-notice"], 3 * 2**3 * 9)
+        self.assertEqual((sum(coverage.values()), steps), (76182, 316017))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

@@ -20,6 +20,7 @@ from reference import Reference
 from snap_focus_calibration import Calibration
 from snap_focus_controller import SnapFocusController
 from snap_focus_session import SnapFocusSession
+from workflow import PROFILES
 
 PROFILE = Calibration(SUPPORTED, 2000, 100, 0)
 RAW, KEY = KEYS["CUSTOM_KEY"]
@@ -116,7 +117,9 @@ class Direct:
 def body_step(body, e, *, input_id=None):
     stamp = e.seq if input_id is None else input_id
     if e.op == Op.ATTACH:
-        body.attach(SUPPORTED, [PROFILE], input_sequence=stamp)
+        # Preserve the frozen 2 m replay. The current paired inputs also cycle presets.
+        rows = (PROFILE,) if input_id is None else PROFILES
+        body.attach(SUPPORTED, rows, input_sequence=stamp)
     elif e.op == Op.LOST:
         body.attach(None, input_sequence=stamp)
     elif e.op == Op.SWITCH:

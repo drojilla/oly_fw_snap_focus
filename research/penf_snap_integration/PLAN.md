@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 75,966 histories per adapter, including [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 76,182 histories per adapter, including [setup from Unavailable](#round-thirty-two-digest-changes), [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -38,14 +38,14 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [292 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [293 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The current integration record
-comes from the [round thirty-one native run](#round-thirty-one-digest-changes).
+comes from the [round thirty-two native run](#round-thirty-two-digest-changes).
 
-The [runner](verify.py) discovers 228 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 233 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 The isolated controller replay uses synthetic memory only.
@@ -57,6 +57,95 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round thirty-two digest changes
+
+**Host simulation for PEN-F E122 3101.** At `40a82d7`, the
+[button oracle](button_oracle.py) predicted two wrong outcomes when
+enabling Snap in setup after the MF clutch interrupted Ready. With a
+fresh clear level it kept Unavailable at 2 m. With the clutch still
+engaged it predicted Pending after a change to 3 m. Both adapters
+already agreed. The oracle now treats an ordinary Unavailable notice
+as inactive on OK and checks clearance on every request.
+
+| Clutch on OK | Keep 2 m | Change to 3 m |
+| --- | --- | --- |
+| Released and observed clear | Focusing | Focusing |
+| Engaged | Unavailable | Unavailable |
+
+The [raw body test](test_body.py) checks for exactly one START with
+the committed distance. The [logical session test](../penf_snap_focus/test_snap_focus_session.py)
+checks that only a cleared session returns a target. Both withhold
+Ready. The [button tests](test_button_ownership.py) add 40 histories.
+The [independent contract](CONTRACT-ORACLE.md#round-thirty-two) adds
+216 histories and 3,132 steps, covering cancellation, Fn1 held through
+exit, sleep, lens changes, REC, AFL and malformed OK. Both adapters
+matched all 76,182 histories and 316,017 steps each. The C1–C5, B4
+and R1–R4 sweeps still check 112,048 anomalies and 129,760 subsequent
+releases per adapter.
+
+**Nominal presets.** The [workflow](workflow.py) already supplied
+110, 93 and 107 synthetic pulses for 300, 500 and 3000 mm respectively.
+It now builds one row per declared preset. The [paired readiness
+inputs](test_readiness.py) use all seven rows while the historical
+comparison keeps its 2 m fixture. Fourteen paired retries check the
+complete table and a separate fixture missing all three rows.
+The [single-row omissions](test_body.py) still withdraw an earlier
+Ready indication. All seven distances remain nominal, pending physical
+calibration. A future [lens profile](CONTROLLER.md#identity-time-and-decisions)
+may disable individual distances. No per-lens profiles or optical
+measurements were added.
+
+**Desktop preview.** The [prototype](../../docs/focus/pen-f/prototype/index.html)
+now defines the Fn1 dismissal action, label and help. [Preview generation](preview.py)
+no longer substitutes them. A [standalone DOM test](test_lab.py) verifies
+that dismissal leaves the request counter unchanged at either clutch
+level. The 54 embedded session frames are unchanged.
+Chromium checked 264 LCD/EVF views at each of 320, 420 and 820 px.
+The manual HTML settings dialog still disables its enable checkbox
+while Unavailable. Use the [console](README.md#try-it) for the setup
+retry cases above.
+Physical button delivery, display behavior and focus remain unverified.
+
+**Bounded GNU MN10300 execution.** The [integration report](integration-evidence.json)
+retains the previous controller and native results, including 561 scenarios,
+7,415 events, 2,692 routing cases, 132 frames and 786 regressions.
+The 24 HSL source hashes matched. The generated Python and GNU HTML
+hashes remain `79440e69e029` and `26ab9c6005f7` respectively.
+Both [compact copies](code_space/evidence.json) matched the model
+in 31,973 calls each, including 4,948 distinct inputs per copy.
+Only the integration and probe hashes changed in that report.
+The [readiness replay](readiness/coverage.json) matched across
+4,797 histories, 45,662 events and 7,387 distinct GNU calls. Its
+484,497 follow-up inputs compare the two host adapters separately.
+The [transport comparison](test_records.py) passed all 140 saved records.
+
+| SHA-256 prefix | At `40a82d7` | Round thirty-two |
+| --- | --- | --- |
+| `button_oracle.py` | `0207c21226e2` | `cae2d1a33b79` |
+| `contract_oracle.py` | `34d5b82b9f6e` | `f7ba94e6d265` |
+| `workflow.py` | `751b9e0377a0` | `f944e4787621` |
+| `preview.py` | `98077b64cf64` | `8e51e3202943` |
+| UI source | `d8759ab3e1c7` | `a412d27b9e34` |
+| `integration-evidence.json` | `2c52c8926fe0` | `dcd4d862432e` |
+| `code_space/probe.py` | `bb03132d9c6e` | `278d22a23ac8` |
+| `code_space/evidence.json` | `0b68f952d464` | `a31645007eb4` |
+
+Use the [native report procedure](#reproduce-the-current-report)
+and run the checks serially with the [pinned inputs](../../REPRODUCING.md).
+The first two commands reproduce the 2 m case with and without clearance.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B "$lab/lab.py" fn1 manual clear setup right ok
+python3 -B "$lab/lab.py" fn1 manual setup right ok
+python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus
+python3 -B "$lab/test_readiness.py" --native Readiness.test_fn2_preserves_unavailable_until_fn1 Readiness.test_generated_gnu
+python3 -B "$lab/test_records.py" --native
+python3 -B -S "$lab/code_space/probe.py" --compare
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B tools/ci_offline.py
+```
 
 ## Round thirty-one digest changes
 

@@ -13,7 +13,7 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 292 tests across 20 modules with Pillow, including nine rendering
+discovers 293 tests across 20 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
@@ -69,9 +69,9 @@ The [input sweep](../../research/penf_snap_integration/PLAN.md#round-twenty-four
 adds 101 paired host steps after each readiness history, including both
 dials inside and outside setup and a complete movie press and release.
 
-The integration step requires the pinned UI page and discovers 228 tests.
-It runs all 20 [contract tests](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
-once, including 75,966 synthetic histories and 312,885 steps per adapter.
+The integration step requires the pinned UI page and discovers 233 tests.
+It runs all 21 [contract tests](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
+once, including 76,182 synthetic histories and 316,017 steps per adapter.
 Use `python3 -B tools/ci_offline.py contract_oracle` to run them separately.
 The [Movie assignment tests](../../research/penf_snap_integration/PLAN.md#round-twenty-six-digest-changes)
 check the shared AEL level, exposure requests, focus warnings, recovery
@@ -83,12 +83,15 @@ checks rejected downs after a missing lookup and REC continuations
 after a new Movie assignment.
 [Round thirty-one](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-one)
 checks that Fn2 keeps Unavailable visible until Fn1 dismisses it.
+[Round thirty-two](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-two)
+checks setup exits from Unavailable with the MF clutch engaged or released.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
 checks 4,797 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
 with both pinned inputs to include the fifth path.
 The integration replay covers 561 scenarios and 7,415 events.
-Node.js checks 264 LCD/EVF views for 132 frames
+Node.js tests Fn1 directly on the [standalone page](../focus/pen-f/prototype/index.html)
+with the clutch engaged and released. It also checks 264 LCD/EVF views for 132 frames
 and both notices for every menu ID. Japanese and Spanish use their own
 text. All other menus use English.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
