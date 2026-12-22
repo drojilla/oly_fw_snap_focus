@@ -11,6 +11,11 @@ Retain the [current setup model](../penf_snap_integration/CONTROLLER.md#lock-inp
 as the reference for behaviour. Keep the [first target](../penf_snap_integration/variants/README.md)
 off, at 2 m and unassigned on a fresh start.
 
+For live-view use with Fn2 free, see the [overlay option](#6-overlay-option).
+The single direct control is the leading one-button candidate. It
+can write on a dial step. Keep Snap separate from the five stock AF
+choices.
+
 **V** means static evidence for this build unless marked **V, GNU** for
 bounded stock execution with modeled inputs or **V, model** for the separate
 desktop model. **I** means inferred or proposed. **U** means
@@ -520,6 +525,452 @@ approved implementation would need these checks as well.
 - [ ] Preserve the [input and lock guarantees](../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
   of the reference model. Require explicit activation in a cleared photo
   context and separate physical acceptance. Leave Movie and HSL intact.
+
+## 6. Overlay option
+
+**I. Best fit for one-button operation.** Assign Fn1 to a single direct
+control with **OFF · 1 m · 1.5 m · 2 m · 2.5 m · 3.5 m · 5 m · ∞**.
+Keep Fn2 available for its existing function. The closest reusable
+control is the one inside each half of ISO/WB. Use a private RAM
+binding, including readback. Keep the AF representation at stock MF
+while Snap is engaged. A sixth AF value would be unsafe. The
+[reader inventory](#focus-mode-readers) shows why.
+
+**V, GNU.** A dial step can request a write before a physical OK.
+**I.** Decide whether that immediate change is acceptable before
+choosing the overlay over [option B](#5-design-comparison-and-recommendation).
+A stock-style distance row in A remains preferable for a deliberate
+edit followed by a separate activation. **U.** No new assignment,
+setting, overlay or lens operation was implemented or qualified.
+
+### From Button Function to a direct control
+
+**V.** The [Fn lists](#the-same-choices-in-three-separate-records)
+contain both orders. The arrow choices for 51 and 53 at
+`0x603e0c88/0x603e0c9c` point to `0x603deb28/0x603deb38`. Both contain
+2255, 16, 2075, 2346, 2347, 426, 2352 and 88. This is a separate
+conversion from the Fn lists. These are the links for the ordinary
+direct path, with IDs in decimal. The last column gives the group
+item and viewer selector, before display conversion.
+
+| Function | Assignment → action at application row | Request +112 → key | Group and item → viewer |
+| --- | --- | --- | --- |
+| ISO/WB | 2346 → 40 at `0x60da0f54` | 29 → 2346 → (6, 9) | 21, `0x60f7f6bc` → 67 |
+| WB/ISO | 2347 → 41 at `0x60da0f60` | 30 → 2347 → (9, 6) | Same item, reversed children |
+| ISO | 6 → 38 at `0x60da0f3c` | 4 → 6 | 18, `0x60f7e9e4` → 62 / 7 |
+| WB | 9 → 39 at `0x60da0f48` | 3 → 9 | 18, `0x60f7e9fc` → 62 / 8 |
+| Strobe | 16 → 59 at `0x60da0fa8` | 2 → 16 | 18, `0x60f7e984` → 62 / 2 |
+| Drive | 2075 → 60 at `0x60da0fb4` | 5 → 2075 | 18, `0x60f7eb1c` → 62 / 17 |
+
+1. **V.** `0x60ba4ec7 → 0x60b961b6` finds the action.
+   `0x60ba4ed9 → 0x60b961f0` uses the 87 rows at `0x60da0874`.
+   Actions 40 and 41 have class 1 at `0x60da0a6c/0x60da0a78`.
+   Follow `0x60ba4ef7 → 0x60bac7ff`. Following the class 2 jump
+   table at `0x60daad7c` alone misses this path. `0x60bad354`
+   recognizes 40, 41, 57–60 and 67. Two of the 26 action/state
+   pairs at `0x60dadb50` select `0x5800` for 40/41 at
+   `0x60dadbc0/0x60dadbc8`. The path includes `0x60b9a414`,
+   `0x60b9e2fc` and `0x60b9bade` before the store at `0x60bac893`
+   to RAM `0x619a8da8`. Release and AFL handling here matters to a
+   new shortcut. **U.** Admissibility for a new action and this
+   transition with a held lock.
+2. **V.** `0x60bb5a83` reads that action via `0x60bac7f6`. The
+   38-based switch at `0x60dc357c` writes the selector at
+   `0x60bb5b30`. Actions 42/43 also use 29/30 according to setting
+   535. The direct state reads the context through method +44
+   (`0x60cf029e`, RAM `0x61a92878`). `0x60cf02e9` looks up +112
+   in 40 triples at `0x60f89534`, with an optional key callback.
+   The u16 result goes to `0x6161b81c`.
+3. **V.** `0x60cefa1d` refreshes context. Besides nine special
+   entries at `0x60f89714`, the search at `0x60cefb84` covers six
+   16-byte rows at `0x60f89780`. Each gives a key, two setting IDs,
+   padding and two optional callbacks. The other pairs are 2354 →
+   (472, 2075), 2356 → (1, 290), 5031 → (621, 2000) and 2355 →
+   (17, 16). For 2356 the second key can change via `0x60cf05d5`.
+   The presence of 2000 in one special pair gives no general blank
+   strip contract.
+4. **V.** A pair takes `0x60cefbd9 → 0x60cd0342 → 0x60cd00c5`,
+   group 21 at `0x60f7ff8c`, type 29 at `0x60f3b830`, then
+   `0x60cfa737 → 0x60cfa7fd`. The 120-byte parent uses the 12
+   callbacks at `0x60f8bcb0` for these two orders. The alternatives
+   at `0x60f8bce0/0x60f8bd10` are setting-specific. Constructors
+   `0x60cfa90b/0x60cfa923` fill +64/+68 via child factory
+   `0x60c72fa3`, type 7 at `0x60f3b930`.
+5. **V.** The single path at `0x60cefc0f → 0x60cd0242` uses group
+   18 at `0x60f7ff74`. Its 166 items from `0x60f7e714` have six
+   words each. Type 27 at `0x60f3b820` and child type 7 above both
+   reach `0x60cafecc → 0x60caffc9`, a 188-byte direct control.
+   Thus the controls are shared even where the viewers differ.
+
+**V, GNU.** Starting with each supplied action, separate runs of the
+two lookup blocks produced all six selectors and keys above. State
+entry reached `0x60cafecc` for each single and produced the two
+ordered ID arrays for the pairs, stopping at `0x60cfa8a1` before
+child construction. These runs join at RAM values. The press,
+guard chain, scheduler and context service were outside the runs.
+
+### Values, current selection and drawing
+
+**V.** Eleven default control callbacks come from `0x60208fc8`
+(RAM `0x6161ad08`). The 109 override records at `0x60f6ccd4`
+have stride 56. ISO at `0x60f6dd74` wraps the two directions with
+`0x60cb0d8c/0x60cb11c8` and compares values before and after the
+step. Strobe and drive also have records at `0x60f6de1c/0x60f6e04c`.
+At `0x60cb00cd` the ordinary inner control is type 0,
+`0x60c72fa3 → 0x60c7eff2`. This 140-byte scalar builds its list
+at `0x60c7f19b` using property methods +24 (count), +28 (value),
++8 (current) and +36 (eligibility). See +88/+90 for count/index
+and +96/+100 for flag/value arrays. Eight special definitions at
+`0x60f6e9ec` include secondary controls for WB (107), strobe (104)
+and drive (30). There are also scalar overrides, e.g. `0x60f48be8`
+and `0x60f48a68`. List membership alone does not specify the UI.
+
+**V.** Viewer lookup `0x60c896bd` uses 114 pairs at `0x60f4e518`.
+
+| Viewer | Constructor and draw path | Selection data |
+| --- | --- | --- |
+| 67, paired | `0x60f4e708 → 0x60cfae5c → 0x60cfae7c`, methods at `0x60f8c464`. Update `0x60cfb19d` calls the pointer at offset `0x253c`. Both ISO/WB orders use `0x60cfb384`, with conditional submission to `0x60d1392d` at `0x60cfb4ed`. The alternate `0x60cfb1a9` is selected for 621 at `0x60f8c304`. | Defaults `0x60f8bd6c`, two searches at `0x60cfaf9c/0x60cfb0b7` over nine (ID, map, callbacks) triples at `0x60f8beec`. ISO 6 → 7 uses `0x60f8bd9c` (+8/+12/+16 → `0x60cfb560/0x60cfb646/0x60cfbc2e`). WB 9 → 11 uses `0x60f8bdcc` (`0x60cfb72c/0x60cfb754/0x60cfc0f2`). |
+| 62, single | `0x60f4e6e0 → 0x60c8de0a → 0x60c8de2a`, methods at `0x60f54718`. Update `0x60c8df18` submits at `0x60c8e0e7`. | 19 selector/map pairs at `0x60f54678` and 20 callback records at `0x60f544e8`. ISO 7 → 7, WB 8 → 11, strobe 2 → 2, drive 17 → 12, AF 11 → 5. For AF, `0x60c8e2a8` calls `0x60c8e578`. |
+
+**V.** Both constructors call `0x60c9d9a7` on 21 map entries at
+`0x60f62784`. Each selected descriptor supplies a count and a pointer
+to 16-byte rows. ISO has 24 at `0x60f61954`, WB 13 at `0x60f61ee4`,
+strobe 10 at `0x60f615e4`, drive 20 at `0x60f61fb4`, AF five at
+`0x60f61844`. At `0x60c8e5f5/0x60c8e61a`, methods +4 and +16
+of the selected child resolve index to value. The mapper compares
+row +0, emits the byte from +4 or uses +8/+12 for a secondary
+lookup through `0x60c89710`. The paired WB path has the same pattern
+at `0x60cfb8db`. ISO has extra logic. These output numbers are
+presentation indices. **U.** The final localized text/icon assets,
+top/bottom position, active highlight, clipping, LCD/EVF and redraw
+timing need separate verification. No free slot follows from a zero
+callback.
+
+**V, GNU.** With the value method supplied, the real single mapper
+emitted 24 for ISO 2, 4 for WB 8, 12 for strobe 6 and 3 for AF 2.
+AF 4 and 6 left an initial byte of 255 untouched. **I.** The shared
+direct class is a plausible reuse target. A bare new setting and
+string list would still lack a route, presentation map and proven
+drawing support.
+
+### Who owns each event
+
+**V.** The names at `0x60fae6d4` include first release on
+(`0x9000`, half-press). `0x60fae7f4/0x60fae7fc` name sub and main
+dial. The same numbers also have jog/ring names at
+`0x60fae7bc/0x60fae7c4`. `0x60cd03cc` invokes the control's
+dispatcher `0x60c73065`, which uses `0x60f3b9a0`. Control status 1
+can refresh the viewer. Status 2/3/4 becomes controller result 1/2/3.
+Keep these distinct from property success.
+
+| Delivered input | Stock path and result |
+| --- | --- |
+| Sub `0x9031` | **V** `0x60c7327b`, slot +64 → `0x60cfabc0 → 0x60cfabe0`, first child. `0x60cb1524` maps +1 towards Down. |
+| Main `0x9032` | **V** `0x60c73259`, slot +60 → `0x60cfab74 → 0x60cfab94`, second child. `0x60cb12cf` maps +1 towards Up in this context. |
+| Dial on primary scalar | **V, GNU** With availability 1, the direction request is followed by an internal `0x900c` (`0x60cb0af7/0x60cb0f22`). `0x60c80911 → 0x60c80b07` calls setter +0, `0x607363b3`, operation 0. This occurs on the turn itself. |
+| Physical OK event `0x900c` | **V, GNU** Pair `0x60cfac59 → 0x60cfaca2` returns 2. Single AF also returns 2. No further setter. |
+| Menu `0x900e` | **V, GNU** Pair fallback `0x60cfacd1` returns 3. Single AF returns 3. No setter, including Menu after a modeled pair turn. No evidence of an undo of an earlier write here. |
+| Start / timeout | **V, GNU** Pair start `0xf805` requests (532, 100) and (500, 8000) at `0x60d13bbb`. Timer dispatch `0x60beed67`, table `0x60de1744`, sends 532 via `0x60bef56a` to refresh (`0x971d`, 532) and 500 via `0x60beef48` to end direct select (`0x972b`, 0). Injected end returns 2 for both controls without a setter. Pair `0x9acf` also returns 2. |
+| Half-press `0x9000` | **V, GNU** Supplying this directly returns 0 in both controls without a setter. **V** It has no literal entry in the 36 rows at `0x60f892ec`. **U** Outer shutter priority, event translation, whether the UI closes first and whether capture proceeds. This result grants no shutter interception. |
+
+**V, GNU.** For the pair, use primary scalar fixtures with the first
+three values at `0x603cd8d8` (0, 2, 200) and `0x603cc914` (0, 6, 8),
+all selectable, index zero and readback zero. Sub +1 requested index
+1, main +1 wrapped to index 2. Negative steps reversed those results.
+Swapping 2346 for 2347 swapped the target IDs. In separate sub +1
+runs, supplying either 0 or 1 as the setter return, with unchanged
+readback, still produced status 1, sibling refresh (`0x971d`, 532)
+and timer (500, 8000). **I.** Repaint and timer renewal are poor
+commit signals. **U.** Physical front/rear identity, acceleration,
+custom direction, held keys, blocked rows and secondary levels. The
+user's front/top ISO and rear/bottom WB description is a test target.
+
+**V.** The single event handlers include `0x60cb0556`,
+`0x60cb1714` and `0x60cb1aa2`. Outside the controls see
+`0x60cefd3d` and `0x60cf04c5`. The latter sets `0x6160dc28`
+for end direct select, forwards to the controller if present and can
+request `0x60d137b7(16, 4)` or `(16, 3)`. **U.** Time units,
+queue delivery, full teardown and any later restoration.
+
+**V.** Registered current (+24) and staged (+48) callbacks are ISO
+`0x60372db4 → 0x602bf47a / 0`, WB
+`0x60372d3c → 0x602bfaa5 / 0x602bbe00`, strobe
+`0x60372d00 → 0x602bfbe0 / 0` and drive
+`0x60372c4c → 0x602bfc10 / 0`. **U.** The paired traces stop at
+the setter or supply its return. They establish no execution of these
+registered callbacks or final observer delivery. The single AF case
+below follows a real write to the current callback boundary.
+
+### SCP AF Mode and a possible sixth value
+
+**V.** The Super Control Panel (SCP) detail route
+`0x60cd87b0 → 0x60cd0225(10) → 0x60ccfd3c` uses selection RAM
+`0x6161b680` (see `0x60ccfb09 → 0x60cd1d3c`, value 13).
+Item 13 at `0x60f7bb4c` has type 8 and viewer 15. Factory
+`0x60f3b7c0 → 0x60c87d69 → 0x60c87beb` leads to methods
+`0x60f4e26c`. `0x60c88d21` copies 36 keys from 14-byte rows
+at `0x60f4d3ac` to +84. Index +54 selects a cell. Row 9 at
+`0x60f4d42a` starts with **290**. During refresh at `0x60c88d94`,
+shooting method +548 and table `0x60f4db50` select 290 or 537
+(`0x60c89030–0x60c89054`). The direct AF request 7 at
+`0x60f8957c` has a related callback `0x60cf05d5` using setting
+44 and +548 to select 290/537 or 291/540. All four items from
+`0x60f7ea44` have type 27 and viewer 62, selector 11.
+
+**V.** The panel has both navigation and in-place editing paths.
+See main `0x60c881f2`, sub `0x60c884b5`, direction setting 308
+and the property step at `0x60c88339` (setting, operation, value
+argument zero). OK can also open a picker.
+
+**V, GNU.** With the AF cell supplied, `0x60cd8502 → 0x60cd03cc`
+dispatches OK through `0x60c8878b/0x60c88807`. The selection path
+`0x60cd04de → 0x60c87dca` returns the cell key. With availability
+1 the handler stores 290 at `0x6161b7e0` and returns `0x407`
+without a setter (327 instructions). In a **separate** state entry
+at `0x60cda26f` with that key, group 18 constructs the actual
+direct control and scalar through `0x60cb00cd` (36,562 instructions
+at reset). Stop at `0x60ccff92` before viewer setup. See the state
+entries at `0x60f82f84/0x60f82f94/0x60f82f98` and the other
+group 18 open at `0x60cdab61`. **U.** Scheduler handoff and
+physical gestures. There is evidence for **cell → AF picker**.
+A further **one AF value → distance picker** would need a new
+route and back/commit behaviour. The secondary definitions above
+do not establish a general action attached to any enum value.
+
+**V.** The [stock focus representation](../penf_snap_integration/coexistence_stock/README.md#focus-representations-and-aelafl)
+uses three fields in Mode keys `0xc021/0x8de1/0x6761` respectively.
+The nearby gap at converted value 4 is significant. The LIVE reader
+at `0x601a5dce` already tests 4 explicitly.
+
+| Role | Focus / S-AF+MF / tracking IDs | Mode index | Group → conversion |
+| --- | --- | ---: | --- |
+| Current | 25 / 78 / 1251 | 0 | `0x60371f64 → 0x603e0148` |
+| Still | 290 / 1247 / 1252 | 1 | `0x60371f86 → 0x603e015c` |
+| Alternate still | 537 / 538 / 539 | 2 | `0x6037264c → 0x603e05a8` |
+| Movie | 291 / 1248 / 1253 | 3 | `0x60371fa8 → 0x603e0170` |
+| Alternate movie | 540 / 541 / 542 | 4 | `0x6037266e → 0x603e05bc` |
+
+**V.** All five records have five 64-byte inputs. The first three
+words give S-AF (0,0,0) → 0, C-AF (2,0,0) → 1, MF (1,0,0) → 2,
+S-AF+MF (0,1,0) → 3 and C-AF+TR (2,0,1) → 5. Raw 2 and converted
+2 therefore mean different things. No sixth tuple exists. The paired
+viewer also has explicit AF entries for 290 and 291, maps 5 and 6
+sharing `0x60f6270c` and callbacks `0x60f8be8c`.
+
+**V.** The [rule check](#which-assignments-can-the-cursor-reach)
+applies here too. Each pair list below has input keys 0, 1, 2, 3,
+5. The probe prints every condition and substitution.
+
+- Current 25 at `0x603a0bd4` has 20 rows from `0x6038412c`.
+  Five still tuples with 44 = 0, 15210 = 0 and 536 = 0 force
+  their respective outputs for every listed input. Five more use
+  the alternate still fields with 536 = 1. The last ten test
+  movie or alternate movie tuples and 536. The stored terms there
+  omit an explicit movie test. Respect first-match order.
+- Still 290 at `0x603a0be8` has 14 rows from `0x603842ac`.
+  Setting 599 = 1 forces MF, 15206 = 1 leaves {0, 2}, and twelve
+  more leave {0, 2, 3}. They include 762, digital shift 683, HDR
+  601, bracketing 605 with MF bracketing 864 (both 1) and scene
+  values 185–189 of 24. These are constraints *on* the picker.
+- Movie 291 at `0x603a0bfc` has seven rows from `0x60384414`,
+  including MF-only cases and substitutions of 5 with 1. These
+  rows also provide no mapping for 4 or 6.
+- Face scan 241 at `0x603a0e04` tests still tracking 1252 = 0
+  with 163 = 1, 1 = 1 and one of three combinations of 1193 and
+  1079–1081. The rows at `0x60392f98/0x60392fa8/0x60392fb8`
+  force all five face choices to 0. Changing raw focus alone would
+  leave these tests dependent on the old tracking flag. Among the
+  275 rule descriptors only 25 and 241 test a member of the five
+  triples in their condition arrays. **U.** Additional procedural
+  dependencies in face detection, bracketing and other services.
+
+**V, GNU.** In the AF picker the five values were present in all
+three runs. The skip flags in order were (0,0,0,0,0) at reset,
+(1,1,0,1,1) for 599 = 1 and (0,1,0,0,1) for 605 = 864 = 1.
+From reset, one sub +1 took `0x60cb0e8d` to the internal OK,
+setter (290, 0, 1), then consistency at `0x602bd2ae`. Nine
+`0x600751c5` write calls interleaved LIVE entries for
+290/1247/1252 with Mode index 1 values (2,0,0), then applied
+(2,0,0) at index 0. The trace stopped at the **entry** of
+`0x602bfc6b`, current callback for 25 (`0x60372f1c`, +24),
+after 19,944 instructions. The observer `0x6075fedb` had not run.
+This demonstrates an immediate C-AF change in synthetic RAM.
+**U.** Subsequent callbacks, final success and optical effect.
+
+**V, GNU. Negative controls.** Eligibility `0x6073567b` for 290
+returned 1 for both unlisted converted values 4 and 6 at reset and
+0 for both with 599 = 1. In a separate experiment, supplying raw
+(4,0,0) or (6,0,0) for 290 made getter `0x607359ef` return
+converted **5** (the last entry, C-AF+TR). Valid raw (1,0,0)
+returned 2. For current 25, each invalid raw value yielded class
+0 at `0x6082bbc3` and result 0 at `0x6082cd71`. MF produced 5
+and 1. The latter test enters the priority block at `0x6082cd39`
+after earlier guards. **I.** A positive eligibility result cannot
+qualify a new mode. An invalid tuple can present as tracking while
+other readers bypass both tracking and MF branches.
+
+### Focus mode readers
+
+**V, static unless noted.** Sites are the CPU address of the
+argument load, grouped by the first observable consequence. A raw
+unknown here means a small byte outside {0, 1, 2}, with flags held
+separately. A converted unknown is outside {0, 1, 2, 3, 5} and is
+tested as if delivered directly. Tuple conversion can instead supply
+5 as above. **I** describes likely feature roles where a definitive
+name is missing. **U** includes indirect callers, computed IDs,
+cached copies, other processors and the final effect on a camera.
+This is a bounded inventory, with the scan and its limits below.
+
+| Current raw 25 via `0x602f024a` unless specified | Local outcome with an unknown |
+| --- | --- |
+| `0x602bfb86`, `0x602bfc8f` | First result is followed by `0x60304d96` without a local mode test. Second misses MF and calls `0x602c0166`. |
+| `0x606d9258`, `0x606d9445`, `0x60763b82`, `0x60763d36`, `0x60763e05`, `0x6079d96c`, `0x608153e7` | Miss raw C-AF (2) in tracking checks. Companion 1251 loads at `0x606d9262`, `0x606d9452`, `0x60763b8f`, `0x60763d40`, `0x60763e0f`, `0x6079d979`, `0x608153f4`. |
+| `0x606b72e8`, `0x606d94ad`, `0x606d9564`, `0x606dbde0`, `0x606dcdb2`, `0x607a1ccb` | Take the non-2 branch. This includes skipping C-AF lock tests at `0x606d94ad`. |
+| `0x60830617`, `0x60831f76`, `0x60832418`, `0x6083cbc0`, `0x6083cc34`, `0x6083dcc8`, `0x6083e5af`, `0x6084b5f1` | Non-2 path in shooting code. The first ORs 512 into a mask. No affirmative MF test follows from this classification. |
+| `0x6079fccd`, `0x60841285`, `0x60840fa5` | Miss raw MF. First two can still take the manual branch if 78 = 1 (`0x6079fcd7/0x60841292`). Last skips the call with 4. **I** MF assist candidates. **U** Actual magnify and peaking behaviour. |
+| `0x6082bb6a`, `0x6082cd39` | **V, GNU** Class 0 and priority 0 above. See [StartFocus and movie gates](../penf_snap_integration/coexistence_stock/README.md#focus-representations-and-aelafl). No proof that the motor stays idle. |
+| `0x60ab4329`, `0x60abe287` | First retains the read value unless the supplied input overrides it. Second snapshots the current triple with `0x60abe292/0x60abe29d` and the still triple at `0x60abe2a9/0x60abe2b5/0x60abe2c1`. Later writes can propagate the state. |
+| `0x60abe760/0x60abe777/0x60abe783` and `0x60abde58/0x60abde6d/0x60abde79` (latter via `0x602f033d`) | Both triples feed `0x60abec26`. The unknown arm produces external code 2. |
+| Raw application accessor `0x60b9c9e1` at `0x60b9ab7d/0x60b9abd6`, `0x60ba618f`, `0x60ba8c11` | First two bypass 78 at `0x60b9ab8d/0x60b9abe6` and leave the manual flag clear. Lock classifier returns 0 without choosing 66/67/68. Last misses the 0/2 arm. |
+| Staged accessor `0x602bc3ca` at `0x602c317f/0x602c318a` | The second result misses all three arms and jumps to `0x602c31fb` past the lock updates. |
+
+| Direct Mode key readers via `0x600750ee` | Local outcome with an unknown raw byte in `0xc021` |
+| --- | --- |
+| `0x60238bc1`, `0x60258cc1`, `0x60541402`, `0x605d9a2f`, `0x605d9aae`, `0x605d9afa`, `0x605d9b89`, `0x605db080`, `0x605db34d`, `0x605dd7e5` | Non-2 arm. See also tracking key `0x6761` at `0x60238bd6`. |
+| `0x60238fe3/0x6025a8a5`, `0x605db95b/0x605dbaa4` | First pair miss 1. Second pair miss 0. |
+| `0x6025493f`, `0x605ae791`, `0x605aea42`, `0x605dc8ce`, `0x605dd9b5` | Value copied or retained. The middle pair at `0x605ae791/0x605aea42` store +5 and can override it with 1 if `0x6015e628` returns nonzero. **U** Ultimate consumer and bounds. |
+| `0x604345f7` with `0x6043460a`, `0x6110acaa` with `0x6110acbb` | Also read `0x8de1`. Miss manual/S-AF+MF tests at the first site. Second skips the 0 and 1 handling including the MF rewrite. |
+| `0x604976cf` with `0x604976e8/0x6049771e` | AF state bytes +6/+7/+9 carry the triple. Unknown +6 falls through to +10 = 1 without the S-AF or C-AF priority lookup. |
+| `0x60498734/0x60498772/0x604987d7` and `0x60498831/0x6049886f/0x604988d4` | Two sequences of 0, 2, 1 tests. Miss all three mode-specific arms. |
+| `0x60498a04` with `0x60498a15/0x60498a26` | AF state path goes to `0x60498bf7`, clears an output halfword and sets bit 0 of another. |
+| Flag-only `0x6048c190/0x6048c1d9`, `0x605de6b3` | First two copy the S-AF+MF byte to +7. Last retains the tracking flag. An unknown focus byte does not clear these flags. `0x605d7e40/0x605d7bff` cache pointers via `0x600750c4`, without testing a mode. |
+
+| Converted, LIVE and UI readers | Local outcome with an unknown converted value |
+| --- | --- |
+| `0x602b9f84` at `0x6030bd19/0x60839233`, `0x607ab89b/0x607ab9ff`, `0x60aa9575` | First pair bypass MF. Second stores the value at +284. Last misses the five rows at `0x60d5c7b4`, leaving 0. For still 290 at `0x6075fded` the MF comparison also fails. |
+| `0x602b9f9f` at `0x601a5dce` and `0x602bbbee` at `0x602c12af/0x602c12b6/0x602c12be` | LIVE 25 value **4** shares the branch with 1 and 5. Value 6 goes to `0x601a5e99`. The latter three sites save current and LIVE conversions for 25/290/291 in an available record without a local validity test. |
+| `0x60b9c98e` at `0x60b9557b/0x60bad437`, `0x60b9a7d2` | Miss the tracking shortcut, including the movie start path which then checks zoom state. Last site misses the MF clear. |
+| `0x60d43678` at `0x60c0b36b`, property +8 at `0x60c8da98`, `0x60c94a9e/0x60c9a813` | First skips the mapped store. Second misses the matching +53 update. The five-entry maps at `0x60f5d8c0/0x60f60040` leave the destination untouched on a miss. |
+| Property +8 at `0x60cb5b7b`, `0x60cb5cca/0x60cbc658/0x60cbfac6`, `0x60cb946f` | Miss 5, miss 2 at the next three, or pass through `0x60c89710` which writes only on a match. **U** Caller fallback when a display field is unchanged. |
+
+**I.** A cosmetic sixth choice would need its own UI state. Keep
+the stock MF tuple (1,0,0), converted 2, with Snap enable and
+distance separate. Never infer Snap from MF. Reconcile all three
+fields after an accepted change, reject constraints that remove MF,
+and disarm on an unexpected change. **U.** Even a private alias needs
+a way to distinguish plain MF from Snap on every refresh, suppress
+unintended AF, preserve prior mode and avoid writes to banks or movie
+fields. A sixth stock mode fails the compatibility test above.
+
+### Binding and input ownership
+
+**I.** A new Button Function choice can plausibly open the existing
+type 27 class. It needs a visible assignment, a permitted action and
+a direct request that resolves to its own key, group 18 item, ordered
+choices, eligibility and display mapping, with matching redraw and
+exit handling. No stock ID has been identified for that key. Do not
+reuse ISO, WB, 25, 290, 451, an Off code, a hidden choice or HSL.
+An ordinary property would need its own conversion, rule, callback,
+storage, reset, recall and migration contracts. See
+[distance lifetime](#distance-lifetime-for-option-b) and the
+[Mode storage evidence](STORAGE.md#static-survey).
+
+**I. First design.** Bind the stock control locally to a volatile
+adapter implementing count, value, current, eligibility and set with
+readback, including the notification and refresh path. A private key
+must stay out of generic registry indexing, Mode, LIVE, ACTIVE and
+banks. Keep the Fn override volatile too. Start off, default 2 m,
+unassigned. Show OFF while disabled and remember the previous valid
+distance separately. After an accepted OFF disarm immediately. An
+accepted distance is the user's selection. Coalesce successive writes
+and invalidate old requests. Require an explicit selection, final
+readback, a settled photo context and current lens clearance before
+any move. An exit, highlight, timer, half-press, failed write or stale
+callback alone must never start focus. If a distinct confirmation or
+Menu rollback is required, use a draft and explicit apply/cancel
+boundary, or keep the row design. The direct path gives no such
+guarantee. **U.** Safe RAM, exclusive key, notification order and
+ability to separate rapid selection from movement.
+
+| Variant | Down and navigation owner | What Snap may accept |
+| --- | --- | --- |
+| Custom setup | **V, model** Snap owns new navigation, OK, Menu and dial input in setup under B3. Existing holds retain their owner. | One draft on OK. Menu cancels. |
+| A row + B assignment | **I** Stock owns menu navigation, editing and releases. An assigned toggle is separate. | Confirmed RAM preference and a distinct explicit activation. |
+| Fn1 opens OFF + seven distances | **I** Assigned Fn1 requests the stock overlay. Stock owns the overlay, dials, OK, Menu and shutter routing. Fn2 remains stock. | Observe only successfully applied values. OFF disarms. Per-turn commits need the safeguards above. |
+| Fn1 toggle + Fn2 distance | **I** Two distinct assignments. Fn1 toggles. Fn2 can request the stock seven-value strip only while enabled. | No implicit enable via Fn2. Ignore late commits after disarm. Both buttons are occupied when assigned. |
+| SCP AF alias | **I** Stock owns cell navigation and the picker. | Requires separate Snap identity, an MF translation and a distance route. Highest exposure to unrelated readers. |
+
+**I. Fn2 while off.** Prefer an inert assigned “Snap distance”
+button in eligible photo mode. On its down while off, Snap consumes
+the press and does nothing through release. This avoids launching a
+surprise stock action. A user who wants the original stock function
+while off needs a different, explicit pass-through policy and a
+preserved, independently verified stock binding. Then stock receives
+the entire off-state press. Do not synthesize a replacement down
+or use the reset assignment as the user's original choice. A
+conflicting lock binding rules out the shortcut.
+
+**I.** In both variants apply [B1–B4](../penf_snap_integration/CONTROLLER.md#button-ownership)
+and the [shortcut guards](../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+at the real down. Determine the shortcut owner once from assignment,
+context and the current Snap state. Use ordered input identities even
+on pass-through. A held Fn2 that started off cannot open the strip
+when Fn1 enables Snap. If it started on, switching off invalidates
+the selection but the matching up still has the original owner.
+Repeat/long never opens again. Missing release plus another down
+invokes C4. A failed open, reassignment, exit or mode change cannot
+transfer the release. Preserve existing stock holds and reconcile
+AFL. Outside the eligible context leave new presses with stock.
+B3 applies to the custom setup only. If native Button Function
+dispatch handles the opening press, stock keeps both edges and
+Snap observes only the accepted value. A private shortcut adapter
+that consumes down must retain up and request stock UI entry once.
+Never route the same press both ways.
+
+**U. Physical checks under separate approval.** Verify order and
+direction in both ISO/WB layouts, the single arrow controls, SCP
+cell navigation versus edit, actual timeout, Menu after turns,
+busy return, half-press during redraw and releases across exit.
+Include a held Fn2 across each Fn1 transition, changes in modes,
+AFL and sleep. Retain the [physical acceptance checks](#distance-lifetime-for-option-b).
+
+### Reproduce the overlay checks
+
+Run from the root with the pinned main and GNU engine below. The
+[overlay probe](menu_trace/overlay.py) defaults to static checks.
+Use the second command only when a serial native run is appropriate.
+
+```sh
+python3 -B -S research/penf_snap_focus/menu_trace/overlay.py
+python3 -B -S research/penf_snap_focus/menu_trace/overlay.py --gnu
+```
+
+**V.** The static scan reads the five groups and all 275 rule
+descriptors. For the inventory it looks for immediate d0 loads of
+the 15 IDs and three keys, the first short/long relative call within
+eight byte positions after the load, a common +8 virtual call via
+a2 and the adjacent a0 staged form for 25. It prints candidate
+sites for review. The branch summaries above additionally use local
+instruction inspection against the GNU MN10300 opcode table.
+The scan cannot establish reachability or completeness. The three
+`0x602f02ff` paths at `0x60ab4546/0x60abe5d6/0x60abe672`
+operate on mapped keys and are excluded from scalar tests.
+
+**V, GNU.** With Python 3.12 the full `--gnu` stdout SHA-256 was
+`1f2c7c93578c612d8526ca5d4c27c4a89da8827a2f642962b6b255dfda671bbb`.
+The 76 case lines give completed instructions, input digest and
+stop PC. Each uses the existing fixture below. Extra models include
+the context method +44, timer services `0x60be8d1a/0x60bcb817`,
+SCP refresh `0x60c88d8f` (retain supplied rows), `0x60bba9fd`
+(zero), paired scalar children, zero getter, optional setter return
+and sibling list rebuild `0x60cb2060`, and the display value
+method. The AF picker uses native getters, rule checks and setter.
+The isolated blocks receive synthetic registers. The allocator checks
+sizes. Per-call caps are 10,000 instructions, 20,000 for a paired
+constructor, 100,000 for AF construction and 30,000 for the AF
+turn. An unexpected access, stop, truncated trace or exhausted
+budget fails the run. No scheduler, final drawing, camera or
+persistent write is exercised.
 
 ## Reproduce the bounded traces
 
