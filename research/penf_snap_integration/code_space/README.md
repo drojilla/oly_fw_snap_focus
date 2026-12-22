@@ -14,7 +14,7 @@ No placement, loader or camera trial is authorised.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [integration report with shooting interlocks](../PLAN.md#round-thirty-five-digest-changes).
+replay pins the [integration report with shooting interlocks](../PLAN.md#round-thirty-six-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -32,7 +32,7 @@ bytes. Only the two final copies below were tested against the model here.
 
 | Isolated function | Code | Additional read-only bytes | Code margin in section 3 | Code margin in section 8 |
 | --- | ---: | ---: | ---: | ---: |
-| Original | 2,463 | 0 | −1,167 | −575 |
+| Original | 2,485 | 0 | −1,189 | −597 |
 | Short forms and shared jump targets, intermediate measurement | 1,838 | 0 | −542 | 50 |
 | Inline preset tests and shared withdrawal path | 1,786 | 0 | −490 | 102 |
 | Table lookup and shared withdrawal path | 1,673 | 88 | −377 | 215 |
@@ -46,8 +46,8 @@ whether explicit monitoring has begun.
 The short forms use register clears, small signed immediates, zero-offset
 loads and stores, immediate comparisons and reuse of a comparison operand
 on straight-line paths. A reverse pass shortens conditional transfers
-within signed byte reach. Of 105 shortened branches in the inline variant,
-66 reach an existing jump to the same destination. Off and Unavailable
+within signed byte reach. Of 107 shortened branches in the inline variant,
+71 reach an existing jump to the same destination. Off and Unavailable
 set status and share one attempt clear before returning. This changes
 intermediate write order. Serialize the entire operation and publication
 before considering it for concurrent users.
@@ -61,12 +61,12 @@ Even the table code alone exceeds section 3. The inline version exceeds
 section 1 by 394 bytes before any local observers.
 
 **Modeled execution.** Both final copies match the Python model across
-645 controller scenarios and 8,174 events, 2,692 routing cases and 138
+652 controller scenarios and 8,923 events, 2,692 routing cases and 142
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 32,781 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 5,231 distinct inputs
-run in fresh GNU processes. The longest observed calls used 156 and 176
+There were 35,115 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 5,323 distinct inputs
+run in fresh GNU processes. The longest observed calls used 164 and 184
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The display comparisons
 include the English notices, SD marks and exposure controls.
@@ -250,15 +250,15 @@ message. The heading costs 10 bytes. Focusing, Ready, Unavailable,
 AFL blocked, Button blocked, Lens not supported, Turn off touch shutter
 and Turn off focus bracketing total 244 bytes plus 16 for offsets.
 The three additional errors and their offsets cost 84 bytes.
-The SD option adds **SNAP·TEST** and **TEST** for 34 bytes including
+The SD option adds **SNAP TEST** and **TEST** for 34 bytes including
 offsets. AF/MF and the strip share the second string.
 
 The [font survey](../afl_assignments/NOTICE.md#stock-inventory) checks
 the active index for all 34 menu IDs. Every English notice is covered.
-**All 34 indexes lack U+00B7**, the middle dot in **SNAP·TEST**.
-The desktop preview retains that spelling. The 34-byte SD estimate
-covers the strings and offsets only. A solution for the dot on the
-physical panel is still required and has no cost estimate.
+The previous separator U+00B7 was absent in all 34 indexes.
+Using a space in **SNAP TEST** leaves no missing SD characters in any
+of them. Both separators occupy one UTF-16 code unit. The 34-byte SD
+estimate still covers the strings and offsets only.
 A working glyph, space on the panel, a live font generation and
 one-second legibility still require physical checks. No extra font
 bytes are budgeted. INF is used for the camera estimate. The desktop
@@ -303,9 +303,9 @@ stack out of these interiors and out of settings and calibration storage.
 
 Keep the measured inline controller intact for the planning exercise.
 The 1,673-byte alternative also needs the 88-byte lookup and an extra
-saved register. Cutting the original at START gives 1,207 and 1,256 bytes,
-with 47 crossing edges to 16 destinations. Separate long jumps add
-94 bytes, or 43 under the shared-stub estimate. Each branch, lifetime
+saved register. Cutting the original at START gives 1,185 and 1,300 bytes,
+with 48 crossing edges to 16 destinations. Separate long jumps add
+96 bytes, or 43 under the shared-stub estimate. Each branch, lifetime
 and alignment assumption would still need proof.
 
 ### Totals for English notices
@@ -337,6 +337,36 @@ A positive aggregate margin cannot qualify this layout. Authentication,
 key provisioning, task integration, safe card handling and actual
 service costs are still open. See [calibration loading](../../penf_snap_focus/calibration_loading/README.md)
 for independent file assumptions and the uncompressed estimate.
+
+### Two SD alternatives for review
+
+Both calculations start from the hybrid column above and use the small
+four-byte-aligned estimates. They keep the controller intact and move
+the whole parser out of section 8. The measured plan and the probe's
+section assignments remain unchanged.
+
+* **A** moves the 460-byte parser to section 3 and the 244-byte message
+  pool together with its 16 bytes of offsets from section 3 to section 5.
+* **B** moves the parser to section 5 and moves the remaining state text
+  (84), distance labels (44) and aligned SD tags (36) from 5 to 3.
+
+| Section | Candidate | A used / left | B used / left |
+| --- | ---: | ---: | ---: |
+| 1 | 1,392 | 1,300 / 92 | 1,300 / 92 |
+| 2 | 848 | 796 / 52 | 796 / 52 |
+| 3 | 1,296 | 1,252 / 44 | 1,216 / 80 |
+| 4 | 272 | 240 / 32 | 240 / 32 |
+| 5 | 1,248 | 1,192 / 56 | 1,228 / 20 |
+| 6 | 288 | 208 / 80 | 208 / 80 |
+| 8 | 1,888 | 1,788 / 100 | 1,788 / 100 |
+| Total | 7,232 | 6,776 / 456 | 6,776 / 456 |
+
+Study A first. It keeps offsets and messages together and leaves a
+minimum of 32 bytes across all sections. B leaves only 20. Both depend
+on unmeasured cross-section references, simultaneous availability and
+safe lifetimes for parser and display data. Extra code or alignment
+could exhaust either margin. No placement, links or hooks were made.
+Zero bytes are qualified for use.
 
 ## Open checks
 
@@ -396,11 +426,11 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `98f678dece9480619cd90d31f3bf305712175de20ef9881b2271ce2c3cdbe83e` |
+| Integration report | `e437e9ac4448a0727b94a3f4ea244adb38ea13fb5cbba329922e7af8cc8148d8` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |
 | GNU MN10300 engine | `12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267` |
-| Original function | `fbd2e2b76429cae707c0b3536c9f549d6f326e77be2106f1d5e9cf41cf763cf3` |
-| Inline experiment | `31a32260d11fbac996320f661dc0765058b6739c3b370c18d7fc0966a7b17462` |
-| Table experiment, code only | `ff1f6a9eadd95f34bb2423eb79fc7a7e0a8f47fb0db12eb754b1c6bbc9966866` |
+| Original function | `7305eb8fe1dae2e87d0111a5d8dd59050350d4d18ea546a5c24f15361489f0b7` |
+| Inline experiment | `ce55a85a23f63f1dee90ca55e6e80de69e7789a3d14b64c9d2b438ea93b7b473` |
+| Table experiment, code only | `9b4021f2cad9d6a4b2b5b2fca4c26cbc58b379a59922cc0765a73791f9bdc012` |

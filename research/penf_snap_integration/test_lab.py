@@ -25,7 +25,7 @@ class Console(unittest.TestCase):
         self.assertEqual(set(frame["status"] for frame in lab.frames),
                          {"Off", "Focusing", "Unavailable", "Ready", "Timed out",
                           "Focus error", "Out of tolerance"})
-        self.assertEqual((lab.body.distance, lab.body.assigned, lab.body.status), (3000, False, "off"))
+        self.assertEqual((lab.body.distance, lab.body.assigned, lab.body.status), (2000, False, "off"))
         self.assertEqual(lab.replay(), {"Interactive session": lab.frames})
 
     def test_first_sample_after_stop(self):
@@ -53,13 +53,14 @@ class Console(unittest.TestCase):
         self.assertIn("Editing", lab.step("setup")["event"])
         for command in ("up", "right", "ok"):
             lab.step(command)
-        # The independent assignment survives. No distance can be confirmed
-        # on the empty mount and the next Fn1 only dismisses the notice.
-        self.assertTrue(lab.body.assigned)
+        # An empty mount rejects the entire draft, including the shortcut.
+        self.assertFalse(lab.body.assigned)
         self.assertFalse(lab.body.store.record)
         self.assertEqual(lab.body.status, "unavailable")
-        self.assertEqual(lab.step("fn1")["status"], "Off")
-        lab.step("attach")
+        self.assertIn("passed through", lab.step("fn1")["event"])
+        for command in ("attach", "setup", "up", "right", "ok"):
+            lab.step(command)
+        self.assertTrue(lab.body.assigned)
         lab.step("clear")
         self.assertEqual(lab.step("fn1")["status"], "Focusing")
 
@@ -128,7 +129,7 @@ const clearTimeout = fn => {if (pending === fn) pending = null};
         checks = """
 byId('fn1').click();
 byId('fn2').click();
-assert.equal(byId('snap').textContent,'SNAP·TEST');
+assert.equal(byId('snap').textContent,'SNAP TEST');
 assert(!byId('menuSource').hidden && !byId('stripSource').hidden);
 for (const [direction, expected] of [['Up',5], ['Down',2], ['Down',1]]) {
   byId('rear' + direction).click();
@@ -158,7 +159,36 @@ assert.equal(byId('status').textContent,'Lens not supported');
 byId('fn1').click();
 byId('lens').onchange({target:{value:'17'}});
 assert(byId('menuSource').hidden && byId('stripSource').hidden);
-for(const [id, text] of [['touch','Turn off touch shutter'], ['bracket','Turn off focus bracketing'],
+byId('lens').onchange({target:{value:'17sd'}});
+assert.equal(byId('snap').textContent,'SNAP TEST');
+assert.equal(lens.presets.size,7);
+assert(!byId('menuSource').hidden && !byId('stripSource').hidden);
+menuEntries[5].click();
+byId('lens').onchange({target:{value:'14'}});
+byId('restart').click();
+assert.deepEqual([state, selected, pendingRestore], ['Off', 2, 5]);
+byId('restart').click();
+byId('lens').onchange({target:{value:'17sd'}});
+assert.deepEqual([state, selected, pendingRestore], ['Off', 5, undefined]);
+menuEntries[4].click();
+byId('lens').onchange({target:{value:'partial'}});
+byId('restart').click();
+menuEntries[4].click();
+assert.deepEqual([state, selected, pendingRestore], ['Unavailable', 2, 3]);
+byId('fn1').click();
+byId('fn1').click();
+pending();
+assert.deepEqual([state, selected, pendingRestore], ['Ready', 2, 3]);
+byId('fn1').click();
+byId('lens').onchange({target:{value:'17'}});
+assert.deepEqual([state, selected, pendingRestore], ['Off', 3, undefined]);
+byId('lens').onchange({target:{value:'partial'}});
+byId('restart').click();
+menuEntries[3].click();
+byId('lens').onchange({target:{value:'17'}});
+assert.deepEqual([state, selected, pendingRestore], ['Off', 2, undefined]);
+for(const [id, text] of [['touch','Turn off touch shutter'], ['touchAF','Turn off touch shutter'],
+                       ['missingSafety','Unavailable'], ['bracket','Turn off focus bracketing'],
                        ['pendingLens','Unavailable']]){
   byId(id).checked=true;
   byId('fn1').click();
@@ -176,12 +206,17 @@ for(const [id, text] of [['touch','Turn off touch shutter'], ['bracket','Turn of
   byId('fn1').click();
 }
 for (const id of ['touchEvent', 'touchIcon', 'touchEnd']) {
+  byId(id).click();
+  assert.equal(state, 'Off');
+  assert(byId('missingSafety').checked);
+  byId('missingSafety').checked=false;
   for (const ready of [false, true]) {
     byId('fn1').click();
     if (ready) pending();
     byId(id).click();
     assert(!active() && !pending && byId('zone').hidden && byId('scale').hidden);
     assert.equal(byId('status').textContent, 'Unavailable');
+    byId('missingSafety').checked=false;
     byId('fn1').click();
   }
 }

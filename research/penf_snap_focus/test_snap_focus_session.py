@@ -16,6 +16,7 @@ FIXTURE = (LensProfile("fixture", tuple(Calibration("fixture", mm, 100, 0) for m
 def mounted(mode="S-AF", *, assigned=True):
     session = SnapFocusSession(mode, assigned=assigned)
     identity = session.observe_lens("fixture", FIXTURE)
+    session.controller.safety(0)
     session.manual_switch(identity, 1, False)
     return session
 
@@ -47,6 +48,7 @@ class SessionTests(unittest.TestCase):
                 with self.subTest(sequence=bad, recover=recover):
                     session = SnapFocusSession("C-AF", assigned=True)
                     lens = session.observe_lens("fixture", FIXTURE, input_sequence=1)
+                    session.controller.safety(0)
                     session.manual_switch(lens, 2, False)
                     session.manual_switch(lens, bad, False)
                     self.assertIsNone(session.manual)
@@ -130,6 +132,7 @@ class SessionTests(unittest.TestCase):
         session.sleep()
         session.set_photo(True)
         identity = session.observe_lens("fixture", FIXTURE)
+        session.controller.safety(0)
         session.manual_switch(identity, 4, False)
         self.assertEqual(session.distance, 3000)
         self.assertIsNotNone(key(session, FN1_PRESS, 5, preset=3000))
@@ -163,6 +166,7 @@ class SessionTests(unittest.TestCase):
     def test_fn2_keeps_failed_selection_visible_until_fn1(self):
         session = SnapFocusSession("S-AF", assigned=True)
         lens = session.observe_lens("fixture", FIXTURE)
+        session.controller.safety(0)
         session.manual_switch(lens, 1, True)
         self.assertIsNone(key(session, FN1_PRESS, 2))
         key(session, FN1_RELEASE, 3, generation=2)
@@ -242,6 +246,7 @@ class SessionTests(unittest.TestCase):
     def test_unknown_lens_cannot_supply_a_row_on_the_key_edge(self):
         s = SnapFocusSession("S-AF", assigned=True)
         lens = s.observe_lens("unidentified", FIXTURE)
+        s.controller.safety(0)
         s.manual_switch(lens, 1, False)
         request = s.key_event(FN1_PRESS, now=2, deadline=100, sequence=2, generation=2,
                               calibration=Calibration("unidentified", 2000, 100, 0), tolerance=1)
@@ -320,6 +325,7 @@ class SessionTests(unittest.TestCase):
                 self.assertIsNone(session.session)
                 self.assertEqual((session.mode, session.notice), ("C-AF", "unavailable"))
                 new = session.observe_lens("fixture", FIXTURE)
+                session.controller.safety(0)
                 self.assertNotEqual(new, old)
                 session.manual_switch(old, 10, False)
                 session.manual_switch(new, 9, False)
@@ -336,6 +342,7 @@ class SessionTests(unittest.TestCase):
         self.assertIsNone(session.manual)
         session.manual_switch(lens, 11, False)
         new = session.observe_lens("fixture", FIXTURE, remount=True)
+        session.controller.safety(0)
         self.assertNotEqual(new, lens)
         session.manual_switch(new, 11, False)
         self.assertIsNone(session.manual)
@@ -348,6 +355,7 @@ class SessionTests(unittest.TestCase):
         target, query, copy, stop = confirm(session)
         session.observe_lens(None)
         new = session.observe_lens("fixture", FIXTURE)
+        session.controller.safety(0)
         self.assertNotEqual(original, new)
         session.manual_switch(original, 10, False)
         self.assertIsNone(key(session, FN1_PRESS, 11))
@@ -398,6 +406,7 @@ class SessionTests(unittest.TestCase):
                 self.assertFalse(session.active)
                 key(session, FN1_RELEASE, 13, generation=12)
                 session.external_mode("MF")
+                session.controller.safety(0)
                 self.assertIsNone(session.manual)
                 session.manual_switch(session.session, 14, False)
                 self.assertIsNotNone(key(session, FN1_PRESS, 15))
@@ -459,6 +468,7 @@ class SessionTests(unittest.TestCase):
                     elif event == "start":
                         if remount:
                             identity = session.observe_lens("fixture", FIXTURE)
+                            session.controller.safety(0)
                             session.manual_switch(identity, n - 1, False)
                             _, targets[1] = key(session, FN1_PRESS, n)
                         else:

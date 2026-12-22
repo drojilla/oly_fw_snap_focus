@@ -54,7 +54,12 @@ leaves both settings alone. Try enabling either in the mockup. Fn1 shows
 **Turn off touch shutter** first if both are on. With focus bracketing
 alone it shows **Turn off focus bracketing**. A change during focusing,
 a touch shooting message or pending bracket lens work removes Ready and
-the green zone. Wait for competing work to finish and start again.
+the green zone. **Touch AF (427 = 2)** also blocks Snap because release
+in this mode remains unverified. With Snap off and no notice, a touch
+message quietly invalidates the simulated sample. **Missing safety sample**
+models a cold start or loss of coverage. Clear it to simulate a new check,
+drain and manual clearance after competing work has ended. The desktop
+examples otherwise assume an initial sample and clearance.
 
 ## Grey presets
 
@@ -63,10 +68,18 @@ without a calibration row for that lens. Arrows and the rear dial skip
 grey entries and stop at either end. Confirming a grey entry in AF/MF
 stops Snap, closes the strip, cancels any pending check and shows
 **Unavailable**. The previously accepted distance stays stored.
-The same check applies to setup and restored preferences.
+A rejected setup choice also preserves the button assignment.
+Save 5 m on the 17 mm, switch to the 14 mm and choose **Simulate restart**.
+The mockup keeps its test record in memory across simulated restarts
+and displays 2 m. Switch back to the 17 mm to restore 5 m.
+Repeat with 3 m and the partial synthetic profile to try a missing row.
+Starting Snap at 2 m keeps the pending value. Explicitly choosing 2 m
+in AF/MF replaces it.
 
-The matching SD profile takes priority over BIN for that lens only.
-**SNAP·TEST** marks the status and **TEST** marks both distance controls.
+Select **M.Zuiko Digital 17 mm f/1.8 · SD test profile** to try all seven
+simulated rows. The matching SD profile takes priority over BIN for
+that lens only.
+**SNAP TEST** marks the status and **TEST** marks both distance controls.
 Missing SD rows stay grey. On an unsupported mounted lens, pressing
 Fn1 to enable Snap shows **Lens not supported** and leaves Snap off.
 Only **Fn1** dismisses this notice. Release it and press again to retry.

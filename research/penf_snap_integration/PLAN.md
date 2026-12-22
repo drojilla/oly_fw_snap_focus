@@ -9,9 +9,9 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 645 scenarios (8,174 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (9,590 raw events). |
-| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 276 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) uses English for every stock menu language. |
-| 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 45 workflow frames, 8 lock frames, 8 lens frames, 7 shooting frames and 70 preset frames. The console demo produced 26 frames. |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 652 scenarios (8,923 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (10,329 raw events). |
+| 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 284 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) uses English for every stock menu language. |
+| 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 47 workflow frames, 8 lock frames, 8 lens frames, 9 shooting frames and 70 preset frames. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
 
 [The first Snap target](variants/README.md) uses stock COLOR. HSL remains
@@ -30,10 +30,10 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 76,677 histories per adapter, including [profile selection and shooting conflicts](#round-thirty-five-digest-changes), [withdrawal during editing](#round-thirty-four-digest-changes), [lens changes and grey presets](#round-thirty-three-digest-changes), [setup from Unavailable](#round-thirty-two-digest-changes), [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 76,725 histories per adapter, including [cold starts, restart and grey setup](#round-thirty-six-digest-changes), [profile selection and shooting conflicts](#round-thirty-five-digest-changes), [withdrawal during editing](#round-thirty-four-digest-changes), [lens changes and grey presets](#round-thirty-three-digest-changes), [setup from Unavailable](#round-thirty-two-digest-changes), [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
-In `guarded_preferences`, the harness replays 55 events on the synthetic
+In `guarded_preferences`, the harness replays 57 events on the synthetic
 Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
@@ -43,9 +43,9 @@ and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The current integration record
-comes from the [round thirty-five native run](#round-thirty-five-digest-changes).
+comes from the [round thirty-six native run](#round-thirty-six-digest-changes).
 
-The [runner](verify.py) discovers 245 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 246 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 The isolated controller replay uses synthetic memory only.
@@ -53,10 +53,127 @@ The [full report](integration-evidence.json)
 and [stock report](stock-evidence.json) contain hashes and counts.
 
 The full view counts require the pinned UI. If the vendored file is
-missing, the runner still verifies the 138 frame records from 14 scenarios.
+missing, the runner still verifies the 142 frame records from 14 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round thirty-six digest changes
+
+**PEN-F E122 stock 3.1 build 3101 at `66b8c23`.** On restart, the
+offline body starts Off at 2 m. A saved distance, including infinity,
+waits for the first profile containing that exact row. A further restart
+or a grey choice preserves it. A new accepted choice supersedes it.
+Validate setup before applying the button assignment, distance or
+record. A grey confirmation still withdraws the attempt. The host
+models storage in memory. The isolated controller only sees eligible
+rows and selection events. No persistent slot is qualified.
+
+**Shooting.** State and missing event levels default to 12 (unknown).
+Fn1 before the first valid SAFETY sample refuses. The transport fixtures
+supply an explicit drained sample and clearance. While Off without a
+notice, ordered shooting messages, escaped work or incomplete drain
+silently invalidate the evidence. An active selection or a visible
+refusal becomes Unavailable. C4 still rejects malformed inputs. Follow
+the [recovery sequence](CONTROLLER.md#touch-shutter-and-focus-bracketing)
+before starting again.
+
+The [static study](../penf_snap_focus/TOUCH-STUDY.md#what-the-three-modes-select)
+identifies 427 = 2 as ON_UNSHOT and shows frame and AF actions. The
+[bracket probe](../penf_snap_focus/TOUCH-MECHANISM.md#focus-bracketing-with-427-off)
+exercises current and LIVE 427 at zero. With 864 enabled and prior
+state 12, 57 and 59 remain possible. Release with 427 = 2 remains
+**unknown**. Refuse both nonzero modes with the touch notice, ahead
+of the bracket notice. Even 427 Off needs independent exclusion and
+drain. No setting is written.
+
+**Display.** Both prototypes and all LCD/EVF views use **SNAP TEST**.
+The space has a candidate in all 34 surveyed indexes. English SD
+labels and offsets still cost 34 bytes. Chromium checked 284 views
+at each of 320, 420 and 820 px, including selected distances and green
+controls. The [standalone mockup](../../docs/focus/pen-f/prototype/snap-flow.html)
+offers an SD test profile with seven synthetic rows for the 17 mm f/1.8.
+A separate local Chromium check at 320, 420, 820 and 1,280 px covered
+the status and editor tags, horizontal bounds, 5 m restoration and
+the touch AF refusal. Follow the [mockup steps](../../docs/focus/pen-f/SNAP_FLOW.md#grey-presets)
+to repeat these observations. No card or physical lens was used.
+
+**Oracles.** The [readiness replay](readiness/PLAN.md#round-thirty-six)
+agrees on all 5,051 histories and 54,190 events per path across the
+controller, session, body, reference and GNU MN10300. The replay uses
+8,678 distinct GNU inputs and 510,151 follow-up inputs per host. The
+[input contract](CONTRACT-ORACLE.md#round-thirty-six) agrees on 76,725
+histories and 324,592 steps per adapter. The button oracle covers 28
+new cold restores with grey setup and 54 histories holding Fn2 across
+a shooting observation. The paired generators retain 112,048 anomalies
+and 129,760 releases per adapter. No divergence under C1–C5, B4 or R1–R4.
+
+**Modeled execution.** The controller grew from 2,463 to 2,485 bytes.
+State and event sizes remain 108 and 80 bytes. GNU libsim matched 652
+scenarios, 8,923 events, 2,692 routing cases and 142 frames. Identical
+state and event pairs reuse their GNU result within a run. The 215 stock
+observations, 24 HSL hashes and 1,105 saved transport results are unchanged.
+All 788 regression checks passed. Only the protected preference digest
+changed. The 57 events now check the 2 m fallback and restoration of
+infinity after remount. The read-only bank snapshot stayed intact.
+Both native display paths were replayed after the final UI changes.
+
+**Static budget.** The [compact study](code_space/README.md#two-sd-alternatives-for-review)
+still measures 1,786 bytes inline. Both compact copies matched the model
+on 35,115 calls each with 5,323 distinct GNU inputs. The BIN estimate
+leaves 1,492 bytes overall. SD leaves 456 overall and exceeds section 8
+by 360. The two alternatives move the parser to section 3 or 5 and move
+one text group in the opposite direction. Their minimum margins are 32
+and 20 bytes. They are arithmetic proposals only. No layout changed.
+Observation costs, concurrent availability, physical safety and display
+delivery remain open. No firmware, boot, update, calibration or HSL
+behavior changed. No physical tests were run.
+
+**Probe comparisons.** Calibration loading, touch bracketing and code
+space matched the pinned reports byte for byte. Relative to `66b8c23`,
+only the controller size, hash and dependent subtotals changed in the
+calibration loading measurements. The code space study preserves stock
+supply, all 30 observation windows, writable estimates and layout costs.
+
+| SHA-256 prefix | At `66b8c23` | Round thirty-six |
+| --- | --- | --- |
+| Controller source | `dc1bdf011a7d` | `7fac11f7b71f` |
+| Controller emitter | `813f581b1ca1` | `d65d168c3aba` |
+| Shared controls | `743abd076ce2` | `84975cdb58b3` |
+| Session | `b6df4b8c4771` | `0f0a037a0a97` |
+| Body | `cc21adcecc68` | `778a83b50281` |
+| Reference | `558a515f8ea4` | `87f2126e61e1` |
+| Readiness oracle | `8a07fbfbaeda` | `2500a563a762` |
+| Readiness coverage | `77a3e1c19fc4` | `4ff68d334e96` |
+| Button oracle | `9ccd7aa275f5` | `7866ce576757` |
+| Contract oracle | `0b8e9a1520d8` | `4deb4cbccb3a` |
+| Calibration loading | `672b3b714755` | `eff86d9d155f` |
+| Touch bracket | `ba855c829465` | `ba855c829465` |
+| Standalone mockup | `685c5f3737ea` | `84a4206dd3ee` |
+| UI source | `43e0964ffbdd` | `73a5e9b1df99` |
+| Integration evidence | `98f678dece94` | `e437e9ac4448` |
+| Code space probe | `10002c3ea955` | `fe1b253495a9` |
+| Code space evidence | `0854d451d1d9` | `edf61c1e8e98` |
+
+### Reproduce round thirty-six
+
+With the [pinned inputs](../../REPRODUCING.md), run serially from the
+repository root. The offline suite includes the focus and integration
+checks. For local viewport checks, supply a Chromium executable with
+`--browser PATH` to `verify.py`.
+
+```sh
+lab=research/penf_snap_integration
+focus=research/penf_snap_focus
+sh "$focus/run_focus_checks.sh" --compare
+python3 -B "$focus/touch_bracket/probe.py" --compare
+python3 -B "$focus/calibration_loading/probe.py" --compare
+python3 -B "$lab/test_readiness.py" --native
+python3 -B "$lab/test_records.py" --native
+python3 -B "$lab/verify.py" --native
+python3 -B "$lab/code_space/probe.py" --compare
+python3 -B tools/ci_offline.py
+```
 
 ## Round thirty-five digest changes
 
@@ -70,7 +187,7 @@ supported**. A remount invalidates the previous selection.
 
 **Profiles and display.** A qualified SD record replaces BIN only for
 its exact identity. Absent SD rows stay absent. Both adapters label
-the status **SNAP·TEST** and mark the menu and strip **TEST**. The
+the status **SNAP TEST** and mark the menu and strip **TEST**. The
 [host file proposal](../penf_snap_focus/calibration_loading/README.md#file-proposal-and-failure-policy)
 requires an independent verifier. No card reader or trust service is
 bound. All Snap notices are English across the 34 stock menu IDs.
@@ -112,9 +229,8 @@ leaves 1,492 in total and 32 in the tightest section. Adding SD leaves
 456 in total but exceeds section 8 by 360. Neither layout qualifies
 for use. Both compact copies matched the model on 32,781 calls each,
 including 5,231 distinct GNU inputs. All English notices have candidate
-glyphs. None of the 34 surveyed indexes includes U+00B7 in **SNAP·TEST**.
-The desktop preview retains the requested dot. Its physical rendering
-and any additional cost remain open. The stock HSL behavior and boot,
+glyphs. None of the 34 surveyed indexes included the former separator
+U+00B7. Round thirty-six uses a space. Physical rendering remains open. The stock HSL behavior and boot,
 update and calibration paths are unchanged.
 
 **Probe comparisons.** The calibration loading, menu trace and touch

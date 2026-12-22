@@ -54,6 +54,9 @@ class Trace:
         self.history.append((event, expected))
         return expected
 
+    def drained_off(self):
+        self.send(Op.SAFETY, levels=0, now=self.now)
+
     def begin(self, mm=2000, target=100, tolerance=1, **changes):
         mm = INFINITY if mm is None else mm
         args = dict(mm=mm, calibration_session=self.oracle.session, calibration_mm=mm,
@@ -87,6 +90,7 @@ class Trace:
 def mounted(native=False):
     tr = Trace(native=native)
     tr.send(Op.ATTACH, value=127)
+    tr.drained_off()
     tr.send(Op.SWITCH)
     return tr
 
@@ -118,6 +122,7 @@ def availability_checks(native):
         for mask in (0, 1 << i, 127 ^ (1 << i), 255):
             tr = Trace(native=native)
             tr.send(Op.ATTACH, value=mask)
+            tr.drained_off()
             tr.send(Op.SWITCH)
             tr.begin(mm)
             ready_path(tr, 100)
@@ -194,7 +199,7 @@ def invalid_checks(native):
         tr.begin()
         ready_path(tr, 100)
         tr.send(op, value=value, pulse=value)
-        tr.send(Op.CALLBACK, session=1, attempt=3, query=6)
+        tr.send(Op.CALLBACK, session=1, attempt=4, query=7)
         yield tr.finish(expected)
 
 
@@ -317,7 +322,7 @@ def replacement_checks(native):
         tr.send(Op.CALLBACK)
         tr.finish("ready")
         tr.begin(500)
-        tr.send(old, attempt=3, query=old_id, value=1, pulse=102)
+        tr.send(old, attempt=4, query=old_id, value=1, pulse=102)
         yield tr.finish("pending")
     for late in (Op.ACK, Op.STOP, Op.QUERY, Op.CALLBACK, Op.SLOT, Op.RETRY, Op.TICK):
         tr = mounted(native)
@@ -365,8 +370,8 @@ def boundary_checks(native):
         tr = mounted(native)
         tr.begin()
         ready_path(tr, 100)
-        tr.send(Op.TICK, seq=12)
-        tr.send(Op.SLOT, seq=seq, pulse=pulse, now=now)
+        tr.send(Op.TICK, seq=13)
+        tr.send(Op.SLOT, seq=seq + 1, pulse=pulse, now=now)
         tr.finish(result)
         tr.send(Op.TICK)
         yield tr.finish(result if now != 99 else "timeout")
@@ -377,9 +382,10 @@ def boundary_checks(native):
             ready_path(tr, 100)
             tr.send(Op.CALLBACK, now=now, value=1, **source)
             yield tr.finish(expected)
-    for session in (0x7FFFFFFE, 0x80000000, UINT_MAX - 9):
+    for session in (0x7FFFFFFE, 0x80000000, UINT_MAX - 10):
         tr = Trace(native=native)
         tr.send(Op.ATTACH, value=127, seq=session, now=UINT_MAX - 9)
+        tr.drained_off()
         tr.send(Op.SWITCH)
         tr.begin(None, 65535, 65535, deadline=UINT_MAX)
         ready_path(tr, 0)
@@ -400,7 +406,7 @@ def boundary_checks(native):
             tr.begin()
             ready_path(tr, pulse)
             tr.send(Op.MOVEMENT)
-            tr.send(Op.CALLBACK, query=6)
+            tr.send(Op.CALLBACK, query=7)
             if prior:
                 tr.send(Op.STOP, value=1)
             tr.send(Op.QUERY)
@@ -423,7 +429,7 @@ def interruption_checks(native):
             tr.send(op, **args)
             result = "ready" if "session" in overrides else expected
             tr.finish(result)
-            tr.send(Op.CALLBACK, session=1, attempt=3, query=6)
+            tr.send(Op.CALLBACK, session=1, attempt=4, query=7)
             yield tr.finish(result)
 
     for changes, expected in ((dict(attempt=2), "ready"), (dict(now=8), "unavailable"),
@@ -487,6 +493,7 @@ def clearance_checks(native):
     for first in (1, 0x7FFFFFFC, UINT_MAX - 20):
         tr = Trace(native=native)
         tr.send(Op.ATTACH, value=127, seq=first)
+        tr.drained_off()
         tr.send(Op.SWITCH, seq=first + 3)
         tr.send(Op.DISABLE, seq=first + 5)
         tr.send(Op.SWITCH, seq=first + 2, value=1)
@@ -495,6 +502,7 @@ def clearance_checks(native):
         tr.send(Op.LOST, seq=first)
         tr.finish("unavailable")
         tr.send(Op.ATTACH, value=127)
+        tr.drained_off()
         tr.send(Op.SWITCH)
         tr.send(Op.LOST, session=first, seq=first + 4)
         tr.begin()
@@ -522,9 +530,10 @@ def remount_checks(native):
                 raise AssertionError("Uncertain mount retained identity or clearance")
         tr.send(Op.ATTACH, value=127)
         mount = tr.oracle.session
+        tr.drained_off()
         tr.send(Op.SWITCH, session=previous)
         tr.send(Op.SWITCH, seq=mount)
-        tr.send(Op.CALLBACK, session=previous, attempt=3, query=6)
+        tr.send(Op.CALLBACK, session=previous, attempt=4, query=7)
         tr.begin()
         tr.finish("unavailable")
         tr.send(Op.SWITCH)
@@ -549,7 +558,7 @@ def mode_checks(native):
             raise AssertionError(("Mode indication retained ownership or moved sequence", op))
         if bool(tr.oracle.session) != (op != Op.SLEEP):
             raise AssertionError(("Unexpected mount after mode indication", op))
-        tr.send(Op.CALLBACK, session=1, attempt=3, query=6)
+        tr.send(Op.CALLBACK, session=1, attempt=4, query=7)
         tr.finish("off")
         tr.send(Op.PHOTO, seq=10)  # A stale return cannot settle the transition.
         tr.send(Op.DISABLE)
@@ -559,6 +568,7 @@ def mode_checks(native):
         tr.begin()
         tr.finish("unavailable")
         tr.send(Op.PHOTO)
+        tr.drained_off()
         tr.begin()
         tr.finish("unavailable")
         tr.send(Op.SWITCH)
@@ -579,17 +589,17 @@ def afl_checks(native):
                 seq = dict(missing=None, late=2, tied=tr.oracle.last_seq,
                            ordered=tr.oracle.last_seq + 1, old_mount=1, reverse=0)[source]
                 tr.send(Op.AFL_ON, seq=seq, session=999 if source == "old_mount" else 1,
-                        attempt=3, now=1 if source == "reverse" else tr.now)
+                        attempt=4, now=1 if source == "reverse" else tr.now)
             if i < len(steps):
-                tr.send(steps[i], attempt=3 if i == 0 else 4, query=7, echo=400,
+                tr.send(steps[i], attempt=4 if i == 0 else 5, query=8, echo=400,
                         value=int(steps[i] == Op.STOP), pulse=100, reply_pulse=100,
                         copied=2 if steps[i] == Op.ACK else 4, upper_count=4)
             expected = "unavailable" if i >= gap else "ready" if i >= 6 else "pending"
             if tr.oracle.status != expected:
                 raise AssertionError((gap, source, i, tr.history))
         tr.send(Op.AFL_ON, seq=None)
-        tr.send(Op.RETRY, attempt=4)
-        tr.send(Op.CALLBACK, attempt=4, query=7)
+        tr.send(Op.RETRY, attempt=5)
+        tr.send(Op.CALLBACK, attempt=5, query=8)
         yield tr.finish("unavailable")
 
     for interruption in (Op.DISABLE, Op.ATTACH, Op.SLEEP, Op.LOST):
@@ -600,6 +610,7 @@ def afl_checks(native):
         if interruption in (Op.SLEEP, Op.LOST):
             tr.send(Op.PHOTO)
             tr.send(Op.ATTACH, value=127)
+        tr.drained_off()
         tr.send(Op.FOCUS_CLEAR, seq=2)
         tr.send(Op.FOCUS_CLEAR, session=999)
         tr.send(Op.SWITCH)
@@ -634,10 +645,34 @@ def mixed_checks(native):
 
 
 def safety_checks(native):
+    tr = Trace(native=native)
+    tr.send(Op.ATTACH, value=127)
+    tr.send(Op.SWITCH)
+    tr.begin(value=1)
+    tr.finish("unavailable")
+    tr.drained_off()
+    tr.begin(value=1)
+    tr.finish("unavailable")
+    tr.send(Op.SWITCH)
+    tr.begin(value=1)
+    ready_path(tr, 100)
+    yield tr.finish("ready")
+
+    for message in (0, 2, 57, 58, 59, 69):
+        tr = mounted(native)
+        tr.send(Op.SAFETY, levels=0 if message else 12, value=message)
+        tr.finish("off")
+        tr.drained_off()
+        tr.send(Op.FOCUS_CLEAR)
+        tr.send(Op.SWITCH)
+        tr.begin(value=1)
+        yield tr.finish("pending")
+
     for levels in range(13):
         for active in (False, True):
             tr = Trace(native=native)
             tr.send(Op.ATTACH, value=127, sd=1)
+            tr.drained_off()
             tr.send(Op.SWITCH)
             if active:
                 tr.begin()
@@ -646,9 +681,9 @@ def safety_checks(native):
             if not active:
                 tr.send(Op.SWITCH)
                 tr.begin(value=1)
-            if levels in (1, 4, 7, 10):
+            if levels in (1, 2, 4, 5, 7, 8, 10, 11):
                 expected = "touch_shutter"
-            elif levels in (6, 8, 9, 11):
+            elif levels in (6, 9):
                 expected = "focus_bracketing"
             elif levels == 12 or (active and levels):
                 expected = "unavailable"
@@ -668,7 +703,7 @@ def safety_checks(native):
         tr.begin()
         ready_path(tr, 100)
         tr.send(Op.TICK)
-        tr.send(Op.SAFETY, value=message, seq=sequence)
+        tr.send(Op.SAFETY, levels=0, value=message, seq=sequence)
         tr.send(Op.CALLBACK)
         yield tr.finish("unavailable")
 

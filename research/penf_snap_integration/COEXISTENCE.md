@@ -137,7 +137,8 @@ The stock copies preserve these bytes. Neither group executes the HSL
 extension or writes persistent camera settings.
 
 Between the nine stores and the reverse recalls, [`protected_preferences()`](isolation.py)
-replays 55 events from a seven-distance cycle, a C4 override and a restart.
+replays 57 events covering a safety sample, a seven-distance
+cycle, a C4 override, restart at 2 m and restoration of infinity on remount.
 For each `guarded_preferences` call the harness adds a read-only copy of
 the saved banks to the [synthetic controller map](native_controller.py),
 checks the returned state and verifies the captured bank digest. The

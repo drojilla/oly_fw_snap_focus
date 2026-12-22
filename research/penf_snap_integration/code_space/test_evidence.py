@@ -14,7 +14,7 @@ class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "0854d451d1d99094cb2f8b41a08b9cd66184f00ec42c9dd692c7b432f388f2c1":
+        if sha256(raw).hexdigest() != "edf61c1e8e986188c13dbe321c84b56574f8fd74c369e31c48a17aa8b7f63d90":
             raise ValueError("Unexpected code space evidence")
         cls.report = json.loads(raw)
         cls.stock = cls.report["supply"]
@@ -93,24 +93,24 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual([hit[2] for hit in hits], [5, 9, 17, 21, 25])
 
     def test_copy_and_differential(self):
-        self.assertEqual(self.sizes["baseline"]["size"], 2463)
+        self.assertEqual(self.sizes["baseline"]["size"], 2485)
         self.assertEqual(self.sizes["variants"]["inline"]["size"], 1786)
         self.assertEqual(self.sizes["variants"]["table"]["size"], 1673)
         self.assertEqual(self.sizes["variants"]["table"]["ro_bytes"], 88)
         self.assertEqual(self.sizes["baseline"]["event_bytes"], 80)
         self.assertEqual(self.sizes["baseline"]["state_bytes"], 108)
         split = self.sizes["split"]
-        self.assertEqual(split["first"] + split["second"], 2463)
+        self.assertEqual(split["first"] + split["second"], 2485)
         self.assertEqual(split["direct_extra"], 2 * split["crossings"])
         self.assertLess(split["shared_extra"], split["direct_extra"])
         replay = self.report["differential"]
         self.assertEqual((replay["scenarios"], replay["events"], replay["display_frames"],
-                          replay["routing"]), (645, 8174, 138, 2692))
+                          replay["routing"]), (652, 8923, 142, 2692))
         self.assertEqual(set(replay["outcomes"]), {"inline", "table"})
         for row in replay["outcomes"].values():
             self.assertEqual(row["sha256"], replay["model_sha256"])
             self.assertLess(row["max_steps"], 500)
-            self.assertEqual((row["events"], row["distinct_inputs"]), (32781, 5231))
+            self.assertEqual((row["events"], row["distinct_inputs"]), (35115, 5323))
             self.assertGreater(row["events"], replay["events"])
         self.assertEqual(probe.digest(probe.verify.BASELINE.read_bytes()), probe.BASELINE)
         self.assertEqual(probe.measurements(), self.sizes)
@@ -126,11 +126,11 @@ class SpaceStudy(unittest.TestCase):
                          {tag: catalogue.wide(pair.values()) for tag, pair in languages.NOTICES.items()})
         self.assertEqual(glyphs["new_font_bytes"], 0)
         self.assertEqual(glyphs["missing"], {})
-        self.assertEqual(glyphs["sd_missing"], {str(mode): [ord("·")] for mode in range(34)})
+        self.assertEqual(glyphs["sd_missing"], {})
         self.assertEqual(catalogue.wide(catalogue.DISTANCES), 44)
         self.assertEqual(catalogue.MESSAGES[-3:], ("Lens not supported", "Turn off touch shutter",
                                                    "Turn off focus bracketing"))
-        self.assertEqual(catalogue.SD, ("SNAP·TEST", "TEST"))
+        self.assertEqual(catalogue.SD, ("SNAP TEST", "TEST"))
         self.assertEqual(catalogue.costs(), dict(heading=10, messages=244, offsets=16,
                                                  other_states=84, experimental=34))
 
@@ -160,9 +160,27 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(sum(ram["sd_extra"].values()), 572)
         self.assertEqual(ram["qualified_bytes"], 0)
 
+    def test_proposed_sd_moves_preserve_totals(self):
+        plan = self.report["estimates"]["en"]
+        costs = plan["low"]
+        sizes = {**costs["ro"], **costs["sd_ro"], **costs["sd_code"]}
+        hybrid = plan["hybrid"]["sections"]
+        for parser, pool, names, expected in (
+                ("3", "5", ("messages", "offsets"), (92, 52, 44, 32, 56, 80, 100)),
+                ("5", "3", ("other_states", "labels", "experimental"), (92, 52, 80, 32, 20, 80, 100))):
+            margins = {key: row["slack"] for key, row in hybrid.items()}
+            for source, target, items in (("8", parser, ("parser",)), (parser, pool, names)):
+                for name in items:
+                    self.assertIn(name, hybrid[source]["items"])
+                    cost = (sizes[name] + 3) & ~3
+                    margins[source] += cost
+                    margins[target] -= cost
+            self.assertEqual(tuple(margins[key] for key in sorted(margins)), expected)
+            self.assertEqual(sum(margins.values()), plan["hybrid"]["slack"])
+
     def test_local_shortage_cannot_borrow_aggregate_margin(self):
         capacity = {row["section"]: row["budget"]["interior"] for row in self.rows if row["budget"]}
-        plan = budget.layout(capacity, 2463, False)
+        plan = budget.layout(capacity, 2485, False)
         self.assertGreater(plan["slack"], 0)
         self.assertLess(plan["sections"]["8"]["slack"], 0)
         self.assertFalse(plan["arithmetic_fit"])

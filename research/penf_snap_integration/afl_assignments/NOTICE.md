@@ -208,9 +208,9 @@ The probe checks both English notices against each active font.
 See [stock OSD constraints](../../../docs/tooling/pen-f/RESOURCES.md).
 
 The [English stock font check](../code_space/README.md#owner-language-policy-of-2026-12-22)
-covers all notice letters. The separate SD status tag lacks a candidate
-for U+00B7 in every surveyed index. Its middle dot still needs a
-qualified display path.
+covers all notice letters. All 34 indexes also cover **SNAP TEST** with a
+space. The former separator U+00B7 was absent in every surveyed index.
+Physical rendering remains unverified.
 
 ## Proposed catalogue and fallback
 

@@ -11,7 +11,7 @@ from lock_checks import (check_routed_case, fixtures, lock_matrix, lock_recovery
                          synthetic_locks)
 from protocol import Op, STATE_WORDS
 from traces import mounted, ready_path
-from workflow import PROFILES, SUPPORTED, fixture, tap
+from workflow import drained_off, PROFILES, SUPPORTED, fixture, tap
 from snap_focus_locks import Binding, Decision, notice_asset
 from snap_focus_session import SnapFocusSession
 
@@ -20,14 +20,14 @@ DATA = json.loads((HERE / "afl_assignments/evidence.json").read_bytes())
 class Interruptions(unittest.TestCase):
     def test_late_escaped_request_retires_selection_and_blocks_restart(self):
         self.assertEqual(STATE_WORDS.size, 108)
-        for seq in (None, 0, -1, True, 3, 9, 10, 11, 1 << 32):
+        for seq in (None, 0, -1, True, 4, 10, 11, 12, 1 << 32):
             tr = mounted()
             tr.begin()
             ready_path(tr, 100)
             tr.send(Op.TICK)
             tr.send(Op.AFL_ON, seq=seq, session=999, attempt=999)
-            self.assertEqual(tr.oracle.last_seq, 11 if seq == 11 else 10)
-            self.assertEqual(tr.oracle.switch_seq, 2)
+            self.assertEqual(tr.oracle.last_seq, 12 if seq == 12 else 11)
+            self.assertEqual(tr.oracle.switch_seq, 3)
             tr.finish("unavailable")
             tr.send(Op.DISABLE)
             tr.send(Op.SWITCH)
@@ -108,7 +108,9 @@ class LockRouting(unittest.TestCase):
         self.edge(self.focus, 2, generation=2)
         self.body.restart()
         self.assertFalse(self.edge(self.focus, 3, generation=2, edge="up").consumed)
-        self.body.manual(self.body.attach(SUPPORTED, PROFILES), False, sequence=4)
+        mount = self.body.attach(SUPPORTED, PROFILES)
+        drained_off(self.body)
+        self.body.manual(mount, False, sequence=4)
         self.body.start()
         self.edge(self.focus, 5, generation=5)
         self.assertEqual(self.edge(self.exposure, 6, edge="up", generation=2), Decision(withdraw=True))
@@ -170,7 +172,9 @@ class LockRouting(unittest.TestCase):
         self.body.open_setup()
         self.assertIsNone(notice.paint(1401))
         self.body.restart()
-        self.body.manual(self.body.attach(SUPPORTED, PROFILES), False, sequence=8)
+        mount = self.body.attach(SUPPORTED, PROFILES)
+        drained_off(self.body)
+        self.body.manual(mount, False, sequence=8)
         self.body.start()
         self.edge(self.focus, 9, generation=9, ui_ms=0)
         self.assertEqual(self.body.display(ui_ms=999).notice, "AFL blocked")
@@ -326,6 +330,7 @@ class EdgeCases(unittest.TestCase):
     def test_preassigned_movie_afl_is_suppressed_during_selection(self):
         session = SnapFocusSession("S-AF", assigned=True)
         lens = session.observe_lens(SUPPORTED, PROFILES)
+        drained_off(session)
         session.manual_switch(lens, 1, False)
         session.bind_lock(0x50, Binding(9))
         session.key_event(0x5C, now=2, deadline=100, sequence=2, generation=2, tolerance=1,
@@ -355,7 +360,7 @@ class EdgeCases(unittest.TestCase):
             self.assertEqual(body.status, "unavailable")
             self.assertEqual((body.key_clock, body.switch_clock, body.trace.oracle.last_seq), original)
             body.lock_edge(0x94, Binding(7, profile=0), sequence=2, generation=2)
-            body.observe(Op.CALLBACK, attempt=3, query=6)
+            body.observe(Op.CALLBACK, attempt=4, query=7)
             self.assertEqual(body.status, "unavailable")
 
     def test_dead_display_or_lost_continuity(self):
@@ -375,9 +380,9 @@ class EdgeCases(unittest.TestCase):
         for word in ("now", "copy_ok", "pulse", "queued", "finished"):
             tr = mounted()
             tr.native = True
-            expected = State(status=Status.PENDING, session=1, last_seq=3, clear=1,
-                             attempt=3, field=400, target=100, tolerance=1, now=3,
-                             deadline=100, switch_seq=2, clear_at_selection=2)
+            expected = State(status=Status.PENDING, session=1, last_seq=4, clear=1, levels=0, monitored=1,
+                             attempt=4, field=400, target=100, tolerance=1, now=3,
+                             deadline=100, switch_seq=3, clear_at_selection=3)
             altered = replace(expected, **{word: 99})
             with self.subTest(word=word), patch("native_controller.run_event", return_value=altered):
                 with self.assertRaises(AssertionError):
@@ -472,7 +477,7 @@ class EdgeCases(unittest.TestCase):
         body.reconcile_focus()
         body.manual(body.trace.oracle.session, False, sequence=2)
         body.start()
-        body.observe(Op.CALLBACK, attempt=3, query=6)
+        body.observe(Op.CALLBACK, attempt=4, query=7)
         self.assertEqual(body.status, "pending")
         ready_path(body.trace, 100)
         self.assertEqual(body.status, "ready")

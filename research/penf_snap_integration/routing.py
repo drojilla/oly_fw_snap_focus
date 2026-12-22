@@ -8,7 +8,7 @@ from interruption_order import interruption_order
 from lock_checks import (inactive_locks, localized_notices, lock_matrix, lock_recovery, routed_locks,
                          synthetic_locks)
 from protocol import MODE_INDICATIONS, Op
-from workflow import PROFILES, PULSES, acknowledge, fixture, query, require, tap
+from workflow import drained_off, PROFILES, PULSES, acknowledge, fixture, query, require, tap
 from snap_focus_session import SnapFocusSession
 from snap_focus_ui import display_snap
 
@@ -22,6 +22,7 @@ def model_sessions(native=False):
         other = SnapFocusSession(mode, assigned=assigned)
         identity = body.attach(SUPPORTED, PROFILES)
         session = other.observe_lens(SUPPORTED, PROFILES)
+        drained_off(body, other)
         body.manual(identity, False, sequence=1)
         other.manual_switch(session, 1, False)
         steps = []
@@ -88,6 +89,7 @@ def clock_failures(native=False):
         identity = body.attach(SUPPORTED, PROFILES)
         session = other.observe_lens(SUPPORTED, PROFILES)
         check(1, False, mode, "off")
+        drained_off(body, other)
         body.manual(identity, False, sequence=2)
         other.manual_switch(session, 2, False)
         check(2, False, mode, "off")
@@ -149,6 +151,7 @@ def early_indications(native=False):
         body = fixture(native, mode="C-AF")
         session = SnapFocusSession("C-AF", assigned=True)
         lens = session.observe_lens(SUPPORTED, PROFILES)
+        drained_off(session)
         session.manual_switch(lens, 1, False)
         raw, logical = KEYS["CUSTOM_KEY"]
 
@@ -194,6 +197,7 @@ def early_indications(native=False):
             body.attach(SUPPORTED, PROFILES)
             lens = session.observe_lens(SUPPORTED, PROFILES)
         require(session.manual is None and not body.trace.oracle.clear, op)
+        drained_off(body, session)
         body.manual(body.trace.oracle.session, False, sequence=12)
         session.manual_switch(lens, 12, False)
         require(tap_both(13) and body.status == engine.state(14) == "pending", op)
@@ -235,14 +239,20 @@ def preference_lifecycle(native=False):
     for mm in PULSES:
         store = DistanceStore()
         body = Body(native=native, store=store, assigned=True)
-        body.manual(body.attach(SUPPORTED, PROFILES), False, sequence=1)
+        lens = body.attach(SUPPORTED, PROFILES)
+        drained_off(body)
+        body.manual(lens, False, sequence=1)
         tap(body, "CUSTOM_KEY")
         body.select(mm)
         require(body.active and body.distance == mm, "Preference change")
         body.change_mode("C-AF", bank="C1")
         body.enter("hsl")
         body.restart()
-        require(body.status == "off" and not body.assigned and body.distance == mm, "Restart")
+        require(body.status == "off" and not body.assigned and body.distance == 2000, "Restart")
+        body.attach(SUPPORTED, [p for p in PROFILES if p.preset_mm != mm])
+        require(body.distance == 2000 and store.read() == mm, "Missing saved row")
+        body.attach(SUPPORTED, PROFILES)
+        require(body.distance == mm and not body.active, "Deferred restore")
         fresh = Body(native=native, store=store)
         require(fresh.distance == 2000 and fresh.lens is None and not fresh.active, "Fresh body")
         fresh.attach(SUPPORTED, PROFILES)

@@ -49,6 +49,7 @@ def key(code, now, distance):
 
 
 identity = session.observe_lens("fixture", FIXTURE)
+session.controller.safety(0)
 session.manual_switch(identity, 1, False)
 frame(1, "Lens attached. Snap is off.", "Off")
 _, first = key(FN1_PRESS, 2, 2000)
@@ -82,6 +83,7 @@ for name in ("Transfer error", "Timeout", "Position mismatch", "Retry"):
     session = SnapFocusSession("S-AF", assigned=True)
     controller = session.controller
     identity = session.observe_lens("fixture", FIXTURE)
+    session.controller.safety(0)
     session.manual_switch(identity, 1, False)
     _, target = key(FN1_PRESS, 2, 2000)
     key(FN1_RELEASE, 3, 2000)
@@ -125,6 +127,7 @@ frames = scenarios["Bank change"] = []
 session = SnapFocusSession("S-AF", assigned=True)
 controller = session.controller
 identity = session.observe_lens("fixture", FIXTURE)
+session.controller.safety(0)
 session.manual_switch(identity, 1, False)
 _, target = key(FN1_PRESS, 2, 2000)
 key(FN1_RELEASE, 3, 2000)
@@ -150,6 +153,7 @@ frames = scenarios["Shared position update"] = []
 session = SnapFocusSession("S-AF", assigned=True)
 controller = session.controller
 identity = session.observe_lens("fixture", FIXTURE)
+session.controller.safety(0)
 session.manual_switch(identity, 1, False)
 _, target = key(FN1_PRESS, 2, 2000)
 key(FN1_RELEASE, 3, 2000)
@@ -179,6 +183,7 @@ for name, attempts, callback, accepted in (
     session = SnapFocusSession("S-AF", assigned=True)
     controller = session.controller
     identity = session.observe_lens("fixture", FIXTURE)
+    session.controller.safety(0)
     session.manual_switch(identity, 1, False)
     _, target = key(FN1_PRESS, 2, 2000)
     key(FN1_RELEASE, 3, 2000)
@@ -221,6 +226,7 @@ frames = []
 session = SnapFocusSession("S-AF", assigned=True)
 sd = LensProfile("fixture", tuple(row for row in FIXTURE[0].rows if row.preset_mm != 3000), source="SD")
 identity = session.observe_lens("fixture", (*FIXTURE, sd))
+session.controller.safety(0)
 session.manual_switch(identity, 1, False)
 key(FN1_PRESS, 2, 2000)
 key(FN1_RELEASE, 3, 2000)

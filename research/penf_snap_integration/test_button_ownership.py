@@ -11,7 +11,7 @@ from controls import CHANGES, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS, PLAY_P
 from lock_checks import fixtures
 from protocol import Op
 from readiness.adapter_inputs import check_adapters
-from workflow import PROFILES, PULSES, SUPPORTED, synthetic_lenses
+from workflow import drained_off, LENSES, PROFILES, PULSES, SUPPORTED, synthetic_lenses
 from snap_focus_locks import Binding, Decision
 from snap_focus_controller import SafetySnapshot
 from snap_focus_session import SnapFocusSession
@@ -102,6 +102,7 @@ class ButtonRegressions(unittest.TestCase):
         b.live_strip = s.live_strip = True
         b.attach(SUPPORTED, PARTIAL_ROWS.values(), input_sequence=3)
         s.observe_lens(SUPPORTED, PARTIAL_ROWS.values(), input_sequence=3, remount=True)
+        drained_off(*pair)
         clear(pair, 4)
         self.assertTrue(send(pair, FN, 5, 5))
         self.assertTrue(send(pair, FN, 6, 5, "up"))
@@ -154,6 +155,7 @@ class ButtonRegressions(unittest.TestCase):
                 pair = body, session
                 lens = body.attach(SUPPORTED, rows.values())
                 session.observe_lens(SUPPORTED, rows.values())
+                drained_off(*pair)
                 body.manual(lens, True, sequence=3)
                 session.manual_switch(session.session, 3, True)
 
@@ -351,19 +353,64 @@ class ButtonHistories(unittest.TestCase):
         self.assertEqual((model.fault, actual), (anomaly, expected))
         compare(pair, model, KEYS)
 
+    def test_cold_restore_and_grey_assignment(self):
+        for mm, assigned, source in product(DISTANCES, (False, True), ("BIN", "SD")):
+            with self.subTest(mm=mm, assigned=assigned, source=source):
+                store = DistanceStore()
+                store.save(mm)
+                saved = store.record
+                b = Body(assigned=assigned, store=store)
+                s = SnapFocusSession("S-AF", assigned=assigned,
+                                     preference={"version": 1, "distance_mm": mm})
+                pair = b, s
+                rows = tuple(p for p in PROFILES if p.preset_mm != mm)
+                table = (replace(LENSES[0], source=source, rows=rows),)
+                model = Oracle("off", assigned, 0, cleared=False, saved=(mm,))
+                b.attach(SUPPORTED, table, input_sequence=1)
+                s.observe_lens(SUPPORTED, table, input_sequence=1)
+                model.mount(1, tuple(d for d in DISTANCES if d != mm), source)
+                compare(pair, model, KEYS)
+
+                def tap(key):
+                    n = model.clock + 1
+                    self.deliver(pair, model, key, n, n, "down")
+                    self.deliver(pair, model, key, n + 1, n, "up")
+
+                # A switch alone cannot clear the cold gate, even for an available row.
+                clear(pair, 2)
+                model.clock = 2
+                tap(FN)
+                self.assertEqual(model.status, "unavailable" if assigned else "off")
+                for adapter in pair:
+                    adapter.open_setup()
+                model.open()
+                tap("DOWN_KEY")
+                for _ in range((DISTANCES.index(mm) - 3) % len(DISTANCES)):
+                    tap("RIGHT_KEY")
+                tap("DOWN_KEY")
+                tap("RIGHT_KEY")
+                tap("OK_KEY")
+                self.assertEqual((model.assigned, model.distance, store.record), (assigned, 2000, saved))
+                n = model.clock + 1
+                b.attach(SUPPORTED, LENSES, input_sequence=n)
+                s.observe_lens(SUPPORTED, LENSES, input_sequence=n, remount=True)
+                model.mount(n, DISTANCES)
+                compare(pair, model, KEYS)
+                self.assertEqual((b.distance, s.distance, store.record), (mm, mm, saved))
+
     def test_profile_and_safety_inputs_keep_live_press_ownership(self):
         seeds = dict(fixtures(False))
         histories = 0
         for state, source, (touch, bracket, message, pending) in product(
                 ("off", "pending", "ready"), ("BIN", "SD"),
                 [(1, 0, 0, False), (0, 1, 0, False), (1, 1, 0, False),
-                 (2, 0, 0, False), (0, 0, 0, True), *((0, 0, n, False) for n in (57, 58, 59))]):
-            from workflow import LENSES
+                 (2, 0, 0, False), (0, 0, 0, True), *((0, 0, n, False) for n in (2, 57, 58, 59))]):
             b, s = pair = deepcopy(seeds["off"])
             b.assigned = s.assigned = b.live_strip = s.live_strip = True
             rows = LENSES if source == "BIN" else (*LENSES, replace(LENSES[0], source="SD"))
             b.attach(SUPPORTED, rows, input_sequence=3)
             s.observe_lens(SUPPORTED, rows, input_sequence=3, remount=True)
+            drained_off(*pair)
             clear(pair, 4)
             model = Oracle("off", True, 4, strip_mode=True, source=source)
             for a in pair:
@@ -383,7 +430,7 @@ class ButtonHistories(unittest.TestCase):
                                      now=11, stop=stop, sequence=11)
                     model.status = "ready"
                 compare(pair, model, KEYS)
-                self.assertEqual(b.display().label, ("SNAP·TEST" if source == "SD" else "SNAP") + " 2.0 m")
+                self.assertEqual(b.display().label, ("SNAP TEST" if source == "SD" else "SNAP") + " 2.0 m")
             self.deliver(pair, model, "CUSTOM2_KEY", 12, 12, "down")
             model.observation(13, touch=touch, bracket=bracket, message=message, pending=pending)
             for a in pair:
@@ -395,7 +442,7 @@ class ButtonHistories(unittest.TestCase):
             self.deliver(pair, model, FN, 15, 15, "down")
             self.deliver(pair, model, FN, 16, 15, "up")
             histories += 1
-        self.assertEqual(histories, 48)
+        self.assertEqual(histories, 54)
 
     def test_per_lens_choices_and_swap_while_fn2_is_held(self):
         table = synthetic_lenses()
@@ -411,6 +458,7 @@ class ButtonHistories(unittest.TestCase):
                 self.deliver(pair, model, "CUSTOM2_KEY", 5, 5, "down")
                 b.attach(lens, table, input_sequence=6)
                 s.observe_lens(lens, table, input_sequence=6, remount=True)
+                drained_off(*pair)
                 model.mount(6, allowed)
                 compare(pair, model, KEYS)
                 self.assertEqual((model.status, model.picker), ("unavailable", None))
@@ -424,9 +472,10 @@ class ButtonHistories(unittest.TestCase):
                     model = Oracle("off", True, 2, strip_mode=True)
                     b.attach(lens, table, input_sequence=3)
                     s.observe_lens(lens, table, input_sequence=3, remount=True)
+                    drained_off(*pair)
                     model.mount(3, allowed)
                     clear(pair, 4)
-                    model.cleared, model.clock = True, 4
+                    model.cleared, model.clock, model.blocked = True, 4, None
 
                     def tap(key):
                         start = model.clock + 1
@@ -471,6 +520,7 @@ class ButtonHistories(unittest.TestCase):
                     b.live_strip = s.live_strip = not action.startswith("cycle")
                     b.attach(SUPPORTED, rows.values(), input_sequence=3)
                     s.observe_lens(SUPPORTED, rows.values(), input_sequence=3, remount=True)
+                    drained_off(*pair)
                     clear(pair, 4)
                     model = Oracle("off", True, 4, distance=mm, available=tuple(rows),
                                    strip_mode=b.live_strip)
@@ -648,6 +698,7 @@ class ButtonHistories(unittest.TestCase):
         clear(pair, 5)
         body.enter("photo")
         session.set_photo(True)
+        drained_off(*pair)
         clear(pair, 5)
         self.assertEqual(body.status, "unavailable")
         for adapter in pair:

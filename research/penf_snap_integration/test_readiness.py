@@ -339,10 +339,10 @@ class Readiness(unittest.TestCase):
             replay(SETUP + PATH[:-1] + ("clear", callback, "callback"))
 
     def test_late_stop_after_activation(self):
-        replay(SETUP + ("ack", ("query", 6), ("stop", 5), "copy", "callback"))
+        replay(SETUP + ("ack", ("query", 7), ("stop", 6), "copy", "callback"))
 
     def test_ack_overtaken_by_early_stop(self):
-        replay(SETUP + (("stop", 5), ("ack", 4)) + PATH[1:])
+        replay(SETUP + (("stop", 6), ("ack", 5)) + PATH[1:])
 
     def test_multiple_copies_cannot_repair_the_query(self):
         for first in ("short", "copy", "under"):

@@ -11,13 +11,13 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 2,463 bytes regardless of the event. The
+The output is 2,485 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
 | --- | --- |
-| a0 | 108 writable bytes at synthetic `0x20000000`. Initially all zero. |
+| a0 | 108 writable bytes at synthetic `0x20000000`. Initially zero except for `levels` = 12. |
 | a1 | 80 read-only bytes at synthetic `0x21000000`. The host validates types and ranges. |
 | d0 | Returned status, checked against the first state word |
 | d1 | Scratch |
@@ -175,8 +175,8 @@ the isolated ABI after input validation and the independent expectations.
   and LIVE 427 in 0–2, 605 and 864 in 0–1, the mount, settled photo
   context, count 1195 zero, verified bracket drain and independent
   exclusion of other brackets, AF, frame, EVF pad, touch, lens and release
-  work. This applies even to 427 = 2. Refuse on 427 = 1 before testing
-  864 = 1, regardless of 605. Withdraw on any change, including Off,
+  work. Refuse on either 427 = 1 or 2 before testing 864 = 1,
+  regardless of 605. Only 427 = 0 can qualify. Withdraw on any change, including Off,
   configuration or context transition, coverage loss, pending work,
   57, 58, 59 or possible shooting. Status 69 invalidates the sample.
   Retire Ready, its zone and all old evidence. Preserve valid owners
@@ -200,9 +200,27 @@ the isolated ABI after input validation and the independent expectations.
 unusable. The event value is 0 for a snapshot, 1 for a configuration
 transition, 2 for escaped work, or the observed 57, 58, 59 or 69.
 These are lab discriminators, never raw key IDs. A zero sequence only
-withdraws. The original transport fixtures supply continuous, drained
-Off conditions. After the first explicit sample, `monitored` at state
-offset 104 requires a fresh sample across context loss, even after Off.
+withdraws. Start with unknown levels (12), also the default for an omitted
+event field. Require an explicit usable SAFETY sample and fresh manual
+clearance before selection. Transport fixtures provide a drained sample
+of 0. Mount, mode transition or coverage loss invalidates it even if no
+sample has arrived yet. `monitored` at state offset 104 records whether
+monitoring was observed. It never grants permission to start.
+
+Ordered escaped work, an undrained sample and messages 57–59 or 69
+invalidate the levels and clearance silently while Off with no attempt
+or refusal on screen. An active attempt or a visible refusal becomes
+Unavailable. Possible competing focus work still requires reconciliation.
+Status 69 alone invalidates evidence without asserting a new conflict.
+Malformed input always follows C4.
+
+The [bounded stock probe](../penf_snap_focus/touch_bracket/probe.py)
+checks current and LIVE 427 at zero. With previous status 12 and 864
+enabled, 57 and 59 remain reachable. The [static touch study](../penf_snap_focus/TOUCH-STUDY.md)
+identifies a frame/target AF path for 427 = 2 at `0x60d21a20`.
+Whether that value can trigger release remains unknown. Rejecting it
+uses the touch notice and leaves the independent drain requirement intact.
+
 This is a modeled input contract. No real capture, safety observer,
 queue-drain witness or camera binding has been established.
 
@@ -362,11 +380,15 @@ Fn2, OK, MENU and the shutter close it. The simulated stock AF/MF row
 (`distance`) previews a cursor, applies on OK and cancels on MENU.
 Both show all seven positions. A grey selection leaves the last accepted
 preference and store intact and cannot start focus. This includes
-setup OK even with Snap disabled. The independent assignment can still
-change. A cold restore waits for the mounted table before adopting
-an exact match. An unrecognised mounted lens shows **Lens not supported**
+setup OK even with Snap disabled. Validate the distance before changing
+the assignment. A grey confirmation changes neither field nor the store.
+On restart the host selects the 2 m default and retains the exact saved
+preference, including infinity, across any number of unsupported or
+partial mounts. Consume it only when a matching row is applied or an
+accepted distance supersedes it. The isolated controller never reads
+preferences. An unrecognised mounted lens shows **Lens not supported**
 on Fn1. The source flag `sd` (event 72, state 96) identifies the
-selected table. Show **SNAP·TEST** throughout SD status and **TEST**
+selected table. Show **SNAP TEST** throughout SD status and **TEST**
 in both editors. Changing the source retires the old selection. A failed clock check or any
 other withdrawal closes the strip, AF/MF editor or setup draft. New
 arrows and dial turns go to stock. A press retains its owner
@@ -897,7 +919,7 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 645 scenarios contain 8,174 events. The 56 safety histories cover
+The 652 scenarios contain 8,923 events. The 63 safety histories cover
 all 12 combinations of 427, 605 and 864, missing evidence, grey
 confirmations, touch messages and unordered notifications. The 28 availability cases
 cross all seven distances with an invalid mask, a missing bit, a single
@@ -933,14 +955,14 @@ the existing fields at every step.
 
 The [generated comparison](interruption_order.py) runs separately as
 the `interruption_order` routing group. Each case starts with ATTACH 1
-and clearance 2. The baseline path uses the following source sequences.
+with a drained SAFETY sample at 2 and clearance at 3. The baseline path uses the following source sequences.
 
 | Idle | START | ACK | STOP | QUERY | COPY | CALLBACK | Idle | Clear | Idle |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 4 | 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20 | 22 |
+| 5 | 7 | 9 | 11 | 13 | 15 | 17 | 19 | 21 | 23 |
 
-Insert one MOVEMENT, LOST or engaged SWITCH at each sequence from 2
-through 23. Odd numbers test gaps and even numbers test ties. Deliver
+Insert one MOVEMENT, LOST or engaged SWITCH at each sequence from 3
+through 24. Even numbers test gaps and odd numbers test ties. Deliver
 each at all 11 positions before, between and after the ten steps.
 Every press reaches both input adapters. The test retains the original
 response IDs after withdrawal. It checks status, active state, mode,
@@ -949,18 +971,18 @@ For controllers without a UI it projects the status and attempt onto
 the same C-AF and MF modes. Both the raw trace and the virtual body run
 on GNU MN10300 with `--native` or `--controller-only`.
 
-For the raw controller alone, the original 726 cases cover 9,438 raw events. A separate set of 11
+For the raw controller alone, the first 726 cases cover 10,164 raw events. A separate set of 11
 cases inserts an unsequenced SWITCH at each delivery point. All end
-Unavailable. Two more start with mount 1, clear 2 and a missing sequence.
-The real press at 3 reaches Unavailable. In the other case the real clear
-at 3 permits a press at 5 to enter Focusing. Neither path loses event 3.
+Unavailable. Two more start with mount 1, sample 2, clear 3 and a missing sequence.
+The real press at 4 reaches Unavailable. In the other case the real clear
+at 4 permits a press at 6 to enter Focusing. Neither path loses event 4.
 
-The 739 cases cover 9,590 raw controller events. Controller totals are 424 Unavailable, 129
+The 739 cases cover 10,329 raw controller events. Controller totals are 424 Unavailable, 129
 Focusing, 108 Off and 78 Ready. Off means the critical input overtook
 the press. Every Ready result has movement strictly before the qualifying
 stop. No loss, takeover or movement at or after the stop leaves Ready.
-The host expectation separately applies C1–C4 to the press at 6, the
-level at 20 and the inserted input. A fault withdraws Snap. A later
+The host expectation separately applies C1–C4 to the press at 7, the
+level at 21 and the inserted input. A fault withdraws Snap. A later
 valid clearance can leave the host Off if the mount survived. The
 test checks both host clocks and fault flags in addition to the UI.
 These are synthetic delivery orders. Physical scheduling remains unknown.

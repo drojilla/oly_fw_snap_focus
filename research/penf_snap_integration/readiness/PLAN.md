@@ -11,9 +11,22 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round thirty-six
+
+The [current replay](coverage.json) covers 5,051 histories and 54,190
+events on each of five paths. The 27 additional histories include six
+cold starts, twelve idle observations with or without a visible refusal
+and nine undrained samples. Older transport paths now supply an explicit
+drained sample. Both nonzero touch modes refuse activation. Each host
+receives 510,151 follow-up inputs. All five agree with the oracle.
+GNU libsim exercised 8,678 distinct inputs, including ten zero-ID
+closures without confirmation. The archived replay of `2271631` uses
+the historical generator and expectations to preserve the original
+comparison. See the [integration record](../PLAN.md#round-thirty-six-digest-changes).
+
 ## Round thirty-five
 
-The [current replay](coverage.json) covers 5,024 histories and 48,659
+The previous replay covered 5,024 histories and 48,659
 steps per entry point. The 122 new histories insert a change at each
 of seven delivery points, attempt activation and retry, check drain and
 recovery, or switch between BIN and SD with the same lens identity.

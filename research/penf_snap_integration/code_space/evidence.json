@@ -3,60 +3,60 @@
   "controller": {
     "baseline": {
       "event_bytes": 80,
-      "sha256": "fbd2e2b76429cae707c0b3536c9f549d6f326e77be2106f1d5e9cf41cf763cf3",
-      "size": 2463,
+      "sha256": "7305eb8fe1dae2e87d0111a5d8dd59050350d4d18ea546a5c24f15361489f0b7",
+      "size": 2485,
       "state_bytes": 108
     },
     "short_only_bytes": 1838,
     "split": {
-      "crossings": 47,
+      "crossings": 48,
       "cut": "start",
       "destinations": 16,
-      "direct_extra": 94,
-      "first": 1207,
-      "second": 1256,
+      "direct_extra": 96,
+      "first": 1185,
+      "second": 1300,
       "shared_extra": 43
     },
     "table_sha256": "0ad92ae8b68ff9c02b2ee4187005173c3b9bd9d55aee6c5a48aea3b2f622672f",
     "variants": {
       "inline": {
         "ro_bytes": 0,
-        "sha256": "31a32260d11fbac996320f661dc0765058b6739c3b370c18d7fc0966a7b17462",
-        "short": 105,
+        "sha256": "ce55a85a23f63f1dee90ca55e6e80de69e7789a3d14b64c9d2b438ea93b7b473",
+        "short": 107,
         "size": 1786,
         "stack_mapping": 8,
-        "via_shared_jump": 66
+        "via_shared_jump": 71
       },
       "table": {
         "ro_bytes": 88,
-        "sha256": "ff1f6a9eadd95f34bb2423eb79fc7a7e0a8f47fb0db12eb754b1c6bbc9966866",
-        "short": 99,
+        "sha256": "9b4021f2cad9d6a4b2b5b2fca4c26cbc58b379a59922cc0765a73791f9bdc012",
+        "short": 101,
         "size": 1673,
         "stack_mapping": 12,
-        "via_shared_jump": 67
+        "via_shared_jump": 72
       }
     }
   },
   "differential": {
-    "display_frames": 138,
-    "events": 8174,
-    "model_sha256": "5f9aa01a94868d9e1967917348b8625163e1bce8ad4aba25e7427ebacfc10311",
+    "display_frames": 142,
+    "events": 8923,
+    "model_sha256": "4b264b9ada27c2244117635053c793538fe692443c95b8e405a605e3b0fbbca9",
     "outcomes": {
       "inline": {
-        "distinct_inputs": 5231,
-        "events": 32781,
-        "max_steps": 156,
-        "sha256": "5f9aa01a94868d9e1967917348b8625163e1bce8ad4aba25e7427ebacfc10311"
+        "distinct_inputs": 5323,
+        "events": 35115,
+        "max_steps": 164,
+        "sha256": "4b264b9ada27c2244117635053c793538fe692443c95b8e405a605e3b0fbbca9"
       },
       "table": {
-        "distinct_inputs": 5231,
-        "events": 32781,
-        "max_steps": 176,
-        "sha256": "5f9aa01a94868d9e1967917348b8625163e1bce8ad4aba25e7427ebacfc10311"
+        "distinct_inputs": 5323,
+        "events": 35115,
+        "max_steps": 184,
+        "sha256": "4b264b9ada27c2244117635053c793538fe692443c95b8e405a605e3b0fbbca9"
       }
     },
     "routing": 2692,
-    "scenarios": 645
+    "scenarios": 652
   },
   "estimates": {
     "en": {
@@ -332,110 +332,7 @@
         33
       ]
     },
-    "sd_missing": {
-      "0": [
-        183
-      ],
-      "1": [
-        183
-      ],
-      "10": [
-        183
-      ],
-      "11": [
-        183
-      ],
-      "12": [
-        183
-      ],
-      "13": [
-        183
-      ],
-      "14": [
-        183
-      ],
-      "15": [
-        183
-      ],
-      "16": [
-        183
-      ],
-      "17": [
-        183
-      ],
-      "18": [
-        183
-      ],
-      "19": [
-        183
-      ],
-      "2": [
-        183
-      ],
-      "20": [
-        183
-      ],
-      "21": [
-        183
-      ],
-      "22": [
-        183
-      ],
-      "23": [
-        183
-      ],
-      "24": [
-        183
-      ],
-      "25": [
-        183
-      ],
-      "26": [
-        183
-      ],
-      "27": [
-        183
-      ],
-      "28": [
-        183
-      ],
-      "29": [
-        183
-      ],
-      "3": [
-        183
-      ],
-      "30": [
-        183
-      ],
-      "31": [
-        183
-      ],
-      "32": [
-        183
-      ],
-      "33": [
-        183
-      ],
-      "4": [
-        183
-      ],
-      "5": [
-        183
-      ],
-      "6": [
-        183
-      ],
-      "7": [
-        183
-      ],
-      "8": [
-        183
-      ],
-      "9": [
-        183
-      ]
-    },
+    "sd_missing": {},
     "selected": {
       "enu": 34
     }
@@ -459,23 +356,23 @@
       "cases": 19,
       "sha256": "4cb675864331350d766a03e3cadf18044a11207aa5d5da77daddc6cb46d26ace"
     },
-    "integration_sha256": "98f678dece9480619cd90d31f3bf305712175de20ef9881b2271ce2c3cdbe83e",
+    "integration_sha256": "e437e9ac4448a0727b94a3f4ea244adb38ea13fb5cbba329922e7af8cc8148d8",
     "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
     "sources": {
       "research/penf_snap_focus/calibration_loading/calibration_file.py": "4aef21420270a69b916d798cc9acbca816890984304f78ac57038d4cce614b88",
-      "research/penf_snap_focus/calibration_loading/evidence.json": "672b3b71475575f7fa60bd21c78bb2e8e11c89a6063e6351bfcb687fb37ae325",
+      "research/penf_snap_focus/calibration_loading/evidence.json": "eff86d9d155fa307c4d42ac36900e5ad03dc9c969b2c48faa9a72b07e0c41630",
       "research/penf_snap_focus/snap_focus_notices.py": "93b1e8886d49bfe682c86cf300a93a92b3db61ca7e31f24e6f868379d6e2e8ec",
-      "research/penf_snap_focus/snap_focus_ui.py": "33c3b4456cf06aac77584ade235728fe8e1179912dd3e3067cb85c9ec3f0183f",
+      "research/penf_snap_focus/snap_focus_ui.py": "11be7def3cd80789d540cf9c0a524432657f83e2f9ad70f2d6d5ae9540cc8760",
       "research/penf_snap_integration/afl_assignments/languages.py": "bc7011faa485543f07a444699b783a00877412ef940b82190130e49565511da8",
       "research/penf_snap_integration/code_space/budget.py": "d7f8c173c41e5124592bd89a28ec23a5871dec714b2a1f0aee3b68da8f97abec",
-      "research/penf_snap_integration/code_space/catalogue.py": "22ccf4a14efed5f8c13126e72e784eaff6f51b24c8c5783be1c8e92e87aaede1",
+      "research/penf_snap_integration/code_space/catalogue.py": "84551d036f5d864667773bb2966cd3d3ca890b6b64ec8f6f02e543c7b7ae9d2e",
       "research/penf_snap_integration/code_space/compact.py": "79de220e86f802126b44f20334fce4453a3850f6c0050a5f59f551b03a19f622",
-      "research/penf_snap_integration/code_space/probe.py": "10002c3ea955598bda37bc2b9c4eec906a3117d8c786abf812063773dd25ba36",
+      "research/penf_snap_integration/code_space/probe.py": "fe1b253495a953a79a50f0d4273c172ab6ca896d4217f80ab9243f225207248a",
       "research/penf_snap_integration/code_space/supply.py": "fffdef19e9ffc1a68596872eb212955c1e164d0d2d54e9415faf6a7780069a4e",
       "research/penf_snap_integration/mn103.py": "f6cccecab73fb707984be441a1b0272f911ec682bb851abd786f0bcbca559d4e",
-      "research/penf_snap_integration/native_controller.py": "813f581b1ca1c88bf9ed48df0eff9cdf637bb3cfbac9939d2849ca303eacf50c",
-      "research/penf_snap_integration/protocol.py": "826230d967080afea9e14c8a5d81a494592408d4d3a13bebb89154ecdb79d495",
-      "research/penf_snap_integration/traces.py": "251e1b0c2c0b10ed8c51b9190667d82ec5143f24957a4176c96a5652ee87ff3a",
+      "research/penf_snap_integration/native_controller.py": "d65d168c3aba1d3c954cd2013ad331a8ee832710caad09fed51c1d9ef7d22bea",
+      "research/penf_snap_integration/protocol.py": "3cb4baa9e902b00df5f57297ff52e3a3ccf27184880335e7c31a45c65bcc81dc",
+      "research/penf_snap_integration/traces.py": "b3185eca0580e76efbf2beeaf11c9ca330e48f4079c23fa1b2ed60287570c148",
       "research/penf_snap_integration/variants/audit.py": "2ad0096a57e342dc1237861a692ea4dd9a72436b90910b387c36f1d6e71155dd",
       "tools/penf_boot_emulator.py": "cd79af8b516079ea7b5ba92c58fa6ea1041128ae9e08fbf14feec524476404d6",
       "tools/penf_code_space_audit.py": "57682fe125b52ace5ab16fe4c51a0ecd8bb5cd032f2620b9973121dc55e09f64",

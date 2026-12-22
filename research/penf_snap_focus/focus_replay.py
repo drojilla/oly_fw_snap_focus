@@ -9,6 +9,9 @@ def replay_session(session, lens_id, session_id, presets):
     """Return controller states at shutter events, using only events already seen."""
     controller = SnapFocusController()
     controller.observe_lens(lens_id, session_id, available=preset_mask(presets))
+    # Transport-only comparison assumes drained Off and a clear switch at entry.
+    controller.safety(0)
+    controller.manual_clearance(session_id)
     active = target = stop = query_id = query = sample = None
     states = {}
     for event in session.timeline:

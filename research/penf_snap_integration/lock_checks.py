@@ -10,7 +10,7 @@ from evidence import digest
 from lab_paths import HERE
 from protocol import Op
 from traces import ready_path
-from workflow import PROFILES, require
+from workflow import drained_off, PROFILES, require
 from snap_focus_locks import MOVIE, Binding, Decision
 from snap_focus_notices import NOTICES, TAGS
 from snap_focus_session import SnapFocusSession
@@ -25,6 +25,7 @@ def fixtures(native, *, bindings=()):
         session.bind_lock(key, binding)
     identity = body.attach(SUPPORTED, PROFILES)
     lens = session.observe_lens(SUPPORTED, PROFILES)
+    drained_off(body, session)
     body.manual(identity, False, sequence=2)
     session.manual_switch(lens, 2, False)
     yield "off", deepcopy((body, session))
@@ -32,7 +33,7 @@ def fixtures(native, *, bindings=()):
     raw, key = KEYS["CUSTOM_KEY"]
     calibration = next(c for c in PROFILES if c.preset_mm == 2000)
     require(body.route(raw, sequence=3, generation=3), "Expected a claimed Fn1 down")
-    _, target = session.key_event(key, now=3, sequence=3, generation=3, deadline=103,
+    _, target = session.key_event(key, now=3, sequence=3, controller_sequence=4, generation=3, deadline=103,
                                   calibration=calibration, tolerance=1)
     require(body.route(raw + 0x10000, sequence=4, generation=3), "Expected a claimed Fn1 up")
     session.key_event(key + 1, now=3, sequence=4, generation=3, deadline=103)
@@ -40,23 +41,23 @@ def fixtures(native, *, bindings=()):
     yield "pending", deepcopy((body, session))
     failed, other = deepcopy((body, session))
     failed.observe(Op.ACK, value=1)
-    other.controller.complete_a3(other.controller._target, 1, 4, now=4)
+    other.controller.complete_a3(other.controller._target, 1, 5, now=4)
     yield "transfer_error", (failed, other)
     ready_path(body.trace, 100)
     engine = session.controller
-    engine.complete_a3(target, 0, 4, now=4)
-    stop = engine.observe_stop(target, 5, now=5)
-    query = engine.activate_query(target, 6, now=6)
-    copy = query.response_copied(7, 4, 100)
-    engine.observe_enqueue(query, 8, 0, now=8)
-    engine.complete_query(query, 0, copy, now=9, stop=stop, sequence=9)
+    engine.complete_a3(target, 0, 5, now=4)
+    stop = engine.observe_stop(target, 6, now=5)
+    query = engine.activate_query(target, 7, now=6)
+    copy = query.response_copied(8, 4, 100)
+    engine.observe_enqueue(query, 9, 0, now=8)
+    engine.complete_query(query, 0, copy, now=9, stop=stop, sequence=10)
     yield "ready", (body, session)
 
 
 def check_step(body, session, status, now, ms, notice, pending):
     active = status not in ("off", "unavailable")
     display = display_snap(2000, status, notice=notice)
-    expected = (status, active, "MF", display, 103 if active else 0, 3 if active else 0, pending)
+    expected = (status, active, "MF", display, 103 if active else 0, 4 if active else 0, pending)
     model = body.trace.oracle
     actual = (body.status, body.active, body.mode, body.display(ui_ms=ms),
               model.target.deadline if model.target else 0, model.attempt, model.focus_pending)

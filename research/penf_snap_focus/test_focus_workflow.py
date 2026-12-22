@@ -97,6 +97,7 @@ class RepeatabilityTests(unittest.TestCase):
 def select(calibration, lens="fixture"):
     session = SnapFocusSession("S-AF", preference=encode_preference(calibration.preset_mm), assigned=True)
     identity = session.observe_lens(lens, (LensProfile(calibration.lens_id, (calibration,)),))
+    session.controller.safety(0)
     session.manual_switch(identity, 1, False)
     request = session.key_event(FN1_PRESS, now=2, deadline=20, sequence=2, generation=2,
                                 calibration=calibration, tolerance=1)

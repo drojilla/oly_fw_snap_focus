@@ -68,8 +68,8 @@ def measure(test, native):
 
     counts, affected, unsafe = Counter(), defaultdict(set), defaultdict(set)
     excluded = 0
-    for index, (_, words) in enumerate(test.histories()):
-        oracle, controller = test.Oracle(), test.Direct(historical=True)
+    for index, (_, words) in enumerate(test.histories(historical=True)):
+        oracle, controller = test.Oracle(historical=True), test.Direct(historical=True)
         session = test.Direct(test.SnapFocusSession("C-AF", assigned=True), historical=True)
         body, ref, state = test.Body(mode="C-AF", assigned=True), test.Reference(), test.State()
         events = list(test.events(words))

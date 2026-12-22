@@ -40,7 +40,7 @@ class SafetySnapshot:
 def refusal(levels):
     if type(levels) is not int or not 0 <= levels < UNKNOWN_LEVELS:
         return "unavailable"
-    if levels % 3 == 1:
+    if levels % 3 != 0:
         return "touch_shutter"
     if levels >= 6:
         return "focus_bracketing"
@@ -102,15 +102,11 @@ class SnapFocusController:
     def __init__(self):
         self.available = 0
         self.source = None
-        # The original synthetic fixtures supply continuous, drained Off
-        # readings. Once coverage is lost a fresh sample is indispensable.
-        self.levels = 0
+        self.levels = UNKNOWN_LEVELS
         self.monitored = False
         self._lens_id = None
         self._lens_session = None
-        # Standalone transport fixtures start with a qualified first mount.
-        # No later mount inherits that assumption.
-        self._needs_clearance = False
+        self._needs_clearance = True
         self.mode_pending = False
         self.focus_pending = False
         self._target = None
@@ -131,8 +127,7 @@ class SnapFocusController:
         if changed:
             self.disable(unavailable=self._target is not None)
             self.available, self.source = available, source
-            if self.monitored:
-                self.levels = UNKNOWN_LEVELS
+            self.levels = UNKNOWN_LEVELS
             self._lens_id = lens_id
             self._lens_session = lens_session
 
@@ -153,7 +148,7 @@ class SnapFocusController:
     def focus_takeover(self):
         """A possible AFL request is body-wide, independent of any callback IDs."""
         self.focus_pending = self._needs_clearance = True
-        self.disable(unavailable=self._target is not None or self._inactive == "unavailable")
+        self.disable(unavailable=self._target is not None or self._inactive in REFUSALS)
 
     def focus_reconciled(self):
         """Independent stock cleanup still needs a subsequent switch observation."""
@@ -171,12 +166,11 @@ class SnapFocusController:
                 or refusal(levels) == "unavailable" or self.mode_pending or self._lens_session is None):
             self.levels = UNKNOWN_LEVELS
             self.focus_takeover()
-            self.disable(unavailable=True)
             return
         self.levels = UNKNOWN_LEVELS if message == 69 else levels
         if message or prior != self.levels:
             self._needs_clearance = True
-            if active or message == 69:
+            if active or (message == 69 and self._inactive in REFUSALS):
                 self.disable(unavailable=True)
                 self._inactive = refusal(self.levels) or "unavailable"
 
@@ -184,8 +178,7 @@ class SnapFocusController:
         """Withdraw immediately, before stock publishes any destination mode."""
         self.disable()
         self.mode_pending = self._needs_clearance = True
-        if self.monitored:
-            self.levels = UNKNOWN_LEVELS
+        self.levels = UNKNOWN_LEVELS
         if reason == "sleep":
             self.observe_lens(None, None)
 

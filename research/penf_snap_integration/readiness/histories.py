@@ -7,7 +7,7 @@ from protocol import Event, Op
 from readiness.oracle import navigation
 
 SEED = 3101
-SETUP = ("attach", "clear", "start")
+SETUP = ("attach", "off", "clear", "start")
 PATH = ("ack", "stop", "query", "copy", "callback")
 QUEUED = (*PATH[:-1], "enqueue", "callback")
 BREAKS = ("mode_dial", "bank", "myset", "movie", "playback", "sleep", "lost", "attach", "manual")
@@ -43,12 +43,20 @@ STEPS = ("left", "right", "cycle")
 
 SAFETY = {
     "off": (0, 0), "touch": (1, 0), "af_frame": (2, 0), "master": (3, 0),
-    "bracket": (6, 0), "both": (10, 0), "pending_lens": (12, 2), "config": (0, 1),
+    "undrained": (12, 0), "bracket": (6, 0), "both": (10, 0), "pending_lens": (12, 2), "config": (0, 1),
     "touch57": (12, 57), "touch58": (12, 58), "touch59": (12, 59), "status69": (0, 69),
 }
 
 
 def protection_histories():
+    for lens in MOUNTS:
+        yield "cold", (lens, "clear", "start", "disable", "off", "start",
+                       "disable", "clear", "start") + PATH, 2000
+    for token in ("pending_lens", "touch57", "touch58", "touch59", "status69", "undrained"):
+        for initial in ((), ("touch", "start")):
+            yield "idle", (("attach", "off", "clear") + initial + (token,) +
+                           (("disable",) if initial else ()) +
+                           ("off", "focus_clear", "clear", "start") + PATH), 2000
     for token in SAFETY:
         for i in range(len(QUEUED) + 1):
             yield "withdrawal", SETUP + QUEUED[:i] + (token,) + QUEUED[i:] + ("callback",), 2000
@@ -56,25 +64,25 @@ def protection_histories():
         yield "drain", (SETUP + PATH + (token, "disable", "off", "focus_clear", "clear",
                                         "start", "previous") + PATH), 2000
     for mm in PULSES:
-        yield "override", ("sd", "clear", "start") + PATH, mm
-        yield "swap-source", SETUP + PATH + ("sd", "disable", "clear", "start", "previous") + PATH, mm
+        yield "override", ("sd", "off", "clear", "start") + PATH, mm
+        yield "swap-source", SETUP + PATH + ("sd", "disable", "off", "clear", "start", "previous") + PATH, mm
 
 
 def lens_histories():
     for mm in PULSES:
         for lens in ("attach", "partial", "unknown"):
-            yield "lens", (lens, "clear", "start") + PATH, mm
+            yield "lens", (lens, "off", "clear", "start") + PATH, mm
         for lens in ("partial", "unknown"):
             for prefix in ((), PATH[:-1], PATH):
                 # Fn2 opens a strip on the old mount. The next lens needs
                 # its own clearance, distance check and transport evidence.
                 yield "swap", (SETUP + prefix + ("strip", lens, "callback", "disable",
-                               "clear", "start", "previous") + PATH), mm
+                               "off", "clear", "start", "previous") + PATH), mm
     for lens, distances in (("partial", (1000, 2000, 5000, None)),
                             ("gap", (300, 1000)), ("single", (2000,))):
         for mm, action, prefix in product(distances, STEPS, ((), PATH)):
             editor = () if action == "cycle" else ("strip",)
-            yield "navigation", ((lens, "clear", "start") + prefix + editor
+            yield "navigation", ((lens, "off", "clear", "start") + prefix + editor
                                  + (action, action, "previous") + PATH), mm
 
 
@@ -152,7 +160,11 @@ def events(words, mm=2000):
                 query = seq
 
 
-def histories():
+def histories(*, historical=False):
+    # The archived controller predates SAFETY. Keep its original stamps.
+    setup = ("attach", "clear", "start") if historical else SETUP
+    first = len(setup) + 1
+    sample = () if historical else ("off",)
     # Give the next actual observation the very next number. Exercise
     # missing identity, retired handles and a terminal rejection before
     # the next activation, with and without a producer.
@@ -160,58 +172,58 @@ def histories():
         for token in ("foreign", "wrong_attempt", "wrong_query", "retired", "error", "callback"):
             for pos in range(len(path) + 1):
                 for group, stamp in (("unsequenced", None), ("zero_callback", 0)):
-                    yield group, SETUP + path[:pos] + ((token, stamp),) + path[pos:] + PATH[2:]
-        yield "unsequenced", SETUP + path[:-1] + ("missing",) + PATH[2:]
-        yield "unsequenced", SETUP + path[:-1] + ("query", "copy", ("retired", None), "callback")
+                    yield group, setup + path[:pos] + ((token, stamp),) + path[pos:] + PATH[2:]
+        yield "unsequenced", setup + path[:-1] + ("missing",) + PATH[2:]
+        yield "unsequenced", setup + path[:-1] + ("query", "copy", ("retired", None), "callback")
     for length in range(6):
         for suffix in product(PATH, repeat=length):
-            yield "short", SETUP + suffix
-    for order in permutations(range(4, 9)):
-        yield "source_order", SETUP + tuple(zip(PATH, order))
+            yield "short", setup + suffix
+    for order in permutations(range(first, first + 5)):
+        yield "source_order", setup + tuple(zip(PATH, order))
     for pos, event in product(range(len(QUEUED) + 1), (
             *sorted(VARIANTS.keys() - {"manual"}), "movement", "expire", "query", "tick",
             "late_callback", "tied_callback", "late_error", "tied_error")):
-        yield "insertion", SETUP + QUEUED[:pos] + (event,) + QUEUED[pos:]
+        yield "insertion", setup + QUEUED[:pos] + (event,) + QUEUED[pos:]
     for pos, event in product(range(len(QUEUED) + 1), ("before", "deadline", "after", "rollback")):
-        yield "clock", SETUP + QUEUED[:pos] + (event,) + QUEUED[pos:] + ("deadline", "rollback")
+        yield "clock", setup + QUEUED[:pos] + (event,) + QUEUED[pos:] + ("deadline", "rollback")
     for pos, event in product(range(len(QUEUED) + 2), BREAKS):
         path = ("start",) + QUEUED
         resume = ("disable", "photo") + (("attach",) if event in ("sleep", "lost") else ())
-        yield "interrupt", (SETUP[:2] + path[:pos] + (event,) + path[max(pos, 1):]
-                            + ("callback",) + resume + ("clear", "start", "retired") + PATH)
+        yield "interrupt", (setup[:-1] + path[:pos] + (event,) + path[max(pos, 1):]
+                            + ("callback",) + resume + sample + ("clear", "start", "retired") + PATH)
     for count in range(1, 4):
-        yield "retry", SETUP + ("retry",) * count + ("retired",) + QUEUED
+        yield "retry", setup + ("retry",) * count + ("retired",) + QUEUED
     for token in ("missing", "full", "error", "expire", "movement", "short", "copy"):
-        yield "recovery", SETUP + PATH[:-1] + (token, "callback", "callback", "stop") + PATH[2:]
+        yield "recovery", setup + PATH[:-1] + (token, "callback", "callback", "stop") + PATH[2:]
     for extra in ("clear", "tick", "stop", "ack", "foreign", "wrong_attempt", "wrong_query"):
         for callback in ("tied_callback", "late_callback", "tied_error", "late_error"):
-            yield "watermark", SETUP + PATH[:-1] + (extra, callback, "callback")
+            yield "watermark", setup + PATH[:-1] + (extra, callback, "callback")
     for pos in range(len(PATH)):
         for kind in ("late_", "tied_"):
-            yield "watermark", SETUP + PATH[:pos] + ("tick", kind + PATH[pos]) + PATH[pos + 1:]
+            yield "watermark", setup + PATH[:pos] + ("tick", kind + PATH[pos]) + PATH[pos + 1:]
     for token in ("short", "zero", "long", "upper", "overflow", "conflict", "low", "high",
                   "over", "under", "copy"):
-        yield "copy", SETUP + PATH[:3] + (token, "callback")
+        yield "copy", setup + PATH[:3] + (token, "callback")
     for pos in range(len(PATH) + 1):
         for token in ("lost", "manual", "sleep", "attach"):
             reset = ("disable", "photo") + (("attach",) if token in ("lost", "sleep") else ())
-            yield "restart", (SETUP + PATH[:pos] + (token,) + reset + ("clear", "start")
+            yield "restart", (setup + PATH[:pos] + (token,) + reset + sample + ("clear", "start")
                               + PATH[:-1] + ("previous", "callback"))
     for seq in (12, 13):
         for name in ("error", "callback"):
-            yield "switch", SETUP + ("ack", "stop", ("query", 10), "copy", ("clear", 13),
+            yield "switch", setup + ("ack", "stop", ("query", 10), "copy", ("clear", 13),
                                      (name, seq), "callback")
-    for seq in (4, 5, 6, 7, 8):
-        yield "delivery", SETUP + tuple((op, n) for n, op in enumerate(PATH, 4)
-                                        if n != seq) + ((PATH[seq - 4], seq),)
-    yield "delivery", SETUP + (("stop", 5), ("ack", 4)) + PATH[1:]
-    yield "delivery", SETUP + ("ack", ("query", 6), ("stop", 5), "copy", "callback")
-    yield "manual", SETUP + ("manual", "disable", "start") + PATH
+    for seq in range(first, first + 5):
+        yield "delivery", setup + tuple((op, n) for n, op in enumerate(PATH, first)
+                                        if n != seq) + ((PATH[seq - first], seq),)
+    yield "delivery", setup + (("stop", first + 1), ("ack", first)) + PATH[1:]
+    yield "delivery", setup + ("ack", ("query", first + 2), ("stop", first + 1), "copy", "callback")
+    yield "manual", setup + ("manual", "disable", "start") + PATH
     rng = Random(SEED)
     alphabet = (*PATH, *QUEUED, *VARIANTS, "expire", "movement", "retired",
                 "tick", "tied_callback", "late_error", "tied_query", "late_stop", "late_copy")
     for _ in range(192):
-        words = SETUP + PATH[:rng.randrange(6)]
+        words = setup + PATH[:rng.randrange(6)]
         for _ in range(4):
             words += tuple(rng.choice(alphabet) for _ in range(rng.randrange(2, 8)))
             words += rng.choice((PATH, QUEUED, ("movement", "stop"), ("query", "retired"),

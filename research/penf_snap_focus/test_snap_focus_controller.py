@@ -10,6 +10,8 @@ class SnapFocusControllerTests(unittest.TestCase):
     def setUp(self):
         self.controller = SnapFocusController()
         self.controller.observe_lens("fixture", "session-1", available=1 << 3)
+        self.controller.safety(0)
+        self.controller.manual_clearance("session-1")
         samples = [
             Observation("fixture", 2000, direction, pulse, True)
             for direction, pulse in (("near", 99), ("near", 100),
@@ -360,6 +362,7 @@ class SnapFocusControllerTests(unittest.TestCase):
                     self.controller.observe_lens(None, None)
                 session = "remount-" + str(lost)
                 self.controller.observe_lens("fixture", session, available=1 << 3)
+                self.controller.safety(0)
                 self.controller.disable()
                 with self.assertRaises(ValueError):
                     self.begin()
@@ -487,6 +490,8 @@ class SnapFocusControllerTests(unittest.TestCase):
             with self.subTest(mask=mask):
                 c = SnapFocusController()
                 c.observe_lens("fixture", "session", available=mask)
+                c.safety(0)
+                c.manual_clearance("session")
                 with self.assertRaises(ValueError):
                     c.begin(2000, self.calibration, tolerance=1, now=1, deadline=100, sequence=2)
                 self.assertEqual(c.state(3), "unavailable")
@@ -496,6 +501,8 @@ class SnapFocusControllerTests(unittest.TestCase):
             with self.subTest(reason=reason):
                 self.controller = SnapFocusController()
                 self.controller.observe_lens("fixture", "session-1", available=1 << 3)
+                self.controller.safety(0)
+                self.controller.manual_clearance("session-1")
                 target = self.begin()
                 self.controller.complete_a3(target, 0, 11, now=110)
                 query = self.controller.activate_query(target, 13, now=120)
@@ -512,6 +519,7 @@ class SnapFocusControllerTests(unittest.TestCase):
                     self.begin(21)
                 if reason == "sleep":
                     self.controller.observe_lens("fixture", "session-2", available=1 << 3)
+                self.controller.safety(0)
                 self.controller.manual_clearance("session-2" if reason == "sleep" else "session-1")
                 self.begin(22)
 

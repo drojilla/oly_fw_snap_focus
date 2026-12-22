@@ -24,10 +24,11 @@ def navigation(mm, mask, action):
 
 
 class Oracle:
-    def __init__(self):
+    def __init__(self, *, historical=False):
         self.last = self.mount = 0
         self.available = set()
-        self.levels = 0
+        self.cold = 0 if historical else 12
+        self.levels = self.cold
         self.conflict = False
         self.sd = False
         self.photo = True
@@ -42,9 +43,9 @@ class Oracle:
         self.retries = 0
 
     def reason(self):
-        if self.levels in (1, 4, 7, 10):
+        if self.levels in (1, 2, 4, 5, 7, 8, 10, 11):
             return "touch_shutter"
-        if self.levels in (6, 8, 9, 11):
+        if self.levels in (6, 9):
             return "focus_bracketing"
 
     def update(self, e):
@@ -52,12 +53,14 @@ class Oracle:
         if fresh:
             self.last = e.seq
         if e.op.name == "SAFETY":
-            if not fresh or e.value not in (0, 1, 69) or e.levels >= 12:
+            interrupted = self.status != "off"
+            if (not fresh or not self.photo or not self.mount or e.session != self.mount
+                    or e.value not in (0, 1, 69) or e.levels >= 12):
                 self.levels, self.clear, self.conflict = 12, False, True
-                return self.cancel("unavailable")
+                return self.cancel("unavailable" if interrupted else "off")
             if e.value == 69:
                 self.clear, self.levels = False, 12
-                return self.cancel("unavailable")
+                return self.cancel("unavailable" if interrupted else "off")
             if e.value or e.levels != self.levels:
                 self.levels, self.clear = e.levels, False
                 if self.start:
@@ -65,6 +68,7 @@ class Oracle:
         if e.op.name == "FOCUS_CLEAR" and fresh and self.levels != 12:
             self.conflict = False
         if e.op in (Op.MODE_DIAL, Op.BANK, Op.MYSET, Op.MOVIE, Op.PLAYBACK, Op.SLEEP):
+            self.levels = self.cold
             self.photo = self.clear = False
             if e.op == Op.SLEEP:
                 self.mount = 0
@@ -75,6 +79,7 @@ class Oracle:
                 self.photo, self.clear = True, False
             return self.cancel()
         if (fresh and e.op == Op.ATTACH) or (e.op == Op.LOST and e.session == self.mount):
+            self.levels = self.cold
             self.mount = e.seq if e.op == Op.ATTACH else 0
             self.sd = bool(self.mount and getattr(e, "sd", 0))
             self.clear = False

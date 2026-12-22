@@ -54,7 +54,7 @@ class Reference:
             self.focus_pending = self.engine.focus_pending
             if event.value or before != self.engine.levels or self.engine.levels == UNKNOWN_LEVELS:
                 self.clear = False
-                if self.target or self.engine.levels == UNKNOWN_LEVELS:
+                if self.target or (self.engine.levels == UNKNOWN_LEVELS and self.status in REFUSALS):
                     reason = self.engine._inactive
                     self.reset(reason if reason in REFUSALS else "unavailable")
             else:

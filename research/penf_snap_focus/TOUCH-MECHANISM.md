@@ -14,9 +14,10 @@ release path is excluded, pending work has drained and order is known.
 **I. Stop at design review.** A normal edit of 427 changes RAM. If a
 stock save runs before restoration, preserving the original setting
 across a subsequent power loss requires another persistent write. The
-first release cannot rely on that repair. The five implementations and
-their oracles remain unchanged. No readiness or parity claim for touch
-inputs follows from these trials.
+first release cannot rely on that repair. These stock trials establish
+no readiness or parity claim for touch inputs. The later [integration
+comparison](../penf_snap_integration/PLAN.md#round-thirty-six-digest-changes)
+covers synthetic observations and refuses both nonzero modes.
 
 **V** marks static evidence. **V, GNU** marks bounded MN10300 execution
 with synthetic inputs. **I** marks inference or proposed behaviour.
@@ -685,11 +686,13 @@ oracles. No binding or parity is claimed here.
    or motion, and again before Ready and exposure, require a coherent
    current-mount stills snapshot and uninterrupted coverage. Check
    successful property reads against current and LIVE. Require 427
-   in {0, 1, 2} and 605 and 864 in {0, 1}. With 427 = 1
+   in {0, 1, 2} and 605 and 864 in {0, 1}. With 427 = 1 or 2
    refuse and show **Turn off touch shutter**. With 864 = 1 refuse
    even if 605 = 0 and show **Turn off focus bracketing**. Give the
-   touch notice priority when both are On. With 427 = 2 retain the
-   independent AF and frame exclusion requirement. Require 864 = 0,
+   touch notice priority when both are On. The [round thirty-six policy](../penf_snap_integration/CONTROLLER.md#touch-shutter-and-focus-bracketing)
+   refuses 427 = 2 because this supplement tests 427 Off and cannot
+   exclude release in the other mode. Retain independent AF and frame
+   exclusion even with 427 Off. Require 864 = 0,
    known 605, 1195 = 0, a drained bracket sequence and no pending
    touch, AF, lens or release work. Other bracket types still require
    independent clearance. Unknown, mixed, stale or unsupported evidence

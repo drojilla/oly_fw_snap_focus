@@ -41,7 +41,9 @@ are proposed. The mockup assumes the two assignments.
   remains unverified.
 
 **Use the physical shutter.** Leave touch shutter and focus bracketing
-off. Snap never changes either setting. If both are on, Fn1 shows
+off. Leave touch AF off too. Both touch modes trigger the same refusal
+because release with touch AF remains unverified. Snap never changes
+these settings. If both are on, Fn1 shows
 **Turn off touch shutter** first. After turning it off, check for
 **Turn off focus bracketing**. Changing either during Snap or receiving
 a touch shooting message removes Ready. Pending bracket lens work
@@ -49,12 +51,18 @@ also prevents confirmation, even after the setting is off.
 
 **Check the profile.** Fn1 shows **Lens not supported** if the mounted
 lens has no recognised profile. A qualified card profile replaces the
-built-in table for that lens alone. **SNAP·TEST** on LCD and EVF and
+built-in table for that lens alone. **SNAP TEST** on LCD and EVF and
 **TEST** in AF/MF and the strip identify the SD source. A missing SD
 distance stays grey. Setup, AF/MF, Fn2 and restart never adopt or save
 a grey distance. Confirming one stops Snap with **Unavailable** and
-keeps the previous distance. Changing lenses or switching sources
+keeps the previous distance and button assignment. In the lab, a simulated restart
+shows 2 m until the saved distance is available again. Choosing another eligible
+distance replaces that preference. Changing lenses or switching sources
 requires a new check and a fresh request.
+
+**Try the SD profile.** In the [standalone mockup](../../docs/focus/pen-f/prototype/snap-flow.html)
+choose **M.Zuiko Digital 17 mm f/1.8 · SD test profile** and press Fn1.
+Look for **SNAP TEST** and seven simulated positions. No card is read.
 
 **Try the lens selector.** The first-generation 17 mm f/1.8 has seven
 [simulated rows](nominal-presets.json). No distance has passed optical

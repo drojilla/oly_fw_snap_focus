@@ -9,16 +9,16 @@ from body import Body, SUPPORTED
 from controls import KEYS
 from protocol import Op
 from traces import mounted
-from workflow import PROFILES, require
+from workflow import drained_off, PROFILES, require
 from snap_focus_session import SnapFocusSession
 from snap_focus_ui import display_snap
 
 
-# The lens is mounted at 1 and cleared at 2. Even numbers identify the
-# uninterrupted path. Odd numbers allow insertion between any two steps.
+# The lens is mounted at 1, sampled at 2 and cleared at 3. Odd numbers identify the
+# uninterrupted path. Even numbers allow insertion between any two steps.
 PATH = (Op.TICK, Op.START, Op.ACK, Op.STOP, Op.QUERY, Op.COPY, Op.CALLBACK,
         Op.TICK, Op.SWITCH, Op.TICK)
-STEPS = tuple(zip(range(4, 4 + 2 * len(PATH), 2), PATH))
+STEPS = tuple(zip(range(5, 5 + 2 * len(PATH), 2), PATH))
 CRITICAL = (Op.MOVEMENT, Op.LOST, Op.SWITCH)
 PROFILE = next(c for c in PROFILES if c.preset_mm == 2000)
 MODE = "C-AF"
@@ -29,11 +29,11 @@ def expected_status(op, source, gap):
     # movement overtakes the ACK, no successful transfer can be established.
     if source is None:
         return "unavailable"
-    if source >= 6 and gap <= 1:
+    if source >= 7 and gap <= 1:
         return "off"
     if op != Op.MOVEMENT:
         return "unavailable"
-    if source >= 10 or (source >= 8 and gap <= 2):
+    if source >= 11 or (source >= 9 and gap <= 2):
         return "pending"
     return "ready"
 
@@ -49,10 +49,12 @@ def initial_models(native):
     tr = mounted(native)
     body = Body(native=native, mode=MODE, assigned=True)
     ident = body.attach(SUPPORTED, PROFILES, input_sequence=1)
-    body.manual(ident, False, sequence=2)
+    drained_off(body)
+    body.manual(ident, False, sequence=3)
     session = SnapFocusSession(MODE, assigned=True)
     lens = session.observe_lens(SUPPORTED, PROFILES, input_sequence=1)
-    session.manual_switch(lens, 2, False)
+    drained_off(session)
+    session.manual_switch(lens, 3, False)
     return tr, body, ident, session, lens
 
 
@@ -78,7 +80,7 @@ def replay(op, source, gap, native):
     events = list(STEPS)
     events.insert(gap, (source, op))
     body_attempt = 0
-    clock, fault, recovered = 2, False, False
+    clock, fault, recovered = 3, False, False
     for index, (seq, event) in enumerate(events):
         now = index + 3
         if index == gap or event in (Op.START, Op.SWITCH):
@@ -91,7 +93,7 @@ def replay(op, source, gap, native):
         if index == gap:
             if event == Op.MOVEMENT:
                 # A movement predating submission has no current attempt ID.
-                tr.send(event, seq=seq, attempt=6 if seq >= 6 else 0)
+                tr.send(event, seq=seq, attempt=7 if seq >= 6 else 0)
                 body.observe(event, seq=seq, input_sequence=seq, attempt=body_attempt if seq >= 6 else 0)
                 session.observe_movement(target if seq >= 6 else None, seq, now=now, input_sequence=seq)
             elif event == Op.LOST:
@@ -136,8 +138,8 @@ def replay(op, source, gap, native):
                 body.observe(event, seq=seq)
             else:
                 # Preserve the originating IDs even if the request has been retired.
-                query_id = 12 if event in (Op.COPY, Op.CALLBACK) else 0
-                tr.send(event, session=1, attempt=6, query=query_id, seq=seq, **data)
+                query_id = 13 if event in (Op.COPY, Op.CALLBACK) else 0
+                tr.send(event, session=1, attempt=7, query=query_id, seq=seq, **data)
                 body.observe(event, session=ident, attempt=body_attempt, query=query_id, seq=seq, **data)
 
     if op == Op.LOST:
@@ -153,10 +155,10 @@ def next_input(clear_first, native):
     tr, body, ident, session, lens = initial_models(native)
     withdraw(tr, body, ident, session, lens)
     if clear_first:
-        tr.send(Op.SWITCH, seq=3)
-        body.manual(ident, False, sequence=3)
-        session.manual_switch(lens, 3, False)
-    seq = 5 if clear_first else 3
+        tr.send(Op.SWITCH, seq=4)
+        body.manual(ident, False, sequence=4)
+        session.manual_switch(lens, 4, False)
+    seq = 6 if clear_first else 4
     tr.begin(seq=seq)
     raw, logical = KEYS["CUSTOM_KEY"]
     require(body.route(raw, sequence=seq, generation=seq) == clear_first, "First press ownership")
@@ -194,7 +196,7 @@ def interruption_order(native=False):
     """Include ties with the initial clear and every subsequent path event."""
     gaps = range(len(STEPS) + 1)
     rows = [replay(op, source, gap, native)
-            for op, source, gap in product(CRITICAL, range(2, STEPS[-1][0] + 2), gaps)]
+            for op, source, gap in product(CRITICAL, range(3, STEPS[-1][0] + 2), gaps)]
     rows.extend(replay(Op.SWITCH, None, gap, native) for gap in gaps)
     rows.extend(next_input(clear_first, native) for clear_first in (False, True))
     return rows

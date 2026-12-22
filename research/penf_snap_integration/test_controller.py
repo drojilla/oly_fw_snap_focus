@@ -16,7 +16,7 @@ class ABI(unittest.TestCase):
         record = Event(Op.ATTACH, 0xA1B2C3D4, 5)
         self.assertEqual(len(record.pack()), EVENT_WORDS.size)
         self.assertEqual(record.pack()[4:8], bytes.fromhex("d4c3b2a1"))
-        self.assertEqual(State().pack(), bytes(STATE_WORDS.size))
+        self.assertEqual(State().pack(), bytes(100) + bytes([12]) + bytes(7))
         self.assertEqual((EVENT_WORDS.size, STATE_WORDS.size), (80, 108))
         self.assertEqual(OFFSETS["e.echo"], (1, 68))
         self.assertEqual(OFFSETS["s.callback"], (0, 72))
@@ -66,8 +66,8 @@ class ABI(unittest.TestCase):
                 self.assertTrue(tr.oracle.clear)
                 tr.send(Op.SWITCH, seq=bad)
                 self.assertFalse(tr.oracle.clear)
-                self.assertEqual((tr.oracle.last_seq, tr.oracle.switch_seq), (2, 2))
-                tr.send(Op.SWITCH, seq=3)
+                self.assertEqual((tr.oracle.last_seq, tr.oracle.switch_seq), (3, 3))
+                tr.send(Op.SWITCH, seq=4)
                 self.assertEqual(tr.begin(seq=5), "pending")
 
     def test_unsequenced_callback_rejects_only_the_live_query_even_at_uint_max(self):
@@ -115,7 +115,7 @@ class ABI(unittest.TestCase):
                 ready_path(tr, 100)
                 self.assertEqual(tr.send(op, seq=seq), "unavailable")
                 self.assertEqual((tr.oracle.session, tr.oracle.last_seq, tr.oracle.clear),
-                                 (0, 9, False))
+                                 (0, 10, False))
                 tr.send(Op.SWITCH)
                 self.assertEqual(tr.begin(), "unavailable")
 
@@ -123,7 +123,7 @@ class ABI(unittest.TestCase):
         tr = mounted()
         with self.assertRaises(ValueError):
             tr.send(Op.TICK, now=-1)
-        self.assertEqual((tr.now, tr.oracle.last_seq), (2, 2))
+        self.assertEqual((tr.now, tr.oracle.last_seq), (2, 3))
 
     def test_emitter_guards(self):
         p = Program()
@@ -163,9 +163,9 @@ class Decisions(unittest.TestCase):
             engine = session.controller
             target = engine._target
             body.observe(Op.ACK, copied=2, echo=400)
-            engine.complete_a3(target, 0, 4, now=4)
+            engine.complete_a3(target, 0, 5, now=4)
             body.observe(Op.STOP, value=1)
-            stop = engine.observe_stop(target, 5, now=5)
+            stop = engine.observe_stop(target, 6, now=5)
             body.observe(Op.QUERY, seq=10, now=10)
             query = engine.activate_query(target, 10, now=10)
             body.observe(Op.COPY, copied=4, upper_count=4, pulse=100, reply_pulse=100)
@@ -344,6 +344,7 @@ class Decisions(unittest.TestCase):
         tr.send(Op.LOST, seq=1)
         self.assertEqual((tr.oracle.session, tr.oracle.clear), (0, False))
         tr.send(Op.ATTACH, value=127)
+        tr.drained_off()
         tr.send(Op.SWITCH)
         tr.send(Op.LOST, seq=6, session=1)
         tr.send(Op.SWITCH, seq=6, session=1, value=1)
@@ -381,13 +382,13 @@ class Decisions(unittest.TestCase):
                 tr = mounted()
                 tr.begin()
                 ready_path(tr, 100)
-                self.assertEqual((tr.oracle.status, tr.oracle.callback), ("ready", 9))
-                tr.send(Op.TICK, seq=11, now=11)
-                tr.send(op, seq=10, now=12, value=value)
-                self.assertEqual(tr.oracle.last_seq, 11)
+                self.assertEqual((tr.oracle.status, tr.oracle.callback), ("ready", 10))
+                tr.send(Op.TICK, seq=12, now=11)
+                tr.send(op, seq=11, now=12, value=value)
+                self.assertEqual(tr.oracle.last_seq, 12)
                 self.assertEqual(tr.oracle.status, expected)
                 self.assertEqual(tr.oracle.engine.state(12), expected)
-                tr.send(Op.CALLBACK, session=1, attempt=3, query=6)
+                tr.send(Op.CALLBACK, session=1, attempt=4, query=7)
                 tr.finish(expected)
 
     def test_late_motion_needs_a_new_stop_before_a_new_query(self):

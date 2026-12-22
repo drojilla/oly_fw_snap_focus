@@ -13,7 +13,7 @@ from protocol import Op
 from routing import clock_failures, routing
 from snap_focus_session import SnapFocusSession
 from traces import Trace
-from workflow import (LENSES, PROFILES, PULSES, acknowledge, fixture, query, read_profiles,
+from workflow import (LENSES, PROFILES, PULSES, acknowledge, drained_off, fixture, query, read_profiles,
                       synthetic_lenses, tap, workflows)
 
 FN1 = KEYS["CUSTOM_KEY"][0]
@@ -30,7 +30,7 @@ class Preferences(unittest.TestCase):
             expected = {"version": 1, "distance_mm": mm}
             self.assertEqual(json.loads(body.store.record), expected)
             body.restart()
-            self.assertEqual((body.distance, body.status, body.mode), (mm, "off", "S-AF"))
+            self.assertEqual((body.distance, body.status, body.mode), (2000, "off", "S-AF"))
             self.assertFalse(body.active or body.assigned or body.profiles)
             self.assertIsNone(body.lens)
 
@@ -54,6 +54,9 @@ class Preferences(unittest.TestCase):
                     self.assertEqual(adapter.distance, mm if present else 2000)
                     self.assertFalse(adapter.active)
                 self.assertEqual(store.record, saved)
+                body.attach(SUPPORTED, LENSES)
+                session.observe_lens(SUPPORTED, LENSES)
+                self.assertEqual((body.distance, session.distance, store.record), (mm, mm, saved))
 
     def test_corrupt_records_restore_only_default(self):
         valid = b'{"version":1,"distance_mm":500}'
@@ -143,6 +146,7 @@ class LensSafety(unittest.TestCase):
                 # The setup event can repeat the loss notification without any MF edge.
                 self.assertFalse(body.route(0x04060000, sequence=13))
                 new = body.attach(SUPPORTED, PROFILES)
+                drained_off(body)
                 self.assertNotEqual(old, new)
                 body.manual(old, False, sequence=15)
                 body.manual(new, False, sequence=13)
@@ -167,6 +171,7 @@ class LensSafety(unittest.TestCase):
                 self.assertEqual(body.status, "unavailable")
                 self.assertFalse(new)
                 new = body.attach(SUPPORTED, PROFILES)
+                drained_off(body)
                 body.manual(new, False, sequence=11)
                 body.start()
                 self.assertEqual(body.status, "pending")
@@ -177,14 +182,17 @@ class LensSafety(unittest.TestCase):
             with self.subTest(seq=seq):
                 trace = Trace()
                 trace.send(Op.ATTACH, value=127, seq=10)
-                trace.send(Op.SWITCH, seq=seq)
-                self.assertEqual(trace.begin(seq=12), status)
+                trace.drained_off()
+                trace.send(Op.SWITCH, seq=seq + 1)
+                self.assertEqual(trace.begin(seq=13), status)
                 body = Body(assigned=True)
                 ident = body.attach(SUPPORTED, PROFILES, input_sequence=10)
+                drained_off(body)
                 body.manual(ident, False, sequence=seq)
                 body.route(FN1, sequence=12, generation=12)
                 session = SnapFocusSession("S-AF", assigned=True)
                 lens = session.observe_lens(SUPPORTED, PROFILES, input_sequence=10)
+                drained_off(session)
                 session.manual_switch(lens, seq, False)
                 session.key_event(KEYS["CUSTOM_KEY"][1], sequence=12, generation=12, calibration=profile,
                                   tolerance=1, now=3, deadline=100)
@@ -194,7 +202,7 @@ class LensSafety(unittest.TestCase):
     def test_every_interruption_position_and_delivery_gap(self):
         rows = interruption_order()
         expected = {(op, source, gap) for op in ("MOVEMENT", "LOST", "SWITCH")
-                    for source in range(2, 24) for gap in range(11)}
+                    for source in range(3, 25) for gap in range(11)}
         expected.update(("SWITCH", None, gap) for gap in range(11))
         expected.update({("NEXT_PRESS", None, 0), ("NEXT_CLEAR", None, 0)})
         self.assertEqual(len(rows), len(expected))
@@ -204,7 +212,7 @@ class LensSafety(unittest.TestCase):
         self.assertEqual({row[0]: row[3] for row in rows if row[0].startswith("NEXT_")},
                          {"NEXT_PRESS": "unavailable", "NEXT_CLEAR": "pending"})
         for op, source, gap, status, *_ in rows:
-            if op != "MOVEMENT" or source >= 10:
+            if op != "MOVEMENT" or source >= 11:
                 self.assertNotEqual(status, "ready", (op, source, gap))
 
     def test_clock_failure_agrees_after_each_step(self):
@@ -254,7 +262,9 @@ class LensSafety(unittest.TestCase):
     def test_strip_skips_missing_row_and_retires_only_the_previous_attempt(self):
         b = Body(mode="C-AF", assigned=True)
         b.live_strip = True
-        b.manual(b.attach("synthetic-partial", synthetic_lenses()), False, sequence=1)
+        mount = b.attach("synthetic-partial", synthetic_lenses())
+        drained_off(b)
+        b.manual(mount, False, sequence=1)
         tap(b, "CUSTOM_KEY")
         acknowledge(b, 0, False)
         b.observe(Op.STOP, value=1)
@@ -292,12 +302,15 @@ class LensSafety(unittest.TestCase):
                 (SUPPORTED, (replace(base, lens_id="different"),))):
             with self.subTest(lens=lens, profiles=profiles):
                 body = Body(mode="C-AF", assigned=True)
-                body.manual(body.attach(lens, profiles), False, sequence=1)
+                mount = body.attach(lens, profiles)
+                drained_off(body)
+                body.manual(mount, False, sequence=1)
                 tap(body, "CUSTOM_KEY")
                 reason = "unsupported" if lens is not None else "unavailable"
                 self.assertEqual((body.mode, body.status, body.active), ("C-AF", reason, False))
                 session = SnapFocusSession("C-AF", assigned=True)
                 mount = session.observe_lens(lens, profiles)
+                drained_off(session)
                 session.manual_switch(mount, 1, False)
                 self.assertEqual(body.availability, session.availability)
                 self.assertFalse(any(session.availability))
@@ -327,6 +340,7 @@ class LensSafety(unittest.TestCase):
         old = body.trace.oracle.session
         tap(body, "CUSTOM_KEY")
         new = body.attach(SUPPORTED, PROFILES)
+        drained_off(body)
         self.assertNotEqual(old, new)
         self.assertEqual(body.status, "unavailable")
         body.manual(old, False, sequence=body.key_clock + 1)
@@ -341,6 +355,7 @@ class LensSafety(unittest.TestCase):
             with self.subTest(sequence=bad):
                 body = Body(mode="C-AF", assigned=True)
                 ident = body.attach(SUPPORTED, PROFILES, input_sequence=1)
+                drained_off(body)
                 body.manual(ident, False, sequence=2)
                 body.open_setup()
                 body.manual(ident + 1, True, sequence=bad)
@@ -349,7 +364,7 @@ class LensSafety(unittest.TestCase):
                 self.assertIsNone(body.draft)
                 self.assertFalse(body.trace.oracle.clear)
                 self.assertEqual((body.key_clock, body.switch_clock, body.trace.oracle.last_seq,
-                                  body.trace.oracle.switch_seq), (2, 2, 2, 2))
+                                  body.trace.oracle.switch_seq), (2, 2, 3, 3))
                 body.manual(ident, False, sequence=2)
                 self.assertFalse(body.trace.oracle.clear)
                 body.manual(ident, False, sequence=3)
@@ -362,6 +377,7 @@ class LensSafety(unittest.TestCase):
     def test_omitted_switch_sequence_cannot_clear(self):
         body = Body(assigned=True)
         ident = body.attach(SUPPORTED, PROFILES, input_sequence=1)
+        drained_off(body)
         body.manual(ident, False)
         self.assertFalse(body.route(FN1, sequence=2, generation=2))
         self.assertEqual(body.status, "unavailable")
@@ -499,6 +515,7 @@ class Interactions(unittest.TestCase):
                     body.enter("photo")
                 body.start()
                 self.assertEqual(body.status, "unavailable")
+                drained_off(body)
                 body.manual(body.trace.oracle.session, False, sequence=body.key_clock + 1)
                 body.start()
                 self.assertEqual(body.status, "pending")
@@ -509,6 +526,7 @@ class Interactions(unittest.TestCase):
         self.assertFalse(body.route(0x02021901, sequence=1 << 32))
         self.assertEqual((body.key_clock, body.status), (3, "unavailable"))
         body.change_mode("MF", bank="C1")
+        drained_off(body)
         body.manual(body.trace.oracle.session, False, sequence=4)
         self.assertTrue(body.route(FN1, sequence=5, generation=5))
         self.assertEqual(body.status, "pending")
@@ -547,6 +565,7 @@ class Interactions(unittest.TestCase):
     def test_fn2_keeps_failed_selection_visible_without_controller_events(self):
         body = Body(assigned=True)
         lens = body.attach(SUPPORTED, PROFILES)
+        drained_off(body)
         body.manual(lens, True, sequence=1)
         tap(body, "CUSTOM_KEY")
         shown = body.display()
@@ -660,7 +679,9 @@ class Interactions(unittest.TestCase):
         self.assertTrue(body.route(FN2, sequence=5, generation=5))
         body.enter("sleep")
         body.enter("photo")
-        body.manual(body.attach(SUPPORTED, PROFILES), False, sequence=6)
+        mount = body.attach(SUPPORTED, PROFILES)
+        drained_off(body)
+        body.manual(mount, False, sequence=6)
         self.assertFalse(body.route(FN1, sequence=4, generation=4))
         self.assertFalse(body.route(FN2 + RELEASE, sequence=6, generation=5))
         self.assertFalse(body.active)

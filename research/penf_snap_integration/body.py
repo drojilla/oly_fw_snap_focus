@@ -207,7 +207,7 @@ class Body(LockInputs):
             return
         changed = distance != self.distance
         self.store.save(distance)
-        self.distance = distance
+        self._accept_distance(distance)
         if enable or (changed and self.active):
             self.start()
         elif changed and self.status not in REFUSALS:
@@ -265,6 +265,7 @@ class Body(LockInputs):
         self.enter("photo")
         self.mode, self.bank = "S-AF", None
         self.assigned = False
+        self.distance = restore_distance(None)
         self._restore = self.store.read() if self.store.record else ...
 
     def _movie_indication(self):
@@ -309,10 +310,10 @@ class Body(LockInputs):
             return owned
         if logical == OK:
             draft, self.draft = self.draft, None
-            self.assigned = draft.assigned
             if draft.distance not in self.profiles:
                 self.reject_distance(draft.distance)
                 return True
+            self.assigned = draft.assigned
             begin = draft.enabled and not self.active
             if not draft.enabled:
                 self.observe(Op.DISABLE)

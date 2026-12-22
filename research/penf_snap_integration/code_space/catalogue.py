@@ -11,7 +11,7 @@ DISTANCES = ("0.3", "0.5", "1", "2", "3", "5", "INF", "m")
 MESSAGES = (*languages.NOTICES["enu"].values(), *(_STATUS_LABELS[key] for key in
             ("pending", "ready", "unavailable", "unsupported", "touch_shutter", "focus_bracketing")))
 ERRORS = tuple(_STATUS_LABELS[key] for key in ("transfer_error", "timeout", "out_of_tolerance"))
-SD = ("SNAP·TEST", "TEST")
+SD = ("SNAP TEST", "TEST")
 
 
 def wide(strings):

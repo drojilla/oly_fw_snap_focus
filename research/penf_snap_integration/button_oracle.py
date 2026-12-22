@@ -29,21 +29,25 @@ class Oracle:
     source: str | None = "BIN"
     blocked: str | None = None
     picker: tuple | None = None
+    saved: tuple = ()  # Empty or the one deferred distance, including infinity.
 
     def observation(self, seq, *, touch, bracket, message=0, pending=False):
         assert self.clock < seq < 2**32
         self.clock = seq
-        self.blocked = ("unavailable" if pending or message else "touch_shutter" if touch == 1
+        self.blocked = ("unavailable" if pending or message else "touch_shutter" if touch in (1, 2)
                         else "focus_bracketing" if bracket else None)
         if self.blocked or touch:
             self.cleared = False
             self.picker = self.draft = None
-            if self.status not in INACTIVE or pending or message:
+            if self.status not in INACTIVE or (self.status != "off" and (pending or message)):
                 self.status = self.blocked or "unavailable"
 
     def mount(self, sequence, allowed, source="BIN"):
         self.interrupt(sequence, sleep=False)
         self.mounted = True
+        self.blocked = "unavailable"
+        if self.saved and self.saved[0] in allowed:
+            self.distance, self.saved = self.saved[0], ()
         self.available = allowed
         self.source = source if allowed else None
 
@@ -66,7 +70,10 @@ class Oracle:
         if mm not in self.available:
             self.picker = self.draft = None
             self.status = "unavailable"
-        elif self.distance != mm:
+        else:
+            self.saved = ()
+            if self.distance == mm:
+                return
             self.distance = mm
             if self.status not in INACTIVE:
                 self.request()
@@ -139,7 +146,7 @@ class Oracle:
             if snap and key == "CUSTOM_KEY":
                 self.picker = None
                 if self.status == "off":
-                    if self.mounted and not self.available:
+                    if self.mounted and not self.available and self.blocked != "unavailable":
                         self.status = "unsupported"
                     else:
                         self.request()
@@ -153,7 +160,7 @@ class Oracle:
                 after = DISTANCES[start + 1:] + DISTANCES[:start + 1]
                 chosen = next(mm for mm in after if mm in self.available)
                 changed = chosen != self.distance
-                self.distance = chosen
+                self.distance, self.saved = chosen, ()
                 if changed and self.status not in INACTIVE:
                     self.request()
         self.live[key] = (gen, snap)
@@ -163,10 +170,10 @@ class Oracle:
         enabled, mm, assigned, row = self.draft
         if key in ("MENU_KEY", "OK_KEY"):
             if key == "OK_KEY":
-                self.assigned = assigned
                 if mm not in self.available:
                     self.status, self.draft = "unavailable", None
                     return
+                self.assigned, self.saved = assigned, ()
                 if not enabled:
                     self.status = "off"
                 elif self.status in INACTIVE or self.distance != mm:

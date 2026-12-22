@@ -33,13 +33,6 @@ def check_clock(p):
     p.branch("e.now", ">=", "s.deadline", "timeout")
 
 
-def invalidate_sample(p, label):
-    # Only the historical continuously covered Off fixture survives.
-    p.branch("s.monitored", "==", 0, label)
-    p.set("s.levels", 12)
-    p.label(label)
-
-
 def safety(p):
     """Atomic stock observations. No key owner or setting writes."""
     p.label("safety")
@@ -64,6 +57,7 @@ def safety(p):
     p.label("refresh")
     p.set("s.levels", 12)
     p.set("s.clear", 0)
+    p.branch("s.status", "==", Status.OFF, "done")
     p.jump("unavailable")
 
 
@@ -128,7 +122,7 @@ def dispatch(p):
     p.set("s.focus_pending", 0)
     p.jump("clock_only")
     p.label("mode_indication")
-    invalidate_sample(p, "mode_invalidated")
+    p.set("s.levels", 12)
     p.set("s.mode_pending", 1)
     p.set("s.clear", 0)
     p.branch("e.op", "!=", Op.SLEEP, "off")
@@ -142,7 +136,7 @@ def dispatch(p):
     p.branch("e.op", "!=", Op.ATTACH, "check_session")
     p.set("s.session", "e.seq")
     p.set("s.switch_seq", "e.seq")
-    invalidate_sample(p, "mount_invalidated")
+    p.set("s.levels", 12)
     p.clear("s.clear", "s.available", "s.sd")
     p.branch("e.sd", ">", 1, "attached")
     p.branch("e.value", "==", 0, "attached")
@@ -157,7 +151,7 @@ def dispatch(p):
     p.branch("e.session", "!=", "s.session", "clock_only")
     p.branch("e.op", "!=", Op.LOST, "switch")
     p.label("lost")
-    invalidate_sample(p, "loss_invalidated")
+    p.set("s.levels", 12)
     p.clear("s.session", "s.clear", "s.switch_seq", "s.available", "s.sd")
     p.branch("s.attempt", "!=", 0, "unavailable")
     p.jump("off")
@@ -213,7 +207,7 @@ def request(p):
     p.branch("s.available", "==", 0, "unsupported")
     p.label("reason")
     # levels = 427 + 3 * 605 + 6 * 864. Touch wins when both are On.
-    for level in (1, 4, 7, 10):
+    for level in (1, 2, 4, 5, 7, 8, 10, 11):
         p.branch("s.levels", "==", level, "touch_shutter")
     p.branch("s.levels", ">=", 6, "focus_bracketing")
     p.branch("s.clear", "!=", 1, "unavailable")

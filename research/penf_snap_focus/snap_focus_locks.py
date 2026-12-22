@@ -368,10 +368,13 @@ class LockInputs:
     def _mount(self, lens, source, rows):
         self.lens, self.profiles = lens, rows
         self.source = source if rows else None
-        if lens is not None and self._restore is not ...:
-            if self._restore in rows:
-                self.distance = self._restore
-            self._restore = ...
+        if lens is not None and self._restore in rows:
+            self._accept_distance(self._restore)
+
+    def _accept_distance(self, distance):
+        # A newer confirmed choice also supersedes any deferred preference.
+        self.distance = distance
+        self._restore = ...
 
     def observe_safety(self, sample=None, *, sequence=None, generation=None, edge=None, message=0):
         """Stock-only atomic input, separate from translated button IDs.

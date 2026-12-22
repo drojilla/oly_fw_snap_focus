@@ -20,6 +20,7 @@ def start_request():
     """Supply synthetic lens identity, calibration, A3 success and event order."""
     session = SnapFocusSession("S-AF", assigned=True)
     lens = session.observe_lens("fixture", FIXTURE)
+    session.controller.safety(0)
     session.manual_switch(lens, 1, False)
     _, target = session.key_event(
         FN1_PRESS, now=2, deadline=20, sequence=2, generation=2,

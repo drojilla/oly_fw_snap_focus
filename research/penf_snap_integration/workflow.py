@@ -67,9 +67,19 @@ def tap(body, key, stock=False):
                 f"Unexpected routing of {key}")
 
 
+def drained_off(*adapters):
+    """Supply a synthetic controller sample before the numbered button history."""
+    for adapter in adapters:
+        if isinstance(adapter, Body):
+            adapter.trace.send(Op.SAFETY, levels=0, now=adapter.trace.now)
+        else:
+            adapter.controller.safety(0)
+
+
 def fixture(native, mode="S-AF", profiles=LENSES):
     body = Body(native=native, mode=mode, assigned=True)
     identity = body.attach(SUPPORTED, profiles)
+    drained_off(body)
     body.manual(identity, False, sequence=1)
     return body
 
@@ -182,6 +192,7 @@ def interruptions(native=False, stock=False):
     frames.append(record(body, "The switch is now uncertain. Snap restores C-AF."))
     body.attach(None)
     new = body.attach(SUPPORTED, LENSES)
+    drained_off(body)
     body.manual(session, False, sequence=body.key_clock + 1)
     tap(body, "CUSTOM_KEY", stock)
     require(body.status == "unavailable", "Old level after remount")
@@ -226,8 +237,14 @@ def setup_scenario(native=False, stock=False):
     require(body.active, "Cancel affected the request")
     frames.append(record(body, "Menu cancels a draft change without replacing the request."))
     body.restart()
-    require(not body.assigned and not body.active and body.distance == 5000, "Restart contract")
-    frames.append(record(body, "Simulated restart. Only the distance preference survives."))
+    require(not body.assigned and not body.active and body.distance == 2000 and body.store.read() == 5000, "Restart contract")
+    frames.append(record(body, "Restart at 2 m. The saved 5 m preference awaits a matching row."))
+    body.attach("synthetic-single", synthetic_lenses())
+    require(body.distance == 2000 and body.store.read() == 5000, "Deferred restore")
+    frames.append(record(body, "This profile only supports 2 m. The saved 5 m preference stays pending."))
+    body.attach(SUPPORTED, LENSES)
+    require(body.distance == 5000 and not body.active, "Delayed restore")
+    frames.append(record(body, "The 17 mm profile admits 5 m. Snap stays off."))
     return frames
 
 
@@ -272,6 +289,7 @@ def lens_preview(native=False, stock=False):
     mount = body.attach("synthetic-partial", table)
     require(body.status == "unavailable" and not body.picker, "Swap during Ready")
     frames.append(record(body, "Lens swap during Ready. The strip closes and S-AF returns."))
+    drained_off(body)
     body.manual(mount, False, sequence=body.key_clock + 1)
     tap(body, "CUSTOM_KEY", stock)
     body.open_distance_menu()
@@ -300,6 +318,7 @@ def lens_preview(native=False, stock=False):
     tap(body, "MENU_KEY", stock)
     tap(body, "CUSTOM_KEY", stock)
     mount = body.attach("unidentified", table)
+    drained_off(body)
     body.manual(mount, False, sequence=body.key_clock + 1)
     tap(body, "CUSTOM_KEY", stock)
     body.open_distance_menu()
@@ -339,7 +358,13 @@ def safety_preview(native=False, stock=False):
     tap(body, "CUSTOM_KEY", stock)
     capture("focus_bracketing", "Focus bracketing blocks activation even with the master Off.")
     tap(body, "CUSTOM_KEY", stock)
+    sample(2)
+    tap(body, "CUSTOM_KEY", stock)
+    capture("touch_shutter", "Touch AF is enabled. Release cannot be excluded for 427 = 2.")
+    tap(body, "CUSTOM_KEY", stock)
     sample(drained=False)
+    capture("off", "Pending work invalidates clearance silently while Snap is off.")
+    tap(body, "CUSTOM_KEY", stock)
     capture("unavailable", "The bracket count is zero but a lens request is still pending.")
     sample()
     body.reconcile_focus()

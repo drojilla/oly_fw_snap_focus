@@ -27,7 +27,8 @@ class Contract:
         self.available = DISTANCES
         self.reason = None
         self.source = "BIN"
-        self.levels = 0
+        self.levels = 0  # Initial fixture has already observed drained Off.
+        self.saved = None
         self.strip_mode = False
         self.picker = None
         self.preset, self.draft = DISTANCES.index(2000), None
@@ -75,9 +76,10 @@ class Contract:
             self.close()
             self.reason = None
             self.state, self.notice = "off", True
-        elif self.preset != highlight:
-            self.preset = highlight
-            if self.state != "off":
+        else:
+            changed = self.preset != highlight
+            self.preset, self.saved = highlight, None
+            if changed and self.state != "off":
                 self.select(True)
 
     def safety(self, sequence, levels, message, phase=None, generation=None):
@@ -94,7 +96,7 @@ class Contract:
             active = self.state != "off"
             self.withdraw(anomaly=not ordered)
             if self.levels == 12:
-                self.notice, self.reason = True, None
+                self.reason = None
             elif active:
                 self.select(True)
         return False
@@ -103,13 +105,23 @@ class Contract:
         self.close()
         self.photo = True
 
+    def restart(self):
+        if self.saved is None:
+            self.saved = self.preset
+        self.sleep()
+        self.preset, self.assigned = DISTANCES.index(2000), False
+        self.return_to_photo()
+
     def lens_change(self, mounted, available=DISTANCES):
         """Only an interrupted live selection leaves a new ordinary notice."""
         self.close()
         self.reason = None
         self.source = "BIN" if mounted and available else None
         self.notice = self.fault or self.state != "off"
+        self.levels = 12
         self.available = available if mounted else ()
+        if self.saved is not None and DISTANCES[self.saved] in self.available:
+            self.preset, self.saved = self.saved, None
         self.state, self.cleared, self.mounted = "off", False, mounted
 
     def sleep(self):
@@ -121,6 +133,7 @@ class Contract:
         self.level, self.hold = False, None
         self.state, self.cleared, self.photo = "off", False, False
         self.mounted = False
+        self.levels = 12
         self.source = self.reason = None
         self.available = ()
         self.notice = self.fault
@@ -160,14 +173,14 @@ class Contract:
 
     def select(self, enabled):
         self.notice = enabled and (not self.cleared or DISTANCES[self.preset] not in self.available
-                                   or self.levels not in (0, 2, 3, 5))
+                                   or self.levels not in (0, 3))
         self.reason = None
-        if enabled and self.mounted and not self.needs_witness:
+        if enabled and self.mounted and self.levels != 12 and not self.needs_witness:
             if not self.available:
                 self.reason = "unsupported"
-            elif self.levels in (1, 4, 7, 10):
+            elif self.levels in (1, 2, 4, 5, 7, 8, 10, 11):
                 self.reason = "touch_shutter"
-            elif self.levels in (6, 8, 9, 11):
+            elif self.levels in (6, 9):
                 self.reason = "focus_bracketing"
         self.state = "pending" if enabled and not self.notice else "off"
 
@@ -214,12 +227,12 @@ class Contract:
         if key in ("OK", "MENU"):
             if key == "OK":
                 previous = self.preset
-                enabled, proposed, self.assigned = self.draft
+                enabled, proposed, assigned = self.draft
                 if DISTANCES[proposed] not in self.available:
                     self.close()
                     self.state, self.notice, self.reason = "off", True, None
                     return
-                self.preset = proposed
+                self.preset, self.assigned, self.saved = proposed, assigned, None
                 if not enabled or self.state == "off" or previous != self.preset:
                     self.select(enabled)
             self.close()
@@ -251,6 +264,7 @@ class Contract:
                 # The mode warning survives a C1 fault on a recognizable down.
                 self.close()
                 self.state, self.cleared, self.photo = "off", False, False
+                self.levels = 12
                 self.notice = self.fault
                 self.reason = None
             if action is None and held is None:
@@ -322,7 +336,7 @@ class Contract:
             for offset in range(1, len(DISTANCES)):
                 index = (self.preset + offset) % len(DISTANCES)
                 if DISTANCES[index] in self.available:
-                    self.preset = index
+                    self.preset, self.saved = index, None
                     if active:
                         self.select(True)
                     break

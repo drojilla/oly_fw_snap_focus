@@ -292,6 +292,7 @@
       <label class="label" for="lens">Lens <b id="availability"></b></label>
       <select id="lens">
         <option value="17">M.Zuiko Digital 17 mm f/1.8</option>
+        <option value="17sd">M.Zuiko Digital 17 mm f/1.8 · SD test profile</option>
         <option value="partial">Synthetic test lens · SD override</option>
         <option value="14">Panasonic Lumix G 14 mm f/2.5</option>
       </select>
@@ -326,6 +327,9 @@
       <button id="full">Shutter <kbd>Space</kbd></button>
     </div>
     <div>
+      <button id="restart">Simulate restart</button>
+      <label class="label"><input type="checkbox" id="missingSafety"> Missing safety sample</label>
+      <label class="label"><input type="checkbox" id="touchAF"> Touch AF (427 = 2)</label>
       <label class="label"><input type="checkbox" id="touch"> Touch shutter</label>
       <label class="label"><input type="checkbox" id="bracket"> Focus bracketing</label>
       <label class="label"><input type="checkbox" id="pendingLens"> Pending bracket lens request</label>
@@ -463,6 +467,7 @@ const apertures17 = [1.8, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
 const syntheticMinimum = 1;
 const lenses = {
   17: { presets: new Set(distances), apertures: apertures17 },
+  "17sd": { source: "SD", presets: new Set(distances), apertures: apertures17 },
   partial: {
     source: "SD",
     minimum: syntheticMinimum,
@@ -483,6 +488,15 @@ let notice = "";
 const active = () => state === "Ready" || state === "Focusing";
 let stripOpen = false;
 let selected = 2;
+let pendingRestore;
+function acceptDistance(distance) {
+  selected = distance;
+  pendingRestore = undefined;
+}
+function applyPending() {
+  if (lens.presets.has(pendingRestore)) acceptDistance(pendingRestore);
+  cursor = distances.indexOf(selected);
+}
 let cursor = distances.indexOf(selected);
 let aperture = 8;
 let evTenths = -3;
@@ -532,7 +546,7 @@ const menuEntries = distances.map((distance, index) => {
       requestDistance();
       return;
     }
-    selected = distance;
+    acceptDistance(distance);
     log("AF/MF · Stored distance " + metres(distance));
     render();
   };
@@ -572,7 +586,7 @@ function render() {
   byId("availability").textContent = preview ? "Compatibility unknown" : `${lens.presets.size} simulated presets`;
   byId("af").textContent = on ? "MF" : "S-AF";
   const test = lens.source === "SD";
-  byId("snap").textContent = test ? "SNAP·TEST" : "SNAP";
+  byId("snap").textContent = test ? "SNAP TEST" : "SNAP";
   byId("menuSource").hidden = byId("stripSource").hidden = !test;
   byId("snap").hidden = !showLabel;
   byId("target").hidden = on;
@@ -627,12 +641,24 @@ function unavailable(reason) {
   render();
 }
 
+byId("restart").onclick = () => {
+  clearTimeout(focusTimer);
+  stripOpen = false;
+  state = "Off";
+  pendingRestore ??= selected;
+  selected = 2;
+  applyPending();
+  log(pendingRestore === undefined ? "Restarted with the saved distance." :
+    "Restarted at 2 m. Waiting for a profile with " + metres(pendingRestore) + ".");
+  render();
+};
+
 byId("lens").onchange = event => {
   lens = lenses[event.target.value];
   if (!lens.apertures.includes(aperture)) aperture = lens.apertures[0];
   showApertures();
   stripOpen = false;
-  cursor = distances.indexOf(selected);
+  applyPending();
   if (state !== "Off") {
     unavailable(lens.presets.size ? "Lens changed" : "14 mm compatibility unknown");
     return;
@@ -642,19 +668,27 @@ byId("lens").onchange = event => {
 };
 
 function interference() {
+  if (byId("missingSafety").checked) return "Missing safety sample";
   if (byId("pendingLens").checked) return "Pending bracket lens request";
-  if (byId("touch").checked) return "Turn off touch shutter";
+  if (!lens.presets.size) return "Lens not supported";
+  if (byId("touch").checked || byId("touchAF").checked) return "Turn off touch shutter";
   if (byId("bracket").checked) return "Turn off focus bracketing";
   return "";
 }
 
-for (const id of ["touch", "bracket", "pendingLens"]) {
+for (const id of ["touch", "touchAF", "bracket", "pendingLens", "missingSafety"]) {
   byId(id).onchange = () => {
-    if (active()) unavailable(interference() || "Settings changed");
+    if (active() || (state !== "Off" && byId(id).checked && ["pendingLens", "missingSafety"].includes(id))) {
+      unavailable(interference() || "Settings changed");
+    }
   };
 }
 for (const id of ["touchEvent", "touchIcon", "touchEnd"]) {
-  byId(id).onclick = () => unavailable("Touch shooting message");
+  byId(id).onclick = () => {
+    byId("missingSafety").checked = true;
+    if (state !== "Off") unavailable("Touch shooting message");
+    else log("Touch message while off. Clear Missing safety sample to simulate fresh clearance.");
+  };
 }
 
 function requestDistance() {
@@ -667,7 +701,8 @@ function requestDistance() {
     return;
   }
   if (interference()) return unavailable(interference());
-  selected = distance;
+  // Starting at the fallback distance does not edit the saved preference.
+  if (distance !== selected) acceptDistance(distance);
   state = "Focusing";
   log(`Focusing at ${metres(distance)}…`);
   focusTimer = setTimeout(() => {
@@ -683,7 +718,6 @@ function toggleSnap() {
   stripOpen = false;
   if (state === "Off") {
     cursor = distances.indexOf(selected);
-    if (!lens.presets.size) return unavailable("Lens not supported");
     if (interference()) return unavailable(interference());
     requestDistance();
   } else {

@@ -13,7 +13,7 @@ for (const name of names) {
       assert.equal(picker.hidden, !frame.picker);
       assert.equal(pickerSource.textContent, frame.source === 'SD' ? 'TEST' : '');
       assert.equal(find('menuSource').textContent, pickerSource.textContent);
-      assert.equal(frame.label.startsWith('SNAP·TEST '), frame.source === 'SD' && frame.status !== 'Off');
+      assert.equal(frame.label.startsWith('SNAP TEST '), frame.source === 'SD' && frame.status !== 'Off');
       assert.equal(frame.available.length, 7);
       assert.equal(picker.dataset.kind, frame.picker || '');
       if (frame.picker === 'strip') {
@@ -125,7 +125,11 @@ for (const mm of [5000, null, 1000, 2000]) {
 }
 find('menu').click();
 find('preset').value='0';
+find('binding').value='Fn2';
+find('indicator').checked=false;
 find('preferences').onsubmit({preventDefault(){}});
+assert.equal(binding,'Fn1');
+assert(find('show').checked);
 assert.equal(state.value,'Unavailable');
 assert.equal(millimeters[distance],2000);
 lens.value='Removed';
@@ -142,14 +146,36 @@ find('toggle').click();
 assert.equal(state.value,'Lens not supported');
 lens.value='Synthetic partial';
 lens.onchange();
+choose(5);
 restore({version:1,distance_mm:3000});
 assert.equal(millimeters[distance],2000);
-for (const [control,message] of [[touch,'Turn off touch shutter'], [bracket,'Turn off focus bracketing'],
+find('restart').click();
+lens.value='Attached';
+lens.onchange();
+assert.equal(millimeters[distance],3000);
+choose(5);
+lens.value='Uncalibrated';
+lens.onchange();
+find('restart').click();
+assert.equal(millimeters[distance],2000);
+lens.value='Attached';
+lens.onchange();
+assert.equal(millimeters[distance],5000);
+lens.value='Synthetic partial';
+lens.onchange();
+restore({version:1,distance_mm:2000});
+find('touchEvent').click();
+assert.equal(state.value,'Off');
+assert(missingSafety.checked);
+missingSafety.checked=false;
+missingSafety.onchange();
+for (const [control,message] of [[touch,'Turn off touch shutter'], [touchAF,'Turn off touch shutter'],
+                                 [missingSafety,'Unavailable'], [bracket,'Turn off focus bracketing'],
                                  [pendingLens,'Unavailable']]) {
   control.checked=true;
   control.onchange();
   find('toggle').click();
-  assert.equal(out.textContent,'SNAP·TEST 2.0 m'+message);
+  assert.equal(out.textContent,'SNAP TEST 2.0 m'+message);
   assert(control.checked);
   control.checked=false;
   control.onchange();

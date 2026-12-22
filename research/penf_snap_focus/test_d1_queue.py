@@ -89,6 +89,8 @@ class D1QueueTests(unittest.TestCase):
         for row in self.serial:
             controller = SnapFocusController()
             controller.observe_lens("fixture", "session", available=1 << 3)
+            controller.safety(0)
+            controller.manual_clearance("session")
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -218,6 +220,8 @@ class D1QueueTests(unittest.TestCase):
                 continue
             controller = SnapFocusController()
             controller.observe_lens("fixture", "session", available=1 << 3)
+            controller.safety(0)
+            controller.manual_clearance("session")
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -246,6 +250,8 @@ class D1QueueTests(unittest.TestCase):
         for row, stopped, failed in product(self.retries, (False, True), (False, True)):
             controller = SnapFocusController()
             controller.observe_lens("fixture", "session", available=1 << 3)
+            controller.safety(0)
+            controller.manual_clearance("session")
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -310,6 +316,8 @@ class D1QueueTests(unittest.TestCase):
         for row, inject in product(self.capacity, (False, True)):
             controller = SnapFocusController()
             controller.observe_lens("fixture", "session", available=1 << 3)
+            controller.safety(0)
+            controller.manual_clearance("session")
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,
@@ -393,6 +401,8 @@ class D1QueueTests(unittest.TestCase):
         for row in self.rows:
             controller = SnapFocusController()
             controller.observe_lens("fixture", "session", available=1 << 3)
+            controller.safety(0)
+            controller.manual_clearance("session")
             _, target = controller.begin(
                 2000, Calibration("fixture", 2000, 102, 0), tolerance=0,
                 now=0, deadline=100, sequence=1,

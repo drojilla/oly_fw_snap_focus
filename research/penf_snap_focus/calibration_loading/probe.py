@@ -318,7 +318,7 @@ def budget():
     audited = sections(firmware(), ranges)
     largest = max(row["budget"]["largest"] for row in audited if row["budget"])
     program = controller()
-    assert len(program) == 2463 and audited[7]["budget"]["largest"] == largest == 1888
+    assert len(program) == 2485 and audited[7]["budget"]["largest"] == largest == 1888
     # Planning scenarios, not measured code. Use the local emitter's field
     # comparison and assignment sizes, near/far calls and an explicit allowance.
     def estimate(checks, stores, calls, other):

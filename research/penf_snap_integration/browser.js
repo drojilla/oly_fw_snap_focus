@@ -13,6 +13,9 @@
   try {
     let count = 0;
     check(saved && !find('replay').hidden && find('manual').hidden, 'Initial mode');
+    const replayStyle = getComputedStyle(find('run'));
+    check(replayStyle.backgroundColor === 'rgb(47, 74, 53)' &&
+          replayStyle.color === 'rgb(148, 229, 165)', 'Expanded replay colours');
     for (const name of names) {
       scenario.value = name;
       scenario.dispatchEvent(new Event('change'));
@@ -84,6 +87,12 @@
     check(!saved && find('replay').hidden && !find('manual').hidden, 'Sandbox mode');
     find('toggle').click();
     check(state.value === 'Focusing', 'Fn1');
+    const toggleStyle = getComputedStyle(find('toggle'));
+    const numberStyle = getComputedStyle(buttons[distance]);
+    check(toggleStyle.backgroundColor === 'rgb(47, 74, 53)' &&
+          toggleStyle.borderTopColor === 'rgb(148, 229, 165)', 'Pressed Fn1 colours');
+    check(numberStyle.backgroundColor === 'rgb(148, 229, 165)' &&
+          numberStyle.color === 'rgb(17, 17, 17)', 'Selected preset colours');
     find('blockFocus').click();
     check(lockNotice.textContent === 'AFL blocked', 'Focus notice');
     const until = noticeUntil;

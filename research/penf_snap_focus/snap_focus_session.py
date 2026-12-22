@@ -115,7 +115,7 @@ class SnapFocusSession(LockInputs):
             self._manual_sequence = self.key_clock
             self.close_editors()
             self.locks.notice.cancel()
-            if self.active or c.levels == UNKNOWN_LEVELS:
+            if self.active or (c.levels == UNKNOWN_LEVELS and self.notice in REFUSALS):
                 reason = c._inactive
                 self.disable()
                 self.notice = reason if reason in REFUSALS else "unavailable"
@@ -250,22 +250,21 @@ class SnapFocusSession(LockInputs):
                 self.disable()
                 self.notice = "unavailable"
                 return None
-            if owned.distance == self.distance:
-                return None
-            self.distance = owned.distance
-            if not self.active:
+            changed = owned.distance != self.distance
+            self._accept_distance(owned.distance)
+            if not changed or not self.active:
                 return None
         elif owned is not None:
             return None
         elif event == OK:
             draft, self.draft = self.draft, None
             changed = draft.distance != self.distance
-            self.assigned = draft.assigned
             if draft.distance not in self.profiles:
                 self.disable()
                 self.notice = "unavailable"
                 return None
-            self.distance = draft.distance
+            self.assigned = draft.assigned
+            self._accept_distance(draft.distance)
             if not draft.enabled:
                 self.disable()
                 return None

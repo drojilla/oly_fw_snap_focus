@@ -7,7 +7,7 @@ from evidence import digest
 from native_controller import (CODE, CONTEXT, INITIAL_SP, INPUT, WRAPPER,
                                Region, check_return, execute, inputs_for)
 from protocol import Event, Op, State
-from workflow import PROFILES, PULSES, acknowledge, query, require, tap
+from workflow import drained_off, PROFILES, PULSES, acknowledge, query, require, tap
 from penf_color_controls_probe import BANKS
 
 
@@ -37,7 +37,9 @@ def protected_preferences(banks):
     """Replay changes between real bulk store/recall helpers over a read-only bank snapshot."""
     store = DistanceStore()
     body = Body(store=store, mode="C-AF", assigned=True)
-    body.manual(body.attach(SUPPORTED, PROFILES), False, sequence=1)
+    lens = body.attach(SUPPORTED, PROFILES)
+    drained_off(body)
+    body.manual(lens, False, sequence=1)
     tap(body, "CUSTOM_KEY")
     for mm in PULSES:
         body.select(mm)
@@ -47,7 +49,9 @@ def protected_preferences(banks):
         require(body.status == "ready" and store.read() == mm, "Preference before recall")
     body.change_mode("MF", bank="C4")
     body.restart()
-    require(store.read() is None and not body.active and body.distance is None, "Restart")
+    require(store.read() is None and not body.active and body.distance == 2000, "Restart")
+    body.attach(SUPPORTED, PROFILES)
+    require(body.distance is None and not body.active, "Deferred infinity preference")
     before = digest(banks)
     state = State()
     records = []

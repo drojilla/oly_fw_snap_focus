@@ -1,11 +1,23 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **76,677 histories and 323,614 steps per adapter**. The oracle derives
+in **76,725 histories and 324,592 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round thirty-six
+
+The [driver](test_contract_oracle.py) adds 48 histories. It checks 18
+rejected setup confirmations with a draft assignment, four cold starts,
+six restore paths and 20 refusal histories. Ordered hazards while
+Off revoke evidence without creating a notice. A visible refusal still
+withdraws to Unavailable. Both nonzero touch modes block selection.
+Older histories include explicit safety samples. The net increase is
+978 steps per adapter. Repeated restarts keep a waiting distance.
+Confirming the default supersedes it. Both hosts match the oracle
+and each other on every step. The tests use synthetic profiles and in-memory records.
 
 ## Round thirty-five
 

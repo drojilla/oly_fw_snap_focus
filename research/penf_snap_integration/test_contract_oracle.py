@@ -477,8 +477,10 @@ def protection_histories(base):
     for levels, message in [(n, 0) for n in range(13)] + [(0, n) for n in (1, 2, 57, 58, 59, 69)]:
         yield base, "safety", [("FN2", "down", 5, 5), ("sample", 6, levels, message),
                                 ("FN2", "up", 7, 5), *press("FN1", 8)]
+        # No dismissal is necessary after an idle warning.
+        dismiss = [] if base[0] == "off" else press("FN1", 14)
         yield base, "drain", [("sample", 5, levels, message), "reconcile", ("sample", 6, 0, 0),
-                               "reconcile", "clear", *press("FN1", 14), *press("FN1", 18)]
+                               "reconcile", "clear", *dismiss, *press("FN1", 18)]
     for stamp, phase, generation in ((None, None, None), (6, "up", 6), (6, None, 5),
                                      (True, None, None), (5, None, 5), (2**32, None, None)):
         yield base, "safety-fault", ["open", ("AEL", "down", 5, 5),
@@ -486,9 +488,9 @@ def protection_histories(base):
                                      ("sample", 6, 0, 0), "reconcile", "clear", *press("FN1", 14)]
     for lens in ("sd", "partial", "unknown"):
         for edit in (["distance"], ["open", *press("DOWN", 14)]):
-            yield base, "reject-grey", [lens, "clear", *edit, *press("RIGHT", 18),
+            yield base, "reject-grey", [lens, ("sample", 12, 0, 0), "clear", *edit, *press("RIGHT", 18),
                                          *press("OK", 22), *press("FN1", 26), *press("FN1", 30)]
-        yield base, "profile", [lens, "clear", *press("FN1", 14), *press("FN1", 18), "remount"]
+        yield base, "profile", [lens, ("sample", 12, 0, 0), "clear", *press("FN1", 14), *press("FN1", 18), "remount"]
 
 
 def lens_histories(base):
@@ -504,12 +506,13 @@ def lens_histories(base):
                     path.append(("LEFT", "up", 11, 10))
                 yield base, "withdraw-editor", [*path, *press("RIGHT", 12), *press("MAIN", 16)]
     for change in LENS_CHANGES:
+        sample = [] if change == "loss" else [("sample", 12, 0, 0)]
         # Keep the Fn2 owner across a remount. A repeat cannot reopen the strip.
         yield base, "lens-swap", [
             "strip-mode", ("FN2", "down", 5, 5), change,
-            *press("FN2", 5)[1:], "clear", *press("FN1", 14), *press("FN1", 18)]
+            *press("FN2", 5)[1:], *sample, "clear", *press("FN1", 14), *press("FN1", 18)]
         for direction in ("LEFT", "MAIN", "RIGHT"):
-            prefix = ["strip-mode", change, "clear"]
+            prefix = ["strip-mode", change, *sample, "clear"]
             if state != "off":
                 prefix += press("FN1", 14)
             start = prefix + press("FN1", 18) + press("FN2", 22)
@@ -518,8 +521,8 @@ def lens_histories(base):
             for close in ("OK", "MENU", "AFL", "unknown"):
                 end = [close] if close == "unknown" else press(close, 26)
                 yield base, "lens-menu", [*prefix, "distance", *press(direction, 22), *end]
-        yield base, "lens-cycle", [change, "clear", *press("FN2", 14), *press("FN1", 18)]
-        yield base, "lens-setup", [change, "clear", "open", *press("RIGHT", 14),
+        yield base, "lens-cycle", [change, *sample, "clear", *press("FN2", 14), *press("FN1", 18)]
+        yield base, "lens-setup", [change, *sample, "clear", "open", *press("RIGHT", 14),
                                   *press("DOWN", 18), *press("RIGHT", 22), *press("OK", 26)]
 
 
@@ -529,6 +532,24 @@ def histories():
     starts = list(product(STATES, (False, True), (False, True)))
     for state, assigned, editing in starts:
         base = state, assigned, editing
+        if not editing:
+            for lens in ("partial", "sd", "unknown"):
+                yield base, "grey-assignment", [
+                    lens, ("sample", 12, 0, 0), "clear", "open", *press("DOWN", 14),
+                    *press("RIGHT", 18), *press("DOWN", 22), *press("RIGHT", 26),
+                    *press("OK", 30), *press("FN1", 34)]
+        if base == ("off", True, False):
+            for lens in ("remount", "sd", "partial", "unknown"):
+                yield base, "cold", [lens, "clear", *press("FN1", 14)]
+                yield base, "restore", [*press("FN2", 5), "restart", lens, "restart", "remount"]
+            for lens in ("sd", "partial"):
+                # Explicitly confirming the default replaces the waiting 3 m record.
+                yield base, "restore", [*press("FN2", 5), "restart", lens, "distance",
+                                        *press("OK", 14), "remount"]
+            for levels in (2, 5, 8, 11):
+                for message in (2, 57, 58, 59, 69):
+                    yield base, "refusal", [("sample", 5, levels, 0), *press("FN1", 6),
+                                            ("sample", 10, 0, message), *press("FN1", 14)]
         if assigned and not editing:
             # A blocked first press and an interrupted selection leave the same notice.
             blocked = [("FN1", "down", 6, 6), ("FN1", "up", 7, 6)] if state == "off" else []
@@ -699,6 +720,7 @@ class Driver:
         self.previous = {b: None, s: None}
         self.mount = b.attach(self.lens, self.table)
         s.observe_lens(self.lens, self.table)
+        self.send(("sample", 1, 0, 0), 1)
         self.manual(4 if state == "off" else 2, False)
         if state != "off":
             raw, logical = self.codes["FN1"]
@@ -739,6 +761,13 @@ class Driver:
         elif event == "close":
             b.enter("photo")
             s.set_photo(True)
+        elif event == "restart":
+            import json
+            b.restart()
+            self.session = self.Session("S-AF", preference=json.loads(b.store.record))
+            self.session.locks.clock = s.key_clock
+            self.previous[self.session] = None
+            self.mount = 0
         elif event == "sleep":
             b.enter("sleep")
             s.sleep()
@@ -838,6 +867,8 @@ def expected(c, event):
         c.setup()
     elif event == "close":
         c.return_to_photo()
+    elif event == "restart":
+        c.restart()
     elif event == "sleep":
         c.sleep()
     elif event == "strip-mode":
@@ -896,9 +927,14 @@ def compare_steps(driver, base, events):
         if actual != initial:
             raise AssertionError((name, "fixture", base, initial, actual))
     for i, event in enumerate(events):
+        reject = (isinstance(event, tuple) and event[:2] == ("OK", "down") and
+                  c.draft and DISTANCES[c.draft[1]] not in c.available)
         want = expected(c, event)
         now = 12 + i
+        previous = driver.body.store.record
         routes = driver.send(event, now)
+        if reject and driver.body.store.record != previous:
+            raise AssertionError("Rejected setup changed stored bytes")
         yield want, tuple(driver.observe(routes, now))
 
 
@@ -1025,7 +1061,9 @@ class Differential(unittest.TestCase):
         self.assertEqual(coverage["withdraw-editor"], 2 * 3 * 2)
         self.assertEqual((coverage["safety"], coverage["drain"], coverage["safety-fault"],
                           coverage["reject-grey"], coverage["profile"]), (57, 57, 18, 18, 9))
-        self.assertEqual((sum(coverage.values()), steps), (76677, 323614))
+        self.assertEqual((coverage["cold"], coverage["restore"], coverage["grey-assignment"],
+                          coverage["refusal"]), (4, 6, 18, 20))
+        self.assertEqual((sum(coverage.values()), steps), (76725, 324592))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

@@ -12,6 +12,8 @@ class Withdrawal(unittest.TestCase):
     def test_retired_selection_cannot_confirm_or_retry(self):
         controller = SnapFocusController()
         controller.observe_lens("fixture", "one", available=1 << 3)
+        controller.safety(0)
+        controller.manual_clearance("one")
         profile = Calibration("fixture", 2000, 100, 1)
 
         def start():

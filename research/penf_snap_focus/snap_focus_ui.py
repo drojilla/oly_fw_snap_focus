@@ -57,6 +57,6 @@ def display_snap(distance_mm, controller_state, *, notice=None, source=None):
         raise ValueError("Unknown Snap Focus preset")
     distance = "∞" if distance_mm is None else f"{distance_mm / 1000:.1f} m"
     status = _STATUS_LABELS.get(controller_state, "Unavailable")
-    tag = "SNAP·TEST" if source == "SD" else "SNAP"
+    tag = "SNAP TEST" if source == "SD" else "SNAP"
     return SnapDisplay(f"{tag} {distance}", status, controller_state == "ready",
                        notice if controller_state in ("pending", "ready") else None)

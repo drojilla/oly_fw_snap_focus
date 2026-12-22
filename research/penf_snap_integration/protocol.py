@@ -80,7 +80,7 @@ class Event:
     reply_pulse: int = 0
     echo: int = 0
     sd: int = 0
-    levels: int = 0
+    levels: int = 12
 
     def pack(self):
         values = astuple(self)
@@ -137,7 +137,7 @@ class State:
     focus_pending: int = 0
     available: int = 0
     sd: int = 0
-    levels: int = 0
+    levels: int = 12
     monitored: int = 0
 
     @property

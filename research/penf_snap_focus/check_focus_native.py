@@ -826,6 +826,8 @@ def run_d1_reply_after_completion(controller_status, expected_copy_argument, exp
     # decides whether the controller may accept the parser's result.
     controller = SnapFocusController()
     controller.observe_lens("fixture", "session-1", available=1 << 3)
+    controller.safety(0)
+    controller.manual_clearance("session-1")
     _, target = controller.begin(
         2000, Calibration("fixture", 2000, expected_pulse, 0),
         tolerance=0, now=0, deadline=100, sequence=1,

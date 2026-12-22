@@ -25,7 +25,7 @@ Withdraw Ready and the painted zone if focus through exposure is uncertain.
 
 **Leave touch shutter and focus bracketing to the photographer.**
 [Option B](../../../research/penf_snap_focus/TOUCH-MECHANISM.md#proposed-c1c5-wording-for-the-next-round)
-refuses Snap with **Turn off touch shutter** for setting 427 = 1 or
+refuses Snap with **Turn off touch shutter** for either nonzero mode of 427 (1 or 2) or
 **Turn off focus bracketing** for 864 = 1, even with 605 Off.
 Touch shutter takes priority when both are On. Snap never writes, saves
 or restores either setting. Withdraw on a change, any touch shooting
@@ -34,7 +34,11 @@ Clear the zone and retire the request before accepting another result.
 A zero count alone cannot rule out a pending bracket lens request.
 The model requires verified drain, independent focus reconciliation
 after a conflict and fresh manual clearance before explicit restart.
-Real observation and physical exclusion remain open.
+Start with unknown levels and refuse Fn1 until the first usable sample.
+Ordered shooting notices while Off silently invalidate the sample and
+clearance unless a refusal is already shown. Release with 427 = 2,
+real observation and physical exclusion remain open. See the
+[current input contract](../../../research/penf_snap_integration/CONTROLLER.md#touch-shutter-and-focus-bracketing).
 
 ## 2. Physical buttons and distance strip
 
@@ -85,7 +89,9 @@ An explicit choice in AF/MF, a restored preference or the 2 m default
 must pass the same eligibility check before use. If the requested row
 is grey, show **Unavailable**, cancel any pending confirmation, restore
 normal focus and issue no move. A rejected confirmation in either
-editor leaves both the previous distance and the stored record intact.
+editor leaves the previous distance, Fn assignment and stored record
+intact. Restart at 2 m even when the previous session used another
+distance. Carry the saved value across partial and unsupported mounts.
 Defer restoration until the mounted profile admits that exact value.
 Never substitute a nearby distance.
 
@@ -93,11 +99,11 @@ Only a recognised profile with an eligible row permits activation.
 Fn1 on an unrecognised mounted lens shows **Lens not supported**.
 [A qualified SD record](../../../research/penf_snap_focus/calibration_loading/README.md#3-hybrid-staging-and-promotion)
 replaces BIN for its own identity, including missing rows. Show
-**SNAP·TEST** on LCD and EVF and **TEST** in AF/MF and the strip.
+**SNAP TEST** on LCD and EVF and **TEST** in AF/MF and the strip.
 Re-evaluate on every source change. All Snap messages are English,
 independent of the stock language. All 34 [surveyed font indexes](../../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22)
-lack U+00B7. The middle dot is visible in the desktop design. Its
-physical rendering still needs verification.
+cover the characters of the tag with a space. Physical rendering
+still needs verification.
 
 Whenever Snap withdraws, close its editors. New arrows and dial turns
 return to stock. A held press keeps its owner through release.
@@ -143,6 +149,8 @@ Keep the last accepted distance in **RAM only**. Every power-on starts
 found no qualified persistent slot. The [first design](../../../research/penf_snap_focus/menu_trace/FN-ENTRY.md)
 also proposes volatile opt-in assignments that preserve the underlying
 stock choices. The mockup assumes both shortcuts are already assigned.
+Only the offline restart simulation carries a preference record across
+sessions to exercise delayed restoration. It uses no camera storage.
 
 ## 4. LCD and EVF
 

@@ -9,7 +9,7 @@ from controls import MF_SWITCH
 from evidence import verify_stock
 from preview import render
 from protocol import Op
-from workflow import PROFILES, acknowledge, edge, fixture, query, record
+from workflow import drained_off, PROFILES, acknowledge, edge, fixture, query, record
 
 KEYS = dict(fn1="CUSTOM_KEY", fn2="CUSTOM2_KEY", ok="OK_KEY", menu="MENU_KEY",
             up="UP_KEY", down="DOWN_KEY", left="LEFT_KEY", right="RIGHT_KEY")
@@ -64,6 +64,7 @@ class Lab:
             body.restart()
         elif key in ("attach", "unknown"):
             body.attach(SUPPORTED if key == "attach" else "unidentified", PROFILES)
+            drained_off(body)
         elif key == "remove":
             body.attach(None)
         elif key == "hint":
