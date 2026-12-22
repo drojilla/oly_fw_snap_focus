@@ -25,9 +25,13 @@ A button set to focus lock will not lock exposure for you.
 | Arrows, dials, menus and colour controls | Keep their usual jobs. A simulated arrow assigned to focus lock follows the lock rule. Normal navigation stays available. |
 
 These actions assume Snap can identify the press. The camera handles
-a press that arrives out of order or follows a missed release. It also
+a lock press that arrives out of order or follows a missed release. It also
 receives a release that contradicts the original assignment. Snap cannot
 predict the result. Possible focus lock ends the attempt.
+
+If Snap handled an Fn1 or Fn2 shortcut, it keeps the release even if
+you remove the shortcut while holding the key. An unnumbered release
+also lets you press the key again.
 
 An unknown exposure lock level still lets you start Snap. If you try
 to toggle exposure lock while that level is unknown, the preview blocks

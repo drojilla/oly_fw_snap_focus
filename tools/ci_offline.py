@@ -194,12 +194,12 @@ def links():
 WORKFLOW = (
     exclusions, upstream, contracts, loopback, tooling, deferred_switches, fn_release,
     storage, calibration_loading, clutch_source, coexistence_stock, afl_assignments, variants,
-    code_space, rendering, physical, focus, timing, interruption_order, lock_sequences, integration, links,
+    code_space, rendering, physical, focus, timing, interruption_order, integration, links,
 )
 
 
 def main():
-    checks = {fn.__name__: fn for fn in (*WORKFLOW, browser)}
+    checks = {fn.__name__: fn for fn in (*WORKFLOW, browser, lock_sequences)}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("check", nargs="?", choices=checks,
                         help="Run one check. The local browser check is opt-in.")

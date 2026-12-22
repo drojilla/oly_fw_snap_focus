@@ -111,7 +111,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 150 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, [lock sequences](test_lock_sequences.py), notices, persistence, CLI, report safety |
+| 168 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, adapter, [lock sequences](test_lock_sequences.py), notices, persistence, CLI, report safety |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
@@ -173,8 +173,9 @@ python3 -B tools/run_checks.py --native
 - [SF-015 and SF-016](workflow.py) join bounded stages in host code. The
   [virtual body](body.py) owns the proposed menu while open, can assign
   Fn1 and Fn2 in photo mode, and preserves release ownership across
-  mode changes. Sleep and restart clear held keys while retaining the
-  sequence counter. After restart both keys pass through to stock until
+  mode changes. Sleep and restart clear held keys. Resetting the
+  [input counter](CONTROLLER.md#input-counter-and-sleep) requires a drained
+  input stream. After restart both keys pass through to stock until
   reassigned. Only the distance persists in the separate in-memory
   versioned record. Infinity is JSON `null`.
 - [SF-017](COEXISTENCE.md) documents stock release and AFL boundaries,

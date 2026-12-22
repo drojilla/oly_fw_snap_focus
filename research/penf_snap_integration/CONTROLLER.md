@@ -238,7 +238,7 @@ a normal control.
    with a known route establishes one owner. With Snap active, consume
    AFL, denied and inseparable actions. For a safe split, run only AEL.
    Pass exposure and unrelated actions through. With Snap off, stock
-   owns the press. A matching up follows its owner across disable or
+   owns a lock press. A matching up follows its owner across disable or
    selection changes. Matching repeats and long events run nothing.
    Only the original down can display a notice.
 2. **R2, uncertainty.** Pass ambiguous edges to stock without predicting
@@ -255,11 +255,106 @@ a normal control.
    An otherwise classified toggle with unknown direction passes through
    while off. While active, Snap owns that toggle, runs nothing and
    withdraws. Exposure uncertainty alone never prevents focus clearance.
-4. **R4, lifetime.** Every up ends the key record. An ambiguous press
+4. **R4, lifetime.** Every lock up ends the lock record. An ambiguous press
    leaves only stock ownership with no predicted cleanup. A new down
    replaces the old record even after a lost up. Sleep clears keys
    and models the stock sleep unlock. Neither disable nor start invents
-   a release. The clock survives sleep.
+   a release. The clock survives sleep unless the adapter has independent
+   evidence that the old input stream has drained.
+
+### Fn1 and Fn2 as Snap shortcuts
+
+**R1 applies to the actual press.** In photo mode, a fresh assigned
+Fn1 or Fn2 down gives Snap the shortcut until release, even if Snap was
+off or the action failed. A repeated down cannot toggle or cycle twice.
+Removing the assignment, disabling Snap or receiving a focus warning
+during the hold leaves this ownership intact. Conversely, assigning
+the shortcut during a pass-through press does not take its release.
+
+**R4 keeps warnings separate from ownership.** The assignment setter
+refuses a registered stock binding or a live lock record on either
+shortcut. Setup OK drops the draft under the same conditions. A residual
+`focus_keys` warning alone permits assignment. Only a fresh, accepted
+shortcut press clears that key's old warning. The controller still
+requires independent focus reconciliation and a subsequent clear MF
+switch observation. A warning that arrives during a Snap hold cannot
+redirect its release to stock or be cleared by that release.
+
+Both adapters use the [same button check](../penf_snap_focus/snap_focus_locks.py).
+A numbered release must follow the latest down of its own key, even
+when another key has advanced the input clock. An older or tied release
+leaves the hold intact. A release with `sequence=None` ends the hold
+without changing either clock or running another action. This assumes
+the unnumbered release belongs to the current hold. It cannot certify
+stock cleanup. A missing down ID cannot start Snap. In the virtual body,
+omitting the argument on a shortcut press requests a synthetic ID.
+An explicit `None` supplies missing data. The [tap fixture](workflow.py)
+supplies consecutive IDs for both edges.
+
+### Input counter and sleep
+
+**Static evidence, E122 3101.** The main block at CPU base `0x60021020`
+has SHA-256 `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4`.
+The four eight-byte rows at `0x609b5194..0x609b51b4` (end exclusive)
+pair raw event codes with logical IDs `0x5c/0x5d` and `0x60/0x61`.
+Their word widths establish the format of these constants only.
+The [held array](afl_assignments/README.md#press-and-release) stores
+action and key. Five literal matches for its base `0x619a8d24` fall
+inside the reviewed assignment windows. The word at `0x61896e60`
+called a counter in the [sleep fixture](afl_assignments/sleep.py) has
+three literal matches in the sleep windows and none in the Fn or
+assignment windows. The [boot model](../../tools/penf_boot_emulator.py)
+also supplies four raw input channels at `0x6019d399/0x6019d3a7`.
+Neither candidate establishes a shared key and switch sequence, its
+width or a reset point. Literal searches miss computed references.
+The [deferred callback](../penf_snap_focus/fn_release/README.md#static-gnu-inspection)
+still lacks a verified still-photo consumer.
+
+Repeat the static check from the repository root. This verifies 70 Fn,
+77 assignment and 22 sleep window hashes before inspecting references.
+No processor instructions execute in this check.
+
+```sh
+PYTHONPATH=tools:research/penf_snap_focus python3 -B - <<'PY'
+import json, struct
+from pathlib import Path
+from check_focus_landmarks import verify_preimages
+from penf_disasm import BASE, DEFAULT_IMAGE, MAIN_SHA256, refs, sha256
+
+image = DEFAULT_IMAGE.read_bytes()
+assert sha256(image) == MAIN_SHA256
+sites = {v: refs(image, v)[0] for v in (0x619a8d24, 0x61896e60)}
+for path in ("penf_snap_focus/fn_release/evidence.json",
+             "penf_snap_integration/afl_assignments/evidence.json",
+             "penf_snap_integration/afl_assignments/sleep.json"):
+    rows = json.loads((Path("research") / path).read_bytes())["windows"]
+    verify_preimages(image, rows)
+    for value, hits in sites.items():
+        print(path, len(rows), hex(value), [hex(a) for a in hits if any(
+            int(r["start"], 16) <= a and a + 4 <= int(r["end"], 16) for r in rows)])
+for a in range(0x609b50ac, 0x609b54dc, 8):
+    raw, key = struct.unpack_from("<II", image, a - BASE)
+    if key in (0x5c, 0x5d, 0x60, 0x61):
+        print(hex(a), hex(raw), hex(key))
+PY
+```
+
+**Model assumption.** Input IDs range from 1 to `0xffffffff`. A smaller
+ID could be a delayed event. It cannot prove a wrap, authorize a new
+press or establish clearance. R2 still applies to possible lock effects.
+After a wrap or reset, use `Body.enter("sleep", inputs_drained=True)`
+or `SnapFocusSession.sleep(inputs_drained=True)` only when old input
+delivery has ended. The body also accepts this evidence at restart.
+Sleep retires holds and the lens session. Only literal `True` resets
+the input clock to zero. Controller IDs and a pending focus block
+survive. Re-establish photo mode, the mount, any required focus witness
+and a fresh switch level before selecting again.
+
+**Physical questions.** Identify the source of order, its width and
+reset conditions. Check delivery across wrap, sleep and restart,
+including delayed Fn releases and switch samples. Establish whether
+the producer and every deferred consumer have drained before reusing
+IDs. Until then, ordinary wake retains the old input boundary.
 
 ### Focus conflicts and exposure uncertainty
 
@@ -318,8 +413,12 @@ adapters against a separate stock model. [Round thirteen](PLAN.md#round-thirteen
 extends the comparison to unknown assignments, two keys and recovery
 without sleep. [Round fourteen](PLAN.md#round-fourteen-digest-changes)
 compares both adapters against a [symbolic oracle](lock_oracle.py).
-It uses an independent table of possible effects and assumes successful
-setters. The stock matrix separately covers guard and result failures.
+[Round fifteen](PLAN.md#round-fifteen-digest-changes) adds service
+results, ordinary, alternate and target-AF contexts, denied guards
+and both shortcuts. A denied guard predicts no service or cleanup.
+Only a successful ordinary stock AFL press predicts AFL off on release.
+A failed AFL cleanup withdraws focus. A failed AEL cleanup leaves the
+exposure level unknown. Changing only the result preserves ownership.
 The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.

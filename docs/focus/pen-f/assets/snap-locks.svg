@@ -1,11 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 762"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 804"
      role="img" aria-labelledby="title description">
   <title id="title">Snap blocks focus lock and keeps a separate exposure lock</title>
   <desc id="description">For a verified press while Focusing or Ready, exposure lock retains its hold or toggle.
     Focus lock alone runs neither lock and shows AFL blocked. In simulated combined
     assignments, a separable press runs only AEL and shows AFL blocked. An inseparable
     press runs neither lock and shows Button blocked. Stock receives its own releases.
-    Ambiguous presses and contradictory releases go to stock without a prediction.
+    Ambiguous lock presses and contradictory releases go to stock without a prediction.
+    Snap accepts the release of its own Fn shortcut even without an event number.
     Possible AFL prevents activation. Unknown AEL permits activation but a toggle
     while active shows Unavailable. A complete hold and release restores a known level.</desc>
   <style>
@@ -14,7 +15,7 @@
     .group { fill: #515151; font-size: 22px; font-weight: bold; }
     .message { font-weight: bold; }
   </style>
-  <rect width="1120" height="762" fill="#ffffff"/>
+  <rect width="1120" height="804" fill="#ffffff"/>
   <rect width="1120" height="68" fill="#222222"/>
   <g class="header">
     <text x="36" y="43">Button action in MF</text>
@@ -51,8 +52,10 @@
   <text x="490" y="614">A toggle makes Snap Unavailable.</text>
   <text x="36" y="656">New AEL hold and release</text>
   <text x="490" y="656">The model knows AEL is off.</text>
-  <text x="36" y="698">Missed button release</text>
+  <text x="36" y="698">Missed lock release</text>
   <text x="490" y="698">Stock handles the next press.</text>
-  <text x="36" y="740">Contradictory release</text>
+  <text x="36" y="740">Contradictory lock release</text>
   <text x="490" y="740">Stock gets it. No unlock is assumed.</text>
+  <text x="36" y="782">Fn release without a number</text>
+  <text x="490" y="782">Snap accepts its own shortcut release.</text>
 </svg>

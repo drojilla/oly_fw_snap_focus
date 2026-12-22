@@ -283,9 +283,14 @@ class LockInputs:
 
     @assigned.setter
     def assigned(self, enabled):
-        if enabled is True and any(k in self.locks.bindings for k in SHORTCUTS):
+        if enabled is True and self._shortcut_busy():
             raise ValueError("A stock lock already owns a Snap shortcut")
         self._assigned = enabled is True
+
+    def _shortcut_busy(self):
+        # A residual focus warning has no press owner. Assignment alone
+        # cannot clear it or attest to stock focus having stopped.
+        return any(k in self.locks.bindings or k in self.locks.held for k in SHORTCUTS)
 
     def bind_lock(self, key, binding):
         if (type(key) is not int or key not in SOURCES or not isinstance(binding, Binding)
@@ -300,7 +305,10 @@ class LockInputs:
 
     def _route_lock(self, key, binding, *, up, buttons, setup=False, sequence, generation, now, ui_ms):
         """Return None only when the adapter must handle a virtual control."""
-        reserved = setup or buttons.get(key, False)
+        owned = buttons.get(key, False)
+        if owned and key in SHORTCUTS:
+            return None
+        reserved = setup or owned
         if binding is None:
             binding = self.locks.bindings.get(key)
         tracked = key in self.locks.held or (up and key in self.locks.focus_keys)
@@ -320,6 +328,21 @@ class LockInputs:
         if ordered:
             self._lock_clock(sequence)
         return Decision()
+
+    def _button_edge(self, key, up, sequence, buttons, last, clock):
+        """Return ownership, or None for a new virtual press to dispatch."""
+        owned = buttons.get(key, False)
+        if up and sequence is None:
+            return buttons.pop(key, False)
+        if not valid_switch_sequence(sequence) or sequence <= last.get(key, 0):
+            return owned
+        if not up and sequence <= clock:
+            return owned
+        last[key] = sequence
+        self._lock_clock(sequence)
+        if up:
+            return buttons.pop(key, False)
+        return owned if key in buttons else None
 
     def lock_edge(self, key, binding, *, sequence, edge="down", generation=None,
                   now=None, ui_ms=0):

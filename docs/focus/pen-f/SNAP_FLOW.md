@@ -35,6 +35,12 @@ assigned, each key acts once per press. Release it before pressing again.
   off. Release Fn1, resolve the interruption and press again to try.
   Holding Fn1 cannot do both.
 
+If you change the assignment while holding Fn1 or Fn2, the original
+function still handles the release. In the preview, Snap accepts the
+release of its own shortcut even when the event number is missing.
+You can then press the key again. A delayed release from an older
+numbered press cannot end a newer hold.
+
 ![Off leads through the lens, focus lock, MF switch and calibration checks to Focusing. Ready requires A3 submission, successful A3 ACK, independent motion stop, D1/AD activation, full reply copy and successful callback, in that order. Failed checks lead to Unavailable.](assets/snap-flow.svg)
 
 The [six steps](../../../research/penf_snap_focus/SNAP-FOCUS-STATUS.md#provisional-contract)
@@ -77,7 +83,7 @@ assignment if the lookup is missing. If the assignment or press number
 disagrees, the camera receives the release. The model cannot tell which
 lock the camera released.
 
-**If Snap cannot identify a press**, the camera handles it. This can
+**If Snap cannot identify a lock press**, the camera handles it. This can
 happen with a late event, an unknown assignment or a second press after
 a missed release. Snap [makes no prediction](../../../research/penf_snap_integration/CONTROLLER.md#per-key-state-machine)
 about which lock ran. If the button could affect focus, Snap withdraws
@@ -88,6 +94,9 @@ leaves focus unchanged.
 observation of that key, confirmation that stock focus work has ended
 and a new MF switch check. This also applies if the camera could have
 locked focus while Snap was off.
+If you have since assigned that key to Snap, a fresh shortcut press
+clears the old warning for that key. The [focus and switch checks](../../../research/penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+still apply.
 
 **An unknown exposure level still lets you start Snap.** If the model
 cannot tell which way a toggle would go, pressing it while Snap is

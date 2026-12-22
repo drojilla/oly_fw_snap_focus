@@ -177,7 +177,7 @@ class SessionTests(unittest.TestCase):
     def test_delayed_key_release_rearms_only_its_own_press(self):
         session = mounted()
         key(session, FN1_PRESS, 10)
-        for stale in (9, 10, True, None, 10.5):
+        for stale in (9, 10, True, 10.5):
             key(session, FN1_RELEASE, stale)
         key(session, FN1_PRESS, 11)
         self.assertTrue(session.active)

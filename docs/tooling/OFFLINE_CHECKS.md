@@ -44,12 +44,13 @@ all seven entry points without private inputs.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).
-Two searches check 41,340 transitions through six inputs and 626
-recovery paths. A separate [generation matrix](../../research/penf_snap_integration/PLAN.md#round-fourteen-digest-changes)
-checks 21,600 cases. The tests compare both adapters with the independent
-oracle and also run during integration discovery.
+Three searches check 65,376 transitions through six inputs and 982
+recovery paths. The [additional cases](../../research/penf_snap_integration/PLAN.md#round-fifteen-digest-changes)
+cover 28,800 generation comparisons and 4,128 Fn shortcut histories.
+Both adapters run against an independent oracle. The default workflow
+runs these tests once through integration discovery.
 
-The integration step requires the pinned UI page and runs 161 tests, 535
+The integration step requires the pinned UI page and runs 168 tests, 535
 scenarios and 7,113 events. Node.js checks 246 LCD/EVF views for 123 frames.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
 in the simulation. Physical validation remains open.

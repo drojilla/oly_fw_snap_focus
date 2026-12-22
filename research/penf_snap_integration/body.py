@@ -147,7 +147,7 @@ class Body(LockInputs):
             self.draft = None
             self.switch_clock = self.key_clock
         if op == Op.SLEEP:
-            # Releases may be lost during sleep. Keep the clock to reject stale presses.
+            # A bare sleep notice cannot prove that queued inputs are gone.
             self.held.clear()
             self.locks.sleep()
             self.last_edge.clear()
@@ -239,22 +239,23 @@ class Body(LockInputs):
         if bank is not None:
             self.bank = bank
 
-    def enter(self, context):
+    def enter(self, context, *, inputs_drained=False):
         if context not in CONTEXTS:
             raise ValueError("Unknown UI context")
         self.context = context
         self.draft = None
         if context in ("video", "playback", "sleep"):
             self.observe({"video": Op.MOVIE, "playback": Op.PLAYBACK, "sleep": Op.SLEEP}[context])
+            if context == "sleep" and inputs_drained is True:
+                self.key_clock = 0
         elif context == "hsl":
             self.observe(Op.DISABLE)
         elif self.trace.oracle.engine.mode_pending:
             self.observe(Op.PHOTO)
 
-    def restart(self):
-        # Keep the sequence counter monotonic so a delayed callback from the
-        # previous boot cannot match an otherwise identical session.
-        self.enter("sleep")
+    def restart(self, *, inputs_drained=False):
+        # Controller callback IDs remain monotonic even across an input reset.
+        self.enter("sleep", inputs_drained=inputs_drained)
         self.enter("photo")
         self.mode, self.bank = "S-AF", None
         self.assigned = False
@@ -272,8 +273,7 @@ class Body(LockInputs):
             self.draft = None
         elif key == OK:
             self.draft = None
-            if draft.assigned and any(k in self.locks.bindings or k in self.locks.held
-                                      for k in SHORTCUTS):
+            if draft.assigned and self._shortcut_busy():
                 return True
             self.assigned = draft.assigned
             begin = draft.enabled and not self.active
@@ -298,9 +298,12 @@ class Body(LockInputs):
             return False
         return True
 
-    def route(self, raw, *, delta=None, sequence=None, focus_neutral=None, binding=None,
+    def route(self, raw, *, delta=None, sequence=..., focus_neutral=None, binding=None,
               generation=None, now=None, ui_ms=0):
         """Return ownership, including for a matching release after a mode change."""
+        synthetic = sequence is ...
+        if synthetic:
+            sequence = None
         if type(raw) is not int:
             return False
         if raw in LENS_NOTICES:
@@ -334,28 +337,20 @@ class Body(LockInputs):
                                         sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
             if decision is not None:
                 return decision.consumed
-        # Only the virtual Fn/menu path can supply a missing input timestamp.
-        if sequence is None:
+        # Only an omitted virtual press or a menu event can borrow an ID.
+        # Explicit None on a shortcut always denotes missing source data.
+        if sequence is None and (key not in SHORTCUTS or (synthetic and logical == key)):
             sequence = self.key_clock + 1
-        if type(sequence) is not int or sequence <= 0:
-            return False
         if logical < 0xAC:
-            key = logical & ~1
-            owned = self.held.get(key, False)
-            if sequence <= self.last_edge.get(key, 0):
-                return owned
-            if logical != key:
-                self.last_edge[key] = sequence
-                self.key_clock = max(self.key_clock, sequence)
-                return self.held.pop(key, False)
-            if sequence <= self.key_clock:
-                return owned
-            self.key_clock = self.last_edge[key] = sequence
-            if key in self.held:
+            owned = self._button_edge(key, logical != key, sequence, self.held,
+                                      self.last_edge, self.key_clock)
+            if owned is not None:
                 return owned
             self.held[key] = self._press(key, delta)
+            if self.held[key] and key in SHORTCUTS:
+                self.locks.focus_keys.discard(key)
             return self.held[key]
-        if sequence <= self.key_clock:
+        if not valid_switch_sequence(sequence) or sequence <= self.key_clock:
             return False
         self.key_clock = sequence
         return self._press(logical, delta)

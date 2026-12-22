@@ -2,21 +2,24 @@
 
 from collections import deque
 from copy import deepcopy
+from dataclasses import replace
 from itertools import product
 import unittest
 
 from controls import KEYS, MOVIE_PRESS
 from lock_checks import fixtures
-from lock_oracle import Oracle
+from lock_oracle import Assignment, Oracle
+from protocol import Op
 from traces import ready_path
-from workflow import PROFILES, SUPPORTED
+from workflow import PROFILES, PULSES, SUPPORTED, cycle, tap
 from snap_focus_locks import Binding, Decision, Locks
 
 RAW, KEY = KEYS["UP_KEY"]
 MOVIE = 0x50
-SOURCES = {KEY: RAW, MOVIE: MOVIE_PRESS}
 FN1, START = KEYS["CUSTOM_KEY"]
-PROFILE = next(p for p in PROFILES if p.preset_mm == 2000)
+SHORTCUTS = {logical: raw for raw, logical in (KEYS["CUSTOM_KEY"], KEYS["CUSTOM2_KEY"])}
+SOURCES = {KEY: RAW, MOVIE: MOVIE_PRESS, **SHORTCUTS}
+PROFILES_BY_MM = {p.preset_mm: p for p in PROFILES}
 BINDINGS = {
     "hold": Binding(7, profile=0),
     "toggle": Binding(7, profile=0, toggle=True),
@@ -31,6 +34,7 @@ BINDINGS = {
     "mode": Binding(7, profile=0, mf=False),
     "exclusive": Binding(9, exclusive=False),
     "override": Binding(33, override=True),
+    "denied": Binding(7, profile=2, guard=False),
 }
 CONFLICT = KEYS["CUSTOM2_KEY"][1]
 TIMES = ("fresh", "old", None, 0)
@@ -46,48 +50,187 @@ INPUTS = (
 TWO_KEYS = (
     *product(("down",), (KEY,), ("fresh", None), ("hold", "split")),
     *product(("down",), (MOVIE,), ("fresh", None), ("toggle", "override")),
-    *product(("up",), SOURCES, ("fresh", "old", None), (False,)),
+    *product(("up",), (KEY, MOVIE), ("fresh", "old", None), (False,)),
     ("long", KEY, "fresh", "hold"), ("repeat", MOVIE, None, "toggle"),
     ("down", KEY, "fresh", "hold", "current"), ("up", KEY, "fresh", "toggle"),
-    *product(("up",), SOURCES, ("fresh",), (False,), ("older", "newer", "current", "invalid")),
+    *product(("up",), (KEY, MOVIE), ("fresh",), (False,), ("older", "newer", "current", "invalid")),
+    *CONTROLS,
+)
+SERVICES = (
+    *product(("down",), (MOVIE,), ("fresh",), ("hold", "toggle", "focus", "split", "denied",
+                                               "alternate-hold", "alternate-focus", "target-hold"),
+             (None,), (0, 1)),
+    *product(("up",), (MOVIE,), ("fresh", None), (True,), (None,), (0, 1)),
+    *product(("up",), (MOVIE,), ("fresh", None), (None,)),
+    *product(("repeat", "long"), (MOVIE,), ("fresh",), (True,), (None,), (1,)),
+    *product(("up",), (MOVIE,), ("fresh",), ("hold", "target-hold", "alternate-focus", "denied")),
     *CONTROLS,
 )
 
 
-def label(key, kind):
-    return "navigation" if kind == "override" and key == KEY else kind
+def assignment(key, name, prior, result):
+    context = "ordinary"
+    if name is True:
+        symbol = prior[1] if prior else Assignment("focus")
+        name, context = symbol.kind, symbol.context
+    elif not name:
+        return None, None
+    elif name.startswith(("alternate-", "target-")):
+        context, name = name.split("-", 1)
+    if name == "navigation" or (name == "override" and key == KEY):
+        name, kind = "override", "navigation"
+    else:
+        kind = name
+    binding = Binding(None) if name == "unknown" else BINDINGS[name]
+    return Assignment(kind, context, result), replace(binding, context=context, result=result)
 
 
-def seeded():
+def seeded(*, include_error=False):
     for status, (body, session) in fixtures(False):
-        if status in ("off", "pending", "ready"):
+        if include_error or status in ("off", "pending", "ready"):
             body.assigned = session.assigned = True
             body.manual(body.trace.oracle.session, False, sequence=6)
             session.manual_switch(session.session, 6, False)
-            yield status, (body, session, Oracle())
+            yield status, (body, session, Oracle(status=status, clock=6))
 
 
 def route(body, session, raw, key, seq, now, binding=None, generation=None):
     args = dict(sequence=seq, now=now, binding=binding, generation=generation)
     consumed = body.route(raw, **args)
-    session.key_event(key, deadline=now + 100, calibration=PROFILE, tolerance=1, **args)
+    mm = cycle(session.distance, 1) if key == CONFLICT else session.distance
+    session.key_event(key, deadline=now + 100, calibration=PROFILES_BY_MM[mm], tolerance=1, **args)
     return consumed
 
 
 def confirm(body, session, now):
-    ready_path(body.trace, 100)
+    pulse = PULSES[body.distance]
+    ready_path(body.trace, pulse)
     engine = session.controller
     target = engine._target
     seq = target.submitted_sequence
     engine.complete_a3(target, 0, seq + 1, now=now)
     stop = engine.observe_stop(target, seq + 2, now=now)
     query = engine.activate_query(target, seq + 3, now=now)
-    sample = query.response_copied(seq + 4, 4, 100)
+    sample = query.response_copied(seq + 4, 4, pulse)
     engine.observe_enqueue(query, seq + 5, 0, now=now)
     engine.complete_query(query, 0, sample, now=now, stop=stop, sequence=seq + 6)
 
 
 class LockSequences(unittest.TestCase):
+    def test_snap_release_after_unordered_stock_afl_up(self):
+        body, session = next(fixtures(False))[1]
+        for adapter in (body, session):
+            adapter.lock_edge(START, Binding(9), sequence=10)
+            adapter.lock_edge(START, None, sequence=None, edge="up")
+            self.assertEqual(adapter.locks.focus_keys, {START})
+            self.assertFalse(adapter.locks.held)
+            adapter.assigned = True
+        self.assertTrue(route(body, session, FN1, START, 20, 20))
+        self.assertTrue(route(body, session, FN1 + 0x10000, START + 1, 21, 21))
+        self.assertFalse(body.held or session._held)
+        self.assertEqual((body.status, session.notice), ("unavailable", "unavailable"))
+        self.assertTrue(body.trace.oracle.focus_pending and session.controller.focus_pending)
+        for adapter in (body, session):
+            self.assertFalse(adapter.locks.conflicting)
+            self.assertEqual(len(adapter.locks.history), 2)
+            adapter.reconcile_focus()
+        body.manual(body.trace.oracle.session, False, sequence=22)
+        session.manual_switch(session.session, 22, False)
+        for seq in (23, 24):
+            up = seq == 24
+            self.assertTrue(route(body, session, FN1 + (up << 16), START + up, seq, seq))
+        self.assertEqual(body.status, "off")
+        self.assertIsNone(session.notice)
+        self.assertTrue(route(body, session, FN1, START, 25, 25))
+        self.assertTrue(body.active and session.active)
+
+    def test_missing_snap_release_rearms_without_borrowing_next_sequence(self):
+        for raw, key in (KEYS["CUSTOM_KEY"], KEYS["CUSTOM2_KEY"]):
+            with self.subTest(key=key):
+                body, session = next(fixtures(False))[1]
+                body.assigned = session.assigned = True
+                self.assertTrue(route(body, session, raw, key, 10, 10))
+                self.assertTrue(route(body, session, raw + 0x10000, key + 1, None, 11))
+                self.assertEqual((body.held, session._held), ({}, {}))
+                self.assertEqual((body.key_clock, session._key_clock), (10, 10))
+                self.assertTrue(route(body, session, raw, key, 11, 12))
+                self.assertFalse(body.active or session.active)
+                distance = 2000 if key == START else 3500
+                self.assertEqual((body.distance, session.distance), (distance, distance))
+
+    def test_assignment_requires_a_free_key_but_does_not_clear_a_warning(self):
+        body, session = next(fixtures(False))[1]
+        for adapter in (body, session):
+            adapter.lock_edge(START, Binding(9), sequence=10)
+            with self.assertRaises(ValueError):
+                adapter.assigned = True
+        body.open_setup()
+        body.draft.assigned = True
+        tap(body, "OK_KEY")
+        self.assertFalse(body.assigned)
+        for adapter in (body, session):
+            adapter.lock_edge(START, None, sequence=None, edge="up")
+        body.open_setup()
+        body.draft.assigned = True
+        tap(body, "OK_KEY")
+        session.assigned = True
+        self.assertTrue(body.assigned)
+        for adapter in (body, session):
+            adapter.reconcile_focus()
+            self.assertEqual(adapter.locks.focus_keys, {START})
+        # A press of the other shortcut cannot retire the warning.
+        self.assertTrue(route(body, session, SHORTCUTS[CONFLICT], CONFLICT, 20, 20))
+        self.assertTrue(body.trace.oracle.focus_pending and session.controller.focus_pending)
+        self.assertTrue(body.locks.conflicting and session.locks.conflicting)
+
+    def test_input_reset_needs_drained_sleep_and_new_focus_evidence(self):
+        for limit, drained in product((1234, 0xFFFFFFFF), (False, 1, True)):
+            with self.subTest(limit=limit, drained=repr(drained)):
+                body, session = dict(seeded())["ready"][:2]
+                old_mount = body.trace.oracle.session, session.session
+                self.assertTrue(route(body, session, FN1, START, limit - 1, 10))
+                self.assertTrue(route(body, session, FN1 + 0x10000, START + 1, limit, 11))
+                self.assertFalse(route(body, session, FN1, START, 1 << 32, 12))
+                for adapter in (body, session):
+                    self.assertEqual(adapter.lock_edge(KEY, Binding(9), sequence=1),
+                                     Decision(withdraw=True))
+                trace_clock = body.trace.oracle.last_seq
+                body.enter("sleep", inputs_drained=drained)
+                session.sleep(inputs_drained=drained)
+                self.assertFalse(body.last_edge or session._key_sequences)
+                expected = 0 if drained is True else limit
+                self.assertEqual((body.key_clock, session._key_clock), (expected, expected))
+                body.enter("photo")
+                session.set_photo(True)
+                mount = body.attach(SUPPORTED, PROFILES), session.observe_lens(SUPPORTED)
+                for old, new in zip(old_mount, mount):
+                    self.assertNotEqual(old, new)
+                self.assertGreater(body.trace.oracle.last_seq, trace_clock)
+                self.assertTrue(body.trace.oracle.focus_pending and session.controller.focus_pending)
+                body.manual(mount[0], False, sequence=1)
+                session.manual_switch(mount[1], 1, False)
+                if drained is not True:
+                    self.assertFalse(route(body, session, FN1, START, 2, 15))
+                    self.assertFalse(body.active or session.active)
+                    continue
+                for adapter in (body, session):
+                    self.assertEqual(adapter.lock_edge(KEY, Binding(7, profile=0), sequence=2).calls,
+                                     ("AEL1",))
+                    self.assertEqual(adapter.lock_edge(KEY, None, sequence=3, edge="up").calls,
+                                     ("AEL0",))
+                    adapter.reconcile_focus()
+                self.assertTrue(route(body, session, FN1, START, 4, 15))
+                self.assertEqual((body.status, session.notice), ("unavailable", "unavailable"))
+                self.assertTrue(route(body, session, FN1 + 0x10000, START + 1, 5, 16))
+                body.manual(mount[0], False, sequence=6)
+                session.manual_switch(mount[1], 6, False)
+                self.assertTrue(route(body, session, FN1, START, 7, 17))
+                self.assertTrue(route(body, session, FN1 + 0x10000, START + 1, 8, 18))
+                self.assertTrue(route(body, session, FN1, START, 9, 19))
+                self.assertTrue(body.active and session.active)
+                confirm(body, session, 20)
+                self.assertEqual((body.status, session.controller.state(20)), ("ready", "ready"))
+
     def test_delayed_release_cannot_predict_the_original_service(self):
         for kind, owned in (("hold", False), ("split", True)):
             body, session = dict(fixtures(False))["ready"]
@@ -193,7 +336,7 @@ class LockSequences(unittest.TestCase):
 
     def test_fixed_hold_contradiction_rejects_movie_toggle(self):
         for kind, gen in (("hold", 4), ("toggle", 5)):
-            locks, model = Locks(), Oracle()
+            locks, model = Locks(), Oracle(status="ready")
             adapters = dict(fixtures(False))["ready"]
             for key, action, op, seq, generation in (
                     (0xFC, "hold", "down", 5, 5), (0xFC, kind, "up", 6, gen),
@@ -202,7 +345,8 @@ class LockSequences(unittest.TestCase):
                 args = dict(edge=op, sequence=seq, generation=generation)
                 result = locks.edge(key, binding, clock=seq-1, active=True, status="ready",
                                     session=1, ui_ms=0, conflict=False, **args)
-                self.assertEqual(result, model.edge(key, action, op, seq, generation, seq-1, True))
+                model.clock = seq - 1
+                self.assertEqual(result, model.edge(key, Assignment(action), op, seq, generation))
                 for adapter in adapters:
                     self.assertEqual(adapter.lock_edge(key, binding, **args), result)
                     self.assertIs(adapter.locks.latched, model.exposure)
@@ -227,9 +371,7 @@ class LockSequences(unittest.TestCase):
         self.assertFalse(body.trace.oracle.focus_pending)
 
     def step(self, body, session, stock, event, now):
-        clock = body.key_clock
-        pending = body.trace.oracle.focus_pending
-        status = body.status
+        clock = stock.clock
         op = event[0]
         if op == "sleep":
             body.enter("sleep")
@@ -238,43 +380,53 @@ class LockSequences(unittest.TestCase):
             session.set_photo(True)
             body.attach(SUPPORTED, PROFILES)
             session.observe_lens(SUPPORTED)
-            stock, status = Oracle(), "off"
+            stock = Oracle(clock=clock, assigned=stock.assigned, pending=stock.pending,
+                           distance=stock.distance)
         if op in ("sleep", "reconcile"):
             if op == "reconcile":
                 body.reconcile_focus()
                 session.reconcile_focus()
-                pending = bool(stock.blocked)
-            body.manual(body.trace.oracle.session, False, sequence=clock + 1)
-            session.manual_switch(session.session, clock + 1, False)
+                stock.pending = bool(stock.blocked)
+            stock.clock += 1
+            body.manual(body.trace.oracle.session, False, sequence=stock.clock)
+            session.manual_switch(session.session, stock.clock, False)
+        elif op == "assign":
+            body.assigned = session.assigned = stock.assigned = event[1]
+        elif op == "disable":
+            body.observe(Op.DISABLE)
+            session.disable()
+            stock.status = "off"
         elif op == "fn1":
-            self.assertTrue(route(body, session, FN1, START, clock + 1, now))
-            self.assertTrue(route(body, session, FN1 + 0x10000, START + 1, clock + 2, now))
-            status = "off" if status != "off" else "unavailable" if pending else "pending"
+            for up in (False, True):
+                self.step(body, session, stock, ("fn", START, up, "fresh"), now)
         elif op == "confirm":
-            if status == "pending":
+            if stock.status == "pending":
                 confirm(body, session, now)
-                status = "ready"
+                stock.status = "ready"
+        elif op == "fn":
+            _, key, up, timing = event
+            sequence = {"fresh": clock + 1, "old": 1, "tied": clock}.get(timing, timing)
+            owned, history = stock.shortcut(key, up, sequence)
+            self.assertEqual(route(body, session, SHORTCUTS[key] + (up << 16), key + up,
+                                   sequence, now), owned)
+            self.assertEqual((body.locks.history, session.locks.history), (history, history))
         else:
-            _, key, timing, supplied, *generation = event
+            _, key, timing, supplied, *options = event
             prior = stock.keys.get(key)
             start = prior[0] if prior else None
             sequence = {"fresh": clock + 1, "old": 1, "tied": clock,
                         "original": start}.get(timing, timing)
             current = sequence if op == "down" else start
             gen = {"current": current if current else clock, "older": (current or clock) - 1,
-                   "newer": clock + 2, "invalid": False}.get(generation[0] if generation else None)
+                   "newer": clock + 2, "invalid": False}.get(options[0] if options else None)
             up = op == "up"
-            if supplied is True:
-                supplied = prior[1] if prior else "focus"
-                if supplied == "navigation":
-                    supplied = "override"
-            binding = BINDINGS.get(supplied)
+            symbol, binding = assignment(key, supplied, prior, options[1] if len(options) > 1 else 0)
             direct = op in ("repeat", "long") or key not in SOURCES
             routed = direct or prior or binding or (up and key in stock.blocked)
             expected = (False, (), None, False)
             if routed:
-                expected = stock.edge(key, label(key, supplied or None), op, sequence, gen, clock,
-                                      status in ("pending", "ready"), key == CONFLICT)
+                expected = stock.edge(key, symbol, op, sequence, gen,
+                                      conflict=stock.assigned and key in SHORTCUTS)
             if direct:
                 for adapter in (body, session):
                     self.assertEqual(adapter.lock_edge(key, binding, edge=op, sequence=sequence,
@@ -284,24 +436,28 @@ class LockSequences(unittest.TestCase):
                                  binding, generation=gen)
                 self.assertEqual(consumed, expected[0])
             if expected[3]:
-                pending = True
-                if status != "off":
-                    status = "unavailable"
+                stock.pending = True
+                if stock.status != "off":
+                    stock.status = "unavailable"
             self.assertEqual(body.locks.history, [expected] if routed else [])
             self.assertEqual(session.locks.history, body.locks.history)
-            self.assertEqual(body.key_clock, clock + (timing == "fresh"))
+            if timing == "fresh":
+                stock.clock += 1
 
         engine = session.controller
-        self.assertEqual(body.key_clock, session._key_clock)
-        self.assertFalse(body.held or session._held)
-        self.assertEqual(body.status, status)
-        self.assertEqual(session.notice or engine.state(now), status)
-        self.assertEqual(body.active, status in ("pending", "ready"))
-        self.assertEqual(body.active, session.active)
-        self.assertEqual(body.trace.oracle.focus_pending, pending)
-        self.assertEqual(engine.focus_pending, pending)
+        buttons = {k: owner for k, (_, owner) in stock.buttons.items()}
+        for held, last in ((body.held, body.last_edge), (session._held, session._key_sequences)):
+            self.assertEqual(held, buttons)
+            for key, (down, _) in stock.buttons.items():
+                self.assertEqual(last[key], down)
+        self.assertEqual((body.key_clock, session._key_clock), (stock.clock,) * 2)
+        self.assertEqual((body.assigned, session.assigned), (stock.assigned,) * 2)
+        self.assertEqual((body.distance, session.distance), (stock.distance,) * 2)
+        self.assertEqual((body.status, session.notice or engine.state(now)), (stock.status,) * 2)
+        self.assertEqual((body.active, session.active), (stock.active,) * 2)
+        self.assertEqual((body.trace.oracle.focus_pending, engine.focus_pending), (stock.pending,) * 2)
         if stock.blocked:
-            self.assertTrue(pending)
+            self.assertTrue(stock.pending)
             self.assertFalse(body.active)
         for locks in (body.locks, session.locks):
             locks.history.clear()
@@ -312,6 +468,8 @@ class LockSequences(unittest.TestCase):
             self.assertEqual(locks.held.keys(), stock.keys.keys())
             for key, (start, kind, owner) in stock.keys.items():
                 press = locks.held[key]
+                self.assertEqual(press.release_afl, owner == "stock" and kind.unlock)
+                self.assertEqual((press.binding.context, press.binding.result), (kind.context, kind.result))
                 self.assertEqual((press.generation, press.consumed, press.observed),
                                  (start, owner == "snap", owner != "uncertain"))
         return stock
@@ -348,7 +506,7 @@ class LockSequences(unittest.TestCase):
             # matters here. The generation matrix below also exercises ties.
             keys = tuple(sorted((k, min(start or 0, 2), kind, owner)
                                 for k, (start, kind, owner) in stock.keys.items()))
-            state = (body.status, body.trace.oracle.focus_pending, keys, stock.exposure,
+            state = (stock.status, stock.pending, keys, stock.exposure,
                      stock.slot, frozenset(stock.blocked))
             if state not in seen and len(path) <= 6:
                 body.trace.history.clear()
@@ -372,12 +530,73 @@ class LockSequences(unittest.TestCase):
                     raise
         return len(seen), len(inputs), len(recovered)
 
+    def test_service_prefixes_through_six_inputs(self):
+        self.assertEqual(self.explore(SERVICES), (424, 32, 295))
+
+    def test_generated_shortcuts(self):
+        count = 0
+        for status, triple in seeded(include_error=True):
+            for key, prior_up in product(SHORTCUTS, ("idle", None, "old", "fresh")):
+                with self.subTest(initial=status, key=key, stock_release=prior_up):
+                    count += self.shortcut_walks(triple, key, prior_up)
+        self.assertEqual(count, 4096)
+
+    def test_generated_warning_during_owned_press(self):
+        # A separate, ambiguous stock observation can arrive after the
+        # shortcut has already claimed the down. Its up still belongs to Snap.
+        count = 0
+        for status, triple in seeded(include_error=True):
+            for key, assigned, timing in product(SHORTCUTS, (True, False), ("fresh", None)):
+                with self.subTest(initial=status, key=key, assigned=assigned, timing=timing):
+                    body, session, model = deepcopy(triple)
+                    self.step(body, session, model, ("fn", key, False, "fresh"), 10)
+                    for adapter in (body, session):
+                        decision = adapter.lock_edge(key, Binding(9), edge="up", sequence=None)
+                        self.assertEqual(decision, Decision(withdraw=True))
+                        adapter.locks.history.clear()
+                    model.blocked.add(key)
+                    model.pending = True
+                    if model.active:
+                        model.status = "unavailable"
+                    for i, event in enumerate((("assign", assigned), ("fn", key, True, timing),
+                                               ("assign", True), ("fn", key, False, "fresh"),
+                                               ("fn", key, True, "fresh"), ("reconcile",))):
+                        self.step(body, session, model, event, 11 + i)
+                    self.assertFalse(model.blocked or model.pending or model.buttons)
+                    count += 1
+        self.assertEqual(count, 32)
+
+    def shortcut_walks(self, triple, key, prior_up):
+        # Vary stock history, assignment on each edge and delivery order separately.
+        timings = ("fresh", None, "old", "tied")
+        count = 0
+        for assigned, release_assignment, down, up, control in product(
+                (True, False), (True, False), timings, timings, ("confirm", "disable")):
+            path = []
+            if prior_up != "idle":
+                path += [("assign", False), ("down", key, "fresh", "focus"),
+                         ("up", key, prior_up, None)]
+            path += [("assign", assigned), ("fn", key, False, down), (control,),
+                     ("assign", release_assignment), ("fn", key, True, up),
+                     ("assign", True), ("fn", key, False, "fresh"), ("fn", key, True, "fresh"),
+                     ("reconcile",), ("fn1",), ("confirm",)]
+            try:
+                body, session, model = deepcopy(triple)
+                for index, event in enumerate(path):
+                    model = self.step(body, session, model, event, 10 + index)
+            except Exception as error:
+                error.add_note(f"Shortcut prefix: {path[:index+1]}")
+                raise
+            count += 1
+        return count
+
     def test_generation_matrix(self):
         # Exhaust the next edge at idle, after a down, and after disabling
         # mid-press. A competing assignment tests both directions of change.
         assignments = [(KEY, k) for k in ("hold", "toggle", "focus", "mixed", "split",
                                           "split-toggle", "profile", "override")]
-        assignments += [(MOVIE, "override"), (MOVIE, "toggle"),
+        assignments += [(MOVIE, "override"), (MOVIE, "toggle"), (MOVIE, "denied"),
+                        (MOVIE, "alternate-hold"), (MOVIE, "alternate-focus"), (MOVIE, "target-hold"),
                         (CONFLICT, "hold"), (CONFLICT, "focus")]
         count = 0
         for status, triple in seeded():
@@ -400,10 +619,10 @@ class LockSequences(unittest.TestCase):
                             error.add_note(f"Generation case: {status}, {prefix}, {event}")
                             raise
                         count += 1
-        self.assertEqual(count, 21600)
+        self.assertEqual(count, 28800)
 
     def test_all_prefixes_through_six_inputs(self):
-        self.assertEqual(self.explore(INPUTS), (314, 90, 244))
+        self.assertEqual(self.explore(INPUTS), (412, 94, 305))
 
     def test_two_key_prefixes_through_six_inputs(self):
         self.assertEqual(self.explore(TWO_KEYS), (436, 30, 382))

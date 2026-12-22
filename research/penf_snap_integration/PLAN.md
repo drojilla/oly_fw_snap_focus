@@ -42,7 +42,7 @@ The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) passes 161 local tests. The additional saved-input
+The [runner](verify.py) passes 168 local tests. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
 stock image path unavailable. The [full report](integration-evidence.json)
@@ -53,6 +53,111 @@ missing, the runner still verifies the 123 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round fifteen digest changes
+
+Starting at `a9e3a98ae87c6158264cebafe7afd346b39b2e73`, PEN-F E122 stock 3.1
+build 3101, the [integration report](integration-evidence.json) changed from
+`0d6909f7ec4930cae25a094d60b044a57ccea0f2d89809e08ce9ac959315adb8`
+to `d780b70a7ce1dc5fe16eee89b2ec14a4edf893d3ebd77cb4be9d83b2e2fb5344`.
+Only the first five source hashes below changed in that report. Controller
+bytes, routing groups, trace, display, stock, HSL and capture results
+remain identical. The table uses SHA-256 prefixes.
+
+| Source or result | Previous → current | Reason |
+| --- | --- | --- |
+| `snap_focus_locks.py` | `90f5a4b8dd01` → `cf7c415d873c` | Preserve a Snap shortcut's release, share edge ordering and check live assignment conflicts. |
+| `snap_focus_session.py` | `7d62a30e71e7` → `c68125e87d03` | Rearm an unnumbered release, retire the key warning on a new owned press and support a drained input stream. |
+| `body.py` | `f2b1f9b5ffca` → `7cbb0aae043f` | Apply the same edge and reset rules and distinguish a simulated press from missing input. |
+| `workflow.py` | `c55f4ccea604` → `6740cc89e119` | Supply two ordered IDs for a simulated tap. |
+| `lock_oracle.py` | `3be90c5ea087` → `e157ff54f75b` | Model guard denial, context, service results, shortcut ownership, selection and distance. |
+| `test_lock_sequences.py` | `c1d67df3eee0` → `2b8edc80b035` | Check both regressions, assignment, reset, failed services and generated Fn histories. |
+| `test_snap_focus_session.py` | `c3ac77a3873f` → `60c3d11081b5` | Separate missing releases from stale numbered releases. |
+| `tools/ci_offline.py` | `f4ed18bb8fcd` → `eefcdc6cc117` | Keep the standalone lock command available outside the default steps. |
+| `offline-checks.yml` | `cf9e42b20aa7` → `dbe05fe1cd08` | Run lock sequences once through integration discovery. |
+| `tests/test_ci_offline.py` | `a107e364662d` → `1c5adfc0c0b3` | Reject a second lock sequence step. |
+| `code_space/probe.py` | `f58d9bee8cd3` → `288a2afcda1b` | Pin the new integration report. |
+| `code_space/evidence.json` | `2abb552f52a1` → `dacb956eb102` | Update the integration and probe hashes only. |
+| `code_space/test_evidence.py` | `4526a63d275c` → `21a6a9c3334d` | Pin the resulting space report. |
+
+Both compact replays and all measurements in the [space study](code_space/README.md#reproduction)
+are unchanged. Its report now hashes to
+`dacb956eb1026a9ef098b2adf714560bc5aa856a161b5b6e9d5b266bcf02dc98`.
+
+### Shortcut and lock coverage
+
+The [two regression tests](test_lock_sequences.py)
+`test_snap_release_after_unordered_stock_afl_up` and
+`test_missing_snap_release_rearms_without_borrowing_next_sequence`
+failed with the starting adapters. The first passed an owned release
+to stock. The second left the logical key held and advanced the raw
+adapter clock. Both generated shortcut tests also failed independently
+on the starting adapters. See the [ownership rules](CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+and [static counter checks](CONTROLLER.md#input-counter-and-sleep).
+
+The [oracle](lock_oracle.py) supplies expected decisions without importing
+the production resolver. The three searches start Off, Focusing and Ready.
+Each checks every next input from the shortest path to each state through
+five inputs, including the sixth edge. State identity includes the saved
+assignment context and result. Recovery ends with a newly confirmed request.
+
+| Search | States expanded | Inputs per state | Transitions | Recoveries without sleep |
+| --- | ---: | ---: | ---: | ---: |
+| Arrow including denied guards and unknown assignments | 412 | 94 | 38,728 | 305 |
+| Arrow and movie shortcut sharing the AEL slot | 436 | 30 | 13,080 | 382 |
+| Movie shortcut with ordinary, alternate and target-AF dispatch and independent service outcomes | 424 | 32 | 13,568 | 295 |
+| Total | 1,272 | | 65,376 | 982 |
+
+The generation matrix now uses 16 assignment and key pairs, giving
+28,800 comparisons. The shortcut matrix crosses four initial states
+(including transfer error), two keys, four prior stock histories, two
+assignments on each edge, four sequence choices on each edge and a
+confirmation or disable step. These 4,096 histories include missing,
+old and tied IDs. Another 32 inject a stock focus warning during an
+owned press. The tests compare ownership, held keys, input clocks,
+distance, status, focus warnings, reconciliation, exposure level and
+slot, calls, cleanup eligibility and notices. This is a bounded host
+comparison. Physical delivery and signal ordering remain open.
+
+Run `python3 -B tools/ci_offline.py lock_sequences` for the 18 lock
+sequence tests alone. Integration discovery found each test once at
+the starting revision. The extra invocation came from the separate CI
+step, which has been removed. The [full report command](#reproduce-the-current-report)
+also checks the isolated GNU controller and the bounded stock probes.
+
+### Round fifteen index suggestions
+
+Paths are relative to each destination.
+
+`research/penf_snap_focus/SNAP-FOCUS-STATUS.md`
+
+```md
+| SF-011 follow-up | Both virtual adapters passed [4,128 Fn shortcut histories](../penf_snap_integration/PLAN.md#shortcut-and-lock-coverage). Physical release order remains unknown. |
+```
+
+`research/penf_snap_focus/OFFLINE-PLAN.md`
+
+```md
+- Run `python3 -B tools/ci_offline.py lock_sequences` to repeat the [lock and shortcut checks](../penf_snap_integration/PLAN.md#shortcut-and-lock-coverage).
+```
+
+`research/penf_snap_focus/README.md`
+
+```md
+- [Fn1 and Fn2 ownership after reassignment](../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+```
+
+`RESEARCH.md`
+
+```md
+- [Round fifteen](research/penf_snap_integration/PLAN.md#round-fifteen-digest-changes) checks Fn release ownership, failed lock services and recovery after an input counter reset in the model.
+```
+
+`ROADMAP.md`
+
+```md
+- [ ] Establish the [input sequence source](research/penf_snap_integration/CONTROLLER.md#input-counter-and-sleep), width, reset points and deferred delivery across sleep and restart on PEN-F 3101.
+```
 
 ## Round fourteen digest changes
 

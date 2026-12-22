@@ -34,7 +34,8 @@ def edge(key, release, stock):
 
 def tap(body, key, stock=False):
     for release in (0, 1):
-        require(body.route(edge(key, release, stock)), f"Unexpected routing of {key}")
+        require(body.route(edge(key, release, stock), sequence=body.key_clock + 1),
+                f"Unexpected routing of {key}")
 
 
 def fixture(native, mode="S-AF", profiles=PROFILES):

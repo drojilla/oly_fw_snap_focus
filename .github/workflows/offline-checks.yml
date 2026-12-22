@@ -64,9 +64,7 @@ jobs:
         run: python3 -B tools/ci_offline.py timing
       - name: Test interruption ordering
         run: python3 -B tools/ci_offline.py interruption_order
-      - name: Check lock ownership and exposure state through six inputs
-        run: python3 -B tools/ci_offline.py lock_sequences
-      - name: Verify integration digests and Node.js LCD and EVF views
+      - name: Verify lock sequences, integration digests and Node.js LCD and EVF views
         run: python3 -B tools/ci_offline.py integration
       - name: Check local documentation links and headings
         run: python3 -B tools/ci_offline.py links

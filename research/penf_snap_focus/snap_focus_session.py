@@ -109,8 +109,11 @@ class SnapFocusSession(LockInputs):
             self.locks.notice.cancel()
         return moved
 
-    def sleep(self):
+    def sleep(self, *, inputs_drained=False):
+        """Only an independently drained input queue permits reusing IDs."""
         self.mode_indication("sleep")
+        if inputs_drained is True:
+            self._key_clock = 0
 
     def mode_indication(self, reason, *, input_sequence=None):
         """Accept dial, bank, Myset, movie, playback or sleep before publication."""
@@ -121,8 +124,9 @@ class SnapFocusSession(LockInputs):
         self.manual = None
         self._manual_sequence = self._key_clock
         if reason == "sleep":
-            # A release may never arrive. Retain sequence numbers across wake.
+            # A release may never arrive. No owner survives the transition.
             self._held.clear()
+            self._key_sequences.clear()
             self.locks.sleep()
             self.observe_lens(None)
 
@@ -187,26 +191,15 @@ class SnapFocusSession(LockInputs):
                                         sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
             if decision is not None:
                 return None
-        if (type(event) is not int or event not in (FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE)
-                or type(sequence) is not int):
+        if type(event) is not int or event not in (FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE):
             return None
-        # Releases only affect their own held key. A press must also follow
-        # any lens observation known to share the input sequence.
-        if event in (FN1_RELEASE, FN2_RELEASE):
-            press = event - 1
-            if press not in self._key_sequences or sequence > self._key_sequences[press]:
-                self._key_sequences[press] = sequence
-                self._key_clock = max(self._key_clock, sequence)
-                self._held.pop(press, None)
-            return None
-        if sequence <= self._key_clock:
-            return None
-        self._key_clock = self._key_sequences[event] = sequence
-        if event in self._held:
+        if self._button_edge(key, key != event, sequence, self._held,
+                             self._key_sequences, self._key_clock) is not None:
             return None
         self._held[event] = self.assigned and self.photo and not self.controller.mode_pending
         if not self._held[event]:
             return None
+        self.locks.focus_keys.discard(event)
         if event == FN1_PRESS and (self.active or self.notice == "unavailable"):
             self.disable()
             return None
