@@ -17,14 +17,18 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [x] SF-010: Validate bounded native probes, failure paths and candidate preimages. See [offline validation](research/penf_snap_focus/SF-010.md).
 - [x] Verify [round seven offline controls](research/penf_snap_focus/ROUND-7.md) and preserve the separate SF-012 physical acceptance gate.
 - [x] Check [round eight remount and mode indications](research/penf_snap_integration/CONTROLLER.md#remount-and-mode-indications) and [round nine MF lock handling](research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) offline.
+- [x] Compare both virtual adapters with an [independent lock oracle](research/penf_snap_integration/PLAN.md#round-fourteen-digest-changes) across conflicting assignments, ambiguous releases and overlapping keys.
 - [x] Run [offline CI checks](docs/tooling/OFFLINE_CHECKS.md) for models, saved evidence and local documentation links.
 - [x] SF-011: Design UI and persistence without interfering with HSL. See [offline UI and persistence](research/penf_snap_focus/SF-011.md).
 - [ ] Qualify [Snap preference storage](research/penf_snap_focus/STORAGE.md) across power cycles, C1–C4, resets and updates.
 - [ ] Identify the still-photo handler for [Fn releases after wake or restart](research/penf_snap_focus/fn_release/README.md).
+- [ ] Establish the [input sequence source](research/penf_snap_integration/CONTROLLER.md#input-counter-and-sleep), width, reset points and deferred delivery across sleep and restart on PEN-F 3101.
 - [ ] Establish [focus ownership through exposure](research/penf_snap_integration/coexistence_stock/README.md) across shutter, AEL/AFL and mode changes.
-- [ ] Translate both [lock notices](research/penf_snap_integration/afl_assignments/NOTICE.md) for the other 33 menu languages and review glyphs and icon comprehension.
+- [ ] Identify a reliable [stock focus reconciliation signal](research/penf_snap_integration/CONTROLLER.md#clearing-site-audit) on PEN-F 3101 after a missed release or sleep.
+- [ ] Check both [lock notices](research/penf_snap_integration/afl_assignments/NOTICE.md) in English, Spanish and Japanese on LCD and EVF. Verify English fallback and icon legibility. If [stock glyph reuse](research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) fails for Japanese, use English for ID 0 and keep Spanish for ID 4.
 - [ ] Check the [dedicated SNAP label](research/penf_snap_focus/RENDERING.md#open-physical-checks) on the physical LCD and EVF across panel changes, MF assist, INFO layouts and idle expiry.
 - [ ] Verify [physical button assignments](research/penf_snap_integration/afl_assignments/README.md), hold and toggle behaviour, profile changes during a press and exposure retention on PEN-F 3101.
+- [ ] Verify [Fn assignment changes](research/penf_snap_integration/afl_assignments/README.md#changing-an-fn-assignment) and focus cleanup across photo and video modes on PEN-F 3101.
 - [ ] Qualify [Snap on stock 3101](research/penf_snap_integration/variants/README.md) and its matching stock restore. No combined HSL variant is planned.
 - [ ] SF-012: Start with the [stock manual reference series](research/penf_snap_focus/physical/TEST-PLAN.md) and [printable A4 charts](research/penf_snap_focus/physical/focus_chart.py). Stop after photo review. Each later phase needs separate approval and risk review.
 - [ ] Obtain a [firsthand camera report](CONTRIBUTING.md#hardware-testing-for-firmware-patches) before any release.
@@ -34,7 +38,8 @@ No preset has optical acceptance. No Snap firmware has been built.
 The planned 17 mm version keeps its calibration table inside the firmware.
 
 - [x] Compare persistent settings with runtime SD loading. Stock uses Mode key `0x83b4`. The SD path still needs proof of the actual copy length.
-- [ ] Study code space for the controller and hooks on stock 3101.
+- [x] Study [stock code space](research/penf_snap_integration/code_space/README.md) for Snap without HSL.
+- [ ] Qualify stock section ownership, actual adapter sizes, guards, stack and volatile RAM before placement.
 - [ ] Qualify [SD calibration staging](research/penf_snap_focus/calibration_loading/README.md) for later lenses, including identity, trust, card changes and code space.
 
 ## Additional lenses after the 17 mm passes on camera

@@ -26,8 +26,9 @@ No preset has physical acceptance.
 - Trace the [stock Live View refresh](../penf_snap_focus/RENDERING.md) from the SF-015 display state through queue delivery and physical paint.
 - [Storage evidence](../penf_snap_focus/STORAGE.md) is separate from SF-016. The virtual preference still has no firmware binding.
 - [Calibration staging](../penf_snap_focus/calibration_loading/README.md) needs a qualified worker and additional code space. Built-in lens entries take precedence.
+- [Code space](code_space/README.md) favors a single inline controller and built-in 17 mm table. Recheck sizing after controller changes and defer SD staging.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
-- The [lock rules](afl_assignments/SPEC.md) now run offline. [Round nine](CONTROLLER.md#mf-lock-inputs-and-reconciliation) covers changed profiles and escaped AFL requests. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
+- Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 55 events on the synthetic
@@ -209,36 +210,6 @@ found only root-relative directory creation in `tools/build_mn103_emulator.py`
 and `tools/prepare_mn103_sim.py`. The root ignore rule covers the worktree
 symlink as well.
 
-### Round seventeen index suggestions
-
-In `research/penf_snap_focus/SNAP-FOCUS-STATUS.md` and
-`research/penf_snap_focus/OFFLINE-PLAN.md`, update the current totals to
-275 main tests, 54 supplementary tests (11 deferred and 43 others),
-548 scenarios and 7,242 events. Add this row to each table.
-
-```md
-| SF-009 and SF-011 | [Round seventeen](../penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks out-of-order D1 callbacks and recovery after a missed Fn release. Physical focus reconciliation remains open. |
-```
-
-In `research/penf_snap_focus/README.md`, update the runner totals to
-275 main tests and 54 supplementary tests, including 12 lock tests.
-
-```md
-- [Reassigning Fn shortcuts after a missed release](../penf_snap_integration/USER-GUIDE.md#back-to-normal)
-```
-
-`RESEARCH.md`
-
-```md
-- [Round seventeen](research/penf_snap_integration/PLAN.md#round-seventeen-digest-changes) compares callback ordering and Fn recovery offline on PEN-F 3101.
-```
-
-`ROADMAP.md`
-
-```md
-- [ ] Verify [Fn assignment changes](research/penf_snap_integration/afl_assignments/README.md#changing-an-fn-assignment) and focus cleanup across photo and video modes on PEN-F 3101.
-```
-
 ## Round sixteen digest changes
 
 Starting at `c97539d6533bb1402c16ec85b64439fb4a55dd93`, PEN-F E122 stock 3.1
@@ -322,38 +293,6 @@ with patch.object(tests, "fixtures", lambda _: fixtures(True)):
 PY
 ```
 
-### Round sixteen index suggestions
-
-`research/penf_snap_focus/SNAP-FOCUS-STATUS.md`
-
-```md
-| SF-011 follow-up | [Snap shortcuts retain stock focus warnings](../penf_snap_integration/CONTROLLER.md#clearing-site-audit). Physical AFL cleanup remains unverified. |
-```
-
-`research/penf_snap_focus/OFFLINE-PLAN.md`
-
-```md
-- Run `python3 -B tools/ci_offline.py lock_sequences` for [stock release and deadline coverage](../penf_snap_integration/PLAN.md#stock-release-and-deadline-coverage).
-```
-
-`research/penf_snap_focus/README.md`
-
-```md
-- [Recovering from an uncertain stock focus lock](../penf_snap_integration/USER-GUIDE.md#back-to-normal)
-```
-
-`RESEARCH.md`
-
-```md
-- [Round sixteen](research/penf_snap_integration/PLAN.md#round-sixteen-digest-changes) checks focus warnings after reassignment and AFL suppression at the deadline in the model.
-```
-
-`ROADMAP.md`
-
-```md
-- [ ] Identify a reliable [stock focus reconciliation signal](research/penf_snap_integration/CONTROLLER.md#clearing-site-audit) on PEN-F 3101 after a missed release or sleep.
-```
-
 ## Round fifteen digest changes
 
 Starting at `a9e3a98ae87c6158264cebafe7afd346b39b2e73`, PEN-F E122 stock 3.1
@@ -424,40 +363,6 @@ sequence tests alone. Integration discovery found each test once at
 the starting revision. The extra invocation came from the separate CI
 step, which has been removed. The [full report command](#reproduce-the-current-report)
 also checks the isolated GNU controller and the bounded stock probes.
-
-### Round fifteen index suggestions
-
-Paths are relative to each destination.
-
-`research/penf_snap_focus/SNAP-FOCUS-STATUS.md`
-
-```md
-| SF-011 follow-up | Both virtual adapters passed [4,128 Fn shortcut histories](../penf_snap_integration/PLAN.md#shortcut-and-lock-coverage). Physical release order remains unknown. |
-```
-
-`research/penf_snap_focus/OFFLINE-PLAN.md`
-
-```md
-- Run `python3 -B tools/ci_offline.py lock_sequences` to repeat the [lock and shortcut checks](../penf_snap_integration/PLAN.md#shortcut-and-lock-coverage).
-```
-
-`research/penf_snap_focus/README.md`
-
-```md
-- [Fn1 and Fn2 ownership after reassignment](../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
-```
-
-`RESEARCH.md`
-
-```md
-- [Round fifteen](research/penf_snap_integration/PLAN.md#round-fifteen-digest-changes) checks Fn release ownership, failed lock services and recovery after an input counter reset in the model.
-```
-
-`ROADMAP.md`
-
-```md
-- [ ] Establish the [input sequence source](research/penf_snap_integration/CONTROLLER.md#input-counter-and-sleep), width, reset points and deferred delivery across sleep and restart on PEN-F 3101.
-```
 
 ## Round fourteen digest changes
 

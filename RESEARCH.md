@@ -16,9 +16,14 @@ MN10300 execution and virtual controls leave physical focus unverified.
 - [Lock assignments](research/penf_snap_integration/afl_assignments/README.md) distinguish exposure and focus lock requests. The [preview](research/penf_snap_integration/USER-GUIDE.md#what-the-notices-mean) uses Japanese for menu ID 0, Spanish for 4 and English for all other [stock IDs](research/penf_snap_integration/afl_assignments/NOTICE.md#stock-inventory). Physical glyph reuse remains open.
 - [Round eight](research/penf_snap_integration/CONTROLLER.md#remount-and-mode-indications) checks loss, remount and early mode changes in the model and isolated controller.
 - [Round nine](research/penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) verifies virtual MF lock handling and recovery. The [closing comparison](research/penf_snap_integration/PLAN.md#closing-digest-changes) records the source hashes and shutter tests.
+- [Round fourteen](research/penf_snap_integration/PLAN.md#round-fourteen-digest-changes) introduces an independent oracle to check both virtual adapters against [lock rules R1–R4](research/penf_snap_integration/CONTROLLER.md#per-key-state-machine).
+- [Round fifteen](research/penf_snap_integration/PLAN.md#round-fifteen-digest-changes) checks Fn release ownership, failed lock services and recovery after an input counter reset in the model.
+- [Round sixteen](research/penf_snap_integration/PLAN.md#round-sixteen-digest-changes) checks focus warnings after reassignment and AFL suppression at the deadline in the model.
+- [Round seventeen](research/penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks D1 callback ordering and Fn recovery offline. The oracle comparisons now cover 80,636 lock transitions, 28,800 generation cases, 6,196 Fn histories and 1,179 recovery paths without sleep.
 - [Live View overlays and refresh](research/penf_snap_focus/RENDERING.md) cover panel selection, the focus icon and magnification text in bounded emulation.
 - The [storage survey](research/penf_snap_focus/STORAGE.md) could not establish exclusive use of Mode key `0x83b4`.
 - [Calibration loading](research/penf_snap_focus/calibration_loading/README.md) shows stock access to Mode key `0x83b4` and a runtime SD read request whose reported size can exceed its buffer.
+- The [stock code space study](research/penf_snap_integration/code_space/README.md) measures a 1,370-byte isolated controller and seven candidate section interiors. No placement is qualified.
 - The [offline CI guide](docs/tooling/OFFLINE_CHECKS.md) lists reproducible checks without private inputs and separates local browser layout tests.
 
 ## Initial upstream review

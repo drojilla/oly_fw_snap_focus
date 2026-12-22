@@ -385,32 +385,3 @@ accesses or exhausted budgets fail the probe. The inherited wire traps
 remain active. No unmodeled hardware access occurred in the saved runs.
 No hook, writable camera memory, safe actuator behaviour or physical
 AEL performance can be inferred from these stops.
-
-## Proposed index lines
-
-The coordinator can update the remaining shared indexes with the
-following lines. Replace the old preview totals and translation task.
-
-`research/penf_snap_focus/SNAP-FOCUS-STATUS.md`
-
-```md
-| SF-013–016 | The [controller](../penf_snap_integration/CONTROLLER.md#differential-evidence) passed 548 scenarios and 7,242 events. The [preview](../penf_snap_integration/README.md#lcd-and-evf) covers 132 frames and 264 views, including English, Spanish and Japanese notices. |
-```
-
-`research/penf_snap_focus/OFFLINE-PLAN.md`
-
-```md
-- Check [notice language selection and glyph coverage](../penf_snap_integration/PLAN.md#notice-languages-digest-changes) with `python3 -B tools/ci_offline.py afl_assignments` and `python3 -B tools/ci_offline.py code_space`.
-```
-
-`research/penf_snap_focus/README.md`
-
-```md
-- [Notice languages](../penf_snap_integration/afl_assignments/NOTICE.md) use Japanese for ID 0, Spanish for 4 and English for every other stock menu ID.
-```
-
-`ROADMAP.md`
-
-```md
-- [ ] Check both [lock notices](research/penf_snap_integration/afl_assignments/NOTICE.md) in English, Spanish and Japanese on LCD and EVF. Verify English fallback and icon legibility. If stock glyph reuse fails for Japanese, drop only Japanese.
-```

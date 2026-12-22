@@ -291,47 +291,6 @@ Keep historical results and source pins. Update scope and acceptance as follows.
 | [Interface](../../penf_snap_focus/SF-011.md), [lab](../README.md) and [UI study](../../../docs/focus/pen-f/SNAP_UI_DESIGN.md) | Describe the stock editor handoff, opt-in bindings and cold start. Keep model restart with a supplied record separate from power loss. Mark setup and panel controls as proposals. |
 | [SF-012](../../penf_snap_focus/SF-012.md), [specification](../../../SPEC.md) and [roadmap](../../../ROADMAP.md) | Set the first target to stock 3101 plus Snap. Replace the first release's HSL settings test with stock COLOR and restore tests. Preserve the upstream extension and track combined qualification separately. |
 
-### Proposed index lines
-
-The [closing update](../PLAN.md#closing-digest-changes) incorporated these
-suggestions into the shared indexes. Paths are relative to each destination.
-
-`research/penf_snap_focus/SNAP-FOCUS-STATUS.md` under Proposed interface and persistence
-
-```md
-- [First release scope](../penf_snap_integration/variants/README.md) targets stock 3101 plus Snap alone. Verify stock COLOR, AF/MF, banks and restoration.
-```
-
-`research/penf_snap_focus/OFFLINE-PLAN.md` in Follow-up verification
-
-```md
-| SF-011 | [Stock-only design](../penf_snap_integration/variants/README.md) checks model independence from HSL and section sizes. Residency and panel ownership remain open. |
-```
-
-`research/penf_snap_focus/README.md` below the topic links
-
-```md
-- [Snap on stock 3101, component scope and physical acceptance](../penf_snap_integration/variants/README.md)
-```
-
-`RESEARCH.md` below the status link
-
-```md
-- [PEN-F 3101 Snap without HSL](research/penf_snap_integration/variants/README.md) covers stock dependencies, placement limits and restore scope.
-```
-
-`ROADMAP.md` before SF-012
-
-```md
-- [ ] Qualify [Snap on stock 3101](research/penf_snap_integration/variants/README.md) first, including its matching stock restore. Defer combined HSL testing.
-```
-
-`research/penf_snap_integration/PLAN.md` below the phase table
-
-```md
-[The first Snap target](variants/README.md) uses stock COLOR. HSL remains a regression reference for SF-017.
-```
-
 ## Deferred B · known and unresolved conflicts
 
 No Snap write sites have been assigned. A shared observation window alone

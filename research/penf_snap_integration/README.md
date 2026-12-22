@@ -10,7 +10,7 @@ supplied evidence.** The experiment has no camera connection, installable
 artifact, firmware hook or path to persistent camera settings.
 
 - [Guide to MF locks](USER-GUIDE.md) and [LCD/EVF preview](afl_assignments/NOTICE.md#try-the-virtual-label)
-- [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md) · [Round nine contract](CONTROLLER.md#mf-lock-inputs-and-reconciliation)
+- [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md) · [Lock rules R1–R4](CONTROLLER.md#per-key-state-machine)
 - [Snap on stock 3101 without HSL](variants/README.md) · [Physical test plan](../penf_snap_focus/physical/TEST-PLAN.md) · [Printable charts](../penf_snap_focus/physical/focus_chart.py)
 
 ## Try it
@@ -181,9 +181,10 @@ python3 -B tools/run_checks.py --native
   versioned record. Infinity is JSON `null`.
 - [SF-017](COEXISTENCE.md) documents stock release and AFL boundaries,
   mode restoration, COLOR routing, HSL descriptors and capture tests.
-  The [lock checks](CONTROLLER.md#mf-lock-inputs-and-reconciliation)
-  cover 1,612 assignment cases, 12 synthetic histories, 10 release and
-  sleep histories and [24 comparisons of raw and logical edges](PLAN.md#round-eleven-digest-changes).
+  The [lock checks](CONTROLLER.md#lock-comparison-coverage) cover 1,612
+  assignment cases. Both virtual adapters also run against an
+  [independent oracle](lock_oracle.py) on the host. [Round seventeen](PLAN.md#round-seventeen-digest-changes)
+  covers 80,636 transitions and 6,196 Fn shortcut histories.
   Two [bank tests](COEXISTENCE.md#bank-witnesses) run the stock RAM
   store routine in the simulator. The 55 synthetic controller calls
   check harness isolation with a read-only snapshot.

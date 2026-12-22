@@ -9,12 +9,16 @@ checks lock handling and recovery in the simulation.
 
 - [MF sources and lens loss](clutch_source/README.md) · [Fn release delivery](fn_release/README.md)
 - [Stock focus coexistence](../penf_snap_integration/coexistence_stock/README.md) · [Lock assignments and release behaviour](../penf_snap_integration/afl_assignments/README.md)
+- [Lock ownership, uncertain exposure and recovery after a missed release](../penf_snap_integration/CONTROLLER.md#per-key-state-machine)
+- [Fn1 and Fn2 ownership after reassignment](../penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts) · [Reassigning Fn shortcuts after a missed release](../penf_snap_integration/USER-GUIDE.md#back-to-normal)
 - [Snap controls and blocked-button notices](../penf_snap_integration/USER-GUIDE.md)
+- [Notice languages](../penf_snap_integration/afl_assignments/NOTICE.md) use Japanese for ID 0, Spanish for 4 and English for every other stock menu ID.
 - [Snap Focus visual guide and current user flow](../../docs/focus/pen-f/SNAP_FLOW.md)
 - [Live View output selection, focus icon and magnification text](RENDERING.md)
 - [Snap preference storage and reproduction](STORAGE.md)
 - [Per-lens calibration storage, SD loading and promotion](calibration_loading/README.md)
 - [Snap on stock 3101, component scope and physical acceptance](../penf_snap_integration/variants/README.md)
+- [Stock 3101 code space, controller sizing and language options](../penf_snap_integration/code_space/README.md)
 - [Physical test plan](physical/TEST-PLAN.md) · [Printable A4 charts](physical/focus_chart.py) · [Reading the results](physical/READING-RESULTS.md)
 
 ## Reproduce the published checks
@@ -28,17 +32,18 @@ sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py
 ```
 
-The focus runner covers 274 main tests, including nine rendering tests.
-Without Pillow, 37 image tests are skipped. Six separate suites add 53
+The focus runner covers 275 main tests, including nine rendering tests.
+Without Pillow, 37 image tests are skipped. Six separate suites add 56
 checks of saved evidence for [deferred switches](deferred_switches/README.md) (11),
 Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
-and lock assignments, sleep and language resources (11).
+and lock assignments, sleep, two keys and language resources (14).
 The [integration lab](../penf_snap_integration/README.md#checks) uses
 Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.
 Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md),
 including four [variant tests](../penf_snap_integration/variants/test_evidence.py),
-nine [calibration loading tests](calibration_loading/test_evidence.py) and
+nine [calibration loading tests](calibration_loading/test_evidence.py),
+nine [code space tests](../penf_snap_integration/code_space/test_evidence.py) and
 five [printable chart tests](physical/test_focus_chart.py).
 
 ## Reproduce the native results

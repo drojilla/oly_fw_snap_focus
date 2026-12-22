@@ -47,14 +47,16 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | Scope | Progress |
 | --- | --- |
 | SF-005 | [MF sources](clutch_source/README.md) include lens replies, a body input and a communication error. A delayed worker can miss an interruption. |
-| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 535 scenarios and 7,113 events, including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
+| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers 548 scenarios and 7,242 events, including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
+| SF-009 and SF-011 | [Round seventeen](../penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks out-of-order D1 callbacks and recovery after a missed Fn release. Physical focus reconciliation remains open. |
 | SF-011 | [Clock regression](SF-011.md#logical-key-and-switch-events) restores the saved mode and displays Unavailable. The session and virtual body agree at every step in five starting modes. |
 | SF-011 | [Storage probes](STORAGE.md) checked two RAM reloads, nine bank copies and two reset paths. Ownership and physical persistence remain open. |
 | SF-009 and SF-011 | [Calibration loading](calibration_loading/README.md) checked Mode collisions and FAT request sizes. Verify actual copies and media changes before use. |
 | SF-011 | [Fn delivery](fn_release/README.md) reached a callback boundary in the A01 fixture. The effect of a release after wake or restart in photo mode remains unknown. |
 | SF-011 | [Stock-only design](../penf_snap_integration/variants/README.md) checks model independence from HSL and section sizes. Residency and panel ownership remain open. |
+| SF-010 and SF-011 | [Code space](../penf_snap_integration/code_space/README.md) compares compact controllers and three language budgets. Prove actual adapter sizes and residency. |
 | SF-017 | [Stock coexistence](../penf_snap_integration/coexistence_stock/README.md) covers 195 bounded cases. Selecting MF still permits an AFL request in the tested lock profiles. |
-| SF-017 | [Virtual lock handling](../penf_snap_integration/CONTROLLER.md#mf-lock-inputs-and-reconciliation) covers 1,612 assignment cases, 12 synthetic histories and 10 release and sleep histories. [Both shutter stages](../penf_snap_integration/USER-GUIDE.md#when-ready-disappears) withdraw Ready unless focus continuity is established. |
+| SF-017 | Both virtual adapters follow [lock rules R1–R4](../penf_snap_integration/CONTROLLER.md#per-key-state-machine). The [independent oracle](../penf_snap_integration/lock_oracle.py) checks 80,636 transitions and 1,179 recovery paths without sleep. [Both shutter stages](../penf_snap_integration/USER-GUIDE.md#when-ready-disappears) withdraw Ready unless focus continuity is established. |
 | SF-007 and SF-008 | IRQ120 registration, ten CPU2 deliveries and 18 paired-source controls passed. All 949 prior results were preserved. |
 | SF-009 and SF-012 | The [session comparison](OPTICAL-ANALYSIS.md#compare-two-sessions) detected an injected shift at infinity and preserved missing or ambiguous observations. |
 | SF-010 | The isolated and upstream suites passed. All 1,105 main native cases reproduced byte for byte. |
@@ -69,7 +71,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-007 | Follow interprocessor timer dispatch and record the first unsupported boundary | [All six remote routes](SF-007.md#cross-cpu-timer-delivery) and [paired interrupt sources](SF-007.md#two-pending-interrupt-sources) |
 | SF-008 | Check correlation, expiry, independent stop and rejection of stale evidence | [67 expiry histories](SF-010.md#timer-expiry-replay) and [2,400 event combinations](SF-010.md#event-ordering) |
 | SF-009 | Exercise calibration through session state for every preset and failure path | [Seven presets](SF-010.md#preset-workflow), each with seven negative controls |
-| SF-010 | Compare saved evidence and pinned windows | [274 main tests and 11 deferred switch tests](SF-010.md#reproduction) passed with 130 main and 15 deferred switch window hashes. [Five more suites](README.md#reproduce-the-published-checks) cover 42 additional tests. |
+| SF-010 | Compare saved evidence and pinned windows | [275 main tests](SF-010.md#reproduction) and [56 supplementary tests](README.md#reproduce-the-published-checks) (11 deferred switch tests and 45 others) passed with 130 main and 15 deferred switch window hashes. |
 | SF-011 | Reuse the interface contract and verify isolation of the UI files | [Display states](SF-011.md#interaction-and-states) replayed. Four interface file hashes unchanged |
 | SF-012 | Rehearse exposure and event analysis with synthetic inputs and document evidence still needed | 84 synthetic frames in two sessions, seven references, [physical test plan](physical/TEST-PLAN.md), [printable charts](physical/focus_chart.py) and [review guide](physical/READING-RESULTS.md) |
 
@@ -99,8 +101,10 @@ records how to compare the native output without overwriting the baseline.
 HSL verification here checks the saved reproduction record and source hashes.
 
 - Reproduce [round nine lock and notice checks](../penf_snap_integration/PLAN.md#round-nine-digest-changes) with Python and isolated GNU MN10300 using the two integration commands above.
+- Run `python3 -B tools/ci_offline.py lock_sequences` for the [bounded lock comparisons](../penf_snap_integration/PLAN.md#round-fourteen-digest-changes), [Fn shortcuts](../penf_snap_integration/PLAN.md#shortcut-and-lock-coverage) and [stock release and deadline checks](../penf_snap_integration/PLAN.md#stock-release-and-deadline-coverage) on the host.
+- Check [notice language selection and glyph coverage](../penf_snap_integration/PLAN.md#notice-languages-digest-changes) with `python3 -B tools/ci_offline.py afl_assignments` and `python3 -B tools/ci_offline.py code_space`.
 - Check [interruption ordering](../penf_snap_integration/CONTROLLER.md#interruption-ordering) with `python3 -B tools/ci_offline.py interruption_order`.
-- Run `python3 -B tools/ci_offline.py` for all eight evidence suites including [variants](../penf_snap_integration/variants/README.md#reproduction) and the printable charts. Run `python3 -B -S research/penf_snap_integration/variants/check_model.py` separately to test the model with HSL reads blocked.
+- Run `python3 -B tools/ci_offline.py` for all nine evidence suites including [variants](../penf_snap_integration/variants/README.md#reproduction) and [code space](../penf_snap_integration/code_space/README.md#reproduction), plus the printable charts. Run `python3 -B -S research/penf_snap_integration/variants/check_model.py` separately to test the model with HSL reads blocked.
 - Check the printable sheets with `python3 -B -S research/penf_snap_focus/physical/test_focus_chart.py -v`.
 
 Run the other native comparisons separately. Storage and stock coexistence
@@ -114,6 +118,7 @@ both 0101 and 0106 in addition to the main image.
 - Reproduce [stock coexistence](../penf_snap_integration/coexistence_stock/README.md) with `python3 -B -S research/penf_snap_integration/coexistence_stock/probe.py --compare`.
 - Reproduce [lock and language evidence](../penf_snap_integration/afl_assignments/README.md#reproduction) with `python3 -B -S research/penf_snap_integration/afl_assignments/probe.py --compare`.
 - Reproduce [AEL clearing on sleep](../penf_snap_integration/afl_assignments/README.md#sleep-and-the-ael-toggle) with `python3 -B -S research/penf_snap_integration/afl_assignments/sleep.py --compare`.
+- Reproduce [AEL hold and toggle on different keys](../penf_snap_integration/afl_assignments/README.md#a-hold-and-a-toggle-on-different-keys) with `python3 -B -S research/penf_snap_integration/afl_assignments/two_keys.py --compare`.
 - Compare the [static section audit](../penf_snap_integration/variants/README.md#can-the-controller-fit-on-stock) against decoded main and OSD with `python3 -B -S research/penf_snap_integration/variants/audit.py --compare`.
 
 ## Evidence still required
