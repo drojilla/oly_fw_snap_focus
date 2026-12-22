@@ -25,13 +25,15 @@ def fixtures(native):
     body.manual(identity, False, sequence=2)
     session.manual_switch(lens, 2, False)
     yield "off", deepcopy((body, session))
-    body.start()
-    session.assigned = True
+    body.assigned = session.assigned = True
+    raw, key = KEYS["CUSTOM_KEY"]
     calibration = next(c for c in PROFILES if c.preset_mm == 2000)
-    _, target = session.key_event(0x5C, now=3, sequence=3, deadline=103,
+    require(body.route(raw, sequence=3), "Expected a claimed Fn1 down")
+    _, target = session.key_event(key, now=3, sequence=3, deadline=103,
                                   calibration=calibration, tolerance=1)
-    session.key_event(0x5D, now=3, sequence=4, deadline=103)
-    session.assigned = False
+    require(body.route(raw + 0x10000, sequence=4), "Expected a claimed Fn1 up")
+    session.key_event(key + 1, now=3, sequence=4, deadline=103)
+    body.assigned = session.assigned = False
     yield "pending", deepcopy((body, session))
     failed, other = deepcopy((body, session))
     failed.observe(Op.ACK, value=1)

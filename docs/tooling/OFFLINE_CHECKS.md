@@ -13,7 +13,7 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 280 tests across 18 modules with Pillow, including nine rendering
+discovers 281 tests across 18 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
@@ -55,7 +55,12 @@ ten unbinding histories and the
 Both adapters run against an independent oracle. The default workflow
 runs these tests once through integration discovery.
 
-The integration step requires the pinned UI page and discovers 214 tests.
+The [shared input checks](../../research/penf_snap_integration/PLAN.md#round-twenty-one-digest-changes)
+compare 33 raw/logical pairs in 1,386 cases. The lock and readiness
+generators also exercise 220 paired host inputs per generated history,
+including 160 dial turns inside and outside setup.
+
+The integration step requires the pinned UI page and discovers 220 tests.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
 checks 4,797 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`

@@ -1,0 +1,114 @@
+"""Paired raw and logical UI inputs appended to generated host histories."""
+
+from itertools import product
+
+from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS,
+                      MOVIE_RELEASE, PLAY_PRESS, SLEEP_REQUEST)
+from snap_focus_calibration import PRESETS_MM
+
+
+def check_adapters(body, session):
+    """Compare input ownership and Snap state without advancing delivery time."""
+    raw, logical = body.locks, session.locks
+    ref, engine = body.trace.oracle, session.controller
+    left = (body.key_clock, body.held, body.last_edge, raw.held, raw.focus_keys,
+            raw.bindings, raw.slot, raw.latched, body.draft, body.assigned, body.distance,
+            body.switch_clock if body.lens else None, body.clear_at_selection,
+            body.active, body.mode, body.previous, body.photo_available, body.lens is not None,
+            ref.clear, ref.focus_pending, ref.engine.mode_pending, body.status)
+    right = (session._key_clock, session._held, session._key_sequences, logical.held, logical.focus_keys,
+             logical.bindings, logical.slot, logical.latched, session.draft, session.assigned, session.distance,
+             session._manual_sequence if session.session else None, session._clear_at_selection,
+             session.active, session.mode, session._previous, session.photo_available, session.session is not None,
+             session.manual is False, engine.focus_pending, engine.mode_pending,
+             session.notice or engine.state(engine._last_time))
+    if left != right:
+        raise AssertionError("Raw and logical input state differ", left, right)
+
+
+# Include both directions, fast turns and wrong types that compare equal to 1.
+DELTAS = (-2, -1, 0, 1, 2, None, False, True, 1.0, "1")
+DIALS = (CHANGES["MAIN_DIAL"], CHANGES["SUB_DIAL"])
+RINGS = (CHANGES["FOCUS_RING"], CHANGES["ZOOM_RING"])
+DIAL_CASES = tuple(product(DIALS, DELTAS, ("fresh", "old", "tied", None)))
+NOTICES = ((MF_SWITCH, 0xE7), (MF_SWITCH, 0xE8),
+           (LENS_NOTICES[0], 0x16), (LENS_NOTICES[0], 0x17), (LENS_NOTICES[1], 0x18),
+           CHANGES["MODE_DIAL"], (PLAY_PRESS, 0x4C), (MOVIE_PRESS, 0x50), (MOVIE_RELEASE, 0x51))
+
+
+def exercise_inputs(body, session):
+    """Continue a completed history on both host adapters, leaving the ABI replay intact."""
+    check_adapters(body, session)
+    seen = set()
+    steps = 0
+
+    def send(pair, timing="fresh", delta=None, *, neutral=None):
+        nonlocal steps
+        raw, logical = pair
+        clock = body.key_clock
+        seq = {"fresh": clock + 2, "old": clock - 1, "tied": clock, None: None}[timing]
+        seen.add(raw)
+        now = max(body.trace.now, session.controller._last_time or 0) + 1
+        args = dict(sequence=seq, now=now, delta=delta, focus_neutral=neutral)
+        mm = session.distance
+        if session.draft is not None:
+            mm = session.draft.distance
+        elif logical == KEYS["CUSTOM2_KEY"][1]:
+            mm = PRESETS_MM[(PRESETS_MM.index(mm) + 1) % len(PRESETS_MM)]
+        owned = body.route(raw, **args)
+        session.key_event(logical, deadline=now + 100, calibration=body.profiles.get(mm),
+                          tolerance=1, **args)
+        if owned != session.last_consumed:
+            raise AssertionError(pair, seq, owned, session.last_consumed)
+        expected = seq if timing == "fresh" else clock
+        if body.key_clock != expected:
+            raise AssertionError(pair, seq, expected, body.key_clock)
+        try:
+            check_adapters(body, session)
+        except AssertionError as error:
+            error.add_note(f"Input {pair} at {seq}, delta {delta!r}")
+            raise
+        steps += 1
+        return owned
+
+    def tap(name, **options):
+        raw, key = KEYS[name]
+        send((raw, key), **options)
+        send((raw + 0x10000, key + 1))
+
+    # Settle photo mode if necessary. Neither adapter may clear a held key
+    # or a focus warning at this boundary.
+    body.enter("photo")
+    session.set_photo(True)
+    check_adapters(body, session)
+    for setup in (False, True):
+        if setup:
+            body.open_setup()
+            session.open_setup()
+            check_adapters(body, session)
+        for dial, delta, timing in DIAL_CASES:
+            if send(dial, timing, delta) != setup:
+                raise AssertionError("Unexpected dial ownership", setup, dial, timing, delta)
+        send(KEYS["CUSTOM_KEY"], "old")
+        for ring in RINGS:
+            if send(ring):
+                raise AssertionError("Ring claimed by Snap", ring)
+        for name in ("DOWN_KEY", "RIGHT_KEY", "LEFT_KEY", "UP_KEY",
+                     "CUSTOM_KEY", "CUSTOM2_KEY", "1ST_RELEASE", "2ND_RELEASE"):
+            tap(name, neutral=True)
+        tap("OK_KEY")
+        tap("MENU_KEY")
+    for name in ("1ST_RELEASE", "2ND_RELEASE"):
+        tap(name)
+    for pair in NOTICES:
+        send(pair)
+    stamp = body.key_clock + 1
+    if body.route(SLEEP_REQUEST, sequence=stamp):
+        raise AssertionError("Sleep claimed by Snap")
+    session.mode_indication("sleep", input_sequence=stamp)
+    check_adapters(body, session)
+    if body.key_clock != stamp:
+        raise AssertionError("Lost sleep stamp")
+    if not EVENTS.keys() <= seen:
+        raise AssertionError("Missing raw events", EVENTS.keys() - seen)
+    return steps + 1

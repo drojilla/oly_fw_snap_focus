@@ -13,6 +13,7 @@ import unittest
 from body import Body, SUPPORTED
 from controls import KEYS
 from protocol import MODE_INDICATIONS, Op, State
+from readiness.adapter_inputs import check_adapters, exercise_inputs
 from readiness.histories import PATH, QUEUED, SETUP, events, histories
 from readiness.oracle import Oracle
 from reference import Reference
@@ -32,7 +33,7 @@ class Direct:
         self.c = session.controller if session else SnapFocusController()
         self.targets, self.stops, self.queries, self.copies = {}, {}, {}, {}
 
-    def send(self, e):
+    def send(self, e, *, release=True):
         c, s, op, seq, now = self.c, self.session, e.op, e.seq, e.now
         attempt = e.session, e.attempt
         key = *attempt, e.query
@@ -63,7 +64,8 @@ class Direct:
             args = dict(now=now, deadline=e.deadline, sequence=seq, tolerance=e.tolerance)
             if s:
                 result = s.key_event(KEY, calibration=PROFILE, **args)
-                s.key_event(KEY + 1, now=now, deadline=e.deadline, sequence=None)
+                if release:
+                    s.key_event(KEY + 1, now=now, deadline=e.deadline, sequence=None)
             else:
                 try:
                     result = c.begin(2000, PROFILE, **args)
@@ -108,7 +110,7 @@ class Direct:
         return status, status == "ready"
 
 
-def body_step(body, e):
+def body_step(body, e, *, release=True):
     if e.op == Op.ATTACH:
         body.attach(SUPPORTED, [PROFILE], input_sequence=e.seq)
     elif e.op == Op.LOST:
@@ -117,14 +119,15 @@ def body_step(body, e):
         body.manual(e.session, bool(e.value), sequence=e.seq, controller_sequence=e.seq)
     elif e.op == Op.START:
         body.route(RAW, sequence=e.seq)
-        body.route(RAW + 0x10000, sequence=None)
+        if release:
+            body.route(RAW + 0x10000, sequence=None)
     else:
         body.observe(**vars(e))
     shown = body.display(ui_ms=e.now)
     return body.status, bool(shown and shown.confirmed)
 
 
-def replay(words, native=None, digest=None):
+def replay(words, native=None, digest=None, inputs=None):
     oracle, controller = Oracle(), Direct()
     session = Direct(SnapFocusSession("C-AF", assigned=True))
     body, ref, state = Body(mode="C-AF", assigned=True), Reference(), State()
@@ -136,13 +139,33 @@ def replay(words, native=None, digest=None):
     for i, e in enumerate(events(words)):
         if e.seq in (None, 0):
             before = boundaries()
+        zero_closes = (e.op == Op.CALLBACK and e.seq == 0 and ref.matches_query(e)
+                       and not ref.finished)
         oracle.update(e)
         expected = oracle.status, oracle.status == "ready"
-        results = {"controller": controller.send(e), "session": session.send(e),
-                   "body": body_step(body, e), "reference": (ref.update(e), ref.status == "ready")}
+        results = {"controller": controller.send(e), "session": session.send(e, release=False),
+                   "body": body_step(body, e, release=False), "reference": (ref.update(e), ref.status == "ready")}
         if native:
             state = native(state, e)
             results["GNU"] = state.name, state.name == "ready"
+        try:
+            check_adapters(body, session.session)
+            if e.op == Op.START:
+                claimed = body.route(RAW + 0x10000, sequence=None)
+                session.session.key_event(KEY + 1, now=e.now, deadline=e.deadline, sequence=None)
+                if claimed != session.session.last_consumed:
+                    raise AssertionError("Fn1 release ownership differs")
+                check_adapters(body, session.session)
+        except AssertionError as error:
+            error.add_note(f"Readiness prefix: {words[:i+1]}")
+            raise
+        if zero_closes:
+            if inputs is not None:
+                inputs["zero_closures"] += 1
+            engines = (controller.c, session.c, body.trace.oracle.engine, ref.engine)
+            if (not all(c._query_finished and c.confirmation_sequence is None for c in engines)
+                    or (native and (state.finished, state.callback, state.name) != (1, 0, "pending"))):
+                raise AssertionError(words[:i+1], "Zero-ID callback did not reject the live query")
         if e.seq in (None, 0) and boundaries() != before:
             raise AssertionError(words[:i+1], "Missing ID moved a boundary", before, boundaries())
         if digest:
@@ -150,6 +173,8 @@ def replay(words, native=None, digest=None):
         different = {k: v for k, v in results.items() if v != expected}
         if different:
             raise AssertionError(words[:i+1], e, expected, different)
+    if inputs is not None:
+        inputs["steps"] += exercise_inputs(body, session.session)
     return oracle.status
 
 
@@ -252,7 +277,10 @@ class Readiness(unittest.TestCase):
         # A fresh simulator process has exactly these two variable inputs.
         # Cache only identical state/event pairs within this one build.
         cached = lru_cache(maxsize=None)(run_event)
-        self.assertEqual(run(cached), json.loads(REPORT.read_text()))
+        actual = run(cached)
+        self.assertEqual(actual, json.loads(REPORT.read_text()))
+        print(f"GNU rejected {actual['adapter_inputs']['zero_closures']} live zero-ID callbacks "
+              "with finished=1, callback=0 and status pending.", flush=True)
         print(f"GNU readiness passed {cached.cache_info().misses} distinct calls.", flush=True)
 
 
@@ -262,12 +290,13 @@ NATIVE = "--native" in sys.argv
 
 def run(native=None):
     counts, results, digest = Counter(), Counter(), sha256()
+    inputs = Counter()
     total = 0
     for group, words in histories():
         counts[group] += 1
         total += len(words)
-        results[replay(words, native, digest)] += 1
-    return dict(groups=dict(counts), histories=sum(counts.values()), events=total,
+        results[replay(words, native, digest, inputs)] += 1
+    return dict(groups=dict(counts), histories=sum(counts.values()), events=total, adapter_inputs=dict(inputs),
                 final=dict(results), sha256=digest.hexdigest())
 
 

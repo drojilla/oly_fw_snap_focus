@@ -1,4 +1,8 @@
 {
+  "adapter_inputs": {
+    "steps": 1055340,
+    "zero_closures": 10
+  },
   "events": 45662,
   "final": {
     "out_of_tolerance": 2,

@@ -3,6 +3,7 @@
 from dataclasses import dataclass, replace
 from typing import NamedTuple
 
+from snap_focus_calibration import PRESETS_MM
 from snap_focus_controller import valid_switch_sequence
 from snap_focus_notices import notice_asset
 
@@ -56,6 +57,10 @@ class Notice:
 
 # Logical IDs from the 3101 assignment experiment, including forced controls.
 ARROWS = (0x34, 0x38, 0x3C, 0x40)
+UP, DOWN, LEFT, RIGHT = ARROWS
+SHUTTER = (0x2C, 0x30)
+DIALS = (0xAD, 0xAE)
+RINGS = (0xAF, 0xB0)
 OK, MENU = 0x44, 0x48
 MENU_KEYS = (*ARROWS, OK, MENU)
 FIXED = 0xFC
@@ -287,6 +292,32 @@ class Locks:
         return self._uncertain(key, prior, binding, route, edge, stamp, released, photo)
 
 
+def cycle(distance, step):
+    return PRESETS_MM[(PRESETS_MM.index(distance) + step) % len(PRESETS_MM)]
+
+
+@dataclass
+class Draft:
+    enabled: bool
+    distance: int | None
+    assigned: bool
+    row: int = 0
+
+    def edit(self, key, delta=None):
+        if key in (UP, DOWN):
+            self.row = (self.row + (1 if key == DOWN else -1)) % 3
+            return
+        step = delta if key in DIALS else (1 if key == RIGHT else -1)
+        if type(step) is not int or step not in (-1, 1):
+            return
+        if self.row == 0:
+            self.enabled = not self.enabled
+        elif self.row == 1:
+            self.distance = cycle(self.distance, step)
+        else:
+            self.assigned = not self.assigned
+
+
 class LockInputs:
     """Common logical assignment boundary for the two virtual adapters."""
 
@@ -327,6 +358,57 @@ class LockInputs:
     @property
     def lock_eligible(self):
         return self.photo_available and not self.setup_open
+
+    @property
+    def setup_open(self):
+        return self.draft is not None
+
+    def open_setup(self):
+        """Only explicit entry opens the virtual submenu."""
+        if self.photo_available and not self.setup_open:
+            self.locks.notice.cancel()
+            self.draft = Draft(self.active, self.distance, self.assigned)
+
+    def _route_control(self, event, *, buttons, last, clock, sequence, delta, binding,
+                       generation, now, ui_ms, focus_neutral, synthetic=False):
+        """Return ownership, or None for a claimed OK or Fn action to apply."""
+        if event in DIALS or event in RINGS:
+            owned = self.setup_open and event in DIALS
+            if valid_switch_sequence(sequence) and sequence > clock:
+                self._lock_clock(sequence)
+                if owned:
+                    self.draft.edit(event, delta)
+            return owned
+        if event in SHUTTER and focus_neutral is not True and self.photo_available:
+            self.focus_takeover()
+        if event == MENU:
+            self.locks.notice.cancel()
+        key = event & ~1
+        if key in SOURCES:
+            decision = self._route_lock(key, binding, up=key != event, buttons=buttons,
+                                        sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
+            if decision is not None:
+                return decision.consumed
+        elif key not in SHUTTER and key not in MENU_KEYS:
+            return False
+        # Only the raw test adapter can request a synthetic shortcut press.
+        if synthetic and event in SHORTCUTS:
+            sequence = clock + 1
+        owned = self._button_edge(key, key != event, sequence, buttons, last, clock)
+        if owned is not None:
+            return owned
+        if self.setup_open and key in MENU_KEYS:
+            buttons[key] = True
+            if key in ARROWS:
+                self.draft.edit(key)
+            elif (key == OK and sequence is not None
+                  and not (self.draft.assigned and self._shortcut_busy())):
+                return None
+            else:
+                self.draft = None
+            return True
+        buttons[key] = key in SHORTCUTS and self.assigned and self.lock_eligible
+        return None if buttons[key] else False
 
     def _route_lock(self, key, binding, *, up, buttons, sequence, generation, now, ui_ms):
         """Return None only when the adapter must handle a virtual control."""

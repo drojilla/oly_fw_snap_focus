@@ -22,7 +22,12 @@ A button set to focus lock will not lock exposure for you.
 | AEL/AFL set to lock focus in MF, or a focus lock button | Snap blocks focus lock. In the paths tested, that press has no separate exposure lock to keep. |
 | A button offering both locks | If the actions can be separated, only exposure lock runs. Otherwise Snap blocks the whole press. Both examples are simulated. No combined press has been confirmed on the PEN-F. |
 | Fn1, Fn2, another custom button, the movie button used as a shortcut, or a lens button | The same rule follows the function of the button when pressed. A button already assigned to Snap cannot also be assigned to a stock lock. |
-| Arrows, dials, menus and colour controls | Keep their usual jobs. A simulated arrow assigned to focus lock follows the lock rule. Normal navigation stays available. |
+| Arrows, dials, menus and colour controls | Keep their usual jobs outside Snap setup. A simulated arrow assigned to focus lock follows the lock rule. |
+
+In the simulated Snap setup menu, either dial edits the selected row
+one click at a time. If the preview receives several clicks as a single
+turn or cannot tell their direction or order, it leaves the row alone.
+Turning a dial in this menu cannot change the simulated exposure.
 
 These actions assume Snap can identify the press. The camera handles
 a lock press that arrives out of order or follows a missed release. It also

@@ -196,12 +196,22 @@ class SessionTests(unittest.TestCase):
     def test_invalid_key_inputs_leave_distance_and_held_state_unchanged(self):
         session = mounted()
         for event, sequence in ((float(FN2_PRESS), 20), (FN2_PRESS, None),
-                                (FN2_PRESS, True), (FN2_PRESS, float("nan")), (0xAF, 30)):
+                                (FN2_PRESS, True), (FN2_PRESS, float("nan")), (0xFFFF, 30)):
             self.assertIsNone(key(session, event, sequence))
             self.assertEqual(session.distance, 2000)
         key(session, FN2_PRESS, 2)
         self.assertEqual(session.distance, 2500)
         self.assertIsNone(session.display(30))
+
+    def test_ring_change_orders_but_does_not_claim_the_next_shortcut(self):
+        for event in (0xAF, 0xB0):
+            session = mounted()
+            key(session, event, 30)
+            self.assertFalse(session.last_consumed)
+            key(session, FN2_PRESS, 29)
+            self.assertEqual((session._key_clock, session.distance, session._held), (30, 2000, {}))
+            key(session, FN2_PRESS, 31)
+            self.assertEqual(session.distance, 2500)
 
     def test_invalid_tolerance_disarms_ready_on_distance_change(self):
         session = mounted("C-AF")

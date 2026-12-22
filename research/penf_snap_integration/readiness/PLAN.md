@@ -110,6 +110,27 @@ The old ABI excludes 230 histories with missing IDs or zero. The same
 4,567 compatible histories remain, with two differences on the old Body
 and none on the old reference. The current five paths accept the full corpus.
 
+## Round twenty-one input checks
+
+The [driver](../test_readiness.py) compares both adapters after each
+controller step and separately after the Fn1 release. For the ten raw
+zero-ID callbacks delivered to an unfinished matching query, the GNU
+comparison requires `finished=1`, `callback=0` and Pending immediately.
+All four Python paths must close the query without a confirmation ID.
+Foreign, retired and already completed queries retain their own evidence.
+
+After each history, [220 paired inputs](adapter_inputs.py) continue from
+the resulting adapter state. The sweep settles photo mode, then tests
+both dials with setup closed and open. Ten delta values and four ordering
+cases per dial and context give 160 turns. The other 60 inputs include
+overtaken Fn1 presses, both rings, every translated button edge, both
+shutter stages with and without verified focus continuity, the lens and
+MF indications, mode changes and sleep. These add 1,055,340 host checks
+per corpus run. They leave the controller event digest unchanged.
+The [lock generator](../test_lock_sequences.py) uses the same continuation
+after its retained prefixes, recovery paths, generation matrix and
+shortcut histories. No camera input source or physical timing is implied.
+
 ## Coverage and reproduction
 
 [4,797 histories and 45,662 event checks per implementation](coverage.json)

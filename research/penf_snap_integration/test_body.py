@@ -570,6 +570,18 @@ class Interactions(unittest.TestCase):
         self.assertEqual((body.active, body.assigned, body.distance, body.store.record),
                          (False, False, 2000, b""))
 
+    def test_setup_owns_fresh_dial_even_with_multiple_or_invalid_detents(self):
+        for name, row in product(("MAIN_DIAL", "SUB_DIAL"), range(3)):
+            body = fixture(False)
+            body.open_setup()
+            for _ in range(row):
+                tap(body, "DOWN_KEY")
+            before = replace(body.draft)
+            for seq, delta in enumerate((2, -2, 0, None, False, True, 1.0, "1"), 8):
+                with self.subTest(dial=name, row=row, delta=delta):
+                    self.assertTrue(body.route(CHANGES[name][0], delta=delta, sequence=seq))
+                    self.assertEqual((body.key_clock, body.draft), (seq, before))
+
     def test_dial_input_requires_known_direction_and_new_sequence(self):
         body = fixture(False)
         dial = CHANGES["MAIN_DIAL"][0]
@@ -577,7 +589,7 @@ class Interactions(unittest.TestCase):
         body.open_setup()
         tap(body, "DOWN_KEY")
         for sequence, value in enumerate((None, False, True, 0, -2, 1.0), 4):
-            self.assertFalse(body.route(dial, delta=value, sequence=sequence))
+            self.assertTrue(body.route(dial, delta=value, sequence=sequence))
             self.assertEqual(body.draft.distance, 2000)
         self.assertTrue(body.route(dial, delta=-1, sequence=25))
         self.assertTrue(body.route(dial, delta=1, sequence=25))

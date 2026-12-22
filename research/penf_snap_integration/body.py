@@ -1,6 +1,5 @@
 """SF-016. Virtual photo controls and an isolated, volatile preference store."""
 
-from dataclasses import dataclass
 import json
 
 from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS,
@@ -8,18 +7,16 @@ from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRES
 from protocol import MODE_INDICATIONS, Op
 from traces import Trace
 from reference import LENS as SUPPORTED
-from snap_focus_calibration import Calibration, PRESETS_MM, valid_preset
+from snap_focus_calibration import Calibration, valid_preset
 from snap_focus_controller import accepts_switch, valid_switch_sequence
-from snap_focus_locks import LockInputs, Locks, SHORTCUTS, SOURCES
+from snap_focus_locks import LockInputs, Locks, cycle
 from snap_focus_ui import display_snap, encode_preference, restore_distance
 
 MODES = ("S-AF", "C-AF", "MF", "S-AF + MF", "C-AF + TR")
 BANKS = ("C1", "C2", "C3", "C4")
 CONTEXTS = ("photo", "video", "playback", "hsl", "sleep")
 FN1, FN2 = KEYS["CUSTOM_KEY"][1], KEYS["CUSTOM2_KEY"][1]
-MENU, OK = KEYS["MENU_KEY"][1], KEYS["OK_KEY"][1]
-UP, DOWN, LEFT, RIGHT = (KEYS[key + "_KEY"][1] for key in ("UP", "DOWN", "LEFT", "RIGHT"))
-DIALS = (CHANGES["MAIN_DIAL"][1], CHANGES["SUB_DIAL"][1])
+OK = KEYS["OK_KEY"][1]
 MODE_NOTICES = {CHANGES["MODE_DIAL"][0]: Op.MODE_DIAL, MOVIE_PRESS: Op.MOVIE,
                 PLAY_PRESS: Op.PLAYBACK, SLEEP_REQUEST: Op.SLEEP}
 
@@ -49,14 +46,6 @@ class DistanceStore:
         except ValueError:
             value = None
         return restore_distance(value)
-
-
-@dataclass
-class Draft:
-    enabled: bool
-    distance: int | None
-    assigned: bool
-    row: int = 0
 
 
 class Body(LockInputs):
@@ -92,10 +81,6 @@ class Body(LockInputs):
     def photo_available(self):
         return self.context == "photo" and not self.trace.oracle.engine.mode_pending
 
-    @property
-    def setup_open(self):
-        return self.draft is not None
-
     def _sync_mode(self):
         if self.status not in ("pending", "ready"):
             self.locks.notice.cancel()
@@ -129,7 +114,7 @@ class Body(LockInputs):
         """A separate positive witness, never inferred from an unlock."""
         self.observe(Op.FOCUS_CLEAR)
 
-    def observe(self, op, *, input_sequence=None, **args):
+    def observe(self, op, *, input_sequence=..., **args):
         if op in (Op.START, Op.ATTACH, Op.SWITCH, Op.LOST):
             raise ValueError("Use selection or lens controls")
         if op == Op.AFL_ON:
@@ -141,7 +126,10 @@ class Body(LockInputs):
         self.trace.send(op, **args)
         if op == Op.MOVEMENT or (was_ready and self.status != "ready"):
             self.locks.notice.cancel()
-        # Only an explicit input timestamp shares the buttons' sequence.
+        # Movement shares the input stream unless explicitly separated.
+        # A generated trace ID never supplies a missing input stamp.
+        if input_sequence is ...:
+            input_sequence = args.get("seq") if op == Op.MOVEMENT else None
         if valid_switch_sequence(input_sequence):
             self.key_clock = max(self.key_clock, input_sequence)
         if op == Op.FOCUS_CLEAR and not self.trace.oracle.focus_pending:
@@ -271,43 +259,6 @@ class Body(LockInputs):
         self.assigned = False
         self.distance = self.store.read()
 
-    def open_setup(self):
-        """Explicit proposed Snap submenu. Never intercept stock menu entry."""
-        if self.photo_available and self.draft is None:
-            self.locks.notice.cancel()
-            self.draft = Draft(self.active, self.distance, self.assigned)
-
-    def _edit(self, key, delta):
-        draft = self.draft
-        if key == MENU:
-            self.draft = None
-        elif key == OK:
-            self.draft = None
-            if draft.assigned and self._shortcut_busy():
-                return True
-            self.assigned = draft.assigned
-            begin = draft.enabled and not self.active
-            if not draft.enabled:
-                self.observe(Op.DISABLE)
-            self.select(draft.distance)
-            if begin:
-                self.start()
-        elif key in (UP, DOWN):
-            draft.row = (draft.row + (1 if key == DOWN else -1)) % 3
-        elif key in (LEFT, RIGHT, *DIALS):
-            step = delta if key in DIALS else (1 if key == RIGHT else -1)
-            if type(step) is not int or step not in (-1, 1):
-                return False
-            if draft.row == 0:
-                draft.enabled = not draft.enabled
-            elif draft.row == 1:
-                draft.distance = cycle(draft.distance, step)
-            else:
-                draft.assigned = not draft.assigned
-        else:
-            return False
-        return True
-
     def route(self, raw, *, delta=None, sequence=..., focus_neutral=None, binding=None,
               generation=None, now=None, ui_ms=...):
         """Return ownership, including for a matching release after a mode change."""
@@ -331,61 +282,33 @@ class Body(LockInputs):
         if raw == MF_SWITCH:
             # A notification from either edge withdraws the previous clearance.
             # It remains available to stock handling in every context.
+            if valid_switch_sequence(sequence):
+                self._lock_clock(sequence)
             self.manual(self.trace.oracle.session, None, sequence=sequence, controller_sequence=None)
             return False
         if raw not in EVENTS:
             return False
         logical = EVENTS[raw][0]
-        if logical in (0x2C, 0x30) and focus_neutral is not True and self.photo_available:
-            self.focus_takeover()
-        if logical == MENU:
-            self.locks.notice.cancel()
-        key = logical & ~1
-        if key in SOURCES:
-            decision = self._route_lock(key, binding, up=logical != key,
-                                        buttons=self.held,
-                                        sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
-            if decision is not None:
-                return decision.consumed
-        # Only an omitted shortcut down requests an ordered test fixture.
-        if synthetic and logical in SHORTCUTS:
-            sequence = self.key_clock + 1
-        if logical < 0xAC:
-            owned = self._button_edge(key, logical != key, sequence, self.held,
-                                      self.last_edge, self.key_clock)
-            if owned is not None:
-                return owned
-            if key == OK and sequence is None:
-                # Close this draft without committing edits or starting a request.
-                self.draft = None
-                self.held[key] = True
-            else:
-                self.held[key] = self._press(key, delta)
-            return self.held[key]
-        if not valid_switch_sequence(sequence) or sequence <= self.key_clock:
-            # A rejected turn still belongs to the open submenu.
-            return self.setup_open and logical in DIALS
-        self.key_clock = sequence
-        return self._press(logical, delta)
-
-    def _press(self, key, delta):
-        if not self.photo_available:
-            return False
-        if self.draft is not None:
-            return self._edit(key, delta)
-        if not self.assigned:
-            return False
-        if key == FN1:
+        owned = self._route_control(
+            logical, buttons=self.held, last=self.last_edge, clock=self.key_clock,
+            sequence=sequence, delta=delta, binding=binding, generation=generation,
+            now=now, ui_ms=ui_ms, focus_neutral=focus_neutral, synthetic=synthetic)
+        if owned is not None:
+            return owned
+        if logical == OK:
+            draft, self.draft = self.draft, None
+            self.assigned = draft.assigned
+            begin = draft.enabled and not self.active
+            if not draft.enabled:
+                self.observe(Op.DISABLE)
+            self.select(draft.distance)
+            if begin:
+                self.start()
+        elif logical == FN1:
             if self.active or self.status == "unavailable":
                 self.observe(Op.DISABLE)
             else:
                 self.start()
-        elif key == FN2:
+        elif logical == FN2:
             self.select(cycle(self.distance, 1))
-        else:
-            return False
         return True
-
-
-def cycle(distance, step):
-    return PRESETS_MM[(PRESETS_MM.index(distance) + step) % len(PRESETS_MM)]

@@ -93,9 +93,38 @@ or a mode indication to zero. This can only withdraw evidence. It
 cannot open a session, advance the sequence or certify a return to
 photo mode. Exhausting the generated trace sequence is an error.
 
-The virtual body orders switches and keys on an input counter. Supply
+### Shared input clock
+
+The [raw body](body.py) and [logical session](../penf_snap_focus/snap_focus_session.py)
+keep the same high-water mark for a given input stream. For every
+recognized control, a positive unsigned 32-bit integer above the current
+mark advances it, including a press or turn passed to stock. Missing,
+malformed, tied and older stamps leave the mark unchanged. A boolean is
+invalid. An unknown event cannot reserve an ID. Only a proven queue drain
+permits [resetting the counter](#input-counter-and-sleep).
+
+| Input | Effect in both adapters |
+| --- | --- |
+| Main and sub dials | Record a fresh stamp even for a rejected delta. Setup owns every turn. Only an integer step of +1 or −1 on a fresh turn edits the draft. |
+| Focus and zoom rings | Pass through and order subsequent keys. A turn alone supplies no direction or proof of focus. |
+| Arrows, Fn keys, OK and Menu | Track each numbered edge and its owner, including a stock press. Only a fresh press can start or apply a selection. Local unnumbered navigation can edit the open draft. A delayed release must still belong to its own press. |
+| Both shutter stages | Pass down and up through to stock. A press without independent focus continuity withdraws Snap even when unnumbered. |
+| Assigned locks and movie shortcut | Follow the original owner through release. Use the same input mark for press eligibility and keep uncertain work blocked. |
+| Mode dial, playback, movie, sleep, lens and MF indications | Stock retains the event. Invalidate affected evidence even without a new ID. Neither logical MF indication (`0xE7`, `0xE8`) grants clearance. |
+
+For example, after a turn at 8 the press at 7 cannot start or dismiss
+Snap, even when the dial belonged to stock or delivered a two-detent
+delta. [Paired histories](readiness/adapter_inputs.py) check the raw
+routing result against `SnapFocusSession.last_consumed`. The return
+value of `key_event` remains the optional controller request.
+
+The input counter is independent of controller order and elapsed time. Supply
 `input_sequence` to `Body.observe` or `Body.attach` when the lens observation
-also has a position in that stream. This lets the adapter reject an
+also has a position in that stream. For movement, both `Body.observe`
+and `SnapFocusSession.observe_movement` use the supplied movement ID by
+default. Pass `input_sequence=None` for an independent movement stream
+or an explicit input ID for separately stamped movement. A generated
+trace ID cannot supply that stamp. This lets the adapter reject an
 overtaken press without comparing independent hardware clocks. When the
 mount has a known input sequence, both the body and session require the
 first clear level to follow it strictly. With a missing or delayed stamp
@@ -368,9 +397,11 @@ The [Snap submenu](variants/README.md) has no verified stock binding.
 **Model decision.** In [the setup workflow](workflow.py), explicit
 `open_setup()` starts a draft, Menu cancels it and OK applies it.
 Opening the draft preserves a live photo request and its deadline.
-The logical session tracks the same menu lifetime and input owners.
-Only the body edits the draft. The session receives applied changes
-separately. A stock Menu press alone never establishes this context.
+Both adapters keep their own draft using the same editing rules. A
+numbered OK applies the enabled flag, preset and assignment. The body
+saves the distance in its isolated record. The session needs the matching
+calibration and tolerance on an OK that starts or replaces a request.
+A stock Menu press alone never establishes this context.
 
 Both adapters reserve navigation for the open draft. An arrow press
 that moved a row owns its up even after cancellation. A residual AFL
@@ -384,11 +415,12 @@ Menu closes it without applying changes. A numbered OK is required to
 commit. With key clock 6, an unnumbered OK leaves both the clock and
 the previous OK stamp intact. Release 7 ends the hold.
 
-The raw body owns both setup dials (`0xAD` and `0xAE`). A missing,
+Both adapters own the setup dials (`0xAD` and `0xAE`). A missing,
 invalid, tied or older sequence consumes the turn without changing the
-draft or any clock. The next fresh turn can edit the draft. Outside
-setup, the same rejected turn passes through. The logical session has
-no dial editor or stock dispatch and ignores these events.
+draft or any clock. On a fresh turn the [shared input clock](#shared-input-clock)
+advances even for a rejected delta. Multiple detents, zero, a missing
+direction, floats and booleans leave the draft unchanged. Outside
+setup, the dials pass through to stock.
 
 An arrow reserved for navigation stays consumed even if its down is
 stale. For any press that reaches lock classification during setup,
@@ -597,6 +629,10 @@ menu navigation and recovery after unbinding. [Round nineteen](PLAN.md#round-nin
 adds 36 menu histories and 72 possible focus presses in setup.
 [Round twenty](PLAN.md#round-twenty-digest-changes) extends the press
 matrix to 96 by including Snap off and checks 72 rejected dial turns.
+[Round twenty-one](PLAN.md#round-twenty-one-digest-changes) also
+injects loss of photo context before normal withdrawal. Until withdrawal
+completes, a possible focus press must register a conflict even outside
+setup. This is a conservative test of an inconsistent input snapshot.
 The input adapter runs on the host.
 Only the isolated controller executes on GNU. No button or display hook,
 hardware timing, movement or physical exposure result is implied.

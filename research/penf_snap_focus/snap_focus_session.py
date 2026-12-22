@@ -1,8 +1,7 @@
 """Opt-in interaction model for PEN-F 3101. No input, display or lens I/O."""
 
-from snap_focus_calibration import PRESETS_MM
 from snap_focus_controller import SnapFocusController, accepts_switch, valid_switch_sequence
-from snap_focus_locks import MENU, MENU_KEYS, OK, SHORTCUTS, LockInputs, Locks, SOURCES
+from snap_focus_locks import OK, LockInputs, Locks, cycle
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
 
@@ -24,6 +23,7 @@ class SnapFocusSession(LockInputs):
         self._held = {}
         self._key_sequences = {}
         self._key_clock = 0
+        self.last_consumed = False
         self._previous = None
         self._manual_sequence = None
         self._clear_at_selection = None
@@ -32,7 +32,7 @@ class SnapFocusSession(LockInputs):
         self.mode = mode
         self.assigned = assigned is True
         self.photo = True
-        self.setup_open = False
+        self.draft = None
         self.distance = restore_distance(preference)
         self.notice = None
 
@@ -43,12 +43,6 @@ class SnapFocusSession(LockInputs):
     @property
     def photo_available(self):
         return self.photo and not self.controller.mode_pending
-
-    def open_setup(self):
-        """Observe the proposed submenu. Draft edits belong to the virtual body."""
-        if self.photo_available:
-            self.locks.notice.cancel()
-            self.setup_open = True
 
     def disable(self):
         self.locks.notice.cancel()
@@ -78,7 +72,7 @@ class SnapFocusSession(LockInputs):
         self._key_clock = max(self._key_clock, sequence)
 
     def focus_takeover(self, *, input_sequence=None):
-        self.setup_open = False
+        self.draft = None
         if valid_switch_sequence(input_sequence):
             self._key_clock = max(self._key_clock, input_sequence)
         interrupted = self.active or self.notice == "unavailable"
@@ -101,7 +95,7 @@ class SnapFocusSession(LockInputs):
             self._sessions.invalidate()
         session = self._sessions.observe(lens_id)
         if session != self.session:
-            self.setup_open = False
+            self.draft = None
             interrupted = self.active
             self.disable()
             if interrupted:
@@ -112,10 +106,12 @@ class SnapFocusSession(LockInputs):
             self.controller.observe_lens(lens_id, session)
         return session
 
-    def observe_movement(self, target, sequence, *, now):
+    def observe_movement(self, target, sequence, *, now, input_sequence=...):
         """Record a current lens observation in the same source order as selection."""
-        if type(sequence) is int:
-            self._key_clock = max(self._key_clock, sequence)
+        if input_sequence is ...:
+            input_sequence = sequence
+        if valid_switch_sequence(input_sequence):
+            self._lock_clock(input_sequence)
         moved = self.controller.observe_movement(target, sequence, now=now)
         if moved:
             self.locks.notice.cancel()
@@ -129,7 +125,7 @@ class SnapFocusSession(LockInputs):
 
     def mode_indication(self, reason, *, input_sequence=None):
         """Accept dial, bank, Myset, movie, playback or sleep before publication."""
-        self.setup_open = False
+        self.draft = None
         if valid_switch_sequence(input_sequence):
             self._key_clock = max(self._key_clock, input_sequence)
         self.disable()
@@ -157,7 +153,7 @@ class SnapFocusSession(LockInputs):
             # Uncertainty revokes clearance without claiming the next source ID.
             engaged = None
         if engaged is not False:
-            self.setup_open = False
+            self.draft = None
         self.manual = (engaged if type(engaged) is bool and not self.controller.mode_pending
                        and not self.controller.focus_pending else None)
         if self.manual is False:
@@ -169,7 +165,7 @@ class SnapFocusSession(LockInputs):
             self.notice = "unavailable"
 
     def set_photo(self, enabled):
-        self.setup_open = False
+        self.draft = None
         if enabled is not True:
             self.photo = False
             self.mode_indication("movie")
@@ -179,7 +175,7 @@ class SnapFocusSession(LockInputs):
 
     def external_mode(self, mode):
         """A new bank or an independently confirmed takeover owns the mode."""
-        self.setup_open = False
+        self.draft = None
         self.disable()
         self.mode = mode
         if self.photo:
@@ -188,49 +184,47 @@ class SnapFocusSession(LockInputs):
             self._manual_sequence = self._key_clock
 
     def key_event(self, event, *, now, deadline, sequence, calibration=None, tolerance=None,
-                  binding=None, generation=None, ui_ms=..., focus_neutral=None):
-        """Consume assigned press edges and return a modeled request, if any."""
+                  binding=None, generation=None, ui_ms=..., focus_neutral=None, delta=None):
+        """Record ownership in last_consumed and return a modeled request, if any."""
+        self.last_consumed = False
         if type(event) is not int:
             return None
         if event in LENS_NOTICES:
-            self.setup_open = False
+            self.draft = None
             self.observe_lens(None, input_sequence=sequence)
             return None
-        if event in (0x2C, 0x30) and focus_neutral is not True:
-            if self.photo_available:
-                self.focus_takeover(input_sequence=sequence)
+        if event in (0xE7, 0xE8):
+            # Neither translated edge certifies the current switch level.
+            if valid_switch_sequence(sequence):
+                self._lock_clock(sequence)
+            self.manual_switch(self.session, sequence, None)
             return None
-        if event == MENU:
-            self.locks.notice.cancel()
         # A movie transition has priority. Only an explicit shortcut context
         # can distinguish the same logical source acting as an assignment.
         if event in MODE_NOTICES and (event != 0x50 or binding is None):
             self.mode_indication(MODE_NOTICES[event], input_sequence=sequence)
             return None
-        key = event & ~1
-        if key in SOURCES:
-            decision = self._route_lock(key, binding, up=key != event, buttons=self._held,
-                                        sequence=sequence, generation=generation, now=now, ui_ms=ui_ms)
-            if decision is not None:
+        owned = self._route_control(
+            event, buttons=self._held, last=self._key_sequences, clock=self._key_clock,
+            sequence=sequence, delta=delta, binding=binding, generation=generation,
+            now=now, ui_ms=ui_ms, focus_neutral=focus_neutral)
+        self.last_consumed = owned is not False
+        if owned is not None:
+            return None
+        if event == OK:
+            draft, self.draft = self.draft, None
+            changed = draft.distance != self.distance
+            self.assigned, self.distance = draft.assigned, draft.distance
+            if not draft.enabled:
+                self.disable()
                 return None
-        if key not in SHORTCUTS and (key not in MENU_KEYS or not (self.setup_open or key in self._held)):
-            return None
-        if self._button_edge(key, key != event, sequence, self._held,
-                             self._key_sequences, self._key_clock) is not None:
-            return None
-        if key not in SHORTCUTS:
-            self._held[key] = self.setup_open
-            if key in (MENU, OK):
-                self.setup_open = False
-            return None
-        self._held[event] = self.assigned and self.lock_eligible
-        if not self._held[event]:
-            return None
-        if event == FN1_PRESS and (self.active or self.notice == "unavailable"):
+            if self.active and not changed:
+                return None
+        elif event == FN1_PRESS and (self.active or self.notice == "unavailable"):
             self.disable()
             return None
-        if event == FN2_PRESS:
-            self.distance = PRESETS_MM[(PRESETS_MM.index(self.distance) + 1) % len(PRESETS_MM)]
+        elif event == FN2_PRESS:
+            self.distance = cycle(self.distance, 1)
             self.notice = None
             if not self.active:
                 return None

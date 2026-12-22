@@ -6,10 +6,11 @@ from dataclasses import replace
 from itertools import product
 import unittest
 
-from controls import CHANGES, KEYS, MOVIE_PRESS
+from controls import CHANGES, EVENTS, KEYS, MOVIE_PRESS
 from lock_checks import fixtures
 from lock_oracle import Assignment, Oracle
 from protocol import Op
+from readiness.adapter_inputs import NOTICES, check_adapters, exercise_inputs
 from traces import ready_path
 from workflow import PROFILES, PULSES, SUPPORTED, cycle, tap
 from snap_focus_locks import Binding, Decision, Locks
@@ -105,6 +106,8 @@ def route(body, session, raw, key, seq, now, binding=None, generation=None):
     consumed = body.route(raw, **args)
     mm = cycle(session.distance, 1) if key == CONFLICT else session.distance
     session.key_event(key, deadline=now + 100, calibration=PROFILES_BY_MM[mm], tolerance=1, **args)
+    if consumed != session.last_consumed:
+        raise AssertionError(raw, key, seq, consumed, session.last_consumed)
     return consumed
 
 
@@ -123,6 +126,93 @@ def confirm(body, session, now):
 
 
 class LockSequences(unittest.TestCase):
+    def test_movement_orders_keys_only_on_the_shared_input_stream(self):
+        for kwargs, expected in (({}, 8), ({"input_sequence": None}, 6), ({"input_sequence": 10}, 10)):
+            body, session, _ = dict(seeded())["pending"]
+            body.observe(Op.MOVEMENT, seq=8, now=10, **kwargs)
+            session.observe_movement(session.controller._target, 8, now=10, **kwargs)
+            check_adapters(body, session)
+            self.assertEqual(body.key_clock, expected)
+            self.assertEqual(route(body, session, FN1, START, 7, 11), expected == 6)
+            check_adapters(body, session)
+
+    def test_setup_dials_commit_the_same_selection_and_assignment(self):
+        for dial, delta in product(("MAIN_DIAL", "SUB_DIAL"), (-1, 1)):
+            body, session, _ = dict(seeded())["off"]
+            body.open_setup()
+            session.open_setup()
+            mm = cycle(2000, delta)
+            for name in (dial, "DOWN_KEY", dial, "DOWN_KEY", dial, "OK_KEY"):
+                raw, key = CHANGES[name] if name == dial else KEYS[name]
+                for up in ((0,) if name == dial else (0, 1)):
+                    args = dict(sequence=body.key_clock + 1, now=10, delta=delta)
+                    self.assertTrue(body.route(raw + (up << 16), **args))
+                    session.key_event(key + up, deadline=110, calibration=PROFILES_BY_MM[mm],
+                                      tolerance=1, **args)
+                    self.assertTrue(session.last_consumed)
+                    check_adapters(body, session)
+            self.assertEqual((body.distance, body.assigned, body.status), (mm, False, "pending"))
+
+    def test_every_translated_edge_agrees_on_clock_ownership_and_selection(self):
+        pairs = sorted(set(NOTICES) | {(raw, logical) for raw, (logical, _) in EVENTS.items()})
+        for status, triple in seeded():
+            for pair, setup, stamp in product(pairs, (False, True), (None, 0, 5, 6, 8, True, 2**32)):
+                raw, key = pair
+                with self.subTest(status=status, logical=key, setup=setup, sequence=stamp):
+                    body, session, _ = deepcopy(triple)
+                    if setup:
+                        body.open_setup()
+                        session.open_setup()
+                    route(body, session, raw, key, stamp, 10)
+                    self.assertEqual(body.key_clock, 8 if stamp == 8 else 6)
+                    check_adapters(body, session)
+
+    def test_dial_eight_blocks_reordered_fn1_seven_for_both_adapters(self):
+        for status, triple in seeded():
+            for name, setup in product(("MAIN_DIAL", "SUB_DIAL"), (True, False)):
+                with self.subTest(status=status, dial=name, setup=setup):
+                    body, session, _ = deepcopy(triple)
+                    if setup:
+                        body.open_setup()
+                        session.open_setup()
+                    raw, key = CHANGES[name]
+                    self.assertEqual(body.route(raw, sequence=8), setup)
+                    session.key_event(key, now=10, deadline=110, sequence=8)
+                    if setup:
+                        route(body, session, *KEYS["MENU_KEY"], None, 10)
+                    self.assertFalse(route(body, session, FN1, START, 7, 11))
+                    self.assertEqual((body.key_clock, session._key_clock), (8, 8))
+                    self.assertEqual((body.status, session.controller.state(11)), (status, status))
+                    self.assertNotIn(START, body.held)
+                    self.assertNotIn(START, session._held)
+                    check_adapters(body, session)
+
+    def test_active_outside_photo_cannot_miss_a_possible_focus_press(self):
+        for status, triple in seeded(include_error=True):
+            if status == "off":
+                continue
+            for name, stamp in product(("focus", "mixed", "split", "profile"), (None, 5, 7)):
+                with self.subTest(status=status, binding=name, sequence=stamp):
+                    body, session, model = deepcopy(triple)
+                    # Inject a context loss before the normal withdrawal runs.
+                    body.context = model.context = "video"
+                    session.photo = False
+                    expected = model.edge(0x94, Assignment(name), "down", stamp, None)
+                    if expected[3]:
+                        model.withdraw()
+                    for adapter in (body, session):
+                        self.assertTrue(adapter.active)
+                        self.assertFalse(adapter.photo_available or adapter.setup_open)
+                        decision = adapter.lock_edge(0x94, BINDINGS[name], sequence=stamp)
+                        self.assertEqual(decision, expected)
+                        self.assertTrue(decision.withdraw)
+                        self.assertFalse(adapter.active)
+                        self.assertEqual(adapter.locks.focus_keys, {0x94})
+                    self.assertEqual(model.blocked, {0x94})
+                    self.assertTrue(model.pending and body.trace.oracle.focus_pending)
+                    self.assertEqual(model.status, body.status)
+                    check_adapters(body, session)
+
     def test_setup_rejects_unordered_dials_without_passing_them_to_stock(self):
         for status, triple in seeded():
             for name, delta, stamp in product(("MAIN_DIAL", "SUB_DIAL"), (-1, 1),
@@ -139,13 +229,18 @@ class LockSequences(unittest.TestCase):
                     self.assertTrue(session.setup_open)
                     self.assertEqual((body.key_clock, session._key_clock), (6, 6))
                     self.assertTrue(body.route(raw, delta=delta, sequence=7))
+                    session.key_event(logical, now=11, deadline=111, sequence=7, delta=delta)
+                    check_adapters(body, session)
                     self.assertNotEqual(body.draft.enabled, draft.enabled)
 
     def test_setup_afl_held_before_numbered_ok_blocks_first_selection(self):
         body, session, _ = dict(seeded())["off"]
         for adapter in (body, session):
             adapter.open_setup()
-        tap(body, "RIGHT_KEY")
+        raw, key = KEYS["RIGHT_KEY"]
+        route(body, session, raw, key, 7, 7)
+        route(body, session, raw + 0x10000, key + 1, 8, 8)
+        check_adapters(body, session)
         self.assertTrue(body.draft.enabled)
         for adapter in (body, session):
             adapter.lock_edge(0x94, Binding(9), sequence=9)
@@ -191,6 +286,7 @@ class LockSequences(unittest.TestCase):
                     self.assertTrue(model.pending)
                     self.assertEqual(model.blocked, {key})
                     self.assertEqual(model.clock, 8 if stamp else 7)
+                    exercise_inputs(body, session)
 
     def test_generated_unsequenced_menu_edges_leave_next_number_available(self):
         for status, triple in seeded():
@@ -203,6 +299,7 @@ class LockSequences(unittest.TestCase):
                                   ("menu", name, True, "fresh")):
                         self.step(body, session, model, event)
                     self.assertFalse(body.held or session._held)
+                    exercise_inputs(body, session)
 
     def test_stale_setup_navigation_cannot_escape_to_afl(self):
         body, session, _ = dict(seeded())["ready"]
@@ -278,6 +375,7 @@ class LockSequences(unittest.TestCase):
                 self.step(body, session, model, ("up", key, "fresh", None))
                 self.assertFalse(model.keys or model.exposure)
                 self.assertEqual(body.status, "ready")
+                exercise_inputs(body, session)
 
     def test_generated_unbound_orphan_requires_a_new_stock_pair(self):
         for key, timing in product((*SOURCES, 0x94), (None, "tied")):
@@ -293,6 +391,7 @@ class LockSequences(unittest.TestCase):
                               ("reconcile",), ("assign", True), ("fn1",), ("confirm",)):
                     self.step(body, session, model, event)
                 self.assertEqual(body.status, "ready")
+                exercise_inputs(body, session)
 
     def test_generated_setup_arrow_release_before_and_after_cancel(self):
         for timing, close_held in product((None, "tied"), (True, False)):
@@ -312,6 +411,7 @@ class LockSequences(unittest.TestCase):
                               ("reconcile",), ("fn1",), ("confirm",)):
                     self.step(body, session, model, event)
                 self.assertEqual(body.status, "ready")
+                exercise_inputs(body, session)
 
     def test_nonphoto_press_released_in_photo_cannot_clear_stock_warning(self):
         for key, context, binding in product(SOURCES, ("video", "mode_pending"), ("hold", None)):
@@ -415,6 +515,7 @@ class LockSequences(unittest.TestCase):
                 for event in path:
                     model = self.step(body, session, model, event)
                 self.assertEqual(body.status, "ready")
+                exercise_inputs(body, session)
 
     def test_generated_nonphoto_fn_tap_cannot_release_photo_warning(self):
         for key, context, assigned in product(SHORTCUTS, ("video", "mode_pending", "setup"), (True, False)):
@@ -432,6 +533,7 @@ class LockSequences(unittest.TestCase):
                               ("fn1",), ("confirm",)):
                     self.step(body, session, model, event)
                 self.assertEqual(body.status, "ready")
+                exercise_inputs(body, session)
 
     def test_snap_release_after_unordered_stock_afl_up(self):
         body, session = next(fixtures(False))[1]
@@ -793,11 +895,9 @@ class LockSequences(unittest.TestCase):
             self.assertFalse(body.locks.history or session.locks.history)
         elif op == "cancel":
             if stock.setup:
-                tap(body, "MENU_KEY")
-                for key in (0x48, 0x49):
-                    stock.clock += 1
-                    session.key_event(key, now=now, deadline=now + 100, sequence=stock.clock)
-                stock.row = None
+                for up in (False, True):
+                    self.step(body, session, stock, ("menu", "MENU_KEY", up, "fresh"))
+                return stock
         elif op in ("video", "mode_pending", "photo"):
             if op == "mode_pending":
                 body.observe(Op.MODE_DIAL)
@@ -864,6 +964,7 @@ class LockSequences(unittest.TestCase):
         now = body.trace.now
         stock.advance(now)
         engine = session.controller
+        check_adapters(body, session)
         buttons = {k: owner for k, (_, owner) in stock.buttons.items()}
         for held, last in ((body.held, body.last_edge), (session._held, session._key_sequences)):
             self.assertEqual(held, buttons)
@@ -926,6 +1027,7 @@ class LockSequences(unittest.TestCase):
         apply("fn1")
         apply("confirm")
         self.assertEqual(body.status, "ready")
+        exercise_inputs(body, session)
 
     def explore(self, inputs):
         queue = deque()
@@ -960,6 +1062,8 @@ class LockSequences(unittest.TestCase):
                 except Exception as error:
                     error.add_note(f"Shortest failing prefix: {path + (event,)}")
                     raise
+            # Every retained prefix has now produced all its successors.
+            exercise_inputs(body, session)
         return len(seen), len(inputs), len(recovered)
 
     def test_service_prefixes_through_six_inputs(self):
@@ -1032,6 +1136,7 @@ class LockSequences(unittest.TestCase):
                     for event in (("reconcile",), ("fn1",), ("confirm",)):
                         self.step(body, session, model, event)
                     self.assertEqual(body.status, "ready")
+                    exercise_inputs(body, session)
                     count += 1
         self.assertEqual(count, 32)
 
@@ -1057,6 +1162,7 @@ class LockSequences(unittest.TestCase):
                 body, session, model = deepcopy(triple)
                 for index, event in enumerate(path):
                     model = self.step(body, session, model, event)
+                exercise_inputs(body, session)
             except Exception as error:
                 error.add_note(f"Shortcut prefix: {path[:index+1]}")
                 raise
@@ -1087,7 +1193,9 @@ class LockSequences(unittest.TestCase):
                     for event in product(("down", "up", "repeat", "long"), (key,), times,
                                          (kind, alternative), (None, "current", "older", "newer", "invalid")):
                         try:
-                            self.step(*deepcopy((body, session, model)), event)
+                            left, right, oracle = deepcopy((body, session, model))
+                            self.step(left, right, oracle, event)
+                            exercise_inputs(left, right)
                         except Exception as error:
                             error.add_note(f"Generation case: {status}, {prefix}, {event}")
                             raise

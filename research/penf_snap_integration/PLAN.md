@@ -36,14 +36,14 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [280 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [281 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The full integration report reproduced
 byte for byte.
 
-The [runner](verify.py) discovers 214 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 220 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 A separate controller-only run reproduced the same decisions with the
@@ -55,6 +55,96 @@ missing, the runner still verifies the 132 frame records from 12 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round twenty-one digest changes
+
+The [shared input clock](CONTROLLER.md#shared-input-clock) applies to both
+virtual adapters for stock PEN-F E122 3.1 build 3101. Three named tests
+failed in 96 cases against `02d59383022793cc9e5c5a1b25d5cd0aab1944d7`.
+
+| Regression | Cases | Result |
+| --- | ---: | --- |
+| `test_setup_owns_fresh_dial_even_with_multiple_or_invalid_detents` | 48 | Setup keeps both dials on all three rows. Only integer ±1 edits the draft. Every fresh stamp advances order. |
+| `test_dial_eight_blocks_reordered_fn1_seven_for_both_adapters` | 12 | After a turn at 8, neither adapter can use Fn1 at 7 to start or disable Snap. |
+| `test_active_outside_photo_cannot_miss_a_possible_focus_press` | 36 | The oracle now covers the same conflict as the adapters if photo context disappears before withdrawal. Ordinary transitions withdraw first. |
+
+The audit found that the logical session also missed focus and zoom
+rings, shutter releases, neutral shutter presses and OK and Menu outside
+setup. The two translated MF indications could leave the session ready.
+Both now revoke uncertain clearance. Explicit movement stamps order both
+adapters by default. A caller with independent streams can opt out.
+The [lock fixture](lock_checks.py) now gives both adapters the same
+Fn1 press at 3 and release at 4. Previously only the session saw those
+edges. This accounts for the changed `routed_locks` digest.
+
+With the initial clock at 6, a main dial turn at 8 and Fn1 at 7
+left the old clocks at 8 and 7 respectively. The old session went
+from Off to Pending and from either Pending or Ready to Off while
+the body retained its original state. Both now retain the original
+state with clock 8. To reproduce the three regressions in isolation,
+run the following from the repository root.
+
+```sh
+cd research/penf_snap_integration
+python3 -B -m unittest -v \
+    test_body.Interactions.test_setup_owns_fresh_dial_even_with_multiple_or_invalid_detents \
+    test_lock_sequences.LockSequences.test_dial_eight_blocks_reordered_fn1_seven_for_both_adapters \
+    test_lock_sequences.LockSequences.test_active_outside_photo_cannot_miss_a_possible_focus_press
+```
+
+The [paired input generator](readiness/adapter_inputs.py) continues each
+retained lock prefix, recovery and generated history on its own two
+adapters. It checks clock, key and lock owners, draft, assignment,
+mode, focus clearance and Snap state after each input. A separate
+[matrix](test_lock_sequences.py) checks 33 raw/logical pairs in three
+initial states, with setup open and closed, across seven stamps
+(1,386 cases). The [readiness replay](readiness/PLAN.md#round-twenty-one-input-checks)
+continues each of its 4,797 histories with the same 220 inputs.
+UI routing runs on the host. The five-way comparison still covers
+45,662 controller events per implementation.
+
+The GNU MN10300 run observed ten matching callbacks with sequence zero
+on unfinished queries. All ten returned Pending with `finished=1` and
+`callback=0`. The readiness comparison used 7,387 distinct simulator
+calls. This is modeled execution of the isolated controller. Physical
+input order, menu dispatch and actual focus through exposure remain open.
+
+The [integration report](integration-evidence.json) changes from
+`417ece11c74d7af83533e36db6b41fce12f955d0d5aa85ccd037437fcedd46c1` to
+`15fb892dd9d5d2af0f43f379789b2b6ac60e7ec2b8f5908cdadbe30185039db7`.
+The [space report](code_space/evidence.json) changes from
+`26306d28a4da117a91956482ecd227da08d10bb88fa1c33c3886e4797a390dd4` to
+`4ea2e8f3cc2dcbd5d8b491add4682d70a3c920df36c8c2c77f06e324ec7349d6`.
+The controller bytes, ABI, measurements, stock evidence, language and
+notice code, display results and readiness event stream are unchanged.
+After the last digest update, the complete `verify.py --native` run
+passed all 220 tests and reproduced the integration report byte for
+byte. Offline CI passed the 281 main focus tests, nine saved evidence
+suites and 739 interruption ordering cases. All 1,105 bounded native
+focus cases matched the saved report.
+
+| Source or measurement | SHA-256 prefix before → after |
+| --- | --- |
+| `snap_focus_locks.py`, `snap_focus_session.py` | `38a162f9a01c` → `711615648471`, `7932278cc21f` → `39e242c3c6d1` |
+| `body.py` | `6e2ab315dec3` → `8eb7dbe9f488` |
+| `lock_checks.py`, `lock_oracle.py` | `0a9f1173baed` → `bb639f2be82d`, `16e033eef5ee` → `fce1939a44ab` |
+| `routed_locks` on Python and GNU | `79496357cae5` → `a636581ec0d8` |
+| `readiness/adapter_inputs.py` | new → `be396e1e3f3e` |
+| `readiness/coverage.json` | `6b32524391e7` → `f7961841fab9` |
+| `test_body.py`, `test_snap_focus_session.py` | `378c3758d299` → `c7d33cb91cc9`, `381a4fdf7dcf` → `252731668068` |
+| `test_lock_sequences.py`, `test_readiness.py` | `5aa00a016ac0` → `56e06cb3ed89`, `ca7cb56efbf8` → `72747c9d518c` |
+| `code_space/probe.py`, `code_space/test_evidence.py` | `bd4b5114e033` → `ecc5f542094d`, `5a4646cb950b` → `91d627a36564` |
+| Model and both compact replays | `bfbf6d09075e` → `7ad41e8bf603` |
+
+Use the [reproduction commands](readiness/PLAN.md#coverage-and-reproduction).
+To compare the full native report, use a fresh output path.
+
+```sh
+lab=research/penf_snap_integration
+mkdir -p generated/r21
+python3 -B "$lab/verify.py" --native --report generated/r21/verified.json
+cmp "$lab/integration-evidence.json" generated/r21/verified.json
+```
 
 ## Round twenty digest changes
 

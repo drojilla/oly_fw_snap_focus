@@ -52,6 +52,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-009 and SF-014 | [Readiness ordering](../penf_snap_integration/readiness/PLAN.md) matched across five offline entry points. Physical focus remains unverified. |
 | SF-009 and SF-017 | [Missing IDs](../penf_snap_integration/CONTROLLER.md#sequence-synthesis-audit) leave the next source number available. The lock oracle checks stock AFL during setup and menu releases after cancellation. |
 | SF-008, SF-009 and SF-017 | [Round twenty](../penf_snap_integration/PLAN.md#round-twenty-digest-changes) adds 78 raw zero-ID histories, 72 rejected dial turns, 24 setup focus presses with Snap off and 24 retry histories after withdrawal. |
+| SF-009, SF-011 and SF-017 | [Round twenty-one](../penf_snap_integration/PLAN.md#round-twenty-one-digest-changes) checks 1,386 translated inputs, 36 focus presses during injected context loss and 220 paired inputs after each readiness history. |
 | SF-011 | [Clock regression](SF-011.md#logical-key-and-switch-events) restores the saved mode and displays Unavailable. The session and virtual body agree at every step in five starting modes. |
 | SF-011 | [Storage probes](STORAGE.md) checked two RAM reloads, nine bank copies and two reset paths. Ownership and physical persistence remain open. |
 | SF-009 and SF-011 | [Calibration loading](calibration_loading/README.md) checked Mode collisions and FAT request sizes. Verify actual copies and media changes before use. |
@@ -75,7 +76,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-007 | Follow interprocessor timer dispatch and record the first unsupported boundary | [All six remote routes](SF-007.md#cross-cpu-timer-delivery) and [paired interrupt sources](SF-007.md#two-pending-interrupt-sources) |
 | SF-008 | Check correlation, expiry, independent stop and rejection of stale evidence | [67 expiry histories](SF-010.md#timer-expiry-replay) and [2,400 event combinations](SF-010.md#event-ordering) |
 | SF-009 | Exercise calibration through session state for every preset and failure path | [Seven presets](SF-010.md#preset-workflow), each with seven negative controls |
-| SF-010 | Compare saved evidence and pinned windows | [280 main tests](SF-010.md#reproduction) and [56 supplementary tests](README.md#reproduce-the-published-checks) (11 deferred switch tests and 45 others) passed with 130 main and 15 deferred switch window hashes. |
+| SF-010 | Compare saved evidence and pinned windows | [281 main tests](SF-010.md#reproduction) and [56 supplementary tests](README.md#reproduce-the-published-checks) (11 deferred switch tests and 45 others) passed with 130 main and 15 deferred switch window hashes. |
 | SF-011 | Reuse the interface contract and verify isolation of the UI files | [Display states](SF-011.md#interaction-and-states) replayed. Four interface file hashes unchanged |
 | SF-012 | Rehearse exposure and event analysis with synthetic inputs and document evidence still needed | 84 synthetic frames in two sessions, seven references, [physical test plan](physical/TEST-PLAN.md), [printable charts](physical/focus_chart.py) and [review guide](physical/READING-RESULTS.md) |
 

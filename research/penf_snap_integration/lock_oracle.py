@@ -170,8 +170,9 @@ class Oracle:
         if supplied is None and op != "down":
             supplied = original
         current = supplied or Assignment("unknown")
-        # A stock focus press can outlive setup and overlap a new selection.
-        escaped = self.setup and op == "down" and "F" in current.effects
+        # A press can overlap setup or a context loss before withdrawal.
+        escaped = (not self.eligible and (self.setup or self.active)
+                   and op == "down" and "F" in current.effects)
         if not self.eligible and not photo_edge and not escaped:
             current = Assignment("outside")
         effects, action, notice = ACTIONS.get(current[:2], UNKNOWN)
