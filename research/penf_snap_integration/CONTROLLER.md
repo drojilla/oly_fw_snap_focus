@@ -395,10 +395,18 @@ to a grey distance rejects the whole draft even with Snap disabled.
 An unchanged grey distance allows OK to apply the assignment without
 writing the store or consuming a deferred restore. The preview also
 applies the scale indicator. An attempt to enable that row still fails.
+OK rejects the grey row before evaluating shooting settings. The body
+sends START with value 2 and the session withdraws the request. Both show
+**Unavailable** even with touch shutter or focus bracketing active.
+Only an eligible setup request reaches the specific shooting warnings.
+
 On restart the host selects the 2 m default and retains the exact saved
 preference, including infinity, across any number of unsupported or
-partial mounts. Consume it only when a matching row is applied or an
-accepted distance supersedes it. The isolated controller never reads
+partial mounts. Consume it only when a matching row is applied or the
+user commits a different eligible distance. Compare the final cursor or
+draft with the current distance. Confirming the same usable fallback
+in either editor keeps the stored bytes and the deferred row. Setup
+can still enable that distance after clearance. The isolated controller never reads
 preferences. An unrecognised mounted lens shows **Lens not supported**
 on Fn1. A supported remount clears this notice to Off. The source
 flag `sd` (event 72, state 96) identifies the
@@ -694,7 +702,7 @@ The draft's OK and Menu rules do not apply to the live distance strip.
 Opening the draft preserves a live photo request and its deadline.
 Both adapters keep their own draft using the same editing rules. A
 fresh OK applies the enabled flag, preset and assignment. The body
-saves the distance in its isolated record. The session needs the matching
+saves a changed distance in its isolated record. The session needs the matching
 calibration and tolerance on an OK that starts or replaces a request.
 A stock Menu press alone never establishes this context.
 

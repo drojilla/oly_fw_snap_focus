@@ -1,11 +1,30 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **76,765 histories and 325,321 steps per adapter**. The oracle derives
+in **76,790 histories and 325,798 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round thirty-eight
+
+The [editor group](test_contract_oracle.py) covers 27 histories and
+501 steps per adapter. It includes the two AF/MF confirmations from
+round thirty-six. The comparison now includes the deferred row at
+every step and checks the stored bytes on OK. Eight histories keep
+the saved 3 m while a partial BIN or SD profile admits 2 m and lacks
+3 m. Four controls change to 1 m and check the new
+record through another restart. The other fifteen histories cross
+three profiles with five touch and bracketing conflicts.
+
+The [button oracle](button_oracle.py) used to report the shooting
+conflict when OK tried to enable an unchanged grey row. Both adapters
+already reported **Unavailable**. A rejected row cannot reach the
+shooting check. The [paired controls](test_button_ownership.py) keep
+the specific warning on an eligible row and verify that touch wins
+when both settings block. The independent [readiness replay](readiness/PLAN.md#round-thirty-eight)
+checks the rejected START on the isolated controller.
 
 ## Round thirty-seven
 
@@ -38,7 +57,8 @@ Off revoke evidence without creating a notice. A visible refusal still
 withdraws to Unavailable. Both nonzero touch modes block selection.
 Older histories include explicit safety samples. The net increase is
 978 steps per adapter. Repeated restarts keep a waiting distance.
-Confirming the default supersedes it. Both hosts match the oracle
+At that revision, confirming the default superseded it. Round
+thirty-eight corrects that behavior. Both hosts matched the oracle
 and each other on every step. The tests use synthetic profiles and in-memory records.
 
 ## Round thirty-five
@@ -518,9 +538,9 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 233 tests, including all 21 oracle tests, and skips the GNU
-readiness comparison offline. The model checks 561 scenarios, 7,415 events,
-132 frames and 264 LCD/EVF views. The standalone `contract_oracle` command
+discovers 251 tests, including all 21 oracle tests, and skips the GNU
+readiness comparison offline. The model checks 661 scenarios, 9,002 events,
+146 frames and 292 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.
 
 To inspect the changes to both reports or repeat just the oracle tests, run

@@ -200,8 +200,33 @@ assert.deepEqual([state, selected, pendingRestore], ['Off', 3, undefined]);
 byId('lens').onchange({target:{value:'partial'}});
 byId('restart').click();
 menuEntries[3].click();
+assert.deepEqual([state, selected, pendingRestore], ['Off', 2, 3]);
+byId('fn1').click();
+const fallbackTimer = pending;
+menuEntries[3].click();
+assert.equal(pending, fallbackTimer);
+pending();
+menuEntries[3].click();
+assert.deepEqual([state, selected, pendingRestore], ['Ready', 2, 3]);
+byId('fn1').click();
 byId('lens').onchange({target:{value:'17'}});
-assert.deepEqual([state, selected, pendingRestore], ['Off', 2, undefined]);
+assert.deepEqual([state, selected, pendingRestore], ['Off', 3, undefined]);
+byId('lens').onchange({target:{value:'partial'}});
+byId('restart').click();
+menuEntries[2].click();
+byId('lens').onchange({target:{value:'17'}});
+assert.deepEqual([state, selected, pendingRestore], ['Off', 1, undefined]);
+for (const id of ['touch', 'touchAF', 'bracket']) {
+  menuEntries[3].click();
+  byId('lens').onchange({target:{value:'14'}});
+  byId(id).checked=true;
+  menuEntries[3].click();
+  assert.equal(byId('status').textContent,'Unavailable');
+  assert(!active() && byId(id).checked);
+  byId(id).checked=false;
+  byId('fn1').click();
+  byId('lens').onchange({target:{value:'17'}});
+}
 for(const [id, text] of [['touch','Turn off touch shutter'], ['touchAF','Turn off touch shutter'],
                        ['missingSafety','Unavailable'], ['bracket','Turn off focus bracketing'],
                        ['pendingLens','Unavailable']]){

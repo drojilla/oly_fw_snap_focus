@@ -179,6 +179,53 @@ find('restart').click();
 lens.value='Attached';
 lens.onchange();
 assert.equal(millimeters[distance],3000);
+for (const edit of ['assignment', 'enable', 'picker', 'change']) {
+  choose(4);
+  lens.value='Synthetic partial';
+  lens.onchange();
+  find('restart').click();
+  assert.equal(millimeters[distance],2000);
+  if (edit==='picker') {
+    buttons[3].click();
+  } else {
+    find('menu').click();
+    find('binding').value='Fn2';
+    find('enabled').checked=edit==='enable';
+    if (edit==='change') find('preset').value='2';
+    find('preferences').onsubmit({preventDefault(){}});
+    assert.equal(binding,'Fn2');
+  }
+  if (edit==='enable') {
+    assert.equal(state.value,'Focusing');
+    const activeRequest=request;
+    buttons[3].click();
+    assert.equal(request,activeRequest);
+    find('toggle').click();
+  }
+  assert.equal(pendingRestore,edit==='change'?-1:4);
+  lens.value='Attached';
+  lens.onchange();
+  assert.equal(millimeters[distance],edit==='change'?1000:3000);
+}
+for (const control of [touch, touchAF, bracket]) {
+  lens.value='Removed';
+  lens.onchange();
+  restore({version:1,distance_mm:3000});
+  control.checked=true;
+  control.onchange();
+  find('menu').click();
+  find('enabled').checked=true;
+  find('binding').value='Fn2';
+  find('preferences').onsubmit({preventDefault(){}});
+  assert.equal(state.value,'Unavailable');
+  assert.equal(binding,'Fn2');
+  assert(control.checked && pendingRestore===4);
+  control.checked=false;
+  control.onchange();
+  lens.value='Attached';
+  lens.onchange();
+  assert.equal(millimeters[distance],3000);
+}
 choose(5);
 lens.value='Uncalibrated';
 lens.onchange();

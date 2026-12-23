@@ -206,8 +206,10 @@ class Body(LockInputs):
             self.reject_distance(distance)
             return
         changed = distance != self.distance
-        self.store.save(distance)
-        self._accept_distance(distance)
+        # A usable fallback can start focus without replacing a deferred row.
+        if changed:
+            self.store.save(distance)
+            self._accept_distance(distance)
         if enable or (changed and self.active):
             self.start()
         elif changed and self.status not in REFUSALS:

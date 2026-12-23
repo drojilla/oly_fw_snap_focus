@@ -75,13 +75,18 @@ In [the settings preview](prototype/index.html), changing the distance
 to a grey row rejects the entire draft. To return both Fn buttons to
 stock, leave the distance unchanged and choose **None**. The assignment
 and **Distance scale** apply even with no lens or an unrecognised lens.
-The saved distance is preserved.
+If you also try to enable Snap on that grey row, expect **Unavailable**
+even with touch shutter or focus bracketing on. The saved distance is preserved.
+
 Save 5 m on the 17 mm, switch to the 14 mm and choose **Simulate restart**.
 The mockup keeps its test record in memory across simulated restarts
 and displays 2 m. Switch back to the 17 mm to restore 5 m.
-Repeat with 3 m and the partial synthetic profile to try a missing row.
-Starting Snap at 2 m keeps the pending value. Explicitly choosing 2 m
-in AF/MF replaces it.
+
+Repeat with 3 m and the partial synthetic profile. Confirm the displayed
+2 m in AF/MF or change only the Fn assignment in the settings preview.
+Switch back to the 17 mm and check that 3 m returns. Starting Snap at
+2 m also keeps the saved 3 m. Repeat the test and choose 1 m instead.
+This time the 17 mm keeps 1 m.
 
 Select **M.Zuiko Digital 17 mm f/1.8 · SD test profile** to try all seven
 simulated rows. The matching SD profile takes priority over BIN for

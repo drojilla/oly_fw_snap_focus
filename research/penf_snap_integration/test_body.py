@@ -26,6 +26,8 @@ class Preferences(unittest.TestCase):
         for mm in PULSES:
             body = fixture(False)
             tap(body, "CUSTOM_KEY")
+            if mm == body.distance:
+                body.select(1000)
             body.select(mm)
             expected = {"version": 1, "distance_mm": mm}
             self.assertEqual(json.loads(body.store.record), expected)
@@ -85,6 +87,7 @@ class Preferences(unittest.TestCase):
         before = body.trace.record()
         body.select(body.distance)
         self.assertEqual(before, body.trace.record())
+        self.assertEqual(body.store.record, b"")
 
     def test_cycle_in_both_directions(self):
         order = (300, 500, 1000, 2000, 3000, 5000, None)

@@ -550,8 +550,26 @@ def recovery_histories():
                                 "remount", ("sample", 12, 0, 0), "clear", *press("FN1", 14)]
 
 
+def editor_histories():
+    """Keep the saved 3 m across unchanged OK, or replace it with a real 1 m edit."""
+    base = "off", True, False
+    for lens in ("partial", "sd"):
+        start = [*press("FN2", 5), "restart", lens]
+        for edit in (["open", *press("UP", 14), *press("RIGHT", 18)],
+                     ["distance"], ["distance", *press("LEFT", 14), *press("RIGHT", 18)],
+                     [("sample", 12, 0, 0), "clear", "open", *press("RIGHT", 14)]):
+            yield base, "keep-fallback", [*start, *edit, *press("OK", 22), "remount"]
+        for edit in (["open", *press("DOWN", 14)], ["distance"]):
+            yield base, "replace-fallback", [*start, *edit, *press("LEFT", 18),
+                                             *press("OK", 22), "restart", "remount"]
+    for lens, levels in product(("gap", "unknown", "partial"), (1, 2, 6, 7, 8)):
+        yield base, "setup-blocked", [lens, ("sample", 12, levels, 0), "open", *press("RIGHT", 14),
+                                      *press("UP", 18), *press("RIGHT", 22), *press("OK", 26)]
+
+
 def histories():
     yield from recovery_histories()
+    yield from editor_histories()
     rng = Random(SEED)
     symbols = tuple(product(KEYS, EDGES))
     starts = list(product(STATES, (False, True), (False, True)))
@@ -567,10 +585,6 @@ def histories():
             for lens in ("remount", "sd", "partial", "unknown"):
                 yield base, "cold", [lens, "clear", *press("FN1", 14)]
                 yield base, "restore", [*press("FN2", 5), "restart", lens, "restart", "remount"]
-            for lens in ("sd", "partial"):
-                # Explicitly confirming the default replaces the waiting 3 m record.
-                yield base, "restore", [*press("FN2", 5), "restart", lens, "distance",
-                                        *press("OK", 14), "remount"]
             for levels in (2, 5, 8, 11):
                 for message in (2, 57, 58, 59, 69):
                     yield base, "refusal", [("sample", 5, levels, 0), *press("FN1", 6),
@@ -820,9 +834,9 @@ class Driver:
             table = (*self.table, profile)
             self.mount = b.attach(self.lens, table)
             s.observe_lens(self.lens, table)
-        elif event in LENS_CHANGES:
+        elif event in (*LENS_CHANGES, "gap"):
             lens = {"remount": self.lens, "partial": "synthetic-partial",
-                    "unknown": "unidentified", "loss": None}[event]
+                    "gap": "synthetic-gap", "unknown": "unidentified", "loss": None}[event]
             self.mount = b.attach(lens, self.table)
             s.observe_lens(lens, self.table, remount=True)
         elif event == "tick":
@@ -884,7 +898,7 @@ class Driver:
                    tuple(call for call in calls if call.startswith("AEL")), mounted,
                    status == "pending", adapter.availability,
                    (adapter.picker.kind, adapter.picker.distance) if adapter.picker else None,
-                   adapter.source, adapter.key_clock)
+                   adapter.source, () if adapter._restore is ... else (adapter._restore,), adapter.key_clock)
 
 
 def expected(c, event):
@@ -910,9 +924,9 @@ def expected(c, event):
     elif event == "sd":
         c.lens_change(True, (1000, 2000, 5000, None))
         c.source = "SD"
-    elif event in LENS_CHANGES:
+    elif event in (*LENS_CHANGES, "gap"):
         available = {"remount": DISTANCES, "partial": (1000, 2000, 5000, None),
-                     "unknown": (), "loss": ()}
+                     "gap": (300, 1000), "unknown": (), "loss": ()}
         c.lens_change(event != "loss", available[event])
     elif event == "clutch":
         c.manual_switch(5, True)
@@ -934,12 +948,14 @@ def expected(c, event):
             c.warnings.copy(), c.needs_witness, c.level, c.hold,
             c.ael_calls if consumed is not None else (), c.mounted, c.state == "pending",
             tuple(mm in c.available for mm in DISTANCES),
-            (c.picker[0], DISTANCES[c.picker[1]]) if c.picker else None, c.source, c.clock)
+            (c.picker[0], DISTANCES[c.picker[1]]) if c.picker else None, c.source,
+            () if c.saved is None else (DISTANCES[c.saved],), c.clock)
 
 
 FIELDS = ("consumed", "active", "ready", "clear", "draft", "distance", "assignment",
           "unavailable", "owners", "fault", "photo", "warnings", "focus-pending",
-          "level", "hold", "ael-calls", "mounted", "pending", "available", "picker", "source", "clock")
+          "level", "hold", "ael-calls", "mounted", "pending", "available", "picker", "source",
+          "deferred", "clock")
 ADAPTERS = ("Body", "SnapFocusSession")
 
 
@@ -955,14 +971,16 @@ def compare_steps(driver, base, events):
         if actual != initial:
             raise AssertionError((name, "fixture", base, initial, actual))
     for i, event in enumerate(events):
-        grey = (isinstance(event, tuple) and event[:2] == ("OK", "down") and
-                c.draft and DISTANCES[c.draft[1]] not in c.available)
+        previous_preset = c.preset
         want = expected(c, event)
         now = 12 + i
         previous = driver.body.store.record
         routes = driver.send(event, now)
-        if grey and driver.body.store.record != previous:
-            raise AssertionError("Setup with a grey row changed stored bytes")
+        if isinstance(event, tuple) and event[:2] == ("OK", "down"):
+            if c.preset == previous_preset and driver.body.store.record != previous:
+                raise AssertionError("OK without a distance change altered stored bytes")
+            if c.preset != previous_preset and driver.body.store.read() != DISTANCES[c.preset]:
+                raise AssertionError("OK did not save the selected distance")
         yield want, tuple(driver.observe(routes, now))
 
 
@@ -1090,11 +1108,13 @@ class Differential(unittest.TestCase):
         self.assertEqual((coverage["safety"], coverage["drain"], coverage["safety-fault"],
                           coverage["reject-grey"], coverage["profile"]), (57, 57, 18, 18, 9))
         self.assertEqual((coverage["cold"], coverage["restore"], coverage["grey-assignment"],
-                          coverage["refusal"]), (4, 6, 18, 20))
+                          coverage["refusal"]), (4, 4, 18, 20))
+        self.assertEqual((coverage["keep-fallback"], coverage["replace-fallback"],
+                          coverage["setup-blocked"]), (8, 4, 15))
         self.assertEqual((coverage["unchanged-grey"], coverage["idle-recovery"],
                           coverage["work-recovery"], coverage["lens-notice"]), (24, 5, 4, 1))
         self.assertEqual(coverage["safety-order"], 6)
-        self.assertEqual((sum(coverage.values()), steps), (76765, 325321))
+        self.assertEqual((sum(coverage.values()), steps), (76790, 325798))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

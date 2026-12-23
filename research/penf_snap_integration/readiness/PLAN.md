@@ -11,9 +11,32 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round thirty-eight
+
+The [current replay](coverage.json) covers 5,077 histories and 54,499
+events per path. The four Python paths and isolated GNU controller
+agree throughout. The hosts also receive 512,777 follow-up inputs each.
+GNU executed 8,838 distinct state and event pairs in the readiness run.
+
+Four histories start with a saved 3 m and a partial BIN or SD table.
+The host can enable 2 m through setup or confirm it in AF/MF. An
+unchanged picker OK adds no controller event. An independent tick
+checks the state. Both hosts keep the original bytes or deferred value,
+restore 3 m on the full table and require a new selection and fresh
+position evidence. The controller sees only the resulting requests.
+
+Twelve histories combine two touch modes, bracketing and both settings
+with three mounts. A grey 2 m on a sparse or empty table sends a
+rejected confirmation (START value 2). The direct controller receives
+the corresponding withdrawal. All eight rejections stay Unavailable
+through a full sequence of simulated replies. The four usable controls
+retain the specific shooting warning. The GNU body also replayed
+67 [recovery and editor histories](../CONTRACT-ORACLE.md#round-thirty-eight)
+covering 1,230 inputs. See the [integration record](../PLAN.md#round-thirty-eight-digest-changes).
+
 ## Round thirty-seven
 
-The [current replay](coverage.json) covers 5,061 histories and 54,339
+The previous replay covered 5,061 histories and 54,339
 events per path. Four idle cases recover after a pre-mount, incomplete
 or mode-transition sample. Six controls check interrupted attempts and
 competing jobs. A valid sample and clear switch alone still leave those

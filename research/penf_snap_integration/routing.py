@@ -245,6 +245,8 @@ def preference_lifecycle(native=False):
         tap(body, "CUSTOM_KEY")
         body.select(mm)
         require(body.active and body.distance == mm, "Preference change")
+        if mm == 2000:
+            require(store.record == b"", "Unchanged default created a record")
         body.change_mode("C-AF", bank="C1")
         body.enter("hsl")
         body.restart()

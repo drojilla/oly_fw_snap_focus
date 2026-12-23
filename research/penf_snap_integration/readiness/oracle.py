@@ -97,6 +97,8 @@ class Oracle:
                 self.clear = self.photo and not self.conflict and self.levels != 12
         if fresh and e.op == Op.START and e.session == self.mount:
             self.cancel("unavailable")
+            if e.value not in (0, 1):
+                return  # Rejected confirmation, even with a known shooting conflict.
             if self.mount and self.photo and not self.conflict and self.levels != 12:
                 if not self.available and e.value == 1:
                     return self.cancel("unsupported")

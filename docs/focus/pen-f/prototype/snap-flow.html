@@ -546,8 +546,12 @@ const menuEntries = distances.map((distance, index) => {
       requestDistance();
       return;
     }
-    acceptDistance(distance);
-    log("AF/MF · Stored distance " + metres(distance));
+    if (distance !== selected) {
+      acceptDistance(distance);
+      log("AF/MF · Stored distance " + metres(distance));
+    } else {
+      log("AF/MF · Distance unchanged at " + metres(distance));
+    }
     render();
   };
   byId("startingDistance").append(button);
@@ -735,7 +739,7 @@ function toggleSnap() {
 function closeStrip(key) {
   if (!stripOpen) return;
   stripOpen = false;
-  log(`${key} closed the strip. Stored distance · ${metres(selected)}`);
+  log(`${key} closed the strip. Selected distance · ${metres(selected)}`);
   render();
 }
 

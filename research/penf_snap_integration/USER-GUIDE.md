@@ -63,10 +63,15 @@ distance stays grey. Setup, AF/MF, Fn2 and restart never adopt or save
 a grey distance. Changing the setup distance to a grey entry stops
 Snap with **Unavailable** and discards the entire draft. To return Fn1
 and Fn2 to stock, leave the distance alone. The assignment and the
-preview's scale setting still apply without a supported lens.
-In the lab, a simulated restart
-shows 2 m until the saved distance is available again. Choosing another eligible
-distance replaces that preference. Changing lenses or switching sources
+preview's scale setting still apply without a supported lens. Trying to
+enable a grey distance shows **Unavailable** even with touch shutter or
+focus bracketing on.
+
+After a simulated restart the lab shows 2 m until the saved distance is
+available again. Suppose you saved 3 m and the partial lens supports 2 m
+but lacks 3 m. You can change the Fn assignment, confirm 2 m in AF/MF or
+start Snap at 2 m. When you mount the 17 mm, 3 m returns. Choosing 1 m
+replaces the saved preference. Changing lenses or switching sources
 requires a new check and a fresh request.
 
 **Try the SD profile.** In the [standalone mockup](../../docs/focus/pen-f/prototype/snap-flow.html)

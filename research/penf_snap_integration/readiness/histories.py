@@ -49,6 +49,15 @@ SAFETY = {
 
 
 def protection_histories():
+    for token in ("touch", "af_frame", "bracket", "both"):
+        for lens in ("gap", "unknown", "partial"):
+            yield "setup-blocked", (lens, token, "setup") + PATH, 2000
+    # Cold host fixtures have a deferred 3 m record. The partial mount
+    # admits 2 m. The final request must use 3 m on the complete profile.
+    for lens, action in product(("partial", "sd"), ("setup", "picker")):
+        edit = ("setup",) + PATH + ("disable",) if action == "setup" else ("picker",)
+        yield "fallback", ((lens, "off", "clear") + edit +
+                           ("restore", "off", "clear", "start") + PATH), 2000
     # No focus job was submitted. A new complete sample and a subsequent
     # clear switch must suffice, without an artificial FOCUS_CLEAR.
     for prefix in (("off", "attach"), ("undrained", "attach"),
@@ -118,6 +127,8 @@ def events(words, mm=2000):
             now = dict(before=deadline - 1, deadline=deadline, after=deadline + 1, rollback=now - 2)[word]
             word = "tick"
         ids = dict(session=mount, attempt=attempt, query=query)
+        if word == "restore":
+            word, mm = "attach", 3000
         if word in STEPS:
             chosen = navigation(mm, mask, word)
             # A stationary control sends no request. Check the clock separately.
@@ -132,14 +143,18 @@ def events(words, mm=2000):
         elif word in SAFETY:
             levels, message = SAFETY[word]
             op, args = Op.SAFETY, dict(levels=levels, value=message)
-        elif word == "strip":
+        elif word in ("strip", "picker"):
             op, args = Op.TICK, {}
-        elif word == "start":
+        elif word in ("start", "setup"):
             distance = 0xffffffff if mm is None else mm
             previous = retired = owner, attempt, query
             deadline = now + 100
             op, args = Op.START, dict(mm=distance, value=1, calibration_session=mount, calibration_mm=distance,
                                      target=PULSES[mm] + offset, tolerance=1, deadline=deadline)
+            if word == "setup":
+                args["value"] = 0
+                if not mask & (1 << tuple(PULSES).index(mm)):
+                    args.update(value=2, calibration_session=0, target=0)
         elif word == "previous":
             op, args = Op.CALLBACK, dict(zip(ids, previous))
         elif word == "retired":

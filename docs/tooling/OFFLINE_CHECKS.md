@@ -69,9 +69,9 @@ The [input sweep](../../research/penf_snap_integration/PLAN.md#round-twenty-four
 adds 101 paired host steps after each readiness history, including both
 dials inside and outside setup and a complete movie press and release.
 
-The integration step requires the pinned UI page and discovers 249 tests.
+The integration step requires the pinned UI page and discovers 251 tests.
 It runs all 21 [contract tests](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
-once, including 76,765 synthetic histories and 325,321 steps per adapter.
+once, including 76,790 synthetic histories and 325,798 steps per adapter.
 Use `python3 -B tools/ci_offline.py contract_oracle` to run them separately.
 The [Movie assignment tests](../../research/penf_snap_integration/PLAN.md#round-twenty-six-digest-changes)
 check the shared AEL level, exposure requests, focus warnings, recovery
@@ -90,7 +90,7 @@ checks lens changes, the Fn2 strip and the AF/MF distance row.
 [Round thirty-four](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-four)
 checks editors after a clock failure and navigation across all 128 masks.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
-checks 5,061 histories on four Python paths. CI skips only its GNU test.
+checks 5,077 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
 with both pinned inputs to include the fifth path.
 The integration replay covers 661 scenarios and 9,002 events.
@@ -104,6 +104,9 @@ checks cold selection, idle hazards, both touch modes, grey setup and delayed re
 [Round thirty-seven](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-seven)
 adds idle recovery without a focus conflict, setup with no eligible
 distance, a supported remount after a refusal and status colour checks.
+[Round thirty-eight](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-eight)
+checks OK on a usable fallback, replacement by a changed distance and
+the warning when a grey row coincides with a shooting conflict.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
 in the simulation. Physical validation remains open.
 The [tooling tests](../../tests/test_ci_offline.py) compare the workflow

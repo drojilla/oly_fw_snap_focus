@@ -353,6 +353,71 @@ class ButtonHistories(unittest.TestCase):
         self.assertEqual((model.fault, actual), (anomaly, expected))
         compare(pair, model, KEYS)
 
+    def test_unchanged_fallback_survives_setup_and_distance_ok(self):
+        table = synthetic_lenses()
+        for editor in ("setup", "menu"):
+            with self.subTest(editor=editor):
+                store = DistanceStore()
+                store.save(3000)
+                original = store.record
+                b = Body(store=store)
+                s = SnapFocusSession("S-AF", preference={"version": 1, "distance_mm": 3000})
+                pair = b, s
+                model = Oracle("off", False, 0, cleared=False, saved=(3000,))
+                b.attach("synthetic-partial", table, input_sequence=1)
+                s.observe_lens("synthetic-partial", table, input_sequence=1)
+                model.mount(1, tuple(PARTIAL_ROWS))
+                compare(pair, model, KEYS)
+                if editor == "setup":
+                    for adapter in pair:
+                        adapter.open_setup()
+                    model.open()
+                    edits = ("UP_KEY", "RIGHT_KEY")
+                else:
+                    for adapter in pair:
+                        adapter.open_distance_menu()
+                    model.picker = ("menu", 2000)
+                    edits = ()
+                for key in (*edits, "OK_KEY"):
+                    n = model.clock + 1
+                    self.deliver(pair, model, key, n, n, "down")
+                    self.deliver(pair, model, key, n + 1, n, "up")
+                self.assertEqual((model.assigned, model.saved, store.record),
+                                 (editor == "setup", (3000,), original))
+                n = model.clock + 1
+                b.attach(SUPPORTED, table, input_sequence=n)
+                s.observe_lens(SUPPORTED, table, input_sequence=n)
+                model.mount(n, DISTANCES)
+                compare(pair, model, KEYS)
+                self.assertEqual((b.distance, s.distance, store.record), (3000, 3000, original))
+
+    def test_setup_enable_checks_the_row_before_shooting_settings(self):
+        table = synthetic_lenses()
+        for grey, touch, bracket in product((False, True), (0, 1, 2), (0, 1)):
+            if not (touch or bracket):
+                continue
+            with self.subTest(grey=grey, touch=touch, bracket=bracket):
+                lens = "synthetic-gap" if grey else SUPPORTED
+                b, s = pair = Body(), SnapFocusSession("S-AF")
+                b.attach(lens, table, input_sequence=1)
+                s.observe_lens(lens, table, input_sequence=1)
+                model = Oracle("off", False, 0, cleared=False)
+                model.mount(1, (300, 1000) if grey else DISTANCES)
+                levels = touch, 0, bracket
+                for adapter in pair:
+                    sample = SafetySnapshot(adapter._mount_session, levels, levels, 0, True, True, True)
+                    adapter.observe_safety(sample, sequence=2)
+                    adapter.open_setup()
+                model.observation(2, touch=touch, bracket=bracket)
+                model.open()
+                for key in ("RIGHT_KEY", "UP_KEY", "RIGHT_KEY", "OK_KEY"):
+                    n = model.clock + 1
+                    self.deliver(pair, model, key, n, n, "down")
+                    self.deliver(pair, model, key, n + 1, n, "up")
+                expected = "unavailable" if grey else "touch_shutter" if touch else "focus_bracketing"
+                self.assertEqual((b.status, b.assigned, b.store.record), (expected, True, b""))
+                self.assertFalse(b.trace.oracle.attempt or s.controller._target)
+
     def test_cold_restore_and_grey_assignment(self):
         for mm, assigned, source in product(DISTANCES, (False, True), ("BIN", "SD")):
             with self.subTest(mm=mm, assigned=assigned, source=source):

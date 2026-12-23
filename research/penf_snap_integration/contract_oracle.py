@@ -76,10 +76,9 @@ class Contract:
             self.close()
             self.reason = None
             self.state, self.notice = "off", True
-        else:
-            changed = self.preset != highlight
+        elif self.preset != highlight:
             self.preset, self.saved = highlight, None
-            if changed and self.state != "off":
+            if self.state != "off":
                 self.select(True)
 
     def safety(self, sequence, levels, message, phase=None, generation=None):
@@ -236,7 +235,9 @@ class Contract:
                     self.close()
                     self.state, self.notice, self.reason = "off", enabled or proposed != previous, None
                     return
-                self.preset, self.assigned, self.saved = proposed, assigned, None
+                self.assigned = assigned
+                if proposed != previous:
+                    self.preset, self.saved = proposed, None
                 if not enabled or self.state == "off" or previous != self.preset:
                     self.select(enabled)
             self.close()

@@ -70,11 +70,8 @@ class Oracle:
         if mm not in self.available:
             self.picker = self.draft = None
             self.status = "unavailable"
-        else:
-            self.saved = ()
-            if self.distance == mm:
-                return
-            self.distance = mm
+        elif self.distance != mm:
+            self.distance, self.saved = mm, ()
             if self.status not in INACTIVE:
                 self.request()
 
@@ -159,10 +156,10 @@ class Oracle:
                 start = DISTANCES.index(self.distance)
                 after = DISTANCES[start + 1:] + DISTANCES[:start + 1]
                 chosen = next(mm for mm in after if mm in self.available)
-                changed = chosen != self.distance
-                self.distance, self.saved = chosen, ()
-                if changed and self.status not in INACTIVE:
-                    self.request()
+                if chosen != self.distance:
+                    self.distance, self.saved = chosen, ()
+                    if self.status not in INACTIVE:
+                        self.request()
         self.live[key] = (gen, snap)
         return snap
 
@@ -170,18 +167,19 @@ class Oracle:
         enabled, mm, assigned, row = self.draft
         if key in ("MENU_KEY", "OK_KEY"):
             if key == "OK_KEY":
-                if mm != self.distance and mm not in self.available:
+                changed = mm != self.distance
+                if changed and mm not in self.available:
                     self.status, self.draft = "unavailable", None
                     return
                 self.assigned = assigned
-                if mm in self.available:
-                    self.saved = ()
+                if changed:
+                    self.distance, self.saved = mm, ()
                 if not enabled:
                     self.status = "off"
-                elif self.status in INACTIVE or self.distance != mm:
-                    self.distance = mm
+                elif mm not in self.available:
+                    self.status = "unavailable"
+                elif self.status in INACTIVE or changed:
                     self.request()
-                self.distance = mm
             self.draft = None
             return
         if key in ("UP_KEY", "DOWN_KEY"):

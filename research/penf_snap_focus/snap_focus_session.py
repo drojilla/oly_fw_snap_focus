@@ -250,9 +250,10 @@ class SnapFocusSession(LockInputs):
                 self.disable()
                 self.notice = "unavailable"
                 return None
-            changed = owned.distance != self.distance
+            if owned.distance == self.distance:
+                return None
             self._accept_distance(owned.distance)
-            if not changed or not self.active:
+            if not self.active:
                 return None
         elif owned is not None:
             return None
@@ -266,7 +267,7 @@ class SnapFocusSession(LockInputs):
                 self.disable()
                 self.notice = "unavailable"
                 return None
-            if eligible:
+            if changed:
                 self._accept_distance(draft.distance)
             if not draft.enabled:
                 self.disable()

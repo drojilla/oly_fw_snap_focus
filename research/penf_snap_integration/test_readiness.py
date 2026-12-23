@@ -12,7 +12,7 @@ import subprocess
 import sys
 import unittest
 
-from body import Body, SUPPORTED
+from body import Body, DistanceStore, SUPPORTED
 from controls import KEYS
 from protocol import MODE_INDICATIONS, Op, State
 from readiness.adapter_inputs import check_adapters, exercise_inputs
@@ -106,10 +106,14 @@ class Direct:
                 result = s.key_event(start_key, calibration=self.profile, **args)
                 if input_id is None:  # Frozen historical adapter
                     s.key_event(KEY + 1, now=now, deadline=e.deadline, sequence=None)
+            elif e.value == 2:
+                # The editor rejected the row before submitting any focus request.
+                c.disable(unavailable=True)
+                result = None
             else:
                 try:
                     if not self.historical:
-                        args["fn1"] = True
+                        args["fn1"] = e.value == 1
                     result = c.begin(self.mm, self.profile, **args)
                 except ValueError:
                     result = None
@@ -175,10 +179,28 @@ def body_step(body, e, *, input_id=None, lens_id=SUPPORTED, start_raw=RAW):
     return body.status, bool(shown and shown.confirmed)
 
 
+def editor_tap(body, session, name, stamp, now):
+    """Navigation and a stationary AF/MF confirmation cannot submit a request."""
+    raw, key = KEYS[name]
+    before = len(body.trace.history), session.controller._target, body.store.record
+    for up in (0, 1):
+        args = dict(sequence=stamp + up, generation=stamp, now=now)
+        assert body.route(raw + (up << 16), **args)
+        session.key_event(key + up, deadline=now + 100, **args)
+        assert session.last_consumed
+        check_adapters(body, session)
+    assert before == (len(body.trace.history), session.controller._target, body.store.record)
+
+
 def replay(words, native=None, digest=None, inputs=None, mm=2000):
     oracle, controller = Oracle(), Direct()
-    session = Direct(SnapFocusSession("C-AF", assigned=True))
-    body, ref, state = Body(mode="C-AF", assigned=True), Reference(), State()
+    store = DistanceStore()
+    if "restore" in words:
+        store.save(3000)
+    saved = store.record
+    preference = json.loads(saved) if saved else None
+    session = Direct(SnapFocusSession("C-AF", assigned=True, preference=preference))
+    body, ref, state = Body(mode="C-AF", assigned=True, store=store), Reference(), State()
 
     body.distance = session.session.distance = mm
 
@@ -186,6 +208,7 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
         return (oracle.last, body.trace.oracle.last_seq, ref.last_seq, state.last_seq,
                 *(a.c._order.last if a.c._order else None for a in (controller, session)))
 
+    down = 0
     for i, e in enumerate(events(words, mm)):
         if e.seq in (None, 0):
             before = boundaries()
@@ -195,9 +218,19 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
         expected = oracle.status, oracle.status == "ready"
         # Input delivery and controller evidence have independent order.
         # Reserve a second fresh input ID for each physical key release.
-        down = 2 * (i + 1)
+        down += 2
         lens_id = MOUNTS.get(words[i], SUPPORTED)
         raw, key = GESTURES.get(words[i], (RAW, KEY))
+        if words[i] == "setup":
+            body.open_setup()
+            session.session.open_setup()
+            editor_tap(body, session.session, "RIGHT_KEY", down, e.now)
+            down += 2
+            raw, key = KEYS["OK_KEY"]
+        elif words[i] == "picker":
+            body.open_distance_menu()
+            session.session.open_distance_menu()
+            editor_tap(body, session.session, "OK_KEY", down, e.now)
         results = {"controller": controller.send(e, lens_id=lens_id),
                    "session": session.send(e, input_id=down, lens_id=lens_id, start_key=key),
                    "body": body_step(body, e, input_id=down, lens_id=lens_id, start_raw=raw),
@@ -211,6 +244,10 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
             if native:
                 pending.append(state.focus_pending)
             assert all(value == oracle.conflict for value in pending), (pending, oracle.conflict)
+            if saved:
+                assert store.record == saved
+                if words[i] == "restore":
+                    assert body.distance == session.session.distance == 3000
             if words[i] in GESTURES and e.op == Op.TICK:
                 b, s = body, session.session
                 if words[i] == "strip":
@@ -232,6 +269,10 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
                     assert (state.available, state.sd) == (ref.available, oracle.sd)
             if e.op == Op.START:
                 assert body.distance == controller.mm
+                if words[i] == "setup":
+                    submitted = body.trace.history[-1][0]
+                    assert (submitted.op, submitted.value, submitted.mm) == (e.op, e.value, e.mm)
+                    assert store.record == saved
                 if words[i] in GESTURES:
                     assert body.trace.history[-1][0].mm == e.mm
                     assert body.trace.oracle.attempt == e.seq
@@ -419,17 +460,17 @@ class Readiness(unittest.TestCase):
 
         # Replay actual host inputs too. A malformed sample must reach
         # the controller before C4 discards the active request.
-        from test_contract_oracle import Driver, compare_steps, recovery_histories
+        from test_contract_oracle import Driver, compare_steps, editor_histories, recovery_histories
         driver = Driver(native=True)
         paths = steps = 0
-        for base, group, events in recovery_histories():
+        for base, group, events in chain(recovery_histories(), editor_histories()):
             with self.subTest(group=group, base=base, path=events):
                 paths += 1
                 for want, actual in compare_steps(driver, base, events):
                     self.assertEqual(actual, (want, want))
                     steps += 1
-        self.assertEqual((paths, steps), (40, 729))
-        print(f"GNU body passed {paths} recovery histories and {steps} host inputs.", flush=True)
+        self.assertEqual((paths, steps), (67, 1230))
+        print(f"GNU body passed {paths} recovery and editor histories and {steps} host inputs.", flush=True)
 
 
 REPORT = Path(__file__).with_name("readiness") / "coverage.json"

@@ -98,10 +98,17 @@ intact. In the setup preview, this rejection applies when the draft
 changes the distance to a grey row. Leave a grey distance unchanged
 to edit the Fn assignment and scale alone, even with no lens. This
 preserves a deferred distance and cannot enable Snap on a grey row.
+Check the row before evaluating shooting settings on OK. A grey row
+with enable requested shows **Unavailable** even if touch shutter or
+focus bracketing is on. A usable row can show the specific shooting warning.
+
 Restart at 2 m even when the previous session used another
 distance. Carry the saved value across partial and unsupported mounts.
 Defer restoration until the mounted profile admits that exact value.
-Never substitute a nearby distance.
+Only a change to a different usable distance replaces the saved value.
+Confirming the displayed 2 m in either editor preserves the original
+record, including after moving the cursor away and back. Never substitute
+a nearby distance.
 
 Only a recognised profile with an eligible row permits activation.
 Fn1 on an unrecognised mounted lens shows **Lens not supported**.
