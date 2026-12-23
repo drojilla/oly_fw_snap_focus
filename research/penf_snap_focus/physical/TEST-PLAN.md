@@ -23,11 +23,11 @@ The [third-party reports](../EXTERNAL-EVIDENCE.md) narrow some questions but lea
 ```sh
 python3 -B -S research/penf_snap_focus/physical/test_focus_chart.py -v
 python3 -B -S research/penf_snap_focus/physical/focus_chart.py
-for lens in 25 45 14; do
+for lens in 25 14; do
   python3 -B -S research/penf_snap_focus/physical/focus_chart.py --lens "$lens"
 done
 shasum -a 256 generated/penf-focus/*.svg
-shasum -a 256 generated/penf-focus/*mm/*.svg
+shasum -a 256 generated/penf-focus/25mm/*.svg generated/penf-focus/14mm/*.svg
 mkdir -p photos
 cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
 ```
@@ -37,7 +37,7 @@ cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
    `focus-3000.svg`, `focus-5000.svg`, `focus-inf.svg` and `focus-ruler.svg`.
    Append `--page 1000` to the generator for just the first target.
    The default `--lens 17` preserves these paths. The other sets go in
-   `25mm/`, `45mm/` and `14mm/` below that directory. Use the printed
+   `25mm/` and `14mm/` below that directory. Use the printed
    paths from the current run to avoid mixing in older sheets.
    These new SVGs are separate from the local planning PDF in [SF-012](../SF-012.md).
 4. For at least the 0.3 and 0.5 m targets use **matte inkjet photo
@@ -55,8 +55,9 @@ cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
 
 ### Lens limits for printing
 
-The M.Zuiko Digital 17 mm, 25 mm and 45 mm f/1.8 and the Lumix G
-14 mm f/2.5 all have **minimum pending** in this offline set.
+The offline charts show **minimum pending** for the M.Zuiko Digital
+17 mm f/1.8, the M.Zuiko Digital 25 mm f/1.8 and the Panasonic Lumix G
+14 mm f/2.5 II (H-H014A).
 No exact-variant manufacturer specification was available locally.
 The [17 mm descriptor](../PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
 has no verified value or unit. The [45 mm example](../calibration_loading/test_evidence.py)
@@ -321,9 +322,9 @@ writes, updater experiments or guessed clients belong in this plan.
 
 These are proposals for **stock 3101 only, with no flashing or calibration
 writes**. Obtain [separate approval](#approval-for-later-phases) for each
-observation, lens, range and method. Keep the 17 mm f/1.8 first. Qualify
-the 45 mm f/1.8 and then the 25 mm f/1.8 individually after the 17 mm
-passes. Keep the Lumix G 14 mm f/2.5 pending the comparison below.
+observation, lens, range and method. Once the 17 mm f/1.8 passes,
+qualify the M.Zuiko Digital 25 mm f/1.8 next. Then assess the Panasonic
+Lumix G 14 mm f/2.5 II (H-H014A) using the compatibility comparison below.
 Use powered-off lens changes and a new session for every mount. Record
 the lens identity and firmware, settings, controls, failed attempts and
 measurement uncertainty. A missing observer leaves the decision open.
@@ -347,7 +348,7 @@ isolated and closed before a separate phase 3 review.
 
 ### Phase 3 · Stationary observations
 
-1. **Lens minimum.** For the 17, 45, 25 and 14 mm separately, require a
+1. **Lens minimum.** For the 17, 25 and 14 mm separately, require a
    reviewed, motion-free way to observe the [lens characteristics](../PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports).
    Record row count, applicable row index and raw hexadecimal `dst_min`.
    Check its units independently against the phase 1 measurements and
@@ -379,7 +380,7 @@ stop, fresh feedback and exposure. Stop on any unexpected access or drive.
 | --- | --- | --- |
 | Touch and shutter events | For the phase 1 cases, align touch, AF requests, all lens motion and exposure. Separately time delivery of half and full press on a one-go press. Preserve missing stages and any movement away and back. | Whether any touch route merits a version-two study and whether the physical shutter gives a measurable, repeatable time budget. |
 | A3 time per jump | For each approved start and destination in both directions, log submission, ACK, retries, first and last motion, stable detail and fresh confirmation. Report move time and total time to confirmation separately. Include **0.3 m to infinity** as the candidate worst case only if both endpoints and the entire path are cleared. | Which jump actually takes longest and whether even the slowest confirmed jump, including uncertainty, fits the shortest half-to-full gap. Otherwise leave Full Press Snap unqualified. |
-| A3 and step moves by lens | Compare the 45, 25 and 14 mm individually against the 17 mm baseline. For each lens record A3 acceptance, actual displacement, settling and optical result. In separate trials with an independently reviewed step method, measure direction, magnitude and repeatability of small steps both ways. | Whether each lens accepts absolute requests and whether it can make reproducible relative moves. Neither implies the other. No step method means the step test stays blocked. |
+| A3 and step moves by lens | Compare the 25 and 14 mm individually against the 17 mm baseline. For each lens record A3 acceptance, actual displacement, settling and optical result. In separate trials with an independently reviewed step method, measure direction, magnitude and repeatability of small steps both ways. | Whether each lens accepts absolute requests and whether it can make reproducible relative moves. Neither implies the other. No step method means the step test stays blocked. |
 | Lumix 14 mm alongside the 17 mm | On the same body in separate sessions, compare the [SF-006 diagnostic](../SF-006.md#lens-focus-diagnostic-arguments) `lens focus 0003 <mm>` at the same independently cleared finite target from matched starting distances. The placeholder means millimetres in bare hexadecimal. Compare submission, error or ACK, fresh position, actual motion and sharp plane. | Whether the Lumix can proceed to its own calibration study. A matching echo or status alone leaves compatibility unknown and all seven presets grey. |
 | Availability by lens and preset | For each lens, list 0.3, 0.5, 1, 2, 3, 5 m and infinity separately. Compare the verified minimum and safe travel with each target before considering motion. Check the matching calibration row and [optical evidence](READING-RESULTS.md#review-a-preset) across directions and sessions. | Which presets could be offered. Grey out any below minimum, missing a valid row or lacking evidence. Selection must give **Unavailable** without movement or Ready. Never substitute another lens's row. |
 

@@ -408,9 +408,11 @@ write, installation or physical calibration is authorised here.
 **D + P.** The following is a future validation plan. It does not authorize
 a camera test, motion, firmware generation or installation.
 
-1. For each M.Zuiko 45 mm f/1.8, M.Zuiko 25 mm f/1.8 or Panasonic
-   Lumix G 14 mm f/2.5, establish exact identity, safe limits and
-   independent feedback first. Adapt the [printable chart plan](../physical/TEST-PLAN.md)
+1. Follow the [BIN roadmap](../../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera).
+   Once the 17 mm passes on camera, review the M.Zuiko Digital 25 mm
+   f/1.8, then the Panasonic Lumix G 14 mm f/2.5 II (H-H014A). For each
+   lens, establish exact identity, safe limits and independent feedback
+   first. Adapt the [printable chart plan](../physical/TEST-PLAN.md)
    to that lens. Its current approvals and assumptions are specific to
    the 17 mm. Prepare a private candidate file offline from measured
    data. Never populate missing presets with guesses.
@@ -428,10 +430,12 @@ a camera test, motion, firmware generation or installation.
    its selected window. Reject uncertain attribution, unsafe motion,
    stale replies or optical disagreement.
 4. Archive measurements, file digest, lens scope and signed-off criteria.
-   Promote the exact approved values to the immutable table in the next
-   planned BIN. Batch lenses where possible. Retain the SD loader only
-   while more experimental identities are needed. Removing it in a later
-   production build saves space but ends card-based tuning for that build.
+   For lenses on the BIN roadmap, promote the exact approved values to
+   the immutable table in the next planned BIN. Batch lenses where possible.
+   The 45 mm f/1.8 can only use an experimental SD profile (**SNAP TEST**).
+   Retain the SD loader only while more experimental identities are
+   needed. Removing it in a later production build saves space but ends
+   card-based tuning for that build.
 5. Subject to [physical validation and recovery review](../SF-012.md),
    separately approve the new build and reflash. Record model, build
    hash, installation, boot, optical and failure results, stock AF and HSL

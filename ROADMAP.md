@@ -61,9 +61,19 @@ preset independently and define how manual focus takes over without an
 MF clutch. Measure mechanical limits and settling time. Check that
 position queries return fresh samples without moving the lens.
 
-- [ ] M.Zuiko Digital 45 mm f/1.8
+On 2026-12-23 the owner set this order for built-in (BIN) profiles.
+
 - [ ] M.Zuiko Digital 25 mm f/1.8
-- [ ] Panasonic Lumix G 14 mm f/2.5. Also establish that it uses the same lens protocol paths as the 17 mm.
+- [ ] Panasonic Lumix G 14 mm f/2.5 II (H-H014A). Check whether it uses the same lens protocol paths as the 17 mm.
+
+The owner dropped the M.Zuiko Digital 45 mm f/1.8 from the BIN roadmap
+because a short telephoto on Micro Four Thirds does not suit their snap
+shooting. Like any lens outside the BIN roadmap, the 45 mm could only
+be tried with an experimental SD profile (**SNAP TEST**).
+
+Reserve the remaining BIN profile space for wide and normal primes,
+including a 12 mm, newer 17 mm and 25 mm versions and f/2.8 primes in
+that range. The owner has yet to set their order.
 
 ## Later features
 

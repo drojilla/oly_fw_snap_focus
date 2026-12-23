@@ -142,9 +142,11 @@ The mockups illustrate the result without measuring a lens.
   clears, Snap stays **Off** and the last accepted distance is still
   5 m. If you keep the synthetic lens mounted, press Fn1 to dismiss,
   release it and press again to retry.
-- **45 mm f/1.8**, then **25 mm f/1.8** follow the 17 mm. Each needs its
-  own calibration. No lens or distance has passed the optical tests yet.
-- **Lumix G 14 mm f/2.5** awaits a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
+- **M.Zuiko Digital 25 mm f/1.8** is next once the 17 mm passes on camera.
+  Each lens needs its own calibration. No lens or distance has passed
+  the optical tests yet.
+- **Panasonic Lumix G 14 mm f/2.5 II (H-H014A)** follows the 25 mm and
+  awaits a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
   Selecting it shows all seven presets in grey in a read-only preview.
   No strip step can change the distance. Changing lenses during a focus
   check cancels it. Switching back to the 17 mm after **Lens not

@@ -327,9 +327,8 @@ acceptance of the first-generation 17 mm, review one lens at a time.
 
 | Separate row | Goal and setup | Next decision |
 | --- | --- | --- |
-| L1 · M.Zuiko Digital 45 mm f/1.8 | Establish its own minimum, reachable targets and MF takeover at f/1.8. | Independent 45 mm calibration review |
-| L2 · M.Zuiko Digital 25 mm f/1.8 | Repeat on its own mount at f/1.8 with a fresh reference at every distance. | Independent 25 mm calibration review |
-| L3 · Panasonic Lumix G 14 mm f/2.5 | Verify the exact variant, ordinary recognition, MF and S-AF at a shared, cleared finite target. Match body, subject and starting distances to a separate 17 mm control. Use f/2.5 for the Lumix reference. | Decide whether an A3 protocol comparison is justified |
+| L2 · M.Zuiko Digital 25 mm f/1.8 | Establish its minimum, reachable targets and MF takeover at f/1.8 with a fresh reference at every distance. | Independent 25 mm calibration review |
+| L3 · Panasonic Lumix G 14 mm f/2.5 II (H-H014A) | Verify the exact variant, ordinary recognition, MF and S-AF at a shared, cleared finite target. Match body, subject and starting distances to a separate 17 mm control. Use f/2.5 for the Lumix reference. | Decide whether an A3 protocol comparison is justified |
 
 For each lens record identity, firmware, stock recognition, controls,
 minimum bound and uncertainty, motion, settling and any errors. Observe

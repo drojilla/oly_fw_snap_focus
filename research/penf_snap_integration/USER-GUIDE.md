@@ -125,9 +125,14 @@ the AF/MF row. Turn right once from 2 m to reach 5 m. Choose 3 m in
 AF/MF to cancel the check and retain 5 m. Switch lenses while
 the strip is open to close it and cancel the attempt.
 
-An unidentified lens has seven grey entries. The Lumix G 14 mm f/2.5
-preview illustrates this pending a [physical compatibility check](../penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
-The 45 mm f/1.8 and 25 mm f/1.8 also await testing.
+An unidentified lens has seven grey entries. The 14 mm preview
+illustrates this pending a
+[physical compatibility check](../penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
+Once the 17 mm passes on camera, the [next built-in profiles](../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera)
+are planned for the M.Zuiko Digital 25 mm f/1.8 and then the Panasonic
+Lumix G 14 mm f/2.5 II (H-H014A).
+The M.Zuiko Digital 45 mm f/1.8 could only be tried with an experimental
+SD profile (**SNAP TEST**).
 
 ## How the offline lab differs
 

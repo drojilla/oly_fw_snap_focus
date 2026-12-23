@@ -143,9 +143,10 @@ still needs verification.
 Whenever Snap withdraws, close its editors. New arrows and dial turns
 return to stock. A held press keeps its owner through release.
 
-Start with the first-generation **17 mm f/1.8**, then qualify the **45 mm
-f/1.8** and **25 mm f/1.8** in order. The **Lumix G 14 mm f/2.5** awaits
-a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
+Start with the first-generation **17 mm f/1.8**. Once it passes on camera,
+qualify the **M.Zuiko Digital 25 mm f/1.8** next. The **Panasonic Lumix G
+14 mm f/2.5 II (H-H014A)** follows the 25 mm and still needs a
+[physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
 The [offline model](../../../research/penf_snap_integration/CONTROLLER.md#availability-by-lens)
 uses a verified identity as its lookup key. Its only nominal profile
 represents the first-generation 17 mm and includes all seven test rows.
