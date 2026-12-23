@@ -1,10 +1,9 @@
 # Snap code space on stock PEN-F 3101
 
-**The English-only design leaves 1,472 bytes across seven candidate
-interiors in the smaller BIN estimate.** The tightest group has 32
-bytes left. The later SD design leaves 436 bytes overall but exceeds
-section 8 by 380. Its proposed placement fails. The larger estimates
-exceed total supply for both versions.
+**The small BIN layout leaves 1,472 bytes across seven candidate
+interiors. The owner selected SD option A on 2026-12-23.** It leaves
+436 bytes overall and at least 32 in every nonempty section. Both
+large estimates exceed total supply.
 
 **Zero bytes are qualified for use.** The isolated controller handles
 supplied observations. Acquiring coherent settings and proving that
@@ -14,7 +13,7 @@ No placement, loader or camera trial is authorised.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [round forty integration report](../PLAN.md#round-forty-digest-changes).
+replay pins the [round forty-one integration report](../PLAN.md#round-forty-one-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -121,7 +120,8 @@ runs the callback at `0x600421e1` separately for each nonempty section
 against a poisoned destination. The unmodified bytes, destination alias,
 completion mask and stack match. Logical reads, locking, diagnostics and
 completion services are modeled, as is the section 6 initialization call.
-No modified load or execution from any candidate was attempted.
+The load fixture never inserts or executes Snap code. The separate
+[layout test](#detached-links-on-gnu-mn10300) maps synthetic sections only.
 [Copy completion precedes readiness](../../../docs/boot/pen-f/FUNCTION_MAP.md#section-loading-and-cross-core-transport).
 
 | Section | Bounded evidence | What it leaves open |
@@ -321,52 +321,69 @@ are raw, before alignment. The site windows are separate.
 
 ### First version and later SD step
 
-| Section | Candidate | BIN group | Used / left | SD addition | Hybrid used / left |
-| --- | ---: | --- | ---: | --- | ---: |
-| 1 | 1,392 | Local observers, calibration, lens | 1,016 / 376 | Reader | 1,300 / 92 |
-| 2 | 848 | Local observers, input, guards, identity | 796 / 52 | None | 796 / 52 |
-| 3 | 1,296 | Locks, notice, descriptors, icons and messages | 1,052 / 244 | None | 1,052 / 244 |
-| 4 | 272 | Local observers | 240 / 32 | None | 240 / 32 |
-| 5 | 1,248 | Local observers, display, heading, errors and distances | 848 / 400 | Path, trust key and TEST labels | 932 / 316 |
-| 6 | 288 | Empty | 0 / 288 | Worker and policy | 208 / 80 |
-| 8 | 1,888 | One inline controller | 1,808 / 80 | Parser | 2,268 / −380 |
+On **2026-12-23** the owner chose **option A for SD**. The SD profile
+parser reservation moves from section 8 to 3. The eight English messages
+and their offsets move together from 3 to 5. All other items retain
+their sections. BIN keeps the message pool in 3 and the inline controller
+in 8. Section 7 has no load or interior.
 
-The 460-byte parser exceeds the aligned space left beside the
-controller. No other single remaining group accommodates that parser.
-A positive aggregate margin cannot qualify this layout. Authentication,
-key provisioning, task integration, safe card handling and actual
-service costs are still open. See [calibration loading](../../penf_snap_focus/calibration_loading/README.md)
-for independent file assumptions and the uncompressed estimate.
+The last three columns give aligned **used / left** bytes. The old SD
+column is the failed arithmetic plan at `482678e`. The two current
+columns use [GNU simulator captures](linked.json) of the small fixtures.
+Unused interiors contribute no occupied bytes.
 
-### Two SD alternatives for review
+| Section | Candidate | BIN group | SD changes to BIN | BIN | Previous SD | SD option A |
+| --- | ---: | --- | --- | ---: | ---: | ---: |
+| 1 | 1,392 | Local observers, calibration, lens | Add reader | 1,016 / 376 | 1,300 / 92 | 1,300 / 92 |
+| 2 | 848 | Local observers, input, guards, identity | None | 796 / 52 | 796 / 52 | 796 / 52 |
+| 3 | 1,296 | Locks, notice, descriptors, icons, messages and offsets | Replace 260 bytes of messages and offsets with 460 for parser | 1,052 / 244 | 1,052 / 244 | 1,252 / 44 |
+| 4 | 272 | Local observers | None | 240 / 32 | 240 / 32 | 240 / 32 |
+| 5 | 1,248 | Local observers, display, heading, errors and distances | Add path, trust key, TEST labels, messages and offsets | 848 / 400 | 932 / 316 | 1,192 / 56 |
+| 6 | 288 | Empty | Add worker and policy | 0 / 288 | 208 / 80 | 208 / 80 |
+| 7 | 0 | Empty load | None | 0 / 0 | 0 / 0 | 0 / 0 |
+| 8 | 1,888 | One inline controller | None | 1,808 / 80 | 2,268 / −380 | 1,808 / 80 |
+| Total | 7,232 | | | 5,760 / 1,472 | 6,796 / 436 | 6,796 / 436 |
 
-Both calculations start from the hybrid column above and use the small
-four-byte-aligned estimates. They keep the controller intact and move
-the whole parser out of section 8. The measured plan and the probe's
-section assignments remain unchanged.
+The [round thirty-six](../PLAN.md#round-thirty-six-digest-changes)
+figure of 456 bytes used a 1,786-byte controller, aligned to 1,788.
+The current controller takes 1,807 bytes, aligned to 1,808. Moving whole
+items preserves the current 436-byte total. The smallest margin is in
+section 4. The [negative control](test_evidence.py) restores the former
+SD groups in memory and rejects the 380-byte overflow in section 8.
 
-* **A** moves the 460-byte parser to section 3 and the 244-byte message
-  pool together with its 16 bytes of offsets from section 3 to section 5.
-* **B** moves the parser to section 5 and moves the remaining state text
-  (84), distance labels (44) and aligned SD tags (36) from 5 to 3.
+### Detached links on GNU MN10300
 
-| Section | Candidate | A used / left | B used / left |
-| --- | ---: | ---: | ---: |
-| 1 | 1,392 | 1,300 / 92 | 1,300 / 92 |
-| 2 | 848 | 796 / 52 | 796 / 52 |
-| 3 | 1,296 | 1,252 / 44 | 1,216 / 80 |
-| 4 | 272 | 240 / 32 | 240 / 32 |
-| 5 | 1,248 | 1,192 / 56 | 1,228 / 20 |
-| 6 | 288 | 208 / 80 | 208 / 80 |
-| 8 | 1,888 | 1,808 / 80 | 1,808 / 80 |
-| Total | 7,232 | 6,796 / 436 | 6,796 / 436 |
+The [link probe](link_layout.py) verifies the study hash, source hashes,
+integration record and both compact encodings. It takes each origin and
+exclusive end from the [pinned interiors](evidence.json). The repository
+emitter resolves the controller branches. The probe packs each section
+in memory, aligns each item to four bytes and resolves the synthetic
+caller's signed displacement to the inline controller. It stops on an
+overflow, changed origin, capture mismatch, fault or unexpected return.
+It never loads stock code into these calls.
 
-Study A first. It keeps offsets and messages together and leaves a
-minimum of 32 bytes across all sections. B leaves only 20. Both depend
-on unmeasured cross-section references, simultaneous availability and
-safe lifetimes for parser and display data. Extra code or alignment
-could exhaust either margin. No placement, links or hooks were made.
-Zero bytes are qualified for use.
+The measured fixtures contain actual controller bytes, terminated
+UTF-16LE literals and 16-bit byte offsets relative to their string pools.
+The other items are zero-filled size reservations. This includes the
+460-byte parser, the reader and all stock adapters. BIN has 2,205 bytes
+of code and literals, 3,543 reserved bytes and 12 alignment bytes.
+SD has 2,239, 4,541 and 16 respectively. The [calibration loading
+study](../../penf_snap_focus/calibration_loading/README.md#space-estimate)
+uses the uncompressed controller and a separate cost model.
+
+GNU libsim captures each nonempty input section after a synthetic 2 m
+request. Only the caller and controller are executable. Both inline calls
+return Pending in 151 instructions under a 500-instruction limit. A third
+call checks the separate 1,694-byte table copy and its 88 read-only bytes
+at the existing synthetic addresses in [compact.py](compact.py). It
+returns Pending in 162 instructions. The table copy has no assigned
+stock location. The [full differential](#what-was-measured) uses its
+original isolated mappings.
+
+These results establish the size of the fixtures. Actual adapter size,
+cross-section references, simultaneous availability, authentication,
+key provisioning, task integration and safe card handling remain open.
+No bytes are qualified for use.
 
 ## Open checks
 
@@ -411,6 +428,7 @@ components directly. It does not need a camera, network or container.
 ```sh
 python3 -B -S research/penf_snap_integration/code_space/test_evidence.py -v
 python3 -B tools/ci_offline.py code_space
+python3 -B -S research/penf_snap_integration/code_space/link_layout.py --compare
 python3 -B -S research/penf_snap_integration/code_space/probe.py --compare
 python3 -B tools/ci_offline.py
 sh research/penf_snap_focus/run_focus_checks.sh --offline
@@ -418,11 +436,31 @@ python3 -B research/penf_snap_integration/verify.py
 sh research/penf_snap_focus/run_focus_checks.sh --compare
 ```
 
-Omit `--compare` to print the study JSON. CI runs the input-free
-test and checks the integration hash before comparing controller
-measurements. Both the test and the full probe fail on a stale pin.
+The link probe needs only the pinned engine and tracked inputs. Omit
+`--compare` on either probe to print its JSON. CI rebuilds the synthetic
+sections without GNU and checks their sizes, margins and hashes against
+the saved captures. It also checks the integration hash before comparing
+controller measurements. The probes reject stale pins.
 After an integration change, rerun the comparison on both compact
 copies and review the dependent evidence before updating the hashes.
+
+For an independent ELF check, [binutils_check.py](binutils_check.py)
+accepts `mn10300-elf-as`, `mn10300-elf-ld` and `mn10300-elf-objcopy` on
+PATH or a local [GNU binutils 2.45 build](../../../patches/hsl/pen-f/README.md)
+via `--build`. Use the tools alone. This check creates temporary objects
+under the lab's ignored `generated/` directory, resolves the caller and
+table references, checks each upper limit in the linker script and
+compares each extracted section against the in-memory link. The
+controller body keeps the emitter's relaxed instruction bytes. The
+assembler handles CALL, RET, the table address and alignment.
+
+```sh
+python3 -B -S research/penf_snap_integration/code_space/binutils_check.py
+```
+
+The round forty-two environment supplied GNU libsim alone. The saved
+captures cover the repository emitter and in-memory links. The separate
+GNU assembler and linker comparison remains unverified.
 
 | Input | SHA-256 |
 | --- | --- |

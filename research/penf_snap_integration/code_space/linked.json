@@ -1,0 +1,94 @@
+{
+  "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+  "layouts": {
+    "first": {
+      "sections": {
+        "1": {
+          "bytes": 1016,
+          "sha256": "5817bc65840cf706e658b883fc8a08c91551deb915ac9f5844e0cf807cf0b705",
+          "slack": 376
+        },
+        "2": {
+          "bytes": 796,
+          "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+          "slack": 52
+        },
+        "3": {
+          "bytes": 1052,
+          "sha256": "faf6ccbaedea62389370eae0b18dd4c39d91a6a1fda69ac38752c24e18b5af9c",
+          "slack": 244
+        },
+        "4": {
+          "bytes": 240,
+          "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+          "slack": 32
+        },
+        "5": {
+          "bytes": 848,
+          "sha256": "834b1972c50675474f9eddbbd7bf7bcf43bdb18196c987e5dae3513fd24d627f",
+          "slack": 400
+        },
+        "6": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "slack": 288
+        },
+        "8": {
+          "bytes": 1808,
+          "sha256": "79d407e981b83f3a5c878dfa420c3c83a364873f56337a8683ba64a444c1da4a",
+          "slack": 80
+        }
+      },
+      "steps": 151
+    },
+    "hybrid": {
+      "sections": {
+        "1": {
+          "bytes": 1300,
+          "sha256": "2555bb5583cd7eecea012833776c74683ce3479d1c1553733366905bc820ea83",
+          "slack": 92
+        },
+        "2": {
+          "bytes": 796,
+          "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+          "slack": 52
+        },
+        "3": {
+          "bytes": 1252,
+          "sha256": "c8480951197fbce4ebab9923b03fecb68cd29cc03a8aec33566ca90b604f19b0",
+          "slack": 44
+        },
+        "4": {
+          "bytes": 240,
+          "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+          "slack": 32
+        },
+        "5": {
+          "bytes": 1192,
+          "sha256": "abbf051550bdd1c62b1441fa704dfd1e1fb01536e4898690261d506221f6ec65",
+          "slack": 56
+        },
+        "6": {
+          "bytes": 208,
+          "sha256": "46f531b7ea0428fbf2c3ca2b60e8dc33d6bbfa000e0fd1b489c5e39140a47006",
+          "slack": 80
+        },
+        "8": {
+          "bytes": 1808,
+          "sha256": "79d407e981b83f3a5c878dfa420c3c83a364873f56337a8683ba64a444c1da4a",
+          "slack": 80
+        }
+      },
+      "steps": 151
+    }
+  },
+  "physical_tests": 0,
+  "qualified": false,
+  "source_sha256": "8d29ec3eda23fc2f8f8b8e3775af7d9d856a275ababaa8e69fff74f552cdde51",
+  "study_sha256": "5c3f8ea11b7519799906b6d118bcf395bdae0557bc3695c2fe8b49e9efd27a8e",
+  "table": {
+    "code_bytes": 1694,
+    "ro_bytes": 88,
+    "steps": 162
+  }
+}

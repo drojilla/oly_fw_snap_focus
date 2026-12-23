@@ -26,7 +26,7 @@ No preset has physical acceptance.
 - Trace the [stock Live View refresh](../penf_snap_focus/RENDERING.md) from the SF-015 display state through queue delivery and physical paint.
 - [Storage evidence](../penf_snap_focus/STORAGE.md) is separate from SF-016. The virtual preference still has no firmware binding.
 - [Calibration staging](../penf_snap_focus/calibration_loading/README.md) needs a qualified worker and additional code space. A qualified SD record wins for the matching lens only.
-- [Code space](code_space/README.md) favors a single inline controller and built-in 17 mm table. Recheck sizing after controller changes and defer SD staging.
+- [Code space](code_space/README.md) keeps the inline controller and built-in 17 mm table. [Round forty-two](#round-forty-two-digest-changes) selects SD option A for sizing. Actual adapters and staging remain unqualified.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
@@ -57,6 +57,70 @@ missing, the runner still verifies the 146 frame records from 14 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round forty-two digest changes
+
+**Owner decision on 2026-12-23.** For PEN-F E122 stock 3.1 build 3101
+at `482678e`, use [option A in the SD estimate](code_space/README.md#first-version-and-later-sd-step).
+Move the 460-byte parser reservation from section 8 to 3. Move the
+244-byte English message pool and its 16 bytes of offsets from 3 to 5.
+Keep the BIN groups intact. This decision covers offline sizing only.
+
+| SD section | Previous used / left | Option A used / left |
+| --- | ---: | ---: |
+| 3 | 1,052 / 244 | 1,252 / 44 |
+| 5 | 932 / 316 | 1,192 / 56 |
+| 8 | 2,268 / −380 | 1,808 / 80 |
+| All seven interiors | 6,796 / 436 | 6,796 / 436 |
+
+The [detached links](code_space/README.md#detached-links-on-gnu-mn10300)
+match the small estimates in every section. Both designs have 32 bytes
+left in section 4, the tightest interior. BIN uses 5,760 bytes and has
+1,472 left. The older 456-byte SD margin used 20 fewer aligned controller
+bytes. Both compact copies match the model in 35,202 calls each, including
+5,360 distinct inputs per copy. The linked calls use synthetic observations
+and the existing GNU simulator. Parser and adapter reservations have no
+executable behavior. The [separate binutils check](code_space/binutils_check.py)
+still needs the MN10300 assembler, linker and objcopy. No placement,
+physical test, card I/O, firmware output or change to HSL is involved.
+
+**Comparisons.** The [input oracle](CONTRACT-ORACLE.md#round-forty-one)
+covers 76,818 histories and 326,224 steps per host adapter under C1–C5,
+B4 and R1–R4. The [readiness replay](readiness/PLAN.md#round-forty-one)
+matches 5,139 histories and 55,085 events per path with 8,892 distinct
+GNU inputs. The 95 recovery, editor and SD histories also match on
+1,656 host inputs. The 1,105 focus and 291 deferred switch cases
+reproduce the saved reports byte for byte.
+
+**Evidence.** The [space report](code_space/evidence.json) changes only
+the SD groups, their local totals, the arithmetic fit flag and the budget
+source hash. Both controller encodings, the integration and focus reports,
+the stock interiors and all 30 observation windows retain their hashes.
+The [new captures](code_space/linked.json) pin the simulator, study,
+source and per-section hashes.
+
+| SHA-256 | At `482678e` | Round forty-two |
+| --- | --- | --- |
+| `code_space/budget.py` | `d7f8c173c41e5124592bd89a28ec23a5871dec714b2a1f0aee3b68da8f97abec` | `dbe2f3759b4dbc7180f80a090f00dba2c7daaa8b949ad69a28de62c0fe826747` |
+| `code_space/evidence.json` | `18909abc7ce324d70a9040632985d1701459864787972dd18eefa8755c6a0ddd` | `5c3f8ea11b7519799906b6d118bcf395bdae0557bc3695c2fe8b49e9efd27a8e` |
+| `code_space/link_layout.py` | New | `8d29ec3eda23fc2f8f8b8e3775af7d9d856a275ababaa8e69fff74f552cdde51` |
+| `code_space/linked.json` | New | `084e2857ddabfb24acef14ed08b1643eedb2d03e90f5004bf914b5231b917a0f` |
+
+### Reproduce round forty-two
+
+Run serially with the [local inputs](code_space/README.md#reproduction).
+The final command includes the offline focus and integration checks.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B -S "$lab/code_space/test_evidence.py" -v
+python3 -B -S "$lab/code_space/link_layout.py" --compare
+python3 -B -S "$lab/code_space/probe.py" --compare
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B "$lab/test_readiness.py" --native
+python3 -B "$lab/test_records.py" --native
+python3 -B tools/ci_offline.py
+```
 
 ## Round forty-one digest changes
 
@@ -117,8 +181,8 @@ Only the UI revision, UI hash, six source hashes and three rendered page
 hashes changed in the integration report. The 62 embedded frames are
 unchanged. Both [compact copies](code_space/README.md#reproduction)
 matched 35,202 calls with 5,360 distinct inputs each. Only the integration
-and probe hashes changed in the space study. Section 8 still exceeds
-its SD allowance by 380 bytes. The layout awaits the owner's decision.
+and probe hashes changed in the space study. Section 8 exceeded its SD
+allowance by 380 bytes before [round forty-two](#round-forty-two-digest-changes).
 No camera, card I/O, optical qualification or firmware output.
 
 | SHA-256 prefix | At `e3d7ed5` | Round forty-one |
@@ -222,8 +286,8 @@ regressions and 24 HSL hashes. Only the UI revision, UI hash, three
 source hashes and three rendered page hashes changed in that report.
 Both [compact copies](code_space/README.md#reproduction) matched 35,202
 calls with 5,360 distinct inputs each. Only the integration and probe
-hashes changed in the space report. The section layout is unchanged.
-The 380-byte excess in section 8 awaits the owner's decision. No
+hashes changed in the space report. The layout retained the 380-byte
+excess in section 8 until [round forty-two](#round-forty-two-digest-changes). No
 hardware tests, optical acceptance or firmware output.
 
 | SHA-256 prefix | At `b1ef410` | Round forty |
@@ -300,8 +364,8 @@ matched in 661 scenarios, 9,002 events and 2,692 routing cases. The
 The [saved transport replay](test_records.py) also passed on GNU.
 Both [compact copies](code_space/README.md#reproduction) matched 35,202
 calls with 5,360 distinct inputs each. Only input hashes changed in
-the space study. The section layout and the 380-byte excess in section
-8 await the owner's decision. No physical tests, qualified card reader,
+the space study. The 380-byte excess in section 8 persisted until
+[round forty-two](#round-forty-two-digest-changes). No physical tests, qualified card reader,
 optical acceptance, HSL changes or firmware output.
 
 The [embedded replay](../../docs/focus/pen-f/prototype/replay.py) checks
@@ -394,8 +458,8 @@ preassigned shortcuts and no setup menu.
 
 **Placement and limits.** The [compact comparison](code_space/README.md)
 retains the same sections and sizes. The inline and table copies each
-matched 35,202 calls with 5,360 distinct inputs. The SD estimate still
-exceeds section 8 by 380 bytes. The owner decision remains open.
+matched 35,202 calls with 5,360 distinct inputs. The SD estimate exceeded
+section 8 by 380 bytes before [round forty-two](#round-forty-two-digest-changes).
 The store is volatile and the profiles are synthetic. No camera tests,
 firmware output, physical storage qualification or optical acceptance.
 
@@ -495,8 +559,8 @@ every decision and frame, with new UI source and rendered page hashes.
 measures 1,807 bytes inline and 1,694 with an 88-byte table.
 Each compact copy matched 35,202 calls with 5,360 distinct GNU inputs.
 The same section assignments leave 1,472 aligned bytes overall for BIN
-and 436 for SD. Section 8 exceeds its SD allowance by 380 bytes.
-The two earlier alternatives remain estimates pending an owner decision.
+and 436 for SD. Section 8 exceeded its SD allowance by 380 bytes.
+The owner later selected [option A](#round-forty-two-digest-changes).
 The [calibration loading estimate](../penf_snap_focus/calibration_loading/README.md)
 changes only in controller size, hash and dependent totals. No placement,
 device access, optical acceptance or firmware output. Real coverage,
@@ -601,7 +665,7 @@ changed. The 57 events now check the 2 m fallback and restoration of
 infinity after remount. The read-only bank snapshot stayed intact.
 Both native display paths were replayed after the final UI changes.
 
-**Static budget.** The [compact study](code_space/README.md#two-sd-alternatives-for-review)
+**Static budget.** The [compact study](code_space/README.md#first-version-and-later-sd-step)
 still measures 1,786 bytes inline. Both compact copies matched the model
 on 35,115 calls each with 5,323 distinct GNU inputs. The BIN estimate
 leaves 1,492 bytes overall. SD leaves 456 overall and exceeds section 8

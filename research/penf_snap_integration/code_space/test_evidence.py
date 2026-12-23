@@ -1,22 +1,23 @@
 """Input-free checks on the pinned stock 3101 space study."""
 
-from hashlib import sha256
 import json
-from struct import pack
+from struct import pack, unpack
 import unittest
 
+import binutils_check
+import link_layout
 import probe
 from afl_assignments import languages
 from probe import HERE, budget, catalogue, supply
 
 
+LINKED = "084e2857ddabfb24acef14ed08b1643eedb2d03e90f5004bf914b5231b917a0f"
+
+
 class SpaceStudy(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        raw = (HERE / "evidence.json").read_bytes()
-        if sha256(raw).hexdigest() != "18909abc7ce324d70a9040632985d1701459864787972dd18eefa8755c6a0ddd":
-            raise ValueError("Unexpected code space evidence")
-        cls.report = json.loads(raw)
+        cls.report = json.loads(probe.checked(HERE / "evidence.json", link_layout.STUDY))
         cls.stock = cls.report["supply"]
         cls.rows = cls.stock["sections"]
         cls.sizes = cls.report["controller"]
@@ -141,18 +142,16 @@ class SpaceStudy(unittest.TestCase):
             plan = self.report["estimates"][option]
             self.assertEqual(plan, budget.planning(self.rows, self.sizes["variants"]["inline"]["size"]))
             self.assertEqual((plan["first"]["slack"], plan["hybrid"]["slack"]), margins)
-            self.assertEqual(min(row["slack"] for row in plan["first"]["sections"].values()), 32)
-            self.assertEqual(plan["hybrid"]["sections"]["8"]["slack"], -380)
             for phase in ("first", "hybrid"):
                 group = plan[phase]
-                self.assertEqual(group["arithmetic_fit"], phase == "first")
+                self.assertTrue(group["arithmetic_fit"])
+                self.assertEqual(min(row["slack"] for row in group["sections"].values()), 32)
                 self.assertFalse(group["qualified"])
                 self.assertEqual(group["bytes"] + group["slack"], 7232)
                 for key, row in group["sections"].items():
                     self.assertEqual(row["bytes"] % 4, 0)
                     self.assertEqual(row["bytes"] + row["slack"], self.rows[int(key)-1]["budget"]["interior"])
-                    if group["arithmetic_fit"]:
-                        self.assertGreaterEqual(row["slack"], 0)
+                    self.assertGreaterEqual(row["slack"], 0)
                 self.assertLess(plan["high"][phase + "_margin"], 0)
         ram = self.report["writable_estimate"]
         self.assertEqual(ram["first"]["lock_edges"], 24 * 16)
@@ -160,23 +159,64 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(sum(ram["sd_extra"].values()), 572)
         self.assertEqual(ram["qualified_bytes"], 0)
 
-    def test_proposed_sd_moves_preserve_totals(self):
+    def test_sd_option_a_preserves_bin_and_moves_only_parser_and_pool(self):
         plan = self.report["estimates"]["en"]
-        costs = plan["low"]
-        sizes = {**costs["ro"], **costs["sd_ro"], **costs["sd_code"]}
+        first = plan["first"]["sections"]
         hybrid = plan["hybrid"]["sections"]
-        for parser, pool, names, expected in (
-                ("3", "5", ("messages", "offsets"), (92, 52, 44, 32, 56, 80, 80)),
-                ("5", "3", ("other_states", "labels", "experimental"), (92, 52, 80, 32, 20, 80, 80))):
-            margins = {key: row["slack"] for key, row in hybrid.items()}
-            for source, target, items in (("8", parser, ("parser",)), (parser, pool, names)):
-                for name in items:
-                    self.assertIn(name, hybrid[source]["items"])
-                    cost = (sizes[name] + 3) & ~3
-                    margins[source] += cost
-                    margins[target] -= cost
-            self.assertEqual(tuple(margins[key] for key in sorted(margins)), expected)
-            self.assertEqual(sum(margins.values()), plan["hybrid"]["slack"])
+        keys = ("1", "2", "3", "4", "5", "6", "8")
+        for sections, used in ((first, (1016, 796, 1052, 240, 848, 0, 1808)),
+                               (hybrid, (1300, 796, 1252, 240, 1192, 208, 1808))):
+            self.assertEqual(set(sections), set(keys))
+            self.assertEqual(tuple(sections[k]["bytes"] for k in keys), used)
+            self.assertEqual(sections["8"]["items"], ["controller"])
+        pool = ["messages", "offsets"]
+        self.assertEqual(first["3"]["items"][-2:], pool)
+        self.assertEqual(hybrid["3"]["items"], first["3"]["items"][:-2] + ["parser"])
+        self.assertEqual(hybrid["5"]["items"],
+                         first["5"]["items"] + ["path", "key", "experimental"] + pool)
+        self.assertEqual(hybrid["8"], first["8"])
+        self.assertEqual(hybrid["8"]["slack"] - plan["low"]["sd_code"]["parser"], -380)
+
+    def test_linked_sections_match_gnu_captures(self):
+        bounds, plan = link_layout.study()
+        saved = json.loads(probe.checked(HERE / "linked.json", LINKED))
+        self.assertEqual(saved["study_sha256"], link_layout.STUDY)
+        self.assertEqual(saved["source_sha256"], probe.digest((HERE / "link_layout.py").read_bytes()))
+        self.assertEqual(saved["engine_sha256"], probe.verify.ENGINE_SHA256)
+        self.assertFalse(saved["qualified"])
+        self.assertEqual(saved["physical_tests"], 0)
+        self.assertEqual(saved["table"], dict(code_bytes=1694, ro_bytes=88, steps=162))
+        for design, key in (("first", "3"), ("hybrid", "5")):
+            groups = link_layout.parts(plan, design)
+            linked = link_layout.assemble(bounds, groups)
+            rows = link_layout.measure(bounds, linked)
+            self.assertEqual(saved["layouts"][design], dict(sections=rows, steps=151))
+            for section, row in rows.items():
+                for field in ("bytes", "slack"):
+                    self.assertEqual(row[field], plan[design]["sections"][section][field])
+            self.assertEqual(probe.digest(linked["8"][1][:-1]), self.sizes["variants"]["inline"]["sha256"])
+            text, offsets = linked[key][1][-260:-16], linked[key][1][-16:]
+            starts = unpack("<8H", offsets)
+            self.assertEqual(starts[0], 0)
+            for start, end, message in zip(starts, (*starts[1:], len(text)), catalogue.MESSAGES, strict=True):
+                self.assertEqual(text[start:end].decode("utf-16le"), message + "\0")
+
+    def test_linker_limits_and_original_sd_overflow(self):
+        bounds, plan = link_layout.study()
+        groups = link_layout.parts(plan, "hybrid")
+        source, script = binutils_check.inputs(groups, bounds, False)
+        for key, row in bounds.items():
+            self.assertIn(f'.snap_{key} {row["start"]} :', script)
+            self.assertIn(f'SIZEOF(.snap_{key}) <= {row["end"]}', script)
+        self.assertEqual(script.count("ASSERT("), len(bounds))
+        self.assertIn("parser:\n.space 460,0", source.split(".section .snap_3")[1].split(".section")[0])
+        for item in ("messages", "offsets"):
+            groups["3"][item] = groups["5"].pop(item)
+        groups["8"]["parser"] = groups["3"].pop("parser")
+        previous = link_layout.assemble(bounds, groups)
+        self.assertEqual(sum(len(data) for _, data in previous.values()), 6796)
+        with self.assertRaisesRegex(ValueError, "Section 8 exceeds its interior by 380 bytes"):
+            link_layout.measure(bounds, previous)
 
     def test_local_shortage_cannot_borrow_aggregate_margin(self):
         capacity = {row["section"]: row["budget"]["interior"] for row in self.rows if row["budget"]}

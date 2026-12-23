@@ -391,8 +391,9 @@ has 7,232 candidate bytes. Map copies alone exceed that by 136.
 With English text, the smaller BIN estimate uses 5,760, leaving 1,472
 across seven fragments (largest 400). The optimistic increment of
 1,038 leaves 434 aggregate. The hybrid has 436 left in aggregate
-and falls short by 602 with the increment. Section 8 already exceeds
-its budget by 380. A private implementation handling eligibility
+and falls short by 602 with the increment. SD option A leaves 80 bytes
+in section 8 and at most 92 in any one section before that increment.
+A private implementation handling eligibility
 and dispatch in code would remove 536 + 128 from that increment,
 leaving 374 data bytes before pricing the code. **U.** No in-place
 growth, placement, memory ownership or executable fit is qualified.

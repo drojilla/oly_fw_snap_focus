@@ -170,7 +170,7 @@
         "site_bytes": 300
       },
       "hybrid": {
-        "arithmetic_fit": false,
+        "arithmetic_fit": true,
         "bytes": 6796,
         "qualified": false,
         "sections": {
@@ -195,16 +195,15 @@
             "slack": 52
           },
           "3": {
-            "bytes": 1052,
+            "bytes": 1252,
             "items": [
               "locks",
               "notice",
               "lock_keys",
               "notice_icons",
-              "messages",
-              "offsets"
+              "parser"
             ],
-            "slack": 244
+            "slack": 44
           },
           "4": {
             "bytes": 240,
@@ -214,7 +213,7 @@
             "slack": 32
           },
           "5": {
-            "bytes": 932,
+            "bytes": 1192,
             "items": [
               "local_5",
               "display",
@@ -223,9 +222,11 @@
               "labels",
               "path",
               "key",
-              "experimental"
+              "experimental",
+              "messages",
+              "offsets"
             ],
-            "slack": 316
+            "slack": 56
           },
           "6": {
             "bytes": 208,
@@ -235,12 +236,11 @@
             "slack": 80
           },
           "8": {
-            "bytes": 2268,
+            "bytes": 1808,
             "items": [
-              "controller",
-              "parser"
+              "controller"
             ],
-            "slack": -380
+            "slack": 80
           }
         },
         "slack": 436
@@ -364,7 +364,7 @@
       "research/penf_snap_focus/snap_focus_notices.py": "93b1e8886d49bfe682c86cf300a93a92b3db61ca7e31f24e6f868379d6e2e8ec",
       "research/penf_snap_focus/snap_focus_ui.py": "11be7def3cd80789d540cf9c0a524432657f83e2f9ad70f2d6d5ae9540cc8760",
       "research/penf_snap_integration/afl_assignments/languages.py": "bc7011faa485543f07a444699b783a00877412ef940b82190130e49565511da8",
-      "research/penf_snap_integration/code_space/budget.py": "d7f8c173c41e5124592bd89a28ec23a5871dec714b2a1f0aee3b68da8f97abec",
+      "research/penf_snap_integration/code_space/budget.py": "dbe2f3759b4dbc7180f80a090f00dba2c7daaa8b949ad69a28de62c0fe826747",
       "research/penf_snap_integration/code_space/catalogue.py": "84551d036f5d864667773bb2966cd3d3ca890b6b64ec8f6f02e543c7b7ae9d2e",
       "research/penf_snap_integration/code_space/compact.py": "79de220e86f802126b44f20334fce4453a3850f6c0050a5f59f551b03a19f622",
       "research/penf_snap_integration/code_space/probe.py": "081a05c5e2cb7ef0fc2ac76103fb94a5ad3f9ebc56e4abd5babb9d26f2402f8a",

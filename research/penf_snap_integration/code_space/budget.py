@@ -63,17 +63,19 @@ def estimates(high=False):
                 sd_code=price(HYBRID, high), sd_ro=dict(path=16, experimental=sd_label, key=32))
 
 
-# Coarse groups for arithmetic only, with each item rounded up to four bytes.
+# Common groups. Each design keeps the message pool and its offsets together.
 GROUPS = {
     1: "local_1 calibration lens",
     2: "local_2 input guards identity",
-    3: "locks notice lock_keys notice_icons messages offsets",
+    3: "locks notice lock_keys notice_icons",
     4: "local_4",
     5: "local_5 display heading other_states labels",
     6: "",
     8: "controller",
 }
-ADD_SD = {1: "reader", 5: "path key experimental", 6: "worker_and_policy", 8: "parser"}
+ADD_BIN = {3: "messages offsets"}
+ADD_SD = {1: "reader", 3: "parser", 5: "path key experimental messages offsets",
+          6: "worker_and_policy"}
 
 
 def layout(capacity, controller, hybrid):
@@ -81,11 +83,10 @@ def layout(capacity, controller, hybrid):
     items = dict(controller=controller, **costs["code"], **costs["ro"])
     if hybrid:
         items.update(**costs["sd_code"], **costs["sd_ro"])
+    additions = ADD_SD if hybrid else ADD_BIN
     rows = {}
     for section, group in GROUPS.items():
-        names = group.split()
-        if hybrid:
-            names.extend(ADD_SD.get(section, "").split())
+        names = group.split() + additions.get(section, "").split()
         size = sum((items.pop(name) + 3) & ~3 for name in names)
         rows[str(section)] = dict(items=names, bytes=size, slack=capacity[section] - size)
     if items:
