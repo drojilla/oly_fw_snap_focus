@@ -57,8 +57,9 @@ The companion modules work with `check_focus_callbacks.py`, `check_focus_native.
 and `snap_focus_model.py`. The [runner](../penf_snap_focus/run_focus_checks.sh)
 also runs `test_focus_landmarks.py`, `test_probe_controls.py`, `test_snap_focus_calibration.py`,
 `test_snap_focus_controller.py`, `test_snap_focus_model.py` and
-`test_snap_focus_ui.py`. The [integration manifest](integration-r49.json)
-pins the integration sources, model and selected native probes by hash.
+`test_snap_focus_ui.py`. The [integration checks](README.md#checks) link
+to the current manifest selected by [`verify.BASELINE`](verify.py).
+It pins the integration sources, model and selected native probes by hash.
 
 The additional [preimage coverage audit](../penf_snap_focus/audit_focus_windows.py)
 checks both native suites and reports the requested image ranges outside

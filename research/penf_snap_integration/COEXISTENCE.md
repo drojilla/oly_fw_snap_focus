@@ -1,7 +1,8 @@
 # SF-017 · Focus, shooting and COLOR coexistence
 
-Scope is PEN-F E122 3.1 build 3101. [Run the full comparison](README.md#checks)
-to reproduce the [result digests](integration-r49.json). Every address
+Scope is PEN-F E122 3.1 build 3101. The [integration checks](README.md#checks)
+link to the current manifest selected by [`verify.BASELINE`](verify.py).
+Run the full comparison to reproduce its result digests. Every address
 below is a CPU address. The input state, RAM objects and call stacks are
 synthetic. GNU MN10300 executes the bounded stock routines. No operation
 changes the stock file, produces a package or contacts hardware.

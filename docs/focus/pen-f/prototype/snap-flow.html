@@ -693,7 +693,7 @@ byId("restart").onclick = () => {
   applyPending();
   if (inputFault) return unavailable("Missing input ID");
   log(pendingRestore === undefined ? "Restarted with the saved distance." :
-    "Restarted at 2 m. Waiting for a profile with " + metres(pendingRestore) + ".");
+    `Restarted at ${metres(2)}. Waiting for a profile with ${metres(pendingRestore)}.`);
   render();
 };
 
@@ -879,7 +879,7 @@ document.addEventListener("keydown", event => {
 });
 
 showApertures();
-log("Snap off at 2 m. Press Fn1 to start.");
+log(`Snap off at ${metres(2)}. Press Fn1 to start.`);
 render();
 </script>
 </body>

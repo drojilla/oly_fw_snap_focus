@@ -126,7 +126,8 @@ document.createElement = () => ({...makeElement(), classList: {toggle(){}}});
 const strip = document.getElementById('strip');
 strip.insertBefore = item => strip.append(item);
 strip.classList = {toggle(){}};
-document.getElementById('log').prepend = () => {};
+let lastLog;
+document.getElementById('log').prepend = item => { lastLog = item.textContent };
 document.getElementById('numbers').replaceChildren = function(...items){this.children = items};
 document.getElementById('lens').value = 'partial';
 let pending;
@@ -134,6 +135,7 @@ const setTimeout = fn => pending = fn;
 const clearTimeout = fn => {if (pending === fn) pending = null};
 """
         checks = """
+assert.equal(lastLog, 'Snap off at 2.0 m. Press Fn1 to start.');
 assert.deepEqual(choices.map(c => c.textContent), ['0.3','0.5','1','2','3','5','INF']);
 assert.deepEqual(menuEntries.map(c => c.textContent), cameraLabels.strip);
 assert.equal(byId('stripUnit').textContent, 'm');
@@ -264,6 +266,7 @@ assert.deepEqual([state, selected, pendingRestore], ['Off', 5, undefined]);
 menuEntries[4].click();
 byId('lens').onchange({target:{value:'partial'}});
 byId('restart').click();
+assert.equal(lastLog, 'Restarted at 2.0 m. Waiting for a profile with 3.0 m.');
 menuEntries[4].click();
 assert.deepEqual([state, selected, pendingRestore], ['Unavailable', 2, 3]);
 byId('fn1').click();

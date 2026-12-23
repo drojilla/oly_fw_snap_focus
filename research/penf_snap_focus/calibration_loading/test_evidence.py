@@ -9,6 +9,8 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parents[1] / "penf_snap_integration"))
+import verify
 from calibration_loading.calibration_file import MAX_BYTES, PRESETS_MM, RECORD, REJECTED, sd_profile, select
 from calibration_loading.file_cases import (BIN_FILES, FAR_FILES, FILES, IDS, PAIRS, REJECTED_FILES, SD_ONLY_FILES,
                                             case, fixture, record)
@@ -292,8 +294,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.data["free_bytes_proven"], 0)
         budget = self.data["budget"]
         self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
-        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r49.json"
-        controller = json.loads(integration.read_bytes())["offline"]["controller"]
+        controller = json.loads(verify.BASELINE.read_bytes())["offline"]["controller"]
         self.assertEqual((budget["controller"], budget["controller_sha256"]),
                          (controller["size"], controller["sha256"]))
         self.assertEqual(budget["controller"] - budget["largest_interior"], 638)
