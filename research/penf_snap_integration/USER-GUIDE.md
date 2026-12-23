@@ -49,13 +49,22 @@ these settings. If both are on, Fn1 shows
 a touch shooting message removes Ready. Pending bracket lens work
 also prevents confirmation, even after the setting is off.
 
+With Snap off, toggle **Missing safety sample** on and off in the
+preview. The next Fn1 press starts a fresh attempt. This simulates a
+new sample, verified drain and manual clearance. If focus work was
+already pending, the model also requires confirmation that it ended.
+
 **Check the profile.** Fn1 shows **Lens not supported** if the mounted
-lens has no recognised profile. A qualified card profile replaces the
+lens has no recognised profile. Switching to a supported lens clears
+that notice and leaves Snap off. A qualified card profile replaces the
 built-in table for that lens alone. **SNAP TEST** on LCD and EVF and
 **TEST** in AF/MF and the strip identify the SD source. A missing SD
 distance stays grey. Setup, AF/MF, Fn2 and restart never adopt or save
-a grey distance. Confirming one stops Snap with **Unavailable** and
-keeps the previous distance and button assignment. In the lab, a simulated restart
+a grey distance. Changing the setup distance to a grey entry stops
+Snap with **Unavailable** and discards the entire draft. To return Fn1
+and Fn2 to stock, leave the distance alone. The assignment and the
+preview's scale setting still apply without a supported lens.
+In the lab, a simulated restart
 shows 2 m until the saved distance is available again. Choosing another eligible
 distance replaces that preference. Changing lenses or switching sources
 requires a new check and a fresh request.

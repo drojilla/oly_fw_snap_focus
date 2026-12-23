@@ -259,12 +259,15 @@ class SnapFocusSession(LockInputs):
         elif event == OK:
             draft, self.draft = self.draft, None
             changed = draft.distance != self.distance
-            if draft.distance not in self.profiles:
+            eligible = draft.distance in self.profiles
+            if eligible or not changed:
+                self.assigned = draft.assigned
+            if not eligible and (changed or draft.enabled):
                 self.disable()
                 self.notice = "unavailable"
                 return None
-            self.assigned = draft.assigned
-            self._accept_distance(draft.distance)
+            if eligible:
+                self._accept_distance(draft.distance)
             if not draft.enabled:
                 self.disable()
                 return None

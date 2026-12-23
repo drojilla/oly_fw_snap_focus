@@ -251,6 +251,15 @@ levels = (0, 0, 0)
 session.observe_safety(SafetySnapshot(session.session, levels, levels, 0, True, True, True), sequence=12)
 key(FN1_PRESS, 13, 2000)
 frame(13, "No profile matches the new lens.", "Lens not supported")
+key(FN1_RELEASE, 14, 2000)
+identity = session.observe_lens("fixture", FIXTURE, input_sequence=15)
+frame(15, "A supported lens replaces the unknown one. The notice clears.", "Off")
+session.observe_safety(SafetySnapshot(identity, levels, levels, 0, False, True, True), sequence=16)
+frame(16, "Coverage is missing. Snap stays off and requires another check.", "Off")
+session.observe_safety(SafetySnapshot(identity, levels, levels, 0, True, True, True), sequence=17)
+session.manual_switch(identity, 18, False)
+key(FN1_PRESS, 19, 2000)
+frame(19, "Fn1 starts after a fresh sample, verified drain and manual clearance.", "Focusing")
 scenarios["SD profile and shooting settings"] = frames
 
 if sources != hashes():

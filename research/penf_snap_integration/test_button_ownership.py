@@ -390,13 +390,44 @@ class ButtonHistories(unittest.TestCase):
                 tap("DOWN_KEY")
                 tap("RIGHT_KEY")
                 tap("OK_KEY")
-                self.assertEqual((model.assigned, model.distance, store.record), (assigned, 2000, saved))
+                expected = not assigned if mm == 2000 else assigned
+                self.assertEqual((model.assigned, model.distance, store.record), (expected, 2000, saved))
                 n = model.clock + 1
                 b.attach(SUPPORTED, LENSES, input_sequence=n)
                 s.observe_lens(SUPPORTED, LENSES, input_sequence=n, remount=True)
                 model.mount(n, DISTANCES)
                 compare(pair, model, KEYS)
                 self.assertEqual((b.distance, s.distance, store.record), (mm, mm, saved))
+
+    def test_return_shortcuts_to_stock_while_a_restore_is_deferred(self):
+        for lens, saved in product((None, "unidentified"), (5000, None)):
+            store = DistanceStore()
+            store.save(saved)
+            original = store.record
+            b = Body(assigned=True, store=store)
+            s = SnapFocusSession("S-AF", assigned=True, preference={"version": 1, "distance_mm": saved})
+            pair = b, s
+            model = Oracle("off", True, 0, cleared=False, saved=(saved,))
+            b.attach(lens, input_sequence=1)
+            s.observe_lens(lens, input_sequence=1)
+            if lens is None:
+                model.interrupt(1, sleep=False)
+            else:
+                model.mount(1, ())
+            for a in pair:
+                a.open_setup()
+            model.open()
+            for key in ("UP_KEY", "RIGHT_KEY", "OK_KEY", FN, "CUSTOM2_KEY"):
+                n = model.clock + 1
+                self.deliver(pair, model, key, n, n, "down")
+                self.deliver(pair, model, key, n + 1, n, "up")
+            self.assertEqual((b.status, b.assigned, b.distance, store.record), ("off", False, 2000, original))
+            n = model.clock + 1
+            b.attach(SUPPORTED, LENSES, input_sequence=n)
+            s.observe_lens(SUPPORTED, LENSES, input_sequence=n)
+            model.mount(n, DISTANCES)
+            compare(pair, model, KEYS)
+            self.assertEqual((b.distance, s.distance), (saved, saved))
 
     def test_profile_and_safety_inputs_keep_live_press_ownership(self):
         seeds = dict(fixtures(False))

@@ -47,6 +47,10 @@
           }
           check(out.hidden === (f.status === 'Off'), 'Indicator visibility');
           check(out.dataset.ready === String(f.status === 'Ready'), 'Ready flag');
+          const colour = f.status === 'Ready' ? 'rgb(135, 244, 170)' :
+                         f.status === 'Focusing' || f.status === 'Off' ? 'rgb(255, 212, 124)' :
+                         'rgb(255, 173, 152)';
+          check(getComputedStyle(out).color === colour, 'Status colour');
           const notice = f.notice || '';
           const icon = notice.startsWith('icon-');
           check(lockNotice.hidden === !notice && lockNotice.dataset.asset === notice, 'Notice');

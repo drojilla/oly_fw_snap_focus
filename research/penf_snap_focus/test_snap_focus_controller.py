@@ -37,6 +37,26 @@ class SnapFocusControllerTests(unittest.TestCase):
             stop=target.motion_stopped(query.activation_sequence - 1),
         )
 
+    def test_missing_idle_sample_requires_new_evidence_in_order(self):
+        c = self.controller
+        c.safety(None)
+        self.assertFalse(c.focus_pending)
+        c.manual_clearance("session-1")
+        c.safety(0)
+        with self.assertRaisesRegex(ValueError, "manual clearance"):
+            self.begin()
+        c.manual_clearance("session-1")
+        self.begin()
+        c.safety(None)
+        self.assertTrue(c.focus_pending)
+        c.safety(0)
+        c.manual_clearance("session-1")
+        with self.assertRaisesRegex(ValueError, "unavailable"):
+            self.begin()
+        c.focus_reconciled()
+        c.manual_clearance("session-1")
+        self.begin()
+
     def test_zero_and_invalid_callback_ids_close_only_the_current_query(self):
         c = self.controller
         for invalid in (0, -1, 2**32, True, False, 6.0, "6", None):

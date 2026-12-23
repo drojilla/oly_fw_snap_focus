@@ -162,10 +162,15 @@ class SnapFocusController:
         self.monitored = True
         prior = self.levels
         active = self._target is not None
-        if (type(message) is not int or message not in (0, 1, 69)
-                or refusal(levels) == "unavailable" or self.mode_pending or self._lens_session is None):
+        work = type(message) is not int or message not in (0, 1, 69)
+        if work or refusal(levels) == "unavailable" or self.mode_pending or self._lens_session is None:
             self.levels = UNKNOWN_LEVELS
-            self.focus_takeover()
+            if work or active:
+                self.focus_takeover()
+            else:
+                # Missing evidence alone neither creates nor clears a focus job.
+                self._needs_clearance = True
+                self.disable(unavailable=self._inactive in REFUSALS)
             return
         self.levels = UNKNOWN_LEVELS if message == 69 else levels
         if message or prior != self.levels:

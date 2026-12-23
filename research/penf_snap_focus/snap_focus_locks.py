@@ -383,7 +383,7 @@ class LockInputs:
         shooting invalidate both exposure knowledge and focus clearance.
         """
         stamp = self._level_stamp(sequence, generation, edge)
-        ordered = self._atomic(stamp)
+        ordered = self.locks.accept(stamp)
         levels = (sample.levels(self._mount_session)
                   if ordered and self.photo_available and isinstance(sample, SafetySnapshot)
                   else UNKNOWN_LEVELS)
@@ -394,6 +394,9 @@ class LockInputs:
         if levels == UNKNOWN_LEVELS or message in (2, 57, 58, 59):
             self.locks.latched = self.locks.slot = None
         self._safety(levels, message, ordered)
+        if not ordered:
+            # Classify the interrupted attempt before C4 discards it.
+            return self._reject_input()
         return False
 
     def close_editors(self):

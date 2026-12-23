@@ -53,11 +53,17 @@ class Console(unittest.TestCase):
         self.assertIn("Editing", lab.step("setup")["event"])
         for command in ("up", "right", "ok"):
             lab.step(command)
-        # An empty mount rejects the entire draft, including the shortcut.
+        # The grey default distance is unchanged. Shortcut edits work in both directions.
+        self.assertTrue(lab.body.assigned)
+        self.assertFalse(lab.body.store.record)
+        self.assertEqual(lab.body.status, "off")
+        for command in ("setup", "up", "right", "ok"):
+            lab.step(command)
         self.assertFalse(lab.body.assigned)
         self.assertFalse(lab.body.store.record)
-        self.assertEqual(lab.body.status, "unavailable")
-        self.assertIn("passed through", lab.step("fn1")["event"])
+        self.assertEqual(lab.body.status, "off")
+        for key in ("fn1", "fn2"):
+            self.assertIn("passed through", lab.step(key)["event"])
         for command in ("attach", "setup", "up", "right", "ok"):
             lab.step(command)
         self.assertTrue(lab.body.assigned)
@@ -156,8 +162,17 @@ assert(!strip.hidden && choices.every(c => c.attributes['aria-disabled'] && !c.a
 byId('fn1').click();
 byId('fn1').click();
 assert.equal(byId('status').textContent,'Lens not supported');
-byId('fn1').click();
 byId('lens').onchange({target:{value:'17'}});
+assert.equal(state, 'Off');
+assert.equal(byId('status').textContent, '');
+byId('missingSafety').checked = true;
+byId('missingSafety').onchange();
+assert.equal(state, 'Off');
+byId('missingSafety').checked = false;
+byId('missingSafety').onchange();
+byId('fn1').click();
+assert.equal(state, 'Focusing');
+byId('fn1').click();
 assert(byId('menuSource').hidden && byId('stripSource').hidden);
 byId('lens').onchange({target:{value:'17sd'}});
 assert.equal(byId('snap').textContent,'SNAP TEST');

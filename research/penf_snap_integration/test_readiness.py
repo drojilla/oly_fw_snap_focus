@@ -32,6 +32,8 @@ SD = (*TABLE, replace(TABLE[1], lens_id=SUPPORTED, source="SD",
 def observe_safety(adapter, e, stamp):
     from snap_focus_controller import SafetySnapshot
     levels = (e.levels % 3, (e.levels // 3) % 2, e.levels // 6)
+    if e.levels == 12:
+        levels = (0, 0, 0)
     snapshot = SafetySnapshot(adapter._mount_session, levels, levels, 0, True, e.levels < 12, True)
     adapter.observe_safety(snapshot, sequence=stamp, message=e.value)
 
@@ -204,6 +206,11 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
             state = native(state, e)
             results["GNU"] = state.name, state.name == "ready"
         try:
+            pending = [controller.c.focus_pending, session.c.focus_pending,
+                       body.trace.oracle.focus_pending, ref.focus_pending]
+            if native:
+                pending.append(state.focus_pending)
+            assert all(value == oracle.conflict for value in pending), (pending, oracle.conflict)
             if words[i] in GESTURES and e.op == Op.TICK:
                 b, s = body, session.session
                 if words[i] == "strip":
@@ -321,6 +328,14 @@ class Readiness(unittest.TestCase):
     def test_remount_interrupts_selection(self):
         self.assertEqual(replay(SETUP + ("attach",) + PATH), "unavailable")
 
+    def test_idle_coverage_loss_and_pending_work_have_different_recovery(self):
+        for group, words, mm in protection_histories():
+            if group in ("idle-recovery", "work-recovery"):
+                with self.subTest(path=words):
+                    self.assertEqual(replay(words, mm=mm), "ready")
+                    if group == "work-recovery":
+                        self.assertEqual(replay(words[:words.index("focus_clear") - 1]), "unavailable")
+
     def test_stale_error_cannot_close_a_query_after_another_event(self):
         for op in ("clear", "tick", "stop", "ack", "foreign", "wrong_attempt", "wrong_query"):
             replay(SETUP + PATH[:-1] + (op, "tied_error", "callback"))
@@ -401,6 +416,20 @@ class Readiness(unittest.TestCase):
         print(f"GNU rejected {actual['adapter_inputs']['zero_closures']} live zero-ID callbacks "
               "with finished=1, callback=0 and status pending.", flush=True)
         print(f"GNU readiness passed {cached.cache_info().misses} distinct calls.", flush=True)
+
+        # Replay actual host inputs too. A malformed sample must reach
+        # the controller before C4 discards the active request.
+        from test_contract_oracle import Driver, compare_steps, recovery_histories
+        driver = Driver(native=True)
+        paths = steps = 0
+        for base, group, events in recovery_histories():
+            with self.subTest(group=group, base=base, path=events):
+                paths += 1
+                for want, actual in compare_steps(driver, base, events):
+                    self.assertEqual(actual, (want, want))
+                    steps += 1
+        self.assertEqual((paths, steps), (40, 729))
+        print(f"GNU body passed {paths} recovery histories and {steps} host inputs.", flush=True)
 
 
 REPORT = Path(__file__).with_name("readiness") / "coverage.json"

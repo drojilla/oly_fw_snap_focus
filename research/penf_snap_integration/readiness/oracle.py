@@ -56,7 +56,9 @@ class Oracle:
             interrupted = self.status != "off"
             if (not fresh or not self.photo or not self.mount or e.session != self.mount
                     or e.value not in (0, 1, 69) or e.levels >= 12):
-                self.levels, self.clear, self.conflict = 12, False, True
+                self.levels, self.clear = 12, False
+                if self.start or e.value not in (0, 1, 69):
+                    self.conflict = True
                 return self.cancel("unavailable" if interrupted else "off")
             if e.value == 69:
                 self.clear, self.levels = False, 12

@@ -36,7 +36,11 @@ The model requires verified drain, independent focus reconciliation
 after a conflict and fresh manual clearance before explicit restart.
 Start with unknown levels and refuse Fn1 until the first usable sample.
 Ordered shooting notices while Off silently invalidate the sample and
-clearance unless a refusal is already shown. Release with 427 = 2,
+clearance unless a refusal is already shown. When idle, an empty or
+uncovered observation, a pre-mount reading or a reading during a mode
+transition needs a fresh drained sample on the settled mount, then a
+new manual clearance. Any earlier focus conflict still needs independent
+reconciliation. Release with 427 = 2,
 real observation and physical exclusion remain open. See the
 [current input contract](../../../research/penf_snap_integration/CONTROLLER.md#touch-shutter-and-focus-bracketing).
 
@@ -90,13 +94,18 @@ must pass the same eligibility check before use. If the requested row
 is grey, show **Unavailable**, cancel any pending confirmation, restore
 normal focus and issue no move. A rejected confirmation in either
 editor leaves the previous distance, Fn assignment and stored record
-intact. Restart at 2 m even when the previous session used another
+intact. In the setup preview, this rejection applies when the draft
+changes the distance to a grey row. Leave a grey distance unchanged
+to edit the Fn assignment and scale alone, even with no lens. This
+preserves a deferred distance and cannot enable Snap on a grey row.
+Restart at 2 m even when the previous session used another
 distance. Carry the saved value across partial and unsupported mounts.
 Defer restoration until the mounted profile admits that exact value.
 Never substitute a nearby distance.
 
 Only a recognised profile with an eligible row permits activation.
 Fn1 on an unrecognised mounted lens shows **Lens not supported**.
+Mounting a supported lens clears that notice and leaves Snap off.
 [A qualified SD record](../../../research/penf_snap_focus/calibration_loading/README.md#3-hybrid-staging-and-promotion)
 replaces BIN for its own identity, including missing rows. Show
 **SNAP TEST** on LCD and EVF and **TEST** in AF/MF and the strip.
@@ -155,8 +164,10 @@ sessions to exercise delayed restoration. It uses no camera storage.
 ## 4. LCD and EVF
 
 Keep the centre clear, as in the GR III layout reference. Put **SNAP** in
-the status row, distinguish pending (**Focusing**) from **Ready** with text
-and colour, and show the requested distance at the top right.
+the status row, show **Focusing** in amber and **Ready** in green, and
+show the requested distance at the top right. A pressed or selected
+control may use a green background. Keep the key name in the button's
+normal text colour.
 
 **A vertical distance bar on the left with a painted theoretical depth-of-field
 zone is required if the firmware allows it.** Use a roughly logarithmic
@@ -229,8 +240,9 @@ python3 -B tools/ci_offline.py
 3. Switch to **14 mm** during Focusing or Ready. Check for seven grey
    values in the read-only preview, no distance change on a turn,
    normal AF and no delayed Ready.
-   Dismiss with Fn1. A new Fn1 attempt must still fail. Switching back
-   to **17 mm** cannot dismiss the notice or restart Snap.
+   Dismiss with Fn1. A new Fn1 attempt should show **Lens not supported**.
+   Switch back to **17 mm** and check that the notice clears to Off.
+   The next Fn1 press starts a new check.
 4. Check that the AF/MF row now shows seven usable positions. Switch
    to **Synthetic test lens**, choose 0.5 m in AF/MF and wait past the
    timer. Expect Unavailable, normal AF and no painted zone.

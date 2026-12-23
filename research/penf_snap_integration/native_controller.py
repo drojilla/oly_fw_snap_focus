@@ -53,6 +53,12 @@ def safety(p):
     p.jump("reason")
     p.label("hazard")
     p.set("s.monitored", 1)
+    # An idle observation can lose coverage without reporting focus work.
+    # Refresh leaves any earlier, unreconciled conflict intact.
+    p.branch("s.attempt", "!=", 0, "conflict")
+    p.branch("e.value", "<=", 1, "refresh")
+    p.branch("e.value", "==", 69, "refresh")
+    p.label("conflict")
     p.set("s.focus_pending", 1)
     p.label("refresh")
     p.set("s.levels", 12)

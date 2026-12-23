@@ -85,12 +85,14 @@ class Contract:
     def safety(self, sequence, levels, message, phase=None, generation=None):
         ordered = (valid(sequence) and sequence > self.clock and phase is None and
                    (generation is None or valid(generation) and generation == sequence))
-        hazard = not ordered or levels == 12 or message in (2, 57, 58, 59)
+        work = message not in (0, 1, 69)
+        hazard = not ordered or not self.mounted or not self.photo or levels == 12 or work
         if ordered:
             self.clock = sequence
         if hazard:
             self.level = self.hold = None
-            self.needs_witness = True
+            if work or self.state != "off":
+                self.needs_witness = True
         if hazard or message or levels != self.levels:
             self.levels = 12 if hazard or message == 69 else levels
             active = self.state != "off"
@@ -229,8 +231,10 @@ class Contract:
                 previous = self.preset
                 enabled, proposed, assigned = self.draft
                 if DISTANCES[proposed] not in self.available:
+                    if proposed == previous:
+                        self.assigned = assigned
                     self.close()
-                    self.state, self.notice, self.reason = "off", True, None
+                    self.state, self.notice, self.reason = "off", enabled or proposed != previous, None
                     return
                 self.preset, self.assigned, self.saved = proposed, assigned, None
                 if not enabled or self.state == "off" or previous != self.preset:

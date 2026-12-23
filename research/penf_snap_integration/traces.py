@@ -645,6 +645,45 @@ def mixed_checks(native):
 
 
 def safety_checks(native):
+    for problem in ("pre-mount", "missing", "foreign", "mode", "late"):
+        tr = Trace(native=native)
+        if problem == "pre-mount":
+            tr.send(Op.SAFETY, levels=0)
+        tr.send(Op.ATTACH, value=127)
+        if problem != "pre-mount":
+            tr.drained_off()
+            tr.send(Op.SWITCH)
+            if problem == "mode":
+                tr.send(Op.MODE_DIAL)
+                tr.send(Op.SAFETY, levels=0)
+                tr.send(Op.PHOTO)
+            elif problem == "foreign":
+                tr.send(Op.SAFETY, levels=0, session=999)
+            elif problem == "late":
+                tr.send(Op.SAFETY, levels=0, seq=None)
+            else:
+                tr.send(Op.SAFETY)
+        tr.finish("off")
+        assert not tr.oracle.clear and not tr.oracle.focus_pending
+        tr.drained_off()
+        assert not tr.oracle.clear
+        tr.send(Op.SWITCH)
+        tr.begin(value=1)
+        yield tr.finish("pending")
+
+    for message in (2, 57, 58, 59):
+        tr = mounted(native)
+        tr.send(Op.SAFETY, value=message)
+        tr.send(Op.SAFETY)
+        tr.drained_off()
+        tr.send(Op.SWITCH)
+        tr.begin(value=1)
+        tr.finish("unavailable")
+        tr.send(Op.FOCUS_CLEAR)
+        tr.send(Op.SWITCH)
+        tr.begin(value=1)
+        yield tr.finish("pending")
+
     tr = Trace(native=native)
     tr.send(Op.ATTACH, value=127)
     tr.send(Op.SWITCH)

@@ -11,9 +11,21 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round thirty-seven
+
+The [current replay](coverage.json) covers 5,061 histories and 54,339
+events per path. Four idle cases recover after a pre-mount, incomplete
+or mode-transition sample. Six controls check interrupted attempts and
+competing jobs. A valid sample and clear switch alone still leave those
+jobs blocked. All ten reach Ready after the required recovery and new
+position evidence. The driver now compares the outstanding focus flag
+at every step alongside status and confirmation. All five paths agree.
+The two hosts receive 511,161 follow-up inputs each. GNU libsim exercised
+8,730 distinct inputs. See the [integration record](../PLAN.md#round-thirty-seven-digest-changes).
+
 ## Round thirty-six
 
-The [current replay](coverage.json) covers 5,051 histories and 54,190
+The previous replay covered 5,051 histories and 54,190
 events on each of five paths. The 27 additional histories include six
 cold starts, twelve idle observations with or without a visible refusal
 and nine undrained samples. Older transport paths now supply an explicit

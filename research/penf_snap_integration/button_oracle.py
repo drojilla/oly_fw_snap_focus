@@ -170,10 +170,12 @@ class Oracle:
         enabled, mm, assigned, row = self.draft
         if key in ("MENU_KEY", "OK_KEY"):
             if key == "OK_KEY":
-                if mm not in self.available:
+                if mm != self.distance and mm not in self.available:
                     self.status, self.draft = "unavailable", None
                     return
-                self.assigned, self.saved = assigned, ()
+                self.assigned = assigned
+                if mm in self.available:
+                    self.saved = ()
                 if not enabled:
                     self.status = "off"
                 elif self.status in INACTIVE or self.distance != mm:

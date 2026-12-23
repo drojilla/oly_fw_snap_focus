@@ -74,16 +74,17 @@ python3 -B research/penf_snap_integration/preview.py --controller-only "$out/sna
 python3 -B research/penf_snap_integration/preview.py --native "$out/snap-stock.html"
 ```
 
-The fourteen scenarios contain 142 frames. Four workflows cover all seven
+The fourteen scenarios contain 146 frames. Four workflows cover all seven
 distances, missing stops and stale D1 copies, switch uncertainty, lens
 replacement, a bank override, editing, a simulated restart and a stale A3
 reply. A fifth shows exposure hold, both blocked-button notices in
 English, fallback icons, expiry and loss
-of focus ownership. The lens scenario adds eight frames for an active
+of focus ownership. The lens scenario adds ten frames for an active
 swap, a jump from 2 m to 5 m, a turn at the minimum distance, a rejected
-AF/MF edit and an unknown lens. Nine frames show a per-lens SD
+AF/MF edit, lens notice recovery and a return to stock shortcuts with
+no lens. Eleven frames show a per-lens SD
 override, TEST labels, touch and bracketing refusals, outstanding lens
-work, recovery and an isolated touch release.
+work, idle coverage recovery and an isolated touch release.
 Seven scenarios show every indication at each preset.
 
 Use **Scenario**, the playback controls and **Open EVF** to inspect the
@@ -110,13 +111,17 @@ interlocks. The stock menu language never changes Snap text.
 Round thirty-six checks grey setup rejection before assignment, delayed
 restore, missing safety evidence and touch AF. Selected controls are
 green. The SD status tag uses an ordinary space in **SNAP TEST**.
-The current Git blob is `2d33a249f22c7b1e5bb5be68e4f9a95e5e883169`.
+Round thirty-seven restores amber for Focusing. An unchanged grey
+distance allows edits to shortcuts and the scale. A supported lens
+clears **Lens not supported**. The first valid sample after an idle gap
+allows fresh manual clearance unless a focus conflict remains.
+The current Git blob is `f7a91fe08cbedf2e239de4b0d058132880319d53`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`73a5e9b1df99ff54cf046e4bf1886de3156da2251796b1626078e53cc11865b1`.
+`779f43670d141f70adb80cd7baa62d5a35f59c26b3a0f82a67e150045e9baf01`.
 No Git object lookup or network access is required.
 
-Check the 59 embedded frames with
+Check the 62 embedded frames with
 `python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus`.
 Append `--update` only when intentionally regenerating the fixture.
 In both pages, **Fn1 · Dismiss notice** returns to Off without starting
@@ -124,7 +129,7 @@ a request. The generator replaces the replay and adds the lock controls.
 Firmware rendering and physical lens behavior remain unverified.
 
 If the default page is absent, `verify.py` checks the controller, routing,
-console, all 142 frame records and their hashes. The report marks rendering
+console, all 146 frame records and their hashes. The report marks rendering
 as skipped with the reason and omits the page hash and view count.
 An explicit `--browser` requires the page and fails if it is missing.
 A missing explicit source, a wrong hash or a rendering error also fails
@@ -143,11 +148,11 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 246 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 249 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,051 histories and 54,190 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,061 histories and 54,339 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
@@ -168,7 +173,7 @@ fails the run and leaves the baseline intact. Add `--browser PATH` with
 a local Chromium executable that supports 320, 420 and 820 pixel viewports
 using a temporary profile. Desktop Chrome can impose a wider minimum.
 The default Node test uses a small DOM and checks rendering logic only.
-Chrome Headless Shell checked all 284
+Chrome Headless Shell checked all 292
 LCD/EVF views at each width, including bounds, horizontal overflow, mode,
 bank, status, scale placement, navigation and sandbox separation.
 
@@ -197,7 +202,7 @@ python3 -B tools/run_checks.py --native
   A3 and D1 observations. The stock code can report a matching old buffer
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
-  652 differential scenarios with 8,923 events. A separate
+  661 differential scenarios with 9,002 events. A separate
   [739-case comparison](CONTROLLER.md#interruption-ordering)
   varies interruption order and checks recovery after an unsequenced switch.
   [Remount and mode indications](CONTROLLER.md#remount-and-mode-indications)
@@ -222,7 +227,7 @@ python3 -B tools/run_checks.py --native
   histories. Both adapters discard the draft, release all claims and
   require fresh manual clearance after an invalid edge.
   Two [bank tests](COEXISTENCE.md#bank-witnesses) run the stock RAM
-  store routine in the simulator. The 55 synthetic controller calls
+  store routine in the simulator. The 57 synthetic controller calls
   check harness isolation with a read-only snapshot.
 
 No experiment executes the camera as a continuous system. The physical

@@ -310,14 +310,18 @@ class Body(LockInputs):
             return owned
         if logical == OK:
             draft, self.draft = self.draft, None
-            if draft.distance not in self.profiles:
+            changed = draft.distance != self.distance
+            eligible = draft.distance in self.profiles
+            if eligible or not changed:
+                self.assigned = draft.assigned
+            if not eligible and (changed or draft.enabled):
                 self.reject_distance(draft.distance)
                 return True
-            self.assigned = draft.assigned
             begin = draft.enabled and not self.active
             if not draft.enabled:
                 self.observe(Op.DISABLE)
-            self.select(draft.distance, enable=begin)
+            if eligible:
+                self.select(draft.distance, enable=begin)
         elif logical == FN1:
             if self.active or self.status in REFUSALS:
                 self.observe(Op.DISABLE)

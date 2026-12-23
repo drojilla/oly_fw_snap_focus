@@ -146,6 +146,32 @@ find('toggle').click();
 assert.equal(state.value,'Lens not supported');
 lens.value='Synthetic partial';
 lens.onchange();
+assert.equal(state.value,'Off');
+assert(out.hidden);
+find('toggle').click();
+assert.equal(state.value,'Focusing');
+find('toggle').click();
+for (const missing of ['Removed','Uncalibrated']) {
+  lens.value=missing;
+  lens.onchange();
+  restore({version:1,distance_mm:5000});
+  find('keys').checked=true;
+  find('menu').click();
+  find('binding').value='None';
+  find('indicator').checked=false;
+  find('preferences').onsubmit({preventDefault(){}});
+  assert.equal(binding,'None');
+  assert(find('toggle').hidden && find('next').hidden);
+  for (const id of ['toggle','next']) assert.equal(find(id).attributes['aria-keyshortcuts'],'');
+  assert(!find('show').checked);
+  assert.equal(state.value,'Off');
+  assert.equal(millimeters[distance],2000);
+  lens.value='Attached';
+  lens.onchange();
+  assert.equal(millimeters[distance],5000);
+}
+lens.value='Synthetic partial';
+lens.onchange();
 choose(5);
 restore({version:1,distance_mm:3000});
 assert.equal(millimeters[distance],2000);
@@ -169,6 +195,9 @@ assert.equal(state.value,'Off');
 assert(missingSafety.checked);
 missingSafety.checked=false;
 missingSafety.onchange();
+find('toggle').click();
+assert.equal(state.value,'Focusing');
+find('toggle').click();
 for (const [control,message] of [[touch,'Turn off touch shutter'], [touchAF,'Turn off touch shutter'],
                                  [missingSafety,'Unavailable'], [bracket,'Turn off focus bracketing'],
                                  [pendingLens,'Unavailable']]) {

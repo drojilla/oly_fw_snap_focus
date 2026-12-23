@@ -324,6 +324,16 @@ def lens_preview(native=False, stock=False):
     body.open_distance_menu()
     require(body.status == "unsupported" and not any(body.availability), "Unknown lens")
     frames.append(record(body, "Unknown lens. Even a fresh clear switch leaves every preset unavailable."))
+    body.attach(SUPPORTED, table)
+    require(body.status == "off" and not body.picker, "Stale lens notice")
+    frames.append(record(body, "The 17 mm is back. The previous lens notice clears and Snap stays off."))
+    body.attach(None)
+    saved = body.store.record
+    body.open_setup()
+    for key in ("UP_KEY", "RIGHT_KEY", "OK_KEY"):
+        tap(body, key, stock)
+    require(not body.assigned and body.store.record == saved and body.status == "off", "Stock shortcuts")
+    frames.append(record(body, "With no lens, OK returns both shortcuts to stock and keeps the saved distance."))
     return frames
 
 
@@ -337,9 +347,9 @@ def safety_preview(native=False, stock=False):
     body.live_strip = True
     frames = []
 
-    def sample(touch=0, bracket=0, *, message=0, drained=True):
+    def sample(touch=0, bracket=0, *, message=0, drained=True, covered=True):
         levels = (touch, 0, bracket)
-        snapshot = SafetySnapshot(body.trace.oracle.session, levels, levels, 0, True, drained, True)
+        snapshot = SafetySnapshot(body.trace.oracle.session, levels, levels, 0, covered, drained, True)
         require(not body.observe_safety(snapshot, sequence=body.key_clock + 1, message=message),
                 "Stock observation claimed")
 
@@ -350,6 +360,13 @@ def safety_preview(native=False, stock=False):
     body.open_distance_menu()
     capture("off", "The matching SD table replaces BIN. The missing 3 m slot stays grey.")
     tap(body, "MENU_KEY", stock)
+    sample(covered=False)
+    capture("off", "Coverage lapses while idle. The earlier sample and clearance expire.")
+    sample()
+    body.manual(body.trace.oracle.session, False, sequence=body.key_clock + 1)
+    tap(body, "CUSTOM_KEY", stock)
+    capture("pending", "A fresh drained sample and manual clearance let Fn1 start focusing.")
+    tap(body, "CUSTOM_KEY", stock)
     sample(1, 1)
     tap(body, "CUSTOM_KEY", stock)
     capture("touch_shutter", "Both settings are On. Touch shutter takes priority.")
@@ -362,7 +379,7 @@ def safety_preview(native=False, stock=False):
     tap(body, "CUSTOM_KEY", stock)
     capture("touch_shutter", "Touch AF is enabled. Release cannot be excluded for 427 = 2.")
     tap(body, "CUSTOM_KEY", stock)
-    sample(drained=False)
+    sample(drained=False, message=2)
     capture("off", "Pending work invalidates clearance silently while Snap is off.")
     tap(body, "CUSTOM_KEY", stock)
     capture("unavailable", "The bracket count is zero but a lens request is still pending.")

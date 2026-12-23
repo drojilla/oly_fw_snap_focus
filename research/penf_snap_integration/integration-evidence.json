@@ -1,13 +1,13 @@
 {
   "controller": {
     "display": {
-      "frames": 142,
+      "frames": 146,
       "scenarios": {
         "cases": 14,
-        "sha256": "ea14e368c922815288b61206fb688827832a5d2c5c639d5c829142326218b8a1"
+        "sha256": "d3c82005e6818a3148abc449e843a9245985d1d5ef007bdd48d39685443da15e"
       },
-      "sha256": "d6602a6d3728384eaa9ac5f50231505bb3b50b5338c87ad300aeb6d194d140d9",
-      "views": 284
+      "sha256": "45b9de0fc84e1cce1efc02762b03b9726bc7b537493a52ad933cfee12e8b9ff8",
+      "views": 292
     },
     "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
     "routing": {
@@ -65,7 +65,7 @@
       }
     },
     "traces": {
-      "events": 8923,
+      "events": 9002,
       "groups": {
         "afl_checks": {
           "cases": 58,
@@ -124,15 +124,15 @@
           "sha256": "ef8a5352986bb2939404144e7fd0e57c1df6cee1c43841df62ec1ea5eb1b11d5"
         },
         "safety_checks": {
-          "cases": 63,
-          "sha256": "3ba9826a79f2ff66fb8122a3641ff5f83470326f453b08b8b48af74b0ba0f2ad"
+          "cases": 72,
+          "sha256": "b4df9aae22b10fde101ba2f273a8d1b164a2f808a923e352ea09dc2a36fafa26"
         },
         "tolerance_checks": {
           "cases": 7,
           "sha256": "3d2a93bd0d00c8586d92fd30c916851c8df20b30456f207cc02bf6ddab4d3ee4"
         }
       },
-      "scenarios": 652
+      "scenarios": 661
     }
   },
   "native": {
@@ -148,13 +148,13 @@
       }
     },
     "display": {
-      "frames": 142,
+      "frames": 146,
       "scenarios": {
         "cases": 14,
-        "sha256": "ea14e368c922815288b61206fb688827832a5d2c5c639d5c829142326218b8a1"
+        "sha256": "d3c82005e6818a3148abc449e843a9245985d1d5ef007bdd48d39685443da15e"
       },
-      "sha256": "d6602a6d3728384eaa9ac5f50231505bb3b50b5338c87ad300aeb6d194d140d9",
-      "views": 284
+      "sha256": "45b9de0fc84e1cce1efc02762b03b9726bc7b537493a52ad933cfee12e8b9ff8",
+      "views": 292
     },
     "regressions": {
       "bank_pairs": {
@@ -254,8 +254,8 @@
   "offline": {
     "controller": {
       "event_bytes": 80,
-      "sha256": "7305eb8fe1dae2e87d0111a5d8dd59050350d4d18ea546a5c24f15361489f0b7",
-      "size": 2485,
+      "sha256": "a8ca07ea258e4d333245c24aefc8ada9ff9d2e5148891724e1d124f58c8f6981",
+      "size": 2518,
       "state_bytes": 108
     },
     "demo": {
@@ -270,13 +270,13 @@
       }
     },
     "display": {
-      "frames": 142,
+      "frames": 146,
       "scenarios": {
         "cases": 14,
-        "sha256": "ea14e368c922815288b61206fb688827832a5d2c5c639d5c829142326218b8a1"
+        "sha256": "d3c82005e6818a3148abc449e843a9245985d1d5ef007bdd48d39685443da15e"
       },
-      "sha256": "3eae9a41097ddab6ae1b39881d30704de5d89b4bb7bb826df97e02c611e96313",
-      "views": 284
+      "sha256": "5aabee8ee4747de82698ee014fcee0bfa479d5546d5d4cb71245bc57da7b9044",
+      "views": 292
     },
     "hsl_sources": {
       "cases": 24,
@@ -284,15 +284,15 @@
     },
     "integration_sources": {
       "research/penf_snap_integration/afl_assignments/languages.py": "bc7011faa485543f07a444699b783a00877412ef940b82190130e49565511da8",
-      "research/penf_snap_integration/body.py": "778a83b502819d4695ff26cd055a0eeaf9b7c4d04ae60353015d150d41ad4624",
-      "research/penf_snap_integration/browser.js": "4edbf672615dab214dd2ecc2d4e7fd5585af8c955f73b362756f17557d0a44c4",
+      "research/penf_snap_integration/body.py": "97a8c7a3fc5c6e81d6a9e1535793a782a6b4edb2cf58692a3eb8a4ed00a776f4",
+      "research/penf_snap_integration/browser.js": "5f463dbbb6da5797471ab30a9ec591af571af9183b902b6c632198f262e557c6",
       "research/penf_snap_integration/browser.py": "a7740d3781550e032f13713021f7a403ac100aafcc345a0b90d13b1ad28f6d7e",
-      "research/penf_snap_integration/button_oracle.py": "7866ce5767575d9e7206ba82ac101822c6dbb91f894b2a647d07fbdb3b0215f5",
+      "research/penf_snap_integration/button_oracle.py": "b84f96e6841345815c7025a76dc6bc6a39c901d020192f64dd391dfde94526c6",
       "research/penf_snap_integration/coexist.py": "b52aa11e755c217ade75a2153115ffd82a4602fd84d7755e1611846ede9049aa",
-      "research/penf_snap_integration/contract_oracle.py": "4deb4cbccb3a330dd01236f48bfd674faa8451860c901d204703df6f0b4d243d",
+      "research/penf_snap_integration/contract_oracle.py": "bf7e860071a3555a4228434db8695ea6395af089feb3eafe2dd39dab4150ff44",
       "research/penf_snap_integration/controls.py": "3055e111e2a28e5f902fde8f764ae776330fefdddae0d23915195cf941944eab",
       "research/penf_snap_integration/dom.js": "9003ae67cfce897fabbee362632934a1e7e258642c789f6988271963a437eae9",
-      "research/penf_snap_integration/dom_test.js": "39c41d3605d3e118f762980e80f449a3ba61840672336cb9d80d5c7dfa15af64",
+      "research/penf_snap_integration/dom_test.js": "4a28a76267b06ea6fc059c61697c92baa46907cc268c89c69ceaf51190066eb9",
       "research/penf_snap_integration/evidence.py": "bcf7bba8bca4efae29224ccb96dc69a374faa47c0cd4b186354ca6c28013ed57",
       "research/penf_snap_integration/interruption_order.py": "524336d258447fe36c495ad5da82171646c720384f739fc0d69779f78ef723ca",
       "research/penf_snap_integration/isolation.py": "eef56c98d2c9dae2d53755a2e83580c31a2105fed864ac55b36b54a0cbad3281",
@@ -301,10 +301,10 @@
       "research/penf_snap_integration/lock_checks.py": "b4335888aeb25b7f6a6d6fa3f847301b5a35d5dedc668cd7d61ce771bc1654ea",
       "research/penf_snap_integration/lock_oracle.py": "2eca5521d36d4e12328bb3b9576edb4b2573ef695e8f0b41064dbff26bfb78dc",
       "research/penf_snap_integration/mn103.py": "f6cccecab73fb707984be441a1b0272f911ec682bb851abd786f0bcbca559d4e",
-      "research/penf_snap_integration/native_controller.py": "d65d168c3aba1d3c954cd2013ad331a8ee832710caad09fed51c1d9ef7d22bea",
+      "research/penf_snap_integration/native_controller.py": "ad72266369ea7bf7e97df9cf5d63c27a6c3ef97d4b26d94d5b5883ab15bb4f04",
       "research/penf_snap_integration/nominal-presets.json": "f6d5df62cbf090c5735cf2fb36c9e9024f3ec9ba5525a75225b596ee797576ac",
       "research/penf_snap_integration/notice.js": "fe0dde697111e3b20e3bd930c4a5495cffd864a480e21d84d1ddde82bed3ab08",
-      "research/penf_snap_integration/preview.py": "ecfc78af4a25cee70c8c8149e303055fbaab11fe3a1bcfbf0d4900473c1bb9fd",
+      "research/penf_snap_integration/preview.py": "b4c58dd01fd36a67dc444352ec00583a105e2ff435dd4b81165919aaf759ba99",
       "research/penf_snap_integration/protocol.py": "3cb4baa9e902b00df5f57297ff52e3a3ccf27184880335e7c31a45c65bcc81dc",
       "research/penf_snap_integration/reference.py": "87f2126e61e1e2bfc914abde7ba7f5d77ce7af39ceb58adf70bce7f66731ef90",
       "research/penf_snap_integration/routing.py": "929c9622ecadf02add798a9a562d39254a59dd5e41f533d65a2af68556ec56d2",
@@ -312,19 +312,19 @@
       "research/penf_snap_integration/stock_lens.py": "380b836ac55afe64787176b2e3fb79c7d2bfa095e96457ae28844dc95cd9a600",
       "research/penf_snap_integration/stock_mode.py": "10f79bbb2fba38445b4e4f1d4d494c8e5156245962c58649d65e26c737dba186",
       "research/penf_snap_integration/stock_release.py": "87dcf4aebdd603886be324f3130919b079f1d9d4174ab6c7473a0723ca351c5d",
-      "research/penf_snap_integration/traces.py": "b3185eca0580e76efbf2beeaf11c9ca330e48f4079c23fa1b2ed60287570c148",
+      "research/penf_snap_integration/traces.py": "99ad7644b12489d8fd013d777017cf2f3b14b71eb688c2c9df8a96a425f57535",
       "research/penf_snap_integration/verify.py": "7d76c7ec8c58679610a672daba80f4a772f90d07f1aecb049cfed2e1ac8dbda0",
-      "research/penf_snap_integration/workflow.py": "ad842b6cfae0066796c0237e9515824e19526cd618bc973f9ea006252791c201"
+      "research/penf_snap_integration/workflow.py": "5932e115b2033c1a4cf1b834e80d1ce2650cd9193024e67cc0ee10848cb9bbc4"
     },
     "model_sources": {
       "research/penf_snap_focus/focus_replay.py": "f0300b90cfe4ce93c9be1168b1c4df2c9cc3b7695f6928e356f3d5cb1fec3415",
       "research/penf_snap_focus/focus_trace.py": "866e0f0a2a4a73149e8b2616a45d808080988139078db30b0d77017246e2887a",
       "research/penf_snap_focus/snap_focus_calibration.py": "8252c8d9d7c5cae806fdacf5124211629d87cac6c4015ff2b1cec4f083d07635",
-      "research/penf_snap_focus/snap_focus_controller.py": "7fac11f7b71fc60176893d1f9a2a7d6af5f7e3841f2329c1357fd02e5d579421",
-      "research/penf_snap_focus/snap_focus_locks.py": "84975cdb58b304daec26335f9296b8e4d014498abf6e939495a880a1638b034e",
+      "research/penf_snap_focus/snap_focus_controller.py": "024284685dc8946b84b46178603ebfa520e54e2a409630e4171b31e4567ec1fa",
+      "research/penf_snap_focus/snap_focus_locks.py": "75a2290b939ca1bdbf19caefaa4cbc4a60c95407ed89c156419cda435224d145",
       "research/penf_snap_focus/snap_focus_model.py": "1c2292fcea874db39eebe43e550ae92197a94a6182c32eba0a5ec2b5d3b080bf",
       "research/penf_snap_focus/snap_focus_notices.py": "93b1e8886d49bfe682c86cf300a93a92b3db61ca7e31f24e6f868379d6e2e8ec",
-      "research/penf_snap_focus/snap_focus_session.py": "0f0a037a0a9743ec12cc0c5cd9e2c0363138e446620f92a1e5e90c91e48b0a11",
+      "research/penf_snap_focus/snap_focus_session.py": "c3401c7488400678468a45de5c3397316f76aa2cbc88b210910a856a1c1b6543",
       "research/penf_snap_focus/snap_focus_ui.py": "11be7def3cd80789d540cf9c0a524432657f83e2f9ad70f2d6d5ae9540cc8760"
     },
     "routing": {
@@ -382,7 +382,7 @@
       }
     },
     "traces": {
-      "events": 8923,
+      "events": 9002,
       "groups": {
         "afl_checks": {
           "cases": 58,
@@ -441,17 +441,17 @@
           "sha256": "ef8a5352986bb2939404144e7fd0e57c1df6cee1c43841df62ec1ea5eb1b11d5"
         },
         "safety_checks": {
-          "cases": 63,
-          "sha256": "3ba9826a79f2ff66fb8122a3641ff5f83470326f453b08b8b48af74b0ba0f2ad"
+          "cases": 72,
+          "sha256": "b4df9aae22b10fde101ba2f273a8d1b164a2f808a923e352ea09dc2a36fafa26"
         },
         "tolerance_checks": {
           "cases": 7,
           "sha256": "3d2a93bd0d00c8586d92fd30c916851c8df20b30456f207cc02bf6ddab4d3ee4"
         }
       },
-      "scenarios": 652
+      "scenarios": 661
     },
-    "ui_revision": "blob 2d33a249f22c7b1e5bb5be68e4f9a95e5e883169",
-    "ui_sha256": "73a5e9b1df99ff54cf046e4bf1886de3156da2251796b1626078e53cc11865b1"
+    "ui_revision": "blob f7a91fe08cbedf2e239de4b0d058132880319d53",
+    "ui_sha256": "779f43670d141f70adb80cd7baa62d5a35f59c26b3a0f82a67e150045e9baf01"
   }
 }

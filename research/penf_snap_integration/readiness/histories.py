@@ -49,6 +49,16 @@ SAFETY = {
 
 
 def protection_histories():
+    # No focus job was submitted. A new complete sample and a subsequent
+    # clear switch must suffice, without an artificial FOCUS_CLEAR.
+    for prefix in (("off", "attach"), ("undrained", "attach"),
+                   ("attach", "off", "clear", "undrained"),
+                   ("attach", "mode_dial", "off", "photo")):
+        yield "idle-recovery", prefix + ("off", "clear", "start") + PATH, 2000
+    for prefix in (SETUP, SETUP + PATH, ("attach", "pending_lens"),
+                   ("attach", "touch57"), ("attach", "touch58"), ("attach", "touch59")):
+        yield "work-recovery", (prefix + ("undrained", "disable", "off", "clear", "start",
+                                          "disable", "focus_clear", "clear", "start") + PATH), 2000
     for lens in MOUNTS:
         yield "cold", (lens, "clear", "start", "disable", "off", "start",
                        "disable", "clear", "start") + PATH, 2000

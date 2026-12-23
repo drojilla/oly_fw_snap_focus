@@ -12,8 +12,8 @@
     "write_steps": 4734
   },
   "budget": {
-    "controller": 2485,
-    "controller_sha256": "7305eb8fe1dae2e87d0111a5d8dd59050350d4d18ea546a5c24f15361489f0b7",
+    "controller": 2518,
+    "controller_sha256": "a8ca07ea258e4d333245c24aefc8ada9ff9d2e5148891724e1d124f58c8f6981",
     "largest_interior": 1888,
     "max_file": 256,
     "parser_estimate": [
@@ -26,8 +26,8 @@
     ],
     "record": 44,
     "subtotal": [
-      3209,
-      4311
+      3242,
+      4344
     ]
   },
   "components": {

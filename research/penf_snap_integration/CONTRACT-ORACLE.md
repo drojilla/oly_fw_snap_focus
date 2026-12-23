@@ -1,11 +1,33 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **76,725 histories and 324,592 steps per adapter**. The oracle derives
+in **76,765 histories and 325,321 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round thirty-seven
+
+The [driver](test_contract_oracle.py) adds 40 histories and 729 steps
+per adapter. Five idle gaps recover with a drained sample and fresh
+clearance. Four work messages still block that sequence. Six missing
+or tied stamps distinguish C4 withdrawal during a job from an idle
+fault. One lens change clears **Lens not supported** and allows a
+new Fn1 attempt.
+The 24 unchanged grey setup histories cross Off, Pending and Ready
+with both assignments, a missing or unrecognised lens and both draft
+enable values. OK updates the shortcuts. Enabling still fails on a
+grey distance. All 18 changed grey cases retain the previous assignment.
+The driver checks stored bytes in both cases. Both adapters agree on
+every step, including the held key and its release.
+Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
+from the root to replay these 40 histories with the isolated GNU
+controller behind the raw body.
+
+The [button comparison](test_button_ownership.py) also checks four
+returns to stock with a deferred 5 m or infinity preference. A later
+supported lens restores the exact row. These are host observations.
 
 ## Round thirty-six
 

@@ -1,9 +1,9 @@
 # Snap code space on stock PEN-F 3101
 
-**The English-only design leaves 1,492 bytes across seven candidate
+**The English-only design leaves 1,472 bytes across seven candidate
 interiors in the smaller BIN estimate.** The tightest group has 32
-bytes left. The later SD design leaves 456 bytes overall but exceeds
-section 8 by 360. Its proposed placement fails. The larger estimates
+bytes left. The later SD design leaves 436 bytes overall but exceeds
+section 8 by 380. Its proposed placement fails. The larger estimates
 exceed total supply for both versions.
 
 **Zero bytes are qualified for use.** The isolated controller handles
@@ -14,7 +14,7 @@ No placement, loader or camera trial is authorised.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [integration report with shooting interlocks](../PLAN.md#round-thirty-six-digest-changes).
+replay pins the [integration report with idle recovery](../PLAN.md#round-thirty-seven-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -32,10 +32,10 @@ bytes. Only the two final copies below were tested against the model here.
 
 | Isolated function | Code | Additional read-only bytes | Code margin in section 3 | Code margin in section 8 |
 | --- | ---: | ---: | ---: | ---: |
-| Original | 2,485 | 0 | −1,189 | −597 |
-| Short forms and shared jump targets, intermediate measurement | 1,838 | 0 | −542 | 50 |
-| Inline preset tests and shared withdrawal path | 1,786 | 0 | −490 | 102 |
-| Table lookup and shared withdrawal path | 1,673 | 88 | −377 | 215 |
+| Original | 2,518 | 0 | −1,222 | −630 |
+| Short forms and shared jump targets, intermediate measurement | 1,859 | 0 | −563 | 29 |
+| Inline preset tests and shared withdrawal path | 1,807 | 0 | −511 | 81 |
+| Table lookup and shared withdrawal path | 1,694 | 88 | −398 | 194 |
 
 The 300 and 500 mm fields are 60 and 100. Both fit a signed byte.
 This saves eight bytes in the original emitter and two in the short
@@ -46,8 +46,8 @@ whether explicit monitoring has begun.
 The short forms use register clears, small signed immediates, zero-offset
 loads and stores, immediate comparisons and reuse of a comparison operand
 on straight-line paths. A reverse pass shortens conditional transfers
-within signed byte reach. Of 107 shortened branches in the inline variant,
-71 reach an existing jump to the same destination. Off and Unavailable
+within signed byte reach. Of 109 shortened branches in the inline variant,
+70 reach an existing jump to the same destination. Off and Unavailable
 set status and share one attempt clear before returning. This changes
 intermediate write order. Serialize the entire operation and publication
 before considering it for concurrent users.
@@ -58,14 +58,14 @@ The other copy replaces the exact seven comparisons with seven triples
 The table is separate from the lens profile. It saves 25 net bytes but
 needs an intact terminator, another read-only region and a saved a2.
 Even the table code alone exceeds section 3. The inline version exceeds
-section 1 by 394 bytes before any local observers.
+section 1 by 415 bytes before any local observers.
 
 **Modeled execution.** Both final copies match the Python model across
-652 controller scenarios and 8,923 events, 2,692 routing cases and 142
+661 controller scenarios and 9,002 events, 2,692 routing cases and 146
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 35,115 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 5,323 distinct inputs
+There were 35,202 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 5,360 distinct inputs
 run in fresh GNU processes. The longest observed calls used 164 and 184
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The display comparisons
@@ -221,7 +221,7 @@ using [the original emitter](../mn103.py). A store includes preparation,
 5 or 9 bytes. A far CALL is 7 bytes. Counts are proposed static code
 sites for shared, loop-based routines. Extra bytes cover arithmetic,
 indexing, loops, literal addresses, prologues and exits. The two middle
-columns give checks / stores / calls / extra bytes. Keep the 1,786-byte
+columns give checks / stores / calls / extra bytes. Keep the 1,807-byte
 measured function and local stubs separate.
 
 | Adapter and responsibility | Small | Large | Code bytes |
@@ -302,8 +302,8 @@ stack out of these interiors and out of settings and calibration storage.
 ## Options and recommendation
 
 Keep the measured inline controller intact for the planning exercise.
-The 1,673-byte alternative also needs the 88-byte lookup and an extra
-saved register. Cutting the original at START gives 1,185 and 1,300 bytes,
+The 1,694-byte alternative also needs the 88-byte lookup and an extra
+saved register. Cutting the original at START gives 1,218 and 1,300 bytes,
 with 48 crossing edges to 16 destinations. Separate long jumps add
 96 bytes, or 43 under the shared-stub estimate. Each branch, lifetime
 and alignment assumption would still need proof.
@@ -316,8 +316,8 @@ are raw, before alignment. The site windows are separate.
 
 | Design | Small raw | Aligned use | Aligned margin | Large raw | Large margin |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| BIN | 5,727 | 5,740 | +1,492 | 9,178 | −1,946 |
-| BIN and SD | 6,759 | 6,776 | +456 | 11,610 | −4,378 |
+| BIN | 5,748 | 5,760 | +1,472 | 9,199 | −1,967 |
+| BIN and SD | 6,780 | 6,796 | +436 | 11,631 | −4,399 |
 
 ### First version and later SD step
 
@@ -329,7 +329,7 @@ are raw, before alignment. The site windows are separate.
 | 4 | 272 | Local observers | 240 / 32 | None | 240 / 32 |
 | 5 | 1,248 | Local observers, display, heading, errors and distances | 848 / 400 | Path, trust key and TEST labels | 932 / 316 |
 | 6 | 288 | Empty | 0 / 288 | Worker and policy | 208 / 80 |
-| 8 | 1,888 | One inline controller | 1,788 / 100 | Parser | 2,248 / −360 |
+| 8 | 1,888 | One inline controller | 1,808 / 80 | Parser | 2,268 / −380 |
 
 The 460-byte parser exceeds the aligned space left beside the
 controller. No other single remaining group accommodates that parser.
@@ -358,8 +358,8 @@ section assignments remain unchanged.
 | 4 | 272 | 240 / 32 | 240 / 32 |
 | 5 | 1,248 | 1,192 / 56 | 1,228 / 20 |
 | 6 | 288 | 208 / 80 | 208 / 80 |
-| 8 | 1,888 | 1,788 / 100 | 1,788 / 100 |
-| Total | 7,232 | 6,776 / 456 | 6,776 / 456 |
+| 8 | 1,888 | 1,808 / 80 | 1,808 / 80 |
+| Total | 7,232 | 6,796 / 436 | 6,796 / 436 |
 
 Study A first. It keeps offsets and messages together and leaves a
 minimum of 32 bytes across all sections. B leaves only 20. Both depend
@@ -426,11 +426,11 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `e437e9ac4448a0727b94a3f4ea244adb38ea13fb5cbba329922e7af8cc8148d8` |
+| Integration report | `4425de6668c633e74e2fc2778cbc6ca28aa208715f0318daa162445618d6637f` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |
 | GNU MN10300 engine | `12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267` |
-| Original function | `7305eb8fe1dae2e87d0111a5d8dd59050350d4d18ea546a5c24f15361489f0b7` |
-| Inline experiment | `ce55a85a23f63f1dee90ca55e6e80de69e7789a3d14b64c9d2b438ea93b7b473` |
-| Table experiment, code only | `9b4021f2cad9d6a4b2b5b2fca4c26cbc58b379a59922cc0765a73791f9bdc012` |
+| Original function | `a8ca07ea258e4d333245c24aefc8ada9ff9d2e5148891724e1d124f58c8f6981` |
+| Inline experiment | `94c637e55700e7d152eb066b725f3c26db33855d0cd9387c8172f77bdb1f0ab3` |
+| Table experiment, code only | `735f8ca127cdec7e0ae1d6454c1c3f8163bfddb63f088e629accb120e48a858d` |

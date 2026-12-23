@@ -57,9 +57,12 @@ a touch shooting message or pending bracket lens work removes Ready and
 the green zone. **Touch AF (427 = 2)** also blocks Snap because release
 in this mode remains unverified. With Snap off and no notice, a touch
 message quietly invalidates the simulated sample. **Missing safety sample**
-models a cold start or loss of coverage. Clear it to simulate a new check,
-drain and manual clearance after competing work has ended. The desktop
-examples otherwise assume an initial sample and clearance.
+models a cold start or loss of coverage. While Off, tick it and clear it
+again. The next Fn1 press should show **Focusing**. Clearing the box
+simulates a valid sample, verified drain and fresh manual clearance.
+This also works if the first sample arrived before mounting the lens.
+After a conflict the preview assumes separate confirmation that the
+competing work has ended. The desktop examples otherwise start cleared.
 
 ## Grey presets
 
@@ -68,7 +71,11 @@ without a calibration row for that lens. Arrows and the rear dial skip
 grey entries and stop at either end. Confirming a grey entry in AF/MF
 stops Snap, closes the strip, cancels any pending check and shows
 **Unavailable**. The previously accepted distance stays stored.
-A rejected setup choice also preserves the button assignment.
+In [the settings preview](prototype/index.html), changing the distance
+to a grey row rejects the entire draft. To return both Fn buttons to
+stock, leave the distance unchanged and choose **None**. The assignment
+and **Distance scale** apply even with no lens or an unrecognised lens.
+The saved distance is preserved.
 Save 5 m on the 17 mm, switch to the 14 mm and choose **Simulate restart**.
 The mockup keeps its test record in memory across simulated restarts
 and displays 2 m. Switch back to the 17 mm to restore 5 m.
@@ -82,7 +89,8 @@ that lens only.
 **SNAP TEST** marks the status and **TEST** marks both distance controls.
 Missing SD rows stay grey. On an unsupported mounted lens, pressing
 Fn1 to enable Snap shows **Lens not supported** and leaves Snap off.
-Only **Fn1** dismisses this notice. Release it and press again to retry.
+Press **Fn1** to dismiss this notice. Fitting a supported lens also
+clears it. Snap stays off until you start it again.
 
 - **17 mm f/1.8** comes first. All seven nominal rows are simulated.
   Select **Synthetic test lens** to grey out **0.3, 0.5 and 3 m** in both
@@ -94,8 +102,8 @@ Only **Fn1** dismisses this notice. Release it and press again to retry.
 - **Lumix G 14 mm f/2.5** awaits a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
   Selecting it shows all seven presets in grey in a read-only preview.
   No strip step can change the distance. Changing lenses during a focus
-  check cancels it. Switching back to
-  the 17 mm cannot clear a warning or bring Ready back.
+  check cancels it. Switching back to the 17 mm after **Lens not
+  supported** returns to Off. It cannot restore Ready.
 
 ## What you see
 
@@ -104,8 +112,9 @@ It tests a simulated lens and retains the historical setup draft and Fn2
 cycling behaviour. The historical diagrams below illustrate those tests.
 The controller preview lacks the new strip and painted bar.
 
-**SNAP 2.0 m** is the distance you chose. **Focusing** means Snap is
-still checking it. Only **Ready** confirms it for this simulated attempt.
+**SNAP 2.0 m** is the distance you chose. Amber **Focusing** means Snap
+is still checking it. Only green **Ready** confirms it for this simulated
+attempt. A green button indicates a selection or a press.
 Switching displays alone leaves the result unchanged.
 
 ![Enlarged LCD and EVF labels for the same 2 m preset. Focusing waits for confirmation, Ready confirms this attempt and Unavailable means Snap is inactive.](assets/snap-displays.svg)

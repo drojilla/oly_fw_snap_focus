@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from snap_focus_calibration import Calibration, LensProfile, mount_profile, preset_mask, rows_for
 
-DIGEST = "eff86d9d155fa307c4d42ac36900e5ad03dc9c969b2c48faa9a72b07e0c41630"
+DIGEST = "fba9d31dca6272c34694cbb7d6c5d37ca38f2743b9c5739f520601d66720f329"
 EMPTY = frozenset()
 IDS = tuple(i.to_bytes(16, "big") for i in range(1, 6))
 PAIRS = ((300, 1), (100, 0), (200, 2), (400, 3), (500, 4), (600, 5), (700, 6))
@@ -180,7 +180,7 @@ class EvidenceTests(unittest.TestCase):
         controller = json.loads(integration.read_bytes())["offline"]["controller"]
         self.assertEqual((budget["controller"], budget["controller_sha256"]),
                          (controller["size"], controller["sha256"]))
-        self.assertEqual(budget["controller"] - budget["largest_interior"], 597)
+        self.assertEqual(budget["controller"] - budget["largest_interior"], 630)
         for i in range(2):
             self.assertEqual(budget["subtotal"][i], budget["controller"]
                              + budget["reader_estimate"][i] + budget["parser_estimate"][i])

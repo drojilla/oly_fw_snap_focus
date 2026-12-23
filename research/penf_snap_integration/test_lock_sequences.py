@@ -72,6 +72,30 @@ class LockSequences(unittest.TestCase):
         self.deliver(pair, model, key, route, seq, gen, phase)
         return faults, releases
 
+    def test_idle_coverage_gap_preserves_stock_focus_work_across_release(self):
+        from snap_focus_controller import SafetySnapshot
+
+        for route in ("other", "afl", "split", "mixed"):
+            body, session = pair = dict(fixtures(False))["off"]
+            model = Oracle("off", body.assigned, body.key_clock)
+            self.deliver(pair, model, KEY, route, 5, 5, "down")
+            for adapter in pair:
+                self.assertFalse(adapter.observe_safety(sequence=6))
+                adapter.reconcile_focus()
+                levels = (0, 0, 0)
+                sample = SafetySnapshot(adapter._mount_session, levels, levels, 0, True, True, True)
+                self.assertFalse(adapter.observe_safety(sample, sequence=7))
+            # The gap invalidates exposure knowledge. Stock still owns the up.
+            model.clock, model.slot, model.latched = 7, None, None
+            self.deliver(pair, model, KEY, route, 8, 5, "up")
+            clear(pair, 9)
+            self.assertEqual(body.trace.oracle.clear, not model.focus_pending)
+            self.assertEqual(session.controller.focus_pending, model.focus_pending)
+            for adapter in pair:
+                adapter.reconcile_focus()
+            clear(pair, 10)
+            self.assertTrue(body.trace.oracle.clear)
+
     def test_inject_at_every_lock_step(self):
         points = faults = releases = 0
         for initial, assigned, setup, base in seeds():

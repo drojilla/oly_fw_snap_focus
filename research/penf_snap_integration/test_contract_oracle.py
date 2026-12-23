@@ -526,7 +526,32 @@ def lens_histories(base):
                                   *press("DOWN", 18), *press("RIGHT", 22), *press("OK", 26)]
 
 
+def recovery_histories():
+    """Idle observations, competing work and the settings available on any mount."""
+    for state, assigned, lens, enable in product(STATES, (False, True), ("loss", "unknown"), (False, True)):
+        toggle = press("RIGHT", 14) if enable else []
+        yield (state, assigned, False), "unchanged-grey", [
+            lens, ("sample", 12, 0, 0), "open", *toggle, *press("UP", 18),
+            *press("RIGHT", 22), *press("OK", 26), *press("FN1", 30), *press("FN2", 34)]
+    for state, stamp in product(STATES, (None, 4)):
+        # C4 withdrawal must remember whether it interrupted a job.
+        yield (state, True, False), "safety-order", [
+            ("sample", stamp, 0, 0), ("sample", 5, 0, 0), "clear", *press("FN1", 14)]
+
+    base = "off", True, False
+    for prefix in (["loss", ("sample", 5, 0, 0), "remount"],
+                   [("sample", 5, 12, 0)], ["empty"], ["uncovered"],
+                   [*press("MOVIE", 5), ("sample", 9, 0, 0), "close"]):
+        yield base, "idle-recovery", [*prefix, ("sample", 12, 0, 0), "clear", *press("FN1", 14)]
+    for message in (2, 57, 58, 59):
+        yield base, "work-recovery", [("sample", 5, 0, message), ("sample", 6, 12, 0),
+                                      ("sample", 12, 0, 0), "clear", *press("FN1", 14)]
+    yield base, "lens-notice", ["unknown", ("sample", 5, 0, 0), *press("FN1", 6),
+                                "remount", ("sample", 12, 0, 0), "clear", *press("FN1", 14)]
+
+
 def histories():
+    yield from recovery_histories()
     rng = Random(SEED)
     symbols = tuple(product(KEYS, EDGES))
     starts = list(product(STATES, (False, True), (False, True)))
@@ -678,7 +703,8 @@ def histories():
 class Driver:
     """Translate wire events only. Both adapters see the same synthetic inputs."""
 
-    def __init__(self):
+    def __init__(self, *, native=False):
+        self.native = native
         here = Path(__file__).resolve().parent
         sys.path.insert(0, str(here))
         try:
@@ -715,7 +741,7 @@ class Driver:
         self.names[0x8C] = "GRIP"
 
     def start(self, state, assigned, editing):
-        b = self.body = self.Body(mode="MF", assigned=True)
+        b = self.body = self.Body(mode="MF", assigned=True, native=self.native)
         s = self.session = self.Session("MF", assigned=True)
         self.previous = {b: None, s: None}
         self.mount = b.attach(self.lens, self.table)
@@ -776,14 +802,14 @@ class Driver:
         elif event == "distance":
             b.open_distance_menu()
             s.open_distance_menu()
-        elif isinstance(event, tuple) and event[0] == "sample":
+        elif event in ("empty", "uncovered") or isinstance(event, tuple) and event[0] == "sample":
             from snap_focus_controller import SafetySnapshot
-            _, stamp, value, message, *extra = event
+            _, stamp, value, message, *extra = event if isinstance(event, tuple) else ("sample", 5, 0, 0)
             phase, generation = extra or (None, None)
             readings = (value % 3, (value // 3) % 2, value // 6)
             def observe(adapter):
-                sample = SafetySnapshot(adapter._mount_session, readings, readings, 0,
-                                        True, value < 12, True)
+                sample = None if event == "empty" else SafetySnapshot(
+                    adapter._mount_session, readings, readings, 0, event != "uncovered", value < 12, True)
                 return adapter.observe_safety(sample, sequence=stamp, generation=generation,
                                               edge=phase, message=message)
             return observe(b), observe(s)
@@ -877,6 +903,8 @@ def expected(c, event):
         c.distance_menu()
     elif event == "clock-failure":
         c.clock_failure()
+    elif event in ("empty", "uncovered"):
+        consumed = c.safety(5, 12, 0)
     elif isinstance(event, tuple) and event[0] == "sample":
         consumed = c.safety(*event[1:])
     elif event == "sd":
@@ -927,14 +955,14 @@ def compare_steps(driver, base, events):
         if actual != initial:
             raise AssertionError((name, "fixture", base, initial, actual))
     for i, event in enumerate(events):
-        reject = (isinstance(event, tuple) and event[:2] == ("OK", "down") and
-                  c.draft and DISTANCES[c.draft[1]] not in c.available)
+        grey = (isinstance(event, tuple) and event[:2] == ("OK", "down") and
+                c.draft and DISTANCES[c.draft[1]] not in c.available)
         want = expected(c, event)
         now = 12 + i
         previous = driver.body.store.record
         routes = driver.send(event, now)
-        if reject and driver.body.store.record != previous:
-            raise AssertionError("Rejected setup changed stored bytes")
+        if grey and driver.body.store.record != previous:
+            raise AssertionError("Setup with a grey row changed stored bytes")
         yield want, tuple(driver.observe(routes, now))
 
 
@@ -1063,7 +1091,10 @@ class Differential(unittest.TestCase):
                           coverage["reject-grey"], coverage["profile"]), (57, 57, 18, 18, 9))
         self.assertEqual((coverage["cold"], coverage["restore"], coverage["grey-assignment"],
                           coverage["refusal"]), (4, 6, 18, 20))
-        self.assertEqual((sum(coverage.values()), steps), (76725, 324592))
+        self.assertEqual((coverage["unchanged-grey"], coverage["idle-recovery"],
+                          coverage["work-recovery"], coverage["lens-notice"]), (24, 5, 4, 1))
+        self.assertEqual(coverage["safety-order"], 6)
+        self.assertEqual((sum(coverage.values()), steps), (76765, 325321))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

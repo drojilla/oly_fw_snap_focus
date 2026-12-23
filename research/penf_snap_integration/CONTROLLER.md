@@ -11,7 +11,7 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 2,485 bytes regardless of the event. The
+The output is 2,518 bytes regardless of the event. The
 [manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
@@ -186,6 +186,8 @@ the isolated ABI after input validation and the independent expectations.
 * **C4.** A malformed, missing, stale or tied stamp, wrong generation
   or explicit phase triggers full rejection even while idle. Keep the
   clock, clear claims and drafts, latch Unavailable and retain hazards.
+  Deliver the unusable observation to the controller before discarding
+  the attempt so that interrupted work still needs reconciliation.
   A release, setting change or count zero cannot certify drain. After a
   possible focus conflict require verified drain, separate FOCUS_CLEAR,
   fresh manual clearance, explicit restart and new position evidence.
@@ -211,6 +213,15 @@ Ordered escaped work, an undrained sample and messages 57–59 or 69
 invalidate the levels and clearance silently while Off with no attempt
 or refusal on screen. An active attempt or a visible refusal becomes
 Unavailable. Possible competing focus work still requires reconciliation.
+An empty or uncovered sample while idle, including a reading before
+mount or during a mode transition, leaves `focus_pending` unchanged.
+After settling in photo mode, supply a valid drained sample on the
+current mount and then fresh manual clearance. Fn1 can now start if
+no conflict was pending. A lost sample during an attempt, escaped work
+or a 57–59 message sets the conflict flag. An earlier AFL also survives
+the gap. A snapshot lacking drain evidence carries unknown levels.
+Report known escaped work separately with value 2. Only an ordered
+FOCUS_CLEAR after a valid sample can clear the conflict.
 Status 69 alone invalidates evidence without asserting a new conflict.
 Malformed input always follows C4.
 
@@ -379,15 +390,18 @@ No START or DISABLE reaches the controller for that step.
 Fn2, OK, MENU and the shutter close it. The simulated stock AF/MF row
 (`distance`) previews a cursor, applies on OK and cancels on MENU.
 Both show all seven positions. A grey selection leaves the last accepted
-preference and store intact and cannot start focus. This includes
-setup OK even with Snap disabled. Validate the distance before changing
-the assignment. A grey confirmation changes neither field nor the store.
+preference and store intact and cannot start focus. A setup change
+to a grey distance rejects the whole draft even with Snap disabled.
+An unchanged grey distance allows OK to apply the assignment without
+writing the store or consuming a deferred restore. The preview also
+applies the scale indicator. An attempt to enable that row still fails.
 On restart the host selects the 2 m default and retains the exact saved
 preference, including infinity, across any number of unsupported or
 partial mounts. Consume it only when a matching row is applied or an
 accepted distance supersedes it. The isolated controller never reads
 preferences. An unrecognised mounted lens shows **Lens not supported**
-on Fn1. The source flag `sd` (event 72, state 96) identifies the
+on Fn1. A supported remount clears this notice to Off. The source
+flag `sd` (event 72, state 96) identifies the
 selected table. Show **SNAP TEST** throughout SD status and **TEST**
 in both editors. Changing the source retires the old selection. A failed clock check or any
 other withdrawal closes the strip, AF/MF editor or setup draft. New
@@ -919,9 +933,11 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 652 scenarios contain 8,923 events. The 63 safety histories cover
+The 661 scenarios contain 9,002 events. The 72 safety histories cover
 all 12 combinations of 427, 605 and 864, missing evidence, grey
-confirmations, touch messages and unordered notifications. The 28 availability cases
+confirmations, touch messages and unordered notifications. Five idle
+gaps recover without FOCUS_CLEAR. Four explicit work notices still
+block a new attempt after a gap until reconciliation. The 28 availability cases
 cross all seven distances with an invalid mask, a missing bit, a single
 eligible bit or no bits. The 19 `callback_checks` histories
 cover missing, late and tied deliveries with and without producer evidence. After
