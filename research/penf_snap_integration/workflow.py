@@ -19,7 +19,7 @@ def read_profiles(data):
     if spec["scope"] != "PEN-F E122 3101 synthetic test rows":
         raise ValueError("Wrong lens fixture scope")
     return tuple(LensProfile(lens["identity"], tuple(
-        Calibration(lens["identity"], row["preset_mm"], row["pulse"], 0)
+        Calibration(lens["identity"], row["preset_mm"], row["pulse"], row.get("tolerance", 0))
         for row in lens["rows"]), lens["minimum_mm"], lens.get("source", "BIN")) for lens in spec["lenses"])
 
 

@@ -225,9 +225,9 @@ class Body(LockInputs):
         if not self.photo_available or self.locks.fault:
             return
         profile = self.profiles.get(self.distance)
-        # One pulse and 100 ticks are synthetic test choices. A real adapter
-        # would require separate evidence for both values.
-        self.trace.begin(self.distance, value=int(fn1), deadline=self.trace.now + 101, tolerance=1,
+        # The synthetic 100-tick deadline is independent of the row window.
+        self.trace.begin(self.distance, value=int(fn1), deadline=self.trace.now + 101,
+                         tolerance=profile.observed_deviation if profile else 0,
                          calibration_session=self.trace.oracle.session if profile else 0,
                          target=profile.nominal_pulse if profile else 0)
         if self.status == "pending":

@@ -198,7 +198,7 @@ class A3PreparationTests(unittest.TestCase):
         calibration = Calibration("fixture", 300, 120, 1)
         for value in (0, 65535):
             _, target = self.prepare(calibration, tolerance=value)
-            self.assertEqual(target.tolerance, value)
+            self.assertEqual(target.tolerance, min(value, 1))
         for value in (-1, 65536, 0xFFFFFFFF, 1 << 32, False, 1.0, float("inf"), None):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
@@ -206,10 +206,10 @@ class A3PreparationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     replace(target, tolerance=value)
 
-    def test_uses_calibrated_pulses_and_explicit_tolerance(self):
+    def test_caller_cannot_widen_the_calibrated_window(self):
         encoded, target = self.prepare(Calibration("fixture", 300, 120, 1))
         self.assertEqual(0x003C, encoded)
-        self.assertEqual(Target("session-1", 4, 120, 3, 200, 10), target)
+        self.assertEqual(Target("session-1", 4, 120, 1, 200, 10), target)
         transfer = target.transfer_completed(0, 11)
         query = target.bind_query(transfer, 13)
         observation = query.response_copied(14, 4, 120)

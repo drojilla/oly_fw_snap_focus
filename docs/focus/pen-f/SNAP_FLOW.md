@@ -107,7 +107,14 @@ and leaves Snap off.
 Press **Fn1** to dismiss this notice. Fitting a supported lens also
 clears it. Snap stays off until you start it again.
 
-With **17 mm · damaged SD**, a duplicate 0.3 m entry invalidates the
+Both mockups simulate the file decision without reading a card. Snap v1
+assumes the owner's card. CRC detects accidental corruption only and
+does not protect against tampering. With **17 mm · bad SD file**, the
+whole file is ignored. Fn1 starts from the built-in profile with plain
+**SNAP**. With **SD only · bad SD file**, there is no built-in profile
+and Fn1 shows **Lens not supported**.
+
+With **17 mm · malformed SD row**, a duplicate 0.3 m entry invalidates the
 profile even though both copies fall below the minimum. All distances
 stay grey and Fn1 shows **Lens not supported**. Fix or remove that
 profile to use Snap with this lens again.

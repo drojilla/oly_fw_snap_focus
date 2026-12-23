@@ -7,7 +7,7 @@ import unittest
 
 from body import Body, DistanceStore
 from button_oracle import DISTANCES, Oracle
-from calibration_loading.file_cases import BIN_FILES, FILES, REJECTED_FILES
+from calibration_loading.file_cases import FILES, REJECTED_FILES, SD_FILES, SD_ONLY_FILES
 from controls import CHANGES, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
 from lock_checks import fixtures
 from protocol import Op
@@ -438,10 +438,10 @@ class ButtonHistories(unittest.TestCase):
         tables = file_tables(LENSES[0])
         for name, inputs in FILES.items():
             key = inputs["identity"].hex()
-            usable = None if name in REJECTED_FILES else () if name in BIN_FILES else (2000,)
+            usable = None if name in REJECTED_FILES else (2000,) if name in SD_FILES else ()
             for table in (tables[name], tables[name][::-1]):
-                with self.subTest(case=name, first=table[0].source):
-                    self.check_fn1_mount(key, table, usable, True)
+                with self.subTest(case=name, first=table[0].source if table else None):
+                    self.check_fn1_mount(key, table, usable, name not in SD_ONLY_FILES)
 
     def check_fn1_mount(self, key, table, usable, has_bin):
         b, s = pair = Body(assigned=True), SnapFocusSession("S-AF", assigned=True)

@@ -1,20 +1,36 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **76,965 histories and 328,527 steps per adapter**. The oracle derives
+in **77,043 histories and 329,749 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
 
+## Round forty-four
+
+The [75 synthetic file cases](../penf_snap_focus/calibration_loading/file_cases.py)
+and eight direct SD fixtures run from Off, Pending and Ready. This gives
+249 histories and 3,901 steps per adapter. AEL spans the mount and AFL
+follows Fn1. The oracle uses the expected availability and source for
+each case independently of the parser. The [button tests](test_button_ownership.py)
+also check the displayed label, status and confirmation in both table orders.
+
+- The same 22 file-level faults yield plain SNAP with BIN and **Lens
+  not supported** without it. Five further controls retain BIN.
+- Eight damaged matches, three invalid mounted identities and six
+  invalid BIN inventories with and without a file disable both sources.
+- Three SD selections expose 2 m alone, including damage before or
+  after the match in another lens's record.
+
+The [five-way replay](readiness/PLAN.md#round-forty-four) separately
+checks pulse tolerances and command completion.
+
 ## Round forty-three
 
-The [synthetic file cases](../penf_snap_focus/calibration_loading/file_cases.py)
-specify 43 refusals, five BIN results and one SD result independently
-of the parser. The [driver](readiness/adapter_inputs.py) passes the
-bytes and an explicit trust decision to `sd_profile` and offers the
-result with a complete BIN table for the same key. The oracle gets
-the expected distances or a rejection, never the parser output.
+At `0883919` the earlier file policy specified 43 refusals, five BIN
+results and one SD result independently of the parser. The driver
+offered the file result with a complete BIN table for the same key.
 
 Starting from Off, Pending and Ready adds 147 histories and 2,303 steps
 per adapter. Hold AEL over the mount, release it, supply a clean sample

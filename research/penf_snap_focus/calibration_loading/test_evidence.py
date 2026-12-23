@@ -7,29 +7,28 @@ from pathlib import Path
 import sys
 import unittest
 
-from calibration_file import MAX_BYTES, PRESETS_MM, RECORD, REJECTED, sd_profile, select
-from file_cases import BIN_FILES, FILES, IDS, PAIRS, REJECTED_FILES, case, fixture, record
-
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from calibration_loading.calibration_file import MAX_BYTES, PRESETS_MM, RECORD, REJECTED, sd_profile, select
+from calibration_loading.file_cases import (BIN_FILES, FILES, IDS, PAIRS, REJECTED_FILES, SD_ONLY_FILES,
+                                            case, fixture, record)
 from snap_focus_calibration import Calibration, LensProfile, mount_profile, preset_mask, rows_for
 
-DIGEST = "fba9d31dca6272c34694cbb7d6c5d37ca38f2743b9c5739f520601d66720f329"
+DIGEST = "76f98b0f2ff58c6895e95a9f23704d0ef3f8c913c331f056a6f4e9327e1c87b2"
 EMPTY = frozenset()
 
 
 def candidate(data, identity=IDS[0], builtins=EMPTY):
-    # Structural tests supply a positive trust decision independently.
-    return select(data, identity, firmware_ids=builtins, verify=lambda *_: True)
+    return select(data, identity, firmware_ids=builtins)
 
 
 class FileTests(unittest.TestCase):
     def test_sizes_and_order(self):
         self.assertEqual(PRESETS_MM, (300, 500, 1000, 2000, 3000, 5000, None))
-        self.assertEqual((RECORD.size, MAX_BYTES), (44, 256))
+        self.assertEqual((RECORD.size, MAX_BYTES), (44, 192))
         for count in range(1, 5):
             data = fixture(*(record(i) for i in IDS[:count]))
-            self.assertEqual(len(data), 80 + count * 44)
+            self.assertEqual(len(data), 16 + count * 44)
             for identity in IDS[:count]:
                 self.assertEqual(candidate(data, identity), PAIRS)
             self.assertIsNone(candidate(data, IDS[count]))
@@ -37,16 +36,16 @@ class FileTests(unittest.TestCase):
     def test_framing_and_corruption(self):
         data = fixture(*(record(i) for i in IDS[:4]))
         for end in range(len(data)):
-            self.assertIs(candidate(data[:end]), REJECTED)
-        for pos in range(len(data) - 64):
+            self.assertIsNone(candidate(data[:end]))
+        for pos in range(len(data)):
             changed = bytearray(data)
             changed[pos] ^= 1
-            self.assertIs(candidate(bytes(changed)), REJECTED)
+            self.assertIsNone(candidate(bytes(changed)))
         for bad in (bytearray(data), data + b"x", fixture(), fixture(*map(record, IDS))):
-            self.assertIs(candidate(bad), REJECTED)
-        for fields in (dict(version=1), dict(version=2), dict(version=4), dict(magic=b"snap"),
+            self.assertIsNone(candidate(bad))
+        for fields in (dict(version=1), dict(version=2), dict(version=3), dict(magic=b"snap"),
                        dict(model=121), dict(build=3100), dict(count=2), dict(size=125)):
-            self.assertIs(candidate(fixture(record(IDS[0]), **fields)), REJECTED)
+            self.assertIsNone(candidate(fixture(record(IDS[0]), **fields)))
 
     def test_file_outcomes_survive_mount_in_either_order(self):
         other = IDS[-1].hex()
@@ -61,6 +60,10 @@ class FileTests(unittest.TestCase):
                     self.assertIs(slots, REJECTED)
                     self.assertEqual(sd.lens_id, key)
                     expected = None, {}
+                elif reason in SD_ONLY_FILES:
+                    self.assertIsNone(slots)
+                    self.assertIsNone(sd)
+                    expected = None, {}
                 elif reason in BIN_FILES:
                     if reason in ("file-empty-record", "file-filtered-record"):
                         self.assertEqual(len(slots), 7)
@@ -71,7 +74,9 @@ class FileTests(unittest.TestCase):
                     expected = "BIN", {2000: builtin.rows[0]}
                 else:
                     expected = "SD", {2000: Calibration(key, 2000, 300, 0)}
-                table = (builtin, second) if sd is None else (builtin, second, sd)
+                table = (second,) if reason in SD_ONLY_FILES else (builtin, second)
+                if sd is not None:
+                    table += (sd,)
                 for order in (table, table[::-1]):
                     self.assertEqual(mount_profile(key, order), expected)
                     self.assertEqual(mount_profile(other, order), ("BIN", {2000: second.rows[0]}))
@@ -79,7 +84,7 @@ class FileTests(unittest.TestCase):
     def test_unkeyable_identity_stops_before_mount(self):
         for invalid in (None, IDS[0].hex(), bytearray(IDS[0])):
             with self.assertRaises(ValueError):
-                sd_profile(fixture(record(IDS[0])), invalid, firmware_ids=EMPTY, verify=lambda *_: True)
+                sd_profile(fixture(record(IDS[0])), invalid, firmware_ids=EMPTY)
 
     def test_absence_survives_selection_and_mount(self):
         # A synthetic 45 mm-like fixture without 0.3 m. No physical ID or minimum.
@@ -101,12 +106,14 @@ class FileTests(unittest.TestCase):
                          (None, (1, 1), None) + PAIRS[3:])
         for bad in ((0, 1), (2, 0), (65535, 65535)):
             rows = record(IDS[1], partial[:2] + (bad,) + partial[3:])
-            self.assertIs(candidate(fixture(record(IDS[0]), rows)), REJECTED)
+            data = fixture(record(IDS[0]), rows)
+            self.assertEqual(candidate(data), PAIRS)
+            self.assertIs(candidate(data, IDS[1]), REJECTED)
 
-    def test_sd_overrides_bin_but_duplicate_sd_identities_fail(self):
+    def test_sd_overrides_bin_only_with_a_valid_directory(self):
         a, b = map(record, IDS[:2])
         for rows in ((a, a), (b, a), (record(bytes(16)), a), (a, record(b"\xff" * 16))):
-            self.assertIs(candidate(fixture(*rows)), REJECTED)
+            self.assertIsNone(candidate(fixture(*rows)))
         data = fixture(a, b)
         for identity in IDS[:2]:
             self.assertEqual(candidate(data, identity, frozenset([IDS[0]])), PAIRS)
@@ -123,9 +130,7 @@ class FileTests(unittest.TestCase):
                     LensProfile(other, (Calibration(other, 300, 2, 0),)))
         data = fixture(record(IDS[0], ((0, 0), *PAIRS[1:])))
         ids = frozenset(IDS[:2])
-        unverified = sd_profile(data, IDS[0], firmware_ids=ids)
-        self.assertEqual(mount_profile(first, (*builtins, unverified)), (None, {}))
-        sd = sd_profile(data, IDS[0], firmware_ids=ids, verify=lambda *_: True)
+        sd = sd_profile(data, IDS[0], firmware_ids=ids)
         for table in ((*builtins, sd), (sd, *builtins)):
             source, rows = mount_profile(first, table)
             self.assertEqual((source, preset_mask(rows), rows[2000].nominal_pulse), ("SD", 126, 400))
@@ -146,7 +151,7 @@ class FileTests(unittest.TestCase):
             pairs = PAIRS[:count] + ((0, 0),) * (7 - count)
             data = fixture(record(IDS[0], pairs), record(IDS[1]))
             sd = sd_profile(data, IDS[0], firmware_ids=frozenset([IDS[0]]),
-                            verify=lambda *_: True, minimum_mm=1000)
+                            minimum_mm=1000)
             self.assertEqual(len(sd.rows), count)
             self.assertEqual(candidate(data, IDS[1]), PAIRS)
             for table in ((builtin, sd), (sd, builtin)):
@@ -181,10 +186,13 @@ class FileTests(unittest.TestCase):
             sd = LensProfile(key, invalid, source="SD")
             self.assertEqual(mount_profile(key, (builtin, sd)), (None, {}))
 
-    def test_all_seven_windows_and_every_record(self):
+    def test_all_seven_windows_of_the_matching_record(self):
         for bad_pair in ((0, 1), (65535, 1), (200, 0), (203, 1), (101, 1), (500, 65535)):
             bad = record(IDS[1], (bad_pair,) + PAIRS[1:])
-            self.assertIs(candidate(fixture(record(IDS[0]), bad)), REJECTED)
+            data = fixture(record(IDS[0]), bad)
+            self.assertEqual(candidate(data), PAIRS)
+            self.assertIs(candidate(data, IDS[1]), REJECTED)
+            self.assertIsNone(candidate(data, IDS[2]))
         edge = ((65535, 0), (1, 0)) + PAIRS[2:]
         self.assertEqual(candidate(fixture(record(IDS[0], edge))), edge)
 
@@ -213,23 +221,11 @@ class FileTests(unittest.TestCase):
             usable = mask & 0x7c
             self.assertEqual((source, preset_mask(rows)), ("SD", usable) if usable else ("BIN", 8), mask)
 
-    def test_no_trust_by_default(self):
-        data = fixture(record(IDS[0]))
-        self.assertIs(select(data, IDS[0], firmware_ids=EMPTY), REJECTED)
-
-        def failure(*_):
-            raise RuntimeError("No trust service")
-
-        for check in (failure, lambda *_: 1, lambda *_: False):
-            self.assertIs(select(data, IDS[0], firmware_ids=EMPTY, verify=check), REJECTED)
-        calls = []
-
-        def accept(body, signature):
-            calls.append((body, signature))
-            return True
-
-        self.assertEqual(select(data, IDS[0], firmware_ids=EMPTY, verify=accept), PAIRS)
-        self.assertEqual(calls, [(data[:-64], data[-64:])])
+    def test_invalid_bin_inventory_blocks_even_an_absent_or_damaged_file(self):
+        for inputs in REJECTED_FILES.values():
+            if inputs["data"] is None:
+                for data in (None, b"", fixture(record(IDS[1])), fixture(record(IDS[2]))):
+                    self.assertIs(select(**{**inputs, "data": data}), REJECTED)
 
 
 class EvidenceTests(unittest.TestCase):
@@ -268,7 +264,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.data["free_bytes_proven"], 0)
         budget = self.data["budget"]
         self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
-        integration = HERE.parents[1] / "penf_snap_integration" / "integration-evidence.json"
+        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r44.json"
         controller = json.loads(integration.read_bytes())["offline"]["controller"]
         self.assertEqual((budget["controller"], budget["controller_sha256"]),
                          (controller["size"], controller["sha256"]))

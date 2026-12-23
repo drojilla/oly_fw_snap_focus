@@ -49,7 +49,8 @@ The planned 17 mm version keeps its calibration table inside the firmware.
 - [x] Compare persistent settings with runtime SD loading. Stock uses Mode key `0x83b4`. The SD path still needs proof of the actual copy length.
 - [x] Study [stock code space](research/penf_snap_integration/code_space/README.md) for Snap without HSL.
 - [ ] Qualify stock section ownership, actual adapter sizes, guards, stack and volatile RAM before placement.
-- [ ] Qualify [SD calibration staging](research/penf_snap_focus/calibration_loading/README.md) for later lenses, including identity, trust, card changes and code space.
+- [ ] Qualify [SD calibration staging](research/penf_snap_focus/calibration_loading/README.md) for later lenses, including identity, CRC, transfer length, card changes and code space.
+- [ ] For v2, restore SD profile signature verification if a suitable stock verifier is found or enough code space becomes available. [Snap v1](research/penf_snap_integration/PLAN.md#round-forty-four-digest-changes) assumes the owner's card and detects accidental corruption only.
 
 ## Additional lenses after the 17 mm passes on camera
 

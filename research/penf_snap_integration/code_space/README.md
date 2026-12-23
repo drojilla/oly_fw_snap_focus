@@ -2,7 +2,7 @@
 
 **The small BIN layout leaves 1,472 bytes across seven candidate
 interiors. The owner selected SD option A on 2026-12-23.** It leaves
-436 bytes overall and at least 32 in every nonempty section. Both
+468 bytes overall and at least 32 in every nonempty section. Both
 large estimates exceed total supply.
 
 **Zero bytes are qualified for use.** The isolated controller handles
@@ -13,7 +13,7 @@ No placement, loader or camera trial is authorised.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [round forty-one integration report](../PLAN.md#round-forty-one-digest-changes).
+replay pins the [round forty-four integration report](../PLAN.md#round-forty-four-digest-changes).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -23,7 +23,7 @@ No BIN, device access, physical test or change to stock or HSL was involved. All
 
 [The current ABI](../CONTROLLER.md) has an 80-byte input event and a
 108-byte mutable state. The original function rebuilt in memory matches
-`offline.controller` in [the integration record](../integration-evidence.json).
+`offline.controller` in [the integration record](../integration-r44.json).
 Each experiment uses the same event and state layout. The [builder](compact.py)
 replays the original dispatch, request and feedback on a fresh emitter.
 The unchanged encoding and exit path must first reproduce the original
@@ -317,7 +317,7 @@ are raw, before alignment. The site windows are separate.
 | Design | Small raw | Aligned use | Aligned margin | Large raw | Large margin |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | BIN | 5,748 | 5,760 | +1,472 | 9,199 | −1,967 |
-| BIN and SD | 6,780 | 6,796 | +436 | 11,631 | −4,399 |
+| BIN and SD | 6,748 | 6,764 | +468 | 11,599 | −4,367 |
 
 ### First version and later SD step
 
@@ -338,17 +338,20 @@ Unused interiors contribute no occupied bytes.
 | 2 | 848 | Local observers, input, guards, identity | None | 796 / 52 | 796 / 52 | 796 / 52 |
 | 3 | 1,296 | Locks, notice, descriptors, icons, messages and offsets | Replace 260 bytes of messages and offsets with 460 for parser | 1,052 / 244 | 1,052 / 244 | 1,252 / 44 |
 | 4 | 272 | Local observers | None | 240 / 32 | 240 / 32 | 240 / 32 |
-| 5 | 1,248 | Local observers, display, heading, errors and distances | Add path, trust key, TEST labels, messages and offsets | 848 / 400 | 932 / 316 | 1,192 / 56 |
+| 5 | 1,248 | Local observers, display, heading, errors and distances | Add path, TEST labels, messages and offsets | 848 / 400 | 932 / 316 | 1,160 / 88 |
 | 6 | 288 | Empty | Add worker and policy | 0 / 288 | 208 / 80 | 208 / 80 |
 | 7 | 0 | Empty load | None | 0 / 0 | 0 / 0 | 0 / 0 |
 | 8 | 1,888 | One inline controller | None | 1,808 / 80 | 2,268 / −380 | 1,808 / 80 |
-| Total | 7,232 | | | 5,760 / 1,472 | 6,796 / 436 | 6,796 / 436 |
+| Total | 7,232 | | | 5,760 / 1,472 | 6,796 / 436 | 6,764 / 468 |
 
 The [round thirty-six](../PLAN.md#round-thirty-six-digest-changes)
 figure of 456 bytes used a 1,786-byte controller, aligned to 1,788.
-The current controller takes 1,807 bytes, aligned to 1,808. Moving whole
-items preserves the current 436-byte total. The smallest margin is in
-section 4. The [negative control](test_evidence.py) restores the former
+The current controller takes 1,807 bytes, aligned to 1,808. Under the owner's
+CRC-only v1 decision, removing the 32-byte key reservation raises the
+section 5 margin from 56 to 88 bytes. The 64-byte trailer was on the
+card and never occupied code space. The maximum file shrinks from
+256 to 192 bytes within the same 512-byte scratch sector. The smallest
+section margin remains 32 bytes in section 4. The [negative control](test_evidence.py) restores the former
 SD groups in memory and rejects the 380-byte overflow in section 8.
 
 ### Detached links on GNU MN10300
@@ -367,7 +370,7 @@ UTF-16LE literals and 16-bit byte offsets relative to their string pools.
 The other items are zero-filled size reservations. This includes the
 460-byte parser, the reader and all stock adapters. BIN has 2,205 bytes
 of code and literals, 3,543 reserved bytes and 12 alignment bytes.
-SD has 2,239, 4,541 and 16 respectively. The [calibration loading
+SD has 2,239, 4,509 and 16 respectively. The [calibration loading
 study](../../penf_snap_focus/calibration_loading/README.md#space-estimate)
 uses the uncompressed controller and a separate cost model.
 
@@ -381,8 +384,8 @@ stock location. The [full differential](#what-was-measured) uses its
 original isolated mappings.
 
 These results establish the size of the fixtures. Actual adapter size,
-cross-section references, simultaneous availability, authentication,
-key provisioning, task integration and safe card handling remain open.
+cross-section references, simultaneous availability, task integration
+and safe card handling remain open.
 No bytes are qualified for use.
 
 ## Open checks
@@ -413,7 +416,7 @@ No bytes are qualified for use.
    [recovery limits](../../../docs/boot/pen-f/RECOVERY.md). Require a
    [firsthand camera report](../../../CONTRIBUTING.md#hardware-testing-for-firmware-patches).
    For the hybrid also qualify DMA bounds, EOF, card swap, removal,
-   stale replies, failure handling and the approved trust policy.
+   stale replies, file bounds, CRC and per-lens failure handling.
 
 ## Reproduction
 
@@ -464,7 +467,7 @@ GNU assembler and linker comparison remains unverified.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `2612cba588fcbf1004924de0dbededee4fbee01cc2f8b59b9229c7ff30e18def` |
+| Integration report | `06bdfc61818a3817a04de15d7cfc0cea7de0262ae14f0c207da182631a8a7594` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

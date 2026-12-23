@@ -89,12 +89,14 @@
     }
     find('run').click();
     check(!saved && find('replay').hidden && !find('manual').hidden, 'Sandbox mode');
-    lens.value = 'Damaged SD';
-    lens.onchange();
-    find('toggle').click();
-    check(out.textContent === 'SNAP 2.0 mLens not supported' && onscreen(out), 'Damaged SD refusal');
-    check(buttons.every(b => b.getAttribute('aria-disabled') === 'true'), 'Damaged SD blocks BIN');
-    for (const fixture of ['Empty SD', 'Filtered SD']) {
+    for (const value of ['Damaged SD', 'Bad file only']) {
+      lens.value = value;
+      lens.onchange();
+      find('toggle').click();
+      check(out.textContent === 'SNAP 2.0 mLens not supported' && onscreen(out), 'Unsupported lens refusal');
+      check(buttons.every(b => b.getAttribute('aria-disabled') === 'true'), 'All distances disabled');
+    }
+    for (const fixture of ['Empty SD', 'Filtered SD', 'Bad file']) {
       lens.value = fixture;
       lens.onchange();
       find('toggle').click();

@@ -192,14 +192,16 @@ lens.value='Uncalibrated';
 lens.onchange();
 find('toggle').click();
 assert.equal(state.value,'Lens not supported');
-lens.value='Damaged SD';
-lens.onchange();
-find('toggle').click();
-assert.equal(out.textContent,'SNAP 2.0 mLens not supported');
-assert.equal(find('menuSource').textContent,'');
-assert(buttons.every(button=>button.attributes['aria-disabled']==='true'));
-assert(!snapActive() && find('hold').disabled);
-for (const fixture of ['Empty SD', 'Filtered SD']) {
+for (const value of ['Damaged SD', 'Bad file only']) {
+  lens.value=value;
+  lens.onchange();
+  find('toggle').click();
+  assert.equal(out.textContent,'SNAP 2.0 mLens not supported');
+  assert.equal(find('menuSource').textContent,'');
+  assert(buttons.every(button=>button.attributes['aria-disabled']==='true'));
+  assert(!snapActive() && find('hold').disabled);
+}
+for (const fixture of ['Empty SD', 'Filtered SD', 'Bad file']) {
   lens.value=fixture;
   lens.onchange();
   assert.equal(state.value,'Off');

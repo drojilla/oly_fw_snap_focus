@@ -11,9 +11,52 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round forty-four
+
+The [replay](coverage.json) covers 5,722 histories and 60,382 events per
+path. Each virtual adapter also receives 577,922 follow-up inputs.
+All five paths agree. GNU executed 9,068 distinct calls, rejecting all
+ten live zero-ID callbacks. The GNU body also matched 320 recovery,
+editor and SD histories covering 5,181 host inputs. All sources and
+pulses are synthetic.
+
+**Selected tolerance.** The [driver](../test_readiness.py) gives both
+host APIs a five-pulse limit. The raw body looks up the selected row.
+The [generator](histories.py) independently supplies the expected
+effective window to the oracle, reference and GNU START. Compare both
+pulse and tolerance on every pending start, then compare status and
+confirmation on every delivery. The earlier one-pulse transport fixture
+now carries that tolerance explicitly. A parsed SD file can supply zero.
+
+The 54 new histories use the following rows in both BIN and a parsed
+SD file. They offer 100, 101, 104, 107, 108, 110, 112 and 113 pulses
+after an ordered ACK, stop and query. Each distance also receives 104
+after a retry. Twelve finish Ready and 42 finish Out of tolerance.
+
+| Distance | Nominal | Tolerance | Accepted samples |
+| --- | ---: | ---: | --- |
+| 1 m | 100 | 0 | 100 |
+| 2 m | 104 | 0 | 104, including after retry |
+| 3 m | 110 | 2 | 108, 110, 112 |
+
+**File decisions.** The [75 cases](../../penf_snap_focus/calibration_loading/file_cases.py)
+exercise all seven distances, yielding 192 Ready, 315 Unsupported and
+18 Unavailable results. Two further histories remount a confirmed SD
+lens with a bad CRC, with and without BIN. The old callback cannot
+confirm a fresh request. The [input comparison](../CONTRACT-ORACLE.md#round-forty-four)
+also checks how Fn1 affects AFL ownership after the mount.
+
+**Historical control.** The earlier reference used an artificial
+zero-deviation row for its one-pulse ABI test. With the new ceiling the
+old reference changed at nine steps. The [pinned replay](replay_base.py)
+now includes the original [model](base_2271631/snap_focus_model.py)
+from `2271631`. Its original reference agrees on every compatible step
+and its original Body again differs only twice. The current paths run
+in a separate interpreter from that historical comparison.
+
 ## Round forty-three
 
-The [current replay](coverage.json) covers 5,484 histories and 58,212
+The previous replay covered 5,484 histories and 58,212
 events per path. Each host receives 553,884 follow-up inputs. All five
 paths agree. GNU executed 8,894 distinct state and event pairs.
 

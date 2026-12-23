@@ -181,13 +181,15 @@ assert.deepEqual([state, selected, stripOpen, pending], ['Off', 2, false, null])
 assert(!strip.hidden && choices.every(c => c.attributes['aria-disabled'] && !c.attributes['aria-current']));
 byId('fn1').click();
 assert.equal(byId('status').textContent,'Lens not supported');
-byId('lens').onchange({target:{value:'17damaged'}});
-byId('fn1').click();
-assert.equal(byId('status').textContent,'Lens not supported');
-assert.deepEqual([lens.presets.size, active(), pending], [0, false, null]);
-assert(byId('menuSource').hidden && byId('stripSource').hidden);
-assert([...choices, ...menuEntries].every(row => row.attributes['aria-disabled']));
-for (const value of ['17empty', '17filtered']) {
+for (const value of ['17damaged', 'badfileonly']) {
+  byId('lens').onchange({target:{value}});
+  byId('fn1').click();
+  assert.equal(byId('status').textContent,'Lens not supported');
+  assert.deepEqual([lens.presets.size, active(), pending], [0, false, null]);
+  assert(byId('menuSource').hidden && byId('stripSource').hidden);
+  assert([...choices, ...menuEntries].every(row => row.attributes['aria-disabled']));
+}
+for (const value of ['17empty', '17filtered', '17badfile']) {
   byId('lens').onchange({target:{value}});
   assert.equal(state,'Off');
   byId('fn1').click();

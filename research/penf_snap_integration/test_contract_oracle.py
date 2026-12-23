@@ -19,7 +19,7 @@ else:  # verify.py discovers tests directly in this directory.
     from lab_paths import add_inputs
 
 add_inputs()
-from calibration_loading.file_cases import BIN_FILES, FILES, REJECTED_FILES
+from calibration_loading.file_cases import BIN_FILES, FILES, REJECTED_FILES, SD_FILES, SD_ONLY_FILES
 
 EDGES = ("down", "repeat", "long", "up")
 STATES = ("off", "pending", "ready")
@@ -586,7 +586,7 @@ DAMAGED_SD = ("wrong-id-sd", "bad-pulse-sd", "duplicate-sd", *REJECTED_FILES)
 def sd_histories():
     """Keep AEL held across the mount, then test AFL ownership after Fn1."""
     for state, lens in product(STATES, ("empty-sd", "filtered-sd", "empty-only", "filtered-only",
-                                        "single-sd", *DAMAGED_SD, *BIN_FILES, "file-single")):
+                                        "single-sd", *DAMAGED_SD, *BIN_FILES, *SD_FILES, *SD_ONLY_FILES)):
         dismiss = [] if state == "off" else press("FN1", 14)
         yield (state, True, False), "sd-qualification", [
             ("AEL", "down", 5, 5), lens, ("AEL", "up", 6, 5), ("sample", 12, 0, 0),
@@ -952,9 +952,9 @@ def expected(c, event):
         c.lens_change(True, sd=(1000, 2000, 5000, None))
     elif event in ("empty-sd", "filtered-sd", *BIN_FILES):
         c.lens_change(True)
-    elif event in ("single-sd", "file-single"):
+    elif event in ("single-sd", *SD_FILES):
         c.lens_change(True, sd=(2000,))
-    elif event in ("empty-only", "filtered-only"):
+    elif event in ("empty-only", "filtered-only", *SD_ONLY_FILES):
         c.lens_change(True, ())
     elif event in DAMAGED_SD:
         c.lens_change(True, sd=None)
@@ -1174,8 +1174,8 @@ class Differential(unittest.TestCase):
                           coverage["work-recovery"], coverage["lens-notice"]), (24, 5, 4, 1))
         self.assertEqual(coverage["safety-order"], 6)
         self.assertEqual(coverage["idle-remount"], 4)
-        self.assertEqual(coverage["sd-qualification"], 171)
-        self.assertEqual((sum(coverage.values()), steps), (76965, 328527))
+        self.assertEqual(coverage["sd-qualification"], 249)
+        self.assertEqual((sum(coverage.values()), steps), (77043, 329749))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

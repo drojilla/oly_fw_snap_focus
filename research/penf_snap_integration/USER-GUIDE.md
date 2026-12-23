@@ -61,16 +61,24 @@ disabled. Clear **Missing safety sample** and any pending lens work,
 then select **Check sample and MF switch**. The preview simulates
 a fresh check and returns to Off. Press Fn1 to start again.
 
-**Check the profile.** A validated card profile with at least one usable
-distance replaces the entire built-in table for that lens. **SNAP TEST**
-on LCD and EVF and **TEST** in AF/MF and the strip identify the SD source.
-Missing card distances stay grey. If the card record is empty or all its
-distances fall below the lens minimum, Snap uses the built-in profile and shows
-**SNAP** without TEST. If neither source has a usable distance, Fn1 shows
-**Lens not supported**. Switching to a supported lens clears that notice
-and leaves Snap off. **A damaged SD profile disables Snap for that lens
-until you fix or remove the profile.** Fn1 shows **Lens not supported**
-even when the lens has a built-in profile.
+**Check the profile.** Snap v1 assumes you control the card. Its CRC
+detects accidental corruption only. It offers **no protection against
+tampering**. Use only profiles you prepared or obtained from a trusted
+source. A passing CRC says nothing about focus accuracy.
+
+- **SNAP TEST** on LCD and EVF and **TEST** in AF/MF and the strip mean
+  Snap is using the card profile. One usable distance replaces the entire
+  built-in table for this lens. Missing card distances stay grey.
+- **SNAP** without TEST means the built-in profile is in use during
+  focusing. Snap ignores a missing file, a bad header, size, count, CRC
+  or list of lens identities. It also uses the built-in profile if the
+  lens has no entry or every distance is absent or below the lens minimum.
+- **Lens not supported** appears on Fn1 if neither source offers a usable
+  distance. This includes a lens that depends on a damaged card file.
+  A malformed row in this lens's record in an otherwise valid file also
+  blocks the built-in profile. Fix or remove that record. A bad row for
+  another lens has no effect. Switching to a supported lens clears the
+  notice and leaves Snap off.
 
 Setup, AF/MF, Fn2 and restart never adopt or save a grey distance.
 Changing the setup distance to a grey entry stops
@@ -92,8 +100,10 @@ choose **M.Zuiko Digital 17 mm f/1.8 · SD test profile** and press Fn1.
 Look for **SNAP TEST** and seven simulated positions. Turn Snap off,
 choose **17 mm · empty SD** or **17 mm · SD below minimum** and press
 Fn1 again. All seven built-in positions are available under **SNAP**.
-Turn Snap off and choose **17 mm · damaged SD**. All seven positions
-are grey. The preview uses synthetic profiles and reads no card.
+Try **17 mm · bad SD file** for the same built-in result. With **SD only ·
+bad SD file** or **17 mm · malformed SD row**, Fn1 shows **Lens not
+supported** and all seven positions are grey. The preview uses synthetic
+profiles and reads no card.
 
 **Try the lens selector.** The first-generation 17 mm f/1.8 has seven
 [simulated rows](nominal-presets.json). No distance has passed optical
@@ -110,6 +120,10 @@ The 45 mm f/1.8 and 25 mm f/1.8 also await testing.
 ## How the offline lab differs
 
 The [controller preview](README.md#lcd-and-evf) uses simulated evidence.
+**Ready** requires a fresh position reading within the tolerance for
+the selected distance. Zero tolerance requires an exact match. For
+example, if the 1 m row requires exactly 100 pulses, a reading of
+104 pulses cannot confirm 1 m even if it matches the 2 m row.
 Ready applies only to the current attempt. If it disappears, check focus
 yourself or start Snap again and wait for fresh confirmation.
 

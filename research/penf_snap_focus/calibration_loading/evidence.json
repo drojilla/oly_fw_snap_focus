@@ -15,7 +15,7 @@
     "controller": 2518,
     "controller_sha256": "a8ca07ea258e4d333245c24aefc8ada9ff9d2e5148891724e1d124f58c8f6981",
     "largest_interior": 1888,
-    "max_file": 256,
+    "max_file": 192,
     "parser_estimate": [
       452,
       1082

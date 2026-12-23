@@ -16,6 +16,7 @@ MODULES = {
     "reference": "85c277c39c3077a421b939c3fa9b589be457965d15d98df29b58283d87c70c1f",
     "traces": "ff6d909769fec14195a1d147fd57d8178e2d4a4111ce5c634de9069ddd915ad4",
     "snap_focus_controller": "b11b50888b4628db3db282e019f25c80a2d927783d3b8e3ed2327c20431643c3",
+    "snap_focus_model": "1c2292fcea874db39eebe43e550ae92197a94a6182c32eba0a5ec2b5d3b080bf",
     "snap_focus_locks": "46a25a6bc41d3c1070ae55a57035d78fbd6acb6e08d1d1aeb17fc1ff451ce016",
     "snap_focus_session": "dd2aa484311a44622039b39cdbaecab6745ca20172b52538e24fc354bab5b3ce",
 }

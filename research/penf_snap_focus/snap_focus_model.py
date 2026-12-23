@@ -76,8 +76,12 @@ def prepare_a3(lens_id, lens_session, request_id, distance_mm, calibration, *,
         raise ValueError("A3 requires calibration for the active lens and selected preset")
     if not valid_time(now) or not valid_time(deadline) or deadline <= now:
         raise ValueError("A3 requires a finite clock and an open deadline")
+    # Validate before clamping. An invalid caller limit must fail even
+    # when the selected row would reduce it to a valid pulse count.
+    if not valid_pulse(tolerance):
+        raise ValueError("Tolerance must be an unsigned 16-bit pulse count")
     target = Target(lens_session, request_id, calibration.nominal_pulse,
-                    tolerance, deadline, submitted_sequence)
+                    min(tolerance, calibration.observed_deviation), deadline, submitted_sequence)
     return encoded, target
 
 

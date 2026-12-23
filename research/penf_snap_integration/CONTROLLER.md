@@ -12,7 +12,7 @@ order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
 The output is 2,518 bytes regardless of the event. The
-[manifest](integration-evidence.json) pins its SHA-256. No cross-assembler
+[manifest](integration-r44.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
@@ -359,6 +359,12 @@ An adapter must supply a verified identity and travel range. Their
 [physical mapping for the 17 mm](../penf_snap_focus/PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
 remains open. The lab injects symbolic identities only.
 
+The [host file selector](../penf_snap_focus/calibration_loading/README.md#file-proposal-and-failure-policy)
+requires a valid mount and BIN inventory even if no SD file is present.
+It ignores file-level damage including a failed CRC or invalid identity
+directory. Only a malformed matching record in an otherwise valid
+file vetoes BIN. A different lens's rows never decide this mount.
+
 At each mount [mount_profile](../penf_snap_focus/snap_focus_calibration.py)
 checks SD first for the exact identity. A mismatched identity, invalid
 row or duplicate distance anywhere in the matching SD record disables
@@ -429,6 +435,16 @@ The controller never interprets diagnostic text. The application must
 supply the observed reply, identity, exact copy count and event order.
 Supplying these in synthetic traces does not establish how to acquire
 them on a body.
+
+The adapter takes both the pulse and the inclusive tolerance from the
+selected BIN or SD row. The host stores that limit in
+`Calibration.observed_deviation`. The console JSON defaults a missing
+`tolerance` to zero. A valid caller limit may narrow this window.
+[Preparation](../penf_snap_focus/snap_focus_model.py) validates both
+limits before taking the smaller. An omitted session limit uses the
+row. Invalid explicit inputs fail closed. START carries the effective
+limit to the reference and the GNU routine. Neither has a second
+copy of the profile. A retry preserves the same limit and deadline.
 
 The Python target and the native controller both require an integer
 tolerance of 0 through 65,535 pulses. A rejected START cancels any

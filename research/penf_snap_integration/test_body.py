@@ -230,9 +230,10 @@ class LensSafety(unittest.TestCase):
         self.assertIsNone(LENSES[0].minimum_mm)
         spec = json.loads(Path(__file__).with_name("nominal-presets.json").read_bytes())
         spec["lenses"].append(dict(identity="synthetic-partial", minimum_mm=500,
-                                  rows=[dict(preset_mm=300, pulse=4), dict(preset_mm=500, pulse=0),
+                                  rows=[dict(preset_mm=300, pulse=4), dict(preset_mm=500, pulse=0, tolerance=3),
                                         dict(preset_mm=None, pulse=65535)]))
         table = read_profiles(json.dumps(spec))
+        self.assertEqual(table[-1].rows[1].observed_deviation, 3)
         for name, usable in ((SUPPORTED, set(PULSES)), ("synthetic-partial", {500, None}),
                              ("unidentified", set()), (SUPPORTED + " ", set()), (None, set())):
             b, s = Body(), SnapFocusSession("S-AF")
@@ -245,6 +246,26 @@ class LensSafety(unittest.TestCase):
             b.attach("synthetic-partial", profiles)
             s.observe_lens("synthetic-partial", profiles, remount=True)
             self.assertFalse(any(b.availability) or any(s.availability))
+
+    def test_session_can_narrow_but_never_widen_a_mounted_row(self):
+        for source in ("BIN", "SD"):
+            row = replace(PROFILES[3], observed_deviation=2)
+            profile = replace(LENSES[0], rows=(row,), source=source)
+            for args, limit in (({}, 2), ({"tolerance": 0}, 0), ({"tolerance": 1}, 1),
+                                ({"tolerance": 5}, 2), ({"tolerance": False}, None),
+                                ({"tolerance": None}, None), ({"tolerance": 65536}, None)):
+                with self.subTest(source=source, **args):
+                    session = SnapFocusSession("S-AF", assigned=True)
+                    mount = session.observe_lens(SUPPORTED, (profile,))
+                    drained_off(session)
+                    session.manual_switch(mount, 1, False)
+                    result = session.key_event(KEYS["CUSTOM_KEY"][1], sequence=2, generation=2,
+                                               now=2, deadline=100, **args)
+                    if limit is None:
+                        self.assertIsNone(result)
+                        self.assertEqual((session.notice, session.active), ("unavailable", False))
+                    else:
+                        self.assertEqual(result[1].tolerance, limit)
 
     def test_same_identity_replacement_retires_confirmed_rows(self):
         from lock_checks import fixtures

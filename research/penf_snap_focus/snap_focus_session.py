@@ -220,7 +220,7 @@ class SnapFocusSession(LockInputs):
             self.manual = None
             self._manual_sequence = self._key_clock
 
-    def key_event(self, event, *, now, deadline, sequence=None, calibration=..., tolerance=None,
+    def key_event(self, event, *, now, deadline, sequence=None, calibration=..., tolerance=...,
                   binding=None, generation=None, edge=None, ui_ms=..., focus_neutral=None, delta=None,
                   controller_sequence=...):
         """Record ownership in last_consumed and return a modeled request, if any."""
@@ -290,6 +290,10 @@ class SnapFocusSession(LockInputs):
         if profile and calibration is not ... and calibration != profile:
             self.notice = "unavailable"
             return None
+        # With no caller limit, use the mounted row. prepare_a3 also
+        # enforces the row ceiling on explicit limits.
+        if tolerance is ... and profile:
+            tolerance = profile.observed_deviation
         try:
             request = self.controller.begin(
                 self.distance, profile, tolerance=tolerance, now=now, fn1=event == FN1_PRESS,

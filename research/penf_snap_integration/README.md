@@ -129,10 +129,13 @@ to Focus error, Timed out and Out of tolerance and isolates manual
 notices from replay. Both pages model a missing input ID separately
 from missing safety readings. A damaged SD record blocks both sources
 for the affected lens.
-The current Git blob is `ed0709b24d7a0efef5a30b57dce2a2948d00d008`.
+[Round forty-four](PLAN.md#round-forty-four-digest-changes) models the
+separate case of an ignored SD file with and without a built-in table.
+The pages simulate the outcome without reading a file.
+The current Git blob is `940b8bbb7f10a714bf776f33a21456c05d3dd3fa`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`dcd8f604ca5de1e30bac459e39e378b4590bf19c7b5d685d8332a3e818e5b5be`.
+`f718cb2ec4da0e81e545a18bd0dd07ab7532e81d48e86fb5ccee441ec2ad1c02`.
 No Git object lookup or network access is required.
 
 Check the 62 embedded frames with
@@ -163,11 +166,11 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 255 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 257 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,484 histories and 58,212 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,722 histories and 60,382 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
@@ -178,8 +181,9 @@ harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
-The [integration manifest](integration-evidence.json) records the exact
-source revisions by hash. Keep Python assertions enabled.
+The [current manifest](integration-r44.json) records the exact source
+revisions by hash. The [earlier report](integration-evidence.json) is
+retained for comparison. Keep Python assertions enabled.
 
 Use [`--report` with an unused path](PLAN.md#reproduce-the-current-report)
 to save a verified subset or the full comparison in `generated/`.

@@ -6,7 +6,7 @@ import unittest
 
 from controls import KEYS, MOVIE_PRESS, MOVIE_RELEASE
 from lock_checks import fixtures
-from calibration_loading.file_cases import BIN_FILES, FILES
+from calibration_loading.file_cases import BIN_FILES, FILES, SD_FILES
 from lock_oracle import Oracle
 from protocol import Op
 from readiness.adapter_inputs import check_adapters, sd_tables
@@ -87,7 +87,7 @@ class LockSequences(unittest.TestCase):
             clear(pair, 4)
             for seq, phase in ((5, "down"), (6, "up")):
                 self.assertTrue(send(pair, "CUSTOM_KEY", seq, 5, phase, profiles=None))
-            accepted = lens in ("empty-sd", "filtered-sd", "single-sd", "file-single", *BIN_FILES)
+            accepted = lens in ("empty-sd", "filtered-sd", "single-sd", *SD_FILES, *BIN_FILES)
             status = "pending" if accepted else "unsupported"
             for route in ("hold", "toggle", "afl", "split"):
                 with self.subTest(lens=lens, route=route):

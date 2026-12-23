@@ -295,7 +295,9 @@
         <option value="17sd">M.Zuiko Digital 17 mm f/1.8 · SD test profile</option>
         <option value="17empty">17 mm · empty SD</option>
         <option value="17filtered">17 mm · SD below minimum</option>
-        <option value="17damaged">17 mm · damaged SD</option>
+        <option value="17badfile">17 mm · bad SD file</option>
+        <option value="badfileonly">SD only · bad SD file</option>
+        <option value="17damaged">17 mm · malformed SD row</option>
         <option value="partial">Synthetic test lens · SD override</option>
         <option value="14">Panasonic Lumix G 14 mm f/2.5</option>
       </select>
@@ -484,6 +486,9 @@ const lenses = {
   "17sd": profile17(distances),
   "17empty": profile17([]),
   "17filtered": profile17([0.3, 0.5], syntheticMinimum),
+  // File-level faults supply no SD records to either mount.
+  "17badfile": { ...profile17(), ignored: true },
+  badfileonly: { presets: new Set(), ignored: true, apertures: apertures17 },
   "17damaged": profile17([0.3, 0.3, 2], syntheticMinimum),
   partial: profile17(distances.filter(m => m !== 3), syntheticMinimum),
   14: { presets: new Set(), apertures: [2.5, 2.8, 4, 5.6, 8, 11, 16, 22] }
@@ -600,7 +605,8 @@ function render() {
   byId("screen").dataset.state = state;
   byId("screen").setAttribute("aria-label",
     `Snap ${state}${showLabel ? " at " + metres(distance) : ""}, f/${aperture}, ${ev} EV, ${remaining} shots left`);
-  byId("availability").textContent = lens.damaged ? "Damaged SD profile" :
+  byId("availability").textContent = lens.damaged ? "Malformed SD row" :
+    lens.ignored ? (preview ? "No built-in profile" : "Built-in profile") :
     preview ? "Compatibility unknown" : `${lens.presets.size} simulated presets`;
   byId("af").textContent = on ? "MF" : "S-AF";
   const test = lens.source === "SD";
@@ -696,7 +702,8 @@ byId("lens").onchange = event => {
   if (active()) return unavailable("Lens changed");
   state = "Off";
   notice = "";
-  log(lens.damaged ? "Fix or remove the damaged SD profile." :
+  log(lens.damaged ? "Fix or remove the malformed SD row." :
+    lens.ignored ? "SD file ignored." :
     lens.presets.size ? "Simulated lens mounted. Press Fn1 to start." : "14 mm preview only. All presets disabled.");
   render();
 };
@@ -730,7 +737,7 @@ function requestDistance() {
   clearTimeout(focusTimer);
   const distance = distances[cursor];
   if (!lens.presets.has(distance)) {
-    if (!lens.presets.size) unavailable(lens.damaged ? "Lens not supported" : "14 mm compatibility unknown");
+    if (!lens.presets.size) unavailable(lens.damaged || lens.ignored ? "Lens not supported" : "14 mm compatibility unknown");
     else if (distance < lens.minimum) unavailable("Below the synthetic " + metres(lens.minimum) + " minimum");
     else unavailable("No calibration at " + metres(distance));
     return;

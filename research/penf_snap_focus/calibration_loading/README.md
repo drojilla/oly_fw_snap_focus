@@ -19,7 +19,7 @@ boot, update, HSL or camera calibration changes.
 | Route | Feasibility and evidence | Principal risk | Owner workflow | Still needed on the camera |
 | --- | --- | --- | --- | --- |
 | Persistent settings only | Reject. The candidate holds four bytes. Stock can read, write, shadow and reset it. Zero bytes established as free. | Collisions, shared saves, loss or stale data after reset, no portable backup | Would require a new provisioning and recovery mechanism for each table change | Prove exclusive allocation, serialization, wear, recovery, migration and backup. A new approved design would be necessary. |
-| SD only for later lenses | Plausible. Main accepts supplied 8.3 paths and constructs FAT reads in emulation. No new BIN per lens once a loader exists. | Every new lens depends on media, authentication and card lifetime. A length result can exceed the requested buffer. | Put a trusted table on each card. Replace it offline when adding lenses. | Qualify a read-only worker, media and lens identity, bounds, signature verification, deadlines, cancellation and indicators. |
+| SD only for later lenses | Plausible. Main accepts supplied 8.3 paths and constructs FAT reads in emulation. No new BIN per lens once a loader exists. | Every new lens depends on owner-controlled media and card lifetime. A length result can exceed the requested buffer. | Put a trusted table on each card. Replace it offline when adding lenses. | Qualify a read-only worker, media and lens identity, bounds, CRC, deadlines, cancellation and indicators. |
 | Hybrid staging and promotion | Preferred for calibration. Same SD implementation cost, plus a small growing table. Validated lenses work independently of the card. | Promotion entails a firmware release. Old staging files must fail safely. | Tune on SD, validate, batch promotions, verify installation, retire staged entries | All SD requirements during testing, plus per-lens SD precedence, visible TEST status, code space and a hardware report for each promoted build. |
 
 **Evidence key.** S denotes static analysis of the pinned inputs or the linked
@@ -91,7 +91,7 @@ tolerances, in the [controller's preset order](../snap_focus_calibration.py).
 That is 28 bytes even before identifying the lens. With a proposed opaque
 16-byte identity each record is 44 bytes. A shared 12-byte versioned header
 and four-byte CRC give 60 bytes for one lens, 192 for four (48 words).
-The authenticated SD envelope below adds 64 bytes once. Even a compact
+The v1 SD file uses the same sizes. Even a compact
 four-byte identity would need 144 bytes for four with that header and CRC.
 
 **S.** Excluding the bank arrays, the largest of the 17 records outside
@@ -234,14 +234,20 @@ at its initial value.
 **D + P.** Require an independently confirmed transfer with bounds and
 EOF semantics, using an aligned whole-sector scratch buffer. Reject
 nonzero status, short or unproven transfer, zero size and sizes above
-256 *before* using the count as a memory bound. Never size a copy or
+192 *before* using the count as a memory bound. Never size a copy or
 allocation from an unchecked directory field. Confirm the lower layer's
 sector geometry, cache coherence, FAT variants, DMA destination and
-behavior on malformed directories and torn reads. An unverified size or
-copy leaves the feature Unavailable. The current trace cannot meet this
-gate.
+behavior on malformed directories and torn reads. An unverified size or copy disqualifies the SD input.
+BIN remains eligible on a stable mount. Uncertain mount or outstanding
+work still blocks a request. The current trace cannot prove a copy.
 
 ### File proposal and failure policy
+
+**Owner decision, 2026-12-23.** Snap v1 assumes the owner controls
+the card. The CRC detects accidental corruption only. **It provides
+no protection against tampering.** Neither authorship, freshness nor
+optical quality follows from a valid CRC. Use owner-controlled files.
+See the [v2 roadmap](../../../ROADMAP.md#per-lens-calibration-before-the-second-lens).
 
 **D.** [Host parser](calibration_file.py), fixed read-only path
 `SNAP/FOCUS.DAT` relative to the card root. Integers are unsigned,
@@ -251,23 +257,24 @@ indirect offsets, executable content, lens commands or camera addresses.
 | Offset | Bytes | Rule |
 | --- | ---: | --- |
 | 0 | 4 | ASCII `SNAP` |
-| 4, 5 | 1 each | Version 3, count N from 1 through 4 |
-| 6, 8, 10 | 2 each | Decimal model 122, build 3101, total length exactly `80 + 44*N` |
+| 4, 5 | 1 each | Wire version 4, count N from 1 through 4 |
+| 6, 8, 10 | 2 each | Decimal model 122, build 3101, total length exactly `16 + 44*N` |
 | 12 | 44 × N | Strictly increasing, unique 16-byte binary identities, each followed by seven (u16 nominal pulse, u16 tolerance) pairs |
 | 12 + 44 × N | 4 | CRC-32 as returned by Python `zlib.crc32` over the header and records |
-| 16 + 44 × N | 64 | Proposed fixed signature over all preceding bytes including the CRC |
 
-The order is 0.3, 0.5, 1, 2, 3, 5 m and infinity. Reject all other
-versions even when the length and integrity checks pass. Version 1 used
-a different order and version 2 could interpret the new marker as a row.
+The order is 0.3, 0.5, 1, 2, 3, 5 m and infinity. Snap v1 uses a new
+wire revision to avoid reinterpreting experimental versions 1 to 3
+with different ordering, absent markers or lengths. The file ends
+immediately after the CRC. The only possible lengths are 60, 104, 148
+and 192 bytes.
 
-Version 3 reserves **(0, 0)** for an absent preset. Keep the 44-byte
-record and the 256-byte maximum. Each marker yields a `None` slot with
+The 44-byte record reserves **(0, 0)** for an absent preset. Each marker yields a `None` slot with
 no acceptance interval. A zero pulse with any other tolerance is invalid.
 For each present slot, require a positive pulse and a closed interval
 within 0–65,535, disjoint from every other present interval in the same
 record. Zero tolerance is allowed. No monotone lens curve is assumed.
-Validate every record before returning a selection.
+Validate every slot of the matching record before filtering by minimum
+distance. A malformed row for a different lens has no effect on this one.
 
 Match slots to presets by index before dropping absent pairs. Pass only
 present rows to [the mounted profile](../snap_focus_calibration.py).
@@ -275,7 +282,11 @@ Seven absent slots give the SD candidate mask `0x00`. The
 [mount lookup](#3-hybrid-staging-and-promotion) then checks BIN for
 the same identity. The synthetic 45 mm example omits 0.3 m and yields
 `0x7e`. Its eligibility is illustrative. No 45 mm limit has been measured.
-These are acceptance windows for independent D1/AD evidence. They supply
+The inclusive window limits independent D1/AD evidence. The selected
+row's tolerance is stored as `Calibration.observed_deviation`. A valid
+caller limit can only tighten it. Validate each as an unsigned 16-bit
+integer before taking the smaller. Zero requires an exact match.
+These values supply
 neither motion parameters nor proof of focus. Retain all
 [SF-008](../SF-008.md) motion, completion, timing and takeover checks.
 
@@ -286,27 +297,25 @@ The mapping and any required per-copy identifier remain unproven. Refuse
 ambiguous identities, truncation, aliases and unqualified conditions.
 A qualifying record must come from the measurement workflow, with
 observed deviation and independent optical evidence archived separately.
-A CRC only detects accidental changes. For untrusted cards require an
-authenticated release or explicitly authorized experimental file, e.g.
-an established Ed25519 verifier with a separate trusted key for each
-policy. The host model requires an explicit positive verifier and
-rejects exceptions. Test doubles exercise the interface only. There is
-no production verifier, key provisioning or freshness mechanism here.
-Without a trusted version policy, older signed files can be replayed.
-Do not enable loading until these issues are resolved.
 
-**D.** Decode the whole file into private scratch. Check framing, CRC
-and trust before relying on any identity in the file. A missing file
-or an authenticated inventory without the mounted identity permits
-BIN. Even a damaged row for another identity cannot veto BIN in that
-case. If the inventory cannot be verified, the host cannot establish
-absence and blocks both sources for this mount. If the identity occurs
-anywhere in the verified inventory, a bad field in any record rejects
-the whole SD selection and blocks BIN for that identity.
-Discard previous eligibility *before* attempting a load. No fallback to
-a previous card, nearest lens, nominal 2 m or partially parsed record.
-An accepted file still starts disarmed. Display Unavailable on any
-failure and leave ordinary camera controls and HSL available.
+**D.** Clear any previous eligibility before attempting a load. Use
+private scratch and make the following decisions in order.
+
+1. Check the mounted identity and the independent BIN inventory, even
+   with `data=None`. Require a frozen set of at most four valid 16-byte
+   keys. An empty set permits SD-only testing. Reject invalid metadata
+   for the mount with both sources disabled. No card content can repair
+   a bad BIN inventory.
+2. Ignore the entire SD file on a bad byte type, magic, wire version,
+   model, build, size, count or CRC. Validate the complete identity
+   directory before inspecting row values. A reserved, duplicate or
+   descending identity anywhere invalidates the file. The result is
+   the same as a missing file, even if a damaged match occurs first.
+3. No exact match leaves BIN eligible. With a match, check its seven
+   pulse windows. A malformed row vetoes BIN for this lens. A valid
+   but empty or fully filtered profile permits BIN. Never reuse a
+   previous card, nearest lens, nominal 2 m or partially parsed record.
+   A successful load still starts disarmed.
 
 **D + P.** Schedule once after positively established stable photo mode,
 mount and lens attach, or after an explicit experimental reload while
@@ -339,20 +348,22 @@ one whole profile for the current mount.
 
 | Matching SD record | Usable BIN rows | Result after a clean sample, clearance and Fn1 |
 | --- | --- | --- |
-| Damaged | Any | No source. All seven positions stay grey. Fn1 shows **Lens not supported**. |
+| File ignored or missing | One or more | BIN alone. Show **SNAP** without a TEST mark. |
+| File ignored or missing | None | Fn1 shows **Lens not supported**. |
+| Malformed row in this record | Any | No source. All seven positions stay grey. Fn1 shows **Lens not supported**. |
 | Valid with at least one usable row | Any | SD alone. Show **SNAP TEST**. Missing SD positions stay grey. |
 | Absent, empty or entirely below minimum | One or more | BIN alone. Show **SNAP** without a TEST mark. |
 | Absent, empty or entirely below minimum | None | All seven positions stay grey. Fn1 shows **Lens not supported**. |
 
-A damaged SD profile disables Snap for that lens until fixed or removed.
+A malformed matching row disables Snap for that lens until fixed or removed.
 The host rejects a wrong row identity, an unknown or duplicate distance,
 an invalid row structure or a pulse or deviation outside the unsigned
 16-bit field. Even a bad row below the minimum blocks the whole record
 and BIN fallback. A rejection applies to the exact host key.
 
-The [host selector](calibration_file.py) distinguishes absence
+The [host selector](calibration_file.py) distinguishes ignored or absent input
 (`None`), rejection (`REJECTED`) and a tuple of seven slots. Pass
-`data=None` only for a missing file. Empty bytes are a framing error.
+`data=None` only for a missing file. Empty bytes are ignored as a framing error.
 `sd_profile` maps a rejection to an empty `LensProfile` with the
 non-selectable source `REJECTED_SD`. Include every non-`None` profile
 in the mount. Filtering by row count would discard the veto. The
@@ -368,8 +379,9 @@ seven-row BIN mask at `0x7f`. Adding 1 m selects SD with mask `0x04`.
 Duplicating 0.3 m even alongside a usable 2 m row yields `(None, {})`
 and mask `0x00`. The [file cases](file_cases.py) also cover a damaged
 record before or after a match, closed intervals sharing one endpoint,
-and corruption below the minimum. The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-forty-three)
-checks each rejection and the six controls through both virtual adapters.
+and corruption below the minimum. The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-forty-four)
+checks all 75 inputs through both virtual adapters, including 22
+file-level faults with and without BIN.
 
 Show **SNAP TEST** on both status displays and **TEST** on the AF/MF
 row and Fn2 strip while SD is in use. Without a usable profile, Fn1
@@ -377,7 +389,7 @@ shows **Lens not supported**. A grey confirmation leaves the last
 accepted preference and its store untouched. On card or profile change,
 retire the request and its evidence. A subsequent BIN selection needs
 new clearance and an explicit request. Never switch tables mid-attempt.
-The host tests use synthetic trust decisions. No card reader, setting
+The host tests use synthetic bytes. No card reader, setting
 write, installation or physical calibration is authorised here.
 
 ### Owner workflow for a later lens
@@ -397,7 +409,7 @@ a camera test, motion, firmware generation or installation.
    Qualify infinity separately. Any physically impossible or unresolved
    approach blocks promotion. Compare pulses, motion, stop, actual copy
    and exposure timing with the [measurement review](../physical/READING-RESULTS.md).
-3. Reissue authenticated experimental records on the computer after each
+3. Recompute the CRC for experimental records on the computer after each
    adjustment. Start a new mount and selection. Freeze the final candidate
    and check all seven windows against held-out shots in another session,
    including remount and power cycles. Do not tune against the held-out
@@ -439,21 +451,23 @@ prologues, exits and a small CRC routine in the parser.
 | Framing, CRC, identity, conflicts, interval validation | 22–36 | 12–24 | 4–8 | 130–270 | 452–1,082 |
 
 Allow **724–1,826 additional code bytes**, or **3,242–4,344** with the
-controller, before signature verification, trust data, task integration,
+controller, before task integration,
 UI, adapters, linkage and literals. A packed built-in table adds 44 bytes
 per identity before its envelope, 176 for four. The staging buffer alone
 requires at least 512 bytes of suitably aligned RAM for this path, plus
 private validated state, allocations and stack. The controller's 108-byte
 state and 80-byte event are separate. These estimates are neither hard
-bounds nor proof that RAM is available. Both SD designs need additional
-qualified space or substantial redesign. Check joint residency,
+bounds nor proof that RAM is available. With the compact controller,
+[SD option A](../../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step)
+leaves 468 bytes overall and at least 32 per occupied section in the
+small estimate. No space is qualified. Check joint residency,
 relocations, DMA, aliases, load order and competing HSL use under
 [the placement policy](../../../docs/safety/CODE_SPACE.md) before considering
 a build. No new location is proposed.
 
 ## Reproduction and limits
 
-From the [round thirty-four](../../penf_snap_integration/PLAN.md#round-thirty-four-digest-changes) tree, run the
+From the [round forty-four](../../penf_snap_integration/PLAN.md#round-forty-four-digest-changes) tree, run the
 first command with Python 3.12 and the saved evidence only. For the second,
 supply all four [decoded components](../../../REPRODUCING.md), the
 [pinned engine](../penf-build-verified.json) and Pillow for the existing

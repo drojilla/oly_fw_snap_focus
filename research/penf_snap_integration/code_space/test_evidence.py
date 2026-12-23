@@ -11,7 +11,7 @@ from afl_assignments import languages
 from probe import HERE, budget, catalogue, supply
 
 
-LINKED = "03422ac07c2bdc7b92b2b7a319775b9b3ca78d8c9d2a5a776454f8a877a32b07"
+LINKED = "d5954f58c95c9c5696b482081bf846e371c71c09d219bb2eed971cdb9540f56e"
 
 
 class SpaceStudy(unittest.TestCase):
@@ -136,7 +136,7 @@ class SpaceStudy(unittest.TestCase):
                                                  other_states=84, experimental=34))
 
     def test_budgets_fit_each_fragment_or_fail_closed(self):
-        expected = {"en": (1472, 436)}
+        expected = {"en": (1472, 468)}
         self.assertEqual(len(self.report["observation_windows"]), 30)
         for option, margins in expected.items():
             plan = self.report["estimates"][option]
@@ -165,7 +165,7 @@ class SpaceStudy(unittest.TestCase):
         hybrid = plan["hybrid"]["sections"]
         keys = ("1", "2", "3", "4", "5", "6", "8")
         for sections, used in ((first, (1016, 796, 1052, 240, 848, 0, 1808)),
-                               (hybrid, (1300, 796, 1252, 240, 1192, 208, 1808))):
+                               (hybrid, (1300, 796, 1252, 240, 1160, 208, 1808))):
             self.assertEqual(set(sections), set(keys))
             self.assertEqual(tuple(sections[k]["bytes"] for k in keys), used)
             self.assertEqual(sections["8"]["items"], ["controller"])
@@ -173,7 +173,7 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(first["3"]["items"][-2:], pool)
         self.assertEqual(hybrid["3"]["items"], first["3"]["items"][:-2] + ["parser"])
         self.assertEqual(hybrid["5"]["items"],
-                         first["5"]["items"] + ["path", "key", "experimental"] + pool)
+                         first["5"]["items"] + ["path", "experimental"] + pool)
         self.assertEqual(hybrid["8"], first["8"])
         self.assertEqual(hybrid["8"]["slack"] - plan["low"]["sd_code"]["parser"], -380)
 
@@ -214,7 +214,7 @@ class SpaceStudy(unittest.TestCase):
             groups["3"][item] = groups["5"].pop(item)
         groups["8"]["parser"] = groups["3"].pop("parser")
         previous = link_layout.assemble(bounds, groups)
-        self.assertEqual(sum(len(data) for _, data in previous.values()), 6796)
+        self.assertEqual(sum(len(data) for _, data in previous.values()), 6764)
         with self.assertRaisesRegex(ValueError, "Section 8 exceeds its interior by 380 bytes"):
             link_layout.measure(bounds, previous)
 

@@ -1,4 +1,4 @@
-"""Synthetic v3 files and literal mount expectations, independent of the parser."""
+"""Synthetic Snap v1 files and literal mount expectations, independent of the parser."""
 
 from struct import pack
 from zlib import crc32
@@ -11,21 +11,16 @@ def record(identity, pairs=PAIRS):
     return identity + b"".join(pack("<HH", *pair) for pair in pairs)
 
 
-def fixture(*rows, magic=b"SNAP", version=3, model=122, build=3101, count=None, size=None):
+def fixture(*rows, magic=b"SNAP", version=4, model=122, build=3101, count=None, size=None):
     raw = b"".join(rows)
     header = pack("<4sBBHHH", magic, version, len(rows) if count is None else count,
-                  model, build, 80 + len(raw) if size is None else size)
+                  model, build, 16 + len(raw) if size is None else size)
     body = header + raw
-    # Deliberately fake. This fixture does not implement a signature.
-    return body + pack("<I", crc32(body)) + bytes(64)
+    return body + pack("<I", crc32(body))
 
 
-def failed_verifier(*_):
-    raise RuntimeError("No trust service")
-
-
-def case(data, identity=IDS[1], *, firmware_ids=frozenset(IDS[:3]), verify=lambda *_: True):
-    return dict(data=data, identity=identity, firmware_ids=firmware_ids, verify=verify)
+def case(data, identity=IDS[1], *, firmware_ids=frozenset(IDS[:3])):
+    return dict(data=data, identity=identity, firmware_ids=firmware_ids)
 
 
 # The matching record has a usable 2 m slot. Damage in the first two
@@ -42,9 +37,23 @@ REJECTED_FILES = {
     "file-touching": case(fixture(record(IDS[1], ((203, 1), *PAIRS[1:])))),
     "file-below-minimum": case(fixture(record(IDS[1], ((101, 1), (100, 0), *absent[2:])))),
     "file-last-slot": case(fixture(record(IDS[1], (*PAIRS[:-1], (100, 0))))),
-    "file-bad-after-match": case(fixture(match, record(IDS[2], overlap))),
-    "file-bad-before-match": case(fixture(record(IDS[0], overlap), match)),
     "file-hidden-match": case(fixture(record(IDS[0], overlap), record(IDS[1], overlap))),
+    "file-inventory-type": case(valid, firmware_ids=None),
+    "file-inventory-count": case(valid, firmware_ids=frozenset(IDS)),
+    "file-inventory-type-id": case(valid, firmware_ids=frozenset([None])),
+    "file-inventory-length": case(valid, firmware_ids=frozenset([IDS[1][1:]])),
+    "file-inventory-zero": case(valid, firmware_ids=frozenset([bytes(16)])),
+    "file-inventory-ones": case(valid, firmware_ids=frozenset([b"\xff" * 16])),
+    "file-mount-length": case(valid, IDS[1][1:]),
+    "file-mount-zero": case(fixture(record(bytes(16))), bytes(16)),
+    "file-mount-ones": case(fixture(record(b"\xff" * 16)), b"\xff" * 16),
+}
+# A bad BIN inventory must fail with or without a file.
+REJECTED_FILES.update({name + "-no-card": {**inputs, "data": None}
+                       for name, inputs in REJECTED_FILES.items() if name.startswith("file-inventory-")})
+
+# File-level faults discard the entire file, even when it contains a bad match.
+IGNORED_FILES = {
     "file-duplicate-id": case(fixture(match, match)),
     "file-duplicate-empty": case(fixture(record(IDS[1], absent), match)),
     "file-duplicate-prefix": case(fixture(before, before, match)),
@@ -64,22 +73,12 @@ REJECTED_FILES = {
     "file-size-mismatch": case(fixture(match, size=len(valid) + 1)),
     "file-truncated": case(valid[:-1]),
     "file-trailing": case(valid + b"x"),
-    "file-crc": case(valid[:-68] + bytes([valid[-68] ^ 1]) + valid[-67:]),
-    "file-no-verifier": case(valid, verify=None),
-    "file-verifier-denied": case(valid, verify=lambda *_: False),
-    "file-verifier-nonbool": case(valid, verify=lambda *_: 1),
-    "file-verifier-error": case(valid, verify=failed_verifier),
-    "file-inventory-type": case(valid, firmware_ids=None),
-    "file-inventory-count": case(valid, firmware_ids=frozenset(IDS)),
-    "file-inventory-type-id": case(valid, firmware_ids=frozenset([None])),
-    "file-inventory-length": case(valid, firmware_ids=frozenset([IDS[1][1:]])),
-    "file-inventory-zero": case(valid, firmware_ids=frozenset([bytes(16)])),
-    "file-inventory-ones": case(valid, firmware_ids=frozenset([b"\xff" * 16])),
-    "file-mount-length": case(valid, IDS[1][1:]),
-    "file-mount-zero": case(fixture(record(bytes(16))), bytes(16)),
-    "file-mount-ones": case(fixture(record(b"\xff" * 16)), b"\xff" * 16),
+    "file-crc": case(valid[:-1] + bytes([valid[-1] ^ 1])),
+    "file-old-layout": case(fixture(match, version=3, size=124) + bytes(64)),
+    "file-bad-match-invalid-suffix": case(fixture(record(IDS[1], overlap), before)),
 }
 BIN_FILES = {
+    **IGNORED_FILES,
     "file-absent": case(None),
     "file-missing-id": case(fixture(before, after)),
     "file-foreign-damage": case(fixture(record(IDS[0], overlap))),
@@ -87,5 +86,13 @@ BIN_FILES = {
     "file-filtered-record": case(fixture(record(IDS[1], PAIRS[:2] + absent[2:]))),
 }
 # The independent readiness oracle expects its 2 m SD fixture at pulse 300.
-SINGLE = case(fixture(record(IDS[1], (*absent[:3], (300, 0), *absent[4:]))))
-FILES = {**REJECTED_FILES, **BIN_FILES, "file-single": SINGLE}
+single = record(IDS[1], (*absent[:3], (300, 0), *absent[4:]))
+SD_FILES = {
+    "file-single": case(fixture(single)),
+    "file-bad-after-match": case(fixture(single, record(IDS[2], overlap))),
+    "file-bad-before-match": case(fixture(record(IDS[0], overlap), single)),
+}
+# With no built-in record, ignoring the same file leaves no supported rows.
+SD_ONLY_FILES = {name + "-sd-only": {**inputs, "firmware_ids": frozenset()}
+                 for name, inputs in IGNORED_FILES.items()}
+FILES = {**REJECTED_FILES, **BIN_FILES, **SD_FILES, **SD_ONLY_FILES}

@@ -1,6 +1,7 @@
 """Differential replay. Run directly with --native for the pinned GNU comparison."""
 
 from collections import Counter
+from dataclasses import replace
 from functools import lru_cache
 from itertools import chain
 from hashlib import sha256
@@ -12,20 +13,30 @@ import sys
 import unittest
 
 from body import Body, DistanceStore, SUPPORTED
-from calibration_loading.file_cases import FILES, REJECTED_FILES
+from calibration_loading.calibration_file import sd_profile
+from calibration_loading.file_cases import FILES, IDS, REJECTED_FILES, SD_ONLY_FILES, fixture, record
 from controls import KEYS
 from protocol import MODE_INDICATIONS, Op, State
 from readiness.adapter_inputs import check_adapters, exercise_inputs, sd_tables
 from readiness.histories import PATH, QUEUED, SETUP, events, histories, lens_histories, protection_histories
 from readiness.oracle import Oracle
 from reference import Reference
-from snap_focus_calibration import Calibration, mount_profile, preset_mask
+from snap_focus_calibration import Calibration, LensProfile, mount_profile, preset_mask
 from snap_focus_controller import SnapFocusController
 from snap_focus_session import SnapFocusSession
 from workflow import PROFILES, synthetic_lenses
 
-TABLE = synthetic_lenses()
+# Preserve the original one-pulse transport experiment explicitly on its rows.
+TABLE = tuple(replace(lens, rows=tuple(replace(row, observed_deviation=1) for row in lens.rows))
+              for lens in synthetic_lenses())
 SD_TABLES = sd_tables(TABLE)
+WINDOW_KEY = IDS[0].hex()
+WINDOW_BIN = LensProfile(WINDOW_KEY, (Calibration(WINDOW_KEY, 1000, 100, 0),
+                                     Calibration(WINDOW_KEY, 2000, 104, 0),
+                                     Calibration(WINDOW_KEY, 3000, 110, 2)))
+WINDOW_FILE = fixture(record(IDS[0], ((0, 0), (0, 0), (100, 0), (104, 0), (110, 2), (0, 0), (0, 0))))
+SD_TABLES["window-bin"] = (WINDOW_BIN,)
+SD_TABLES["window-sd"] = (sd_profile(WINDOW_FILE, IDS[0], firmware_ids=frozenset()),)
 
 
 def observe_safety(adapter, e, stamp):
@@ -36,7 +47,8 @@ def observe_safety(adapter, e, stamp):
     snapshot = SafetySnapshot(adapter._mount_session, levels, levels, 0, True, e.levels < 12, True)
     adapter.observe_safety(snapshot, sequence=stamp, message=e.value)
 
-MOUNTS = {"partial": "synthetic-partial", "unknown": "unidentified",
+MOUNTS = {"window-bin": WINDOW_KEY, "window-sd": WINDOW_KEY,
+          "partial": "synthetic-partial", "unknown": "unidentified",
           "gap": "synthetic-gap", "single": "synthetic-single",
           **{name: inputs["identity"].hex() for name, inputs in FILES.items()}}
 GESTURES = {"left": KEYS["LEFT_KEY"], "right": KEYS["RIGHT_KEY"],
@@ -97,7 +109,10 @@ class Direct:
         elif op == Op.START:
             self.mm = None if e.mm == 0xffffffff else e.mm
             self.profile = self.rows.get(self.mm)
-            args = dict(now=now, deadline=e.deadline, sequence=seq, tolerance=e.tolerance)
+            # Offer a wider caller limit to both host APIs. The oracle and
+            # isolated ABI independently receive the expected row window.
+            args = dict(now=now, deadline=e.deadline, sequence=seq,
+                        tolerance=e.tolerance if self.historical else 5)
             if s:
                 if input_id is not None:
                     args.update(sequence=stamp, generation=stamp, controller_sequence=seq)
@@ -271,10 +286,10 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
             if e.op == Op.START:
                 assert body.distance == controller.mm
                 if oracle.status == "pending":
-                    assert body.trace.oracle.target.position == ref.target.position == e.target
-                    assert controller.c._target.position == session.c._target.position == e.target
+                    for target in (body.trace.oracle.target, ref.target, controller.c._target, session.c._target):
+                        assert (target.position, target.tolerance) == (e.target, e.tolerance)
                     if native:
-                        assert state.target == e.target
+                        assert (state.target, state.tolerance) == (e.target, e.tolerance)
                 if words[i] == "setup":
                     submitted = body.trace.history[-1][0]
                     assert (submitted.op, submitted.value, submitted.mm) == (e.op, e.value, e.mm)
@@ -320,6 +335,8 @@ class Readiness(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Excluded 230 of 4797 histories", result.stdout)
         self.assertIn("controller 462 mismatching steps, 123 histories", result.stdout)
+        self.assertIn("body 2 mismatching steps, 2 histories", result.stdout)
+        self.assertIn("reference 0 mismatching steps, 0 histories", result.stdout)
 
     def test_switch_with_a_gap_overtakes_success_and_error(self):
         for seq in (12, 13):
@@ -381,10 +398,19 @@ class Readiness(unittest.TestCase):
                     self.assertEqual(replay(words[:-1]), expected[words[-2]])
                     self.assertEqual(replay(words), "unavailable")
 
+    def test_selected_row_limits_ready_even_on_retry(self):
+        for group, words, mm in protection_histories():
+            if group == "row-window":
+                with self.subTest(path=words, mm=mm):
+                    pulse = int(words[-2].split("-")[1])
+                    accepted = {1000: pulse == 100, 2000: pulse == 104, 3000: 108 <= pulse <= 112}
+                    want = "ready" if accepted[mm] else "out_of_tolerance"
+                    self.assertEqual(replay(words, mm=mm), want)
+
     def test_bad_sd_disables_every_distance_including_usable_rows(self):
         for group, words, mm in protection_histories():
             if group == "sd-qualification" and words[0] in (
-                    "wrong-id-sd", "bad-pulse-sd", "duplicate-sd", *REJECTED_FILES):
+                    "wrong-id-sd", "bad-pulse-sd", "duplicate-sd", *REJECTED_FILES, *SD_ONLY_FILES):
                 with self.subTest(path=words, mm=mm):
                     self.assertEqual(replay(words, mm=mm), "unsupported")
 
@@ -488,7 +514,7 @@ class Readiness(unittest.TestCase):
                 for want, actual in compare_steps(driver, base, events):
                     self.assertEqual(actual, (want, want))
                     steps += 1
-        self.assertEqual((paths, steps), (242, 3959))
+        self.assertEqual((paths, steps), (320, 5181))
         print(f"GNU body passed {paths} recovery, editor and SD histories and {steps} host inputs.", flush=True)
 
 

@@ -112,6 +112,14 @@ Confirming the displayed 2 m in either editor preserves the original
 record, including after moving the cursor away and back. Never substitute
 a nearby distance.
 
+Snap v1 assumes the owner's card. CRC detects accidental corruption
+only and offers no tamper protection. Ignore the whole file for a bad
+magic, version, model, build, size, count, CRC or lens directory. Treat
+it as absent. Use BIN with plain **SNAP** and clear both TEST marks,
+or show **Lens not supported** on Fn1 for an SD-only lens. Invalid
+mount metadata or a bad BIN inventory disables both sources even
+with no card file.
+
 Validate every row of the [profile for the mounted lens](../../../research/penf_snap_focus/calibration_loading/README.md#3-hybrid-staging-and-promotion)
 before filtering by minimum distance. A valid SD record with at least one usable
 row replaces the entire BIN profile for that identity. Leave its gaps
@@ -119,10 +127,10 @@ grey. Show **SNAP TEST** on LCD and EVF and **TEST** in AF/MF and the strip.
 If a valid SD record is empty or entirely below the minimum, use the
 built-in profile. Show **SNAP** and clear both TEST marks. If neither source
 offers a usable row, Fn1 shows **Lens not supported**. Mounting a supported
-lens clears that notice and leaves Snap off. A damaged SD profile disables
-Snap for that lens until fixed or removed. Even one malformed row blocks
-BIN fallback. Grey all seven distances, clear TEST and show **Lens not
-supported** on Fn1.
+lens clears that notice and leaves Snap off. A malformed row in a matching
+record blocks BIN fallback for that lens alone, even below the minimum. Grey all seven distances, clear TEST and show **Lens not
+supported** on Fn1. Ready requires a fresh position inside the selected
+row's inclusive tolerance. The caller may only narrow this window.
 Re-evaluate on every source change. All Snap messages are English,
 independent of the stock language. All 34 [surveyed font indexes](../../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22)
 cover the characters of the tag with a space. Physical rendering

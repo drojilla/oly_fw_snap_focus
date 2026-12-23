@@ -15,7 +15,7 @@ from protocol import EVENT_WORDS, STATE_WORDS
 from routing import routing
 from traces import scenarios
 
-BASELINE = HERE / "integration-evidence.json"
+BASELINE = HERE / "integration-r44.json"
 STOCK_REPORT = HERE / "stock-evidence.json"
 MODEL = ("snap_focus_calibration", "snap_focus_controller", "snap_focus_model", "snap_focus_session",
          "snap_focus_ui", "snap_focus_locks", "snap_focus_notices", "focus_trace", "focus_replay")

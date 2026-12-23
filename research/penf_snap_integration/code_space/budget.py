@@ -60,7 +60,7 @@ def estimates(high=False):
     adapters = price(ADAPTERS, high)
     return dict(code={**stubs, **adapters}, ro=data,
                 site_bytes=hooks * (10 if high else 5),
-                sd_code=price(HYBRID, high), sd_ro=dict(path=16, experimental=sd_label, key=32))
+                sd_code=price(HYBRID, high), sd_ro=dict(path=16, experimental=sd_label))
 
 
 # Common groups. Each design keeps the message pool and its offsets together.
@@ -74,7 +74,7 @@ GROUPS = {
     8: "controller",
 }
 ADD_BIN = {3: "messages offsets"}
-ADD_SD = {1: "reader", 3: "parser", 5: "path key experimental messages offsets",
+ADD_SD = {1: "reader", 3: "parser", 5: "path experimental messages offsets",
           6: "worker_and_policy"}
 
 

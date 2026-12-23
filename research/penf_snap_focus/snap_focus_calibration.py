@@ -56,7 +56,7 @@ def mount_profile(identity, profiles):
                and type(p.lens_id) is str and p.lens_id == identity]
     if any(type(p.source) is not str or p.source not in ("BIN", "SD") for p in matches):
         return None, {}
-    # File trust is checked separately. Only a nonempty snapshot wins,
+    # File structure is checked separately. Only a nonempty snapshot wins,
     # and it supplies the entire table for this mount.
     for source in ("SD", "BIN"):
         candidates = [p for p in matches if p.source == source]

@@ -22,7 +22,7 @@ import penf_sd_debug_probe as csv
 import penf_settings_backup_probe as workspace
 from storage.probe import (BACKEND, BACKING, DEFAULTS, DIRECTORY, KEY, MODE, RETURN,
                            SIZE, call, directory, image, initial, replace, sealed, table)
-from calibration_file import MAX_BYTES, RECORD
+from calibration_loading.calibration_file import MAX_BYTES, RECORD
 import sd_reader
 
 WORD = 0x61B7BD10

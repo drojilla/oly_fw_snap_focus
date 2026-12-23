@@ -1,19 +1,19 @@
 {
   "adapter_inputs": {
-    "steps": 553884,
+    "steps": 577922,
     "zero_closures": 10
   },
-  "events": 58212,
+  "events": 60382,
   "final": {
     "focus_bracketing": 9,
-    "out_of_tolerance": 2,
+    "out_of_tolerance": 44,
     "pending": 4096,
-    "ready": 654,
+    "ready": 823,
     "timeout": 144,
     "touch_shutter": 27,
     "transfer_error": 19,
-    "unavailable": 166,
-    "unsupported": 367
+    "unavailable": 178,
+    "unsupported": 382
   },
   "groups": {
     "clock": 28,
@@ -35,8 +35,9 @@
     "recovery": 7,
     "restart": 24,
     "retry": 3,
-    "sd-qualification": 399,
-    "sd-remount": 5,
+    "row-window": 54,
+    "sd-qualification": 581,
+    "sd-remount": 7,
     "seeded": 192,
     "setup-blocked": 12,
     "short": 3906,
@@ -50,6 +51,6 @@
     "work-recovery": 6,
     "zero_callback": 78
   },
-  "histories": 5484,
-  "sha256": "6872aecb1608338db3ebd950f218c6a7f580ae2963d0b8f4d16a161ec534c096"
+  "histories": 5722,
+  "sha256": "cecce25630ff865a84c5cd6da03d0c4803f039286ca555302fa91fa407f8587c"
 }

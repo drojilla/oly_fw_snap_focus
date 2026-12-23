@@ -188,7 +188,8 @@ class Reference:
         calibrated = None if e.calibration_mm == INFINITY else e.calibration_mm
         try:
             self.field, self.target = self.engine.begin(
-                mm, Calibration(f"mount-{self.session}", calibrated, e.target, 0), tolerance=e.tolerance,
+                mm, Calibration(f"mount-{self.session}", calibrated, e.target, e.tolerance),
+                tolerance=e.tolerance,
                 now=e.now, deadline=e.deadline, sequence=e.seq)
         except ValueError:
             return

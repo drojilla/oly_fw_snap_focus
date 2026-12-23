@@ -232,6 +232,9 @@ With a timed log, [two-session comparison](#compare-two-sessions) also
 produces `controller_replay` for presets with an explicit tolerance, a
 unique qualified baseline and one repeat group. The [replay](focus_replay.py)
 uses the original calibration and processes repeat events in observer order.
+It caps the supplied tolerance at the baseline row's observed deviation.
+The separate repeatability statistics still test the supplied window.
+A shot inside that window may therefore fail the stricter controller check.
 It can explain individual failures even when a repeat group cannot qualify.
 Missing or contradictory trace evidence cannot produce `ready`. Each
 state describes the controller model at the shutter event. Review optical
