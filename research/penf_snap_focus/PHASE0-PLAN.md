@@ -402,6 +402,12 @@ and [user guide](../penf_snap_integration/USER-GUIDE.md) describe virtual
 controls. Only firsthand observations can fill the physical rows.
 
 - Can the owner establish stock 3101 history and identify each lens version?
+  Owner answer, 2026-12-23 (reported, not yet observed in a session record):
+  the 17 mm is an M.Zuiko Digital 17 mm f/1.8 with the sliding manual/auto
+  focus ring, and the body's firmware screen shows lens firmware 1.1. The
+  body screen shows 3.1, and the owner states that only official firmware
+  has ever been installed on this PEN-F. A displayed 3.1 still does not
+  prove build 3101; record the screen in the first session.
 - Which measured distances, near-side starts and distant subject are available?
 - Which temporary settings, assignments, shot counts and viewing conditions
   would the owner accept for each separate comparison?
