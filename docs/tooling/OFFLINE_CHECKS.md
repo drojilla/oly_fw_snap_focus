@@ -16,8 +16,8 @@ The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-publis
 discovers 312 tests across 22 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips the nested suites. The nine CI steps below cover
-89 tests in `test_evidence.py` files, 17 profile and table tests and
-three lens layout tests (109 tests counting each suite once).
+89 tests in `test_evidence.py` files, 18 profile and table tests and
+three lens layout tests (110 tests counting each suite once).
 The `physical` step runs seven
 [printable chart tests](../../research/penf_snap_focus/physical/test_focus_chart.py)
 without a printer or camera.
@@ -30,7 +30,7 @@ without a printer or camera.
 | `clutch_source` | 10 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) |
 | `coexistence_stock` | 11 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
 | `afl_assignments` | 14 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [English notices across 34 stock menu IDs](../../research/penf_snap_integration/afl_assignments/NOTICE.md#stock-inventory) |
-| `calibration_loading` | 34 | [Per-lens calibration loading, absent rows and damaged profiles](../../research/penf_snap_focus/calibration_loading/README.md) and [profile and table tests](../../research/penf_snap_focus/calibration_loading/test_profiles.py) |
+| `calibration_loading` | 35 | [Per-lens calibration loading, absent rows and damaged profiles](../../research/penf_snap_focus/calibration_loading/README.md) and [profile and table tests](../../research/penf_snap_focus/calibration_loading/test_profiles.py) |
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
 | `code_space` | 15 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [linked BIN and SD fixtures](../../research/penf_snap_integration/code_space/README.md#detached-links-on-gnu-mn10300), [distance labels, English notices and TEST coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) and [lens layouts](../../research/penf_snap_integration/code_space/test_lens_layouts.py) |
 
@@ -52,8 +52,9 @@ Direct execution of `interruption_order.py` or any of the 14 native
 helpers exits with a usage message and a nonzero status. The
 [tooling tests](../../tests/test_ci_offline.py) check those entry points
 and all 22 direct focus test modules without private inputs. The same step runs
-five [builder tests](../../tests/test_build_mn103_emulator.py) covering source
-provenance and module regeneration from recorded symbols without a GNU build.
+ten [builder tests](../../tests/test_build_mn103_emulator.py) covering source
+provenance, module regeneration and protection of the verified engine
+without a GNU build.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).

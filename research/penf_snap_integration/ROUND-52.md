@@ -18,9 +18,9 @@ does not establish any binary lens token, pulse or optical acceptance.
 The explicit JSON summary separates operator-reviewed rows from
 unaccepted presets. Each null occupies the existing absent pair.
 For observed rows the operator supplies the measured nominal pulse
-and reviewed effective tolerance. The writer rejects a stored tolerance
-below the [one-pulse floor](ROUND-47.md#effective-pulse-limit).
-The existing reader still accepts earlier zero deviations.
+and observed deviation. Since [round 54](ROUND-54.md), the writer and
+reader both preserve zero deviations. The model applies the
+[one-pulse floor](ROUND-47.md#effective-pulse-limit) to the mounted row.
 Each identity must mount at least one row by itself. Generated files
 round-trip through the actual host selector before exclusive creation.
 SD precedence is whole-profile. No missing row inherits a BIN value.
