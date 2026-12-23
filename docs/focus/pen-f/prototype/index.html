@@ -322,6 +322,7 @@ const currentMode=()=>snapActive()?'SNAP':previousMode;
 // Tokens belong only to the preview. No hardware callback is invoked.
 let request=0;
 let held=null;
+let lensNotice='';
 const touchAF=find('touchAF'),missingSafety=find('missingSafety');
 const touch=find('touch'),bracket=find('bracket'),pendingLens=find('pendingLens');
 const body=find('body'), lens=find('lens'), clutch=find('clutch');
@@ -342,7 +343,7 @@ picker.append(pickerSource,'m',...pickerValues);
 let replayFrame=null;
 function profile(builtin,sd=[],minimum=0){
  const rows=sd.filter(mm=>mm===null || mm>=minimum);
- return {test:rows.length>0,rows:rows.length?rows:builtin};
+ return {test:rows.length>0,rows:rows.length?rows:builtin,minimum:rows.length?minimum:0};
 }
 const profiles={
  Attached:profile(millimeters),
@@ -371,12 +372,15 @@ function startRequest(){
 }
 function conditionChanged(control){
  request++;
- if(control===lens) applyPending();
- if(body.value!=='Photo' || (control===lens && state.value==='Lens not supported')) state.value='Off';
+ if(control===lens){
+  applyPending();
+  if(held===null) find('feedback').textContent='';
+  const interrupted=state.value==='Focusing' || state.value==='Ready';
+  state.value=interrupted?'Unavailable':'Off';
+  lensNotice=interrupted?'Lens changed':'';
+ }else if(body.value!=='Photo') state.value='Off';
  else if(state.value!=='Off' && (pendingLens.checked || missingSafety.checked)) state.value='Unavailable';
- else if(snapActive() && (control!==clutch || blocked())){
-  state.value=control===lens?'Unavailable':reason() || 'Unavailable';
- }
+ else if(snapActive() && (control!==clutch || blocked())) state.value=reason() || 'Unavailable';
  render();
 }
 find('touchEvent').onclick=()=>{
@@ -467,10 +471,8 @@ find('preferences').onsubmit=event=>{
  event.preventDefault();
  const index=Number(find('preset').value);
  const changed=index!==distance;
- if(changed && !available(index)){
-  request++;
-  state.value='Unavailable';
- }else{
+ if(changed && !available(index)) rejectDistance(index);
+ else{
   if(changed) acceptDistance(index);
   binding=find('binding').value;
   find('show').checked=find('indicator').checked;
@@ -502,11 +504,17 @@ function restore(record){
  render();
 }
 find('restart').onclick=()=>restore({version:1,distance_mm:millimeters[pendingRestore>=0?pendingRestore:distance]});
+function rejectDistance(index){
+ request++;
+ state.value='Unavailable';
+ const profile=profiles[lens.value];
+ const mm=millimeters[index];
+ lensNotice=profile?.rows.length && mm!==null && mm>=profile.minimum
+  ?'No calibration at '+(mm/1000)+' m':'';
+}
 function choose(index){
- if(!available(index)){
-  request++;
-  state.value='Unavailable';
- }else if(index!==distance){
+ if(!available(index)) rejectDistance(index);
+ else if(index!==distance){
   acceptDistance(index);
   if(snapActive()) startRequest();
  }
@@ -583,6 +591,8 @@ function render(){
  outcome.disabled=held!==null;
  find('expire').disabled=!snapActive() || state.value==='Timed out';
  const reasons=[];
+ if(!replayFrame && state.value!=='Unavailable') lensNotice='';
+ if(lensNotice) reasons.push(lensNotice);
  if(missingSafety.checked) reasons.push('Clear Missing safety sample to simulate a fresh check and manual clearance');
  if(!photo) reasons.push('Return to Photo');
  if(lens.value==='Removed') reasons.push('Attach the lens');

@@ -104,9 +104,12 @@ clears it. Snap stays off until you start it again.
 
 - **17 mm f/1.8** comes first. All seven nominal rows are simulated.
   Select **Synthetic test lens** to grey out **0.3, 0.5 and 3 m** in both
-  the AF/MF row and the Fn2 strip. Turn right once from 2 m to reach
-  5 m. Now choose 3 m in AF/MF. Only Fn1 dismisses the notice.
-  Release it and press again to try the last accepted distance of 5 m.
+  the AF/MF row and the Fn2 strip. Press Fn1, then Fn2. Turn right
+  once from 2 m to reach 5 m. Choose 3 m in AF/MF while **Focusing**
+  to see **No calibration at 3 m**. Switch to the 17 mm. The notice
+  clears, Snap stays **Off** and the last accepted distance is still
+  5 m. If you keep the synthetic lens mounted, press Fn1 to dismiss,
+  release it and press again to retry.
 - **45 mm f/1.8**, then **25 mm f/1.8** follow the 17 mm. Each needs its
   own calibration. No lens or distance has passed the optical tests yet.
 - **Lumix G 14 mm f/2.5** awaits a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
@@ -146,8 +149,8 @@ function still handles a matching release.
 
 **If an input is late, duplicated or missing its press information**,
 Snap shows **Unavailable** and discards any open setup changes. The
-camera gets the input and the remaining releases. Fn1 cannot dismiss
-this warning. Release all buttons and return to still photo mode.
+camera gets the input and the remaining releases. Neither Fn1 nor a
+lens change clears this warning. Release all buttons and return to still photo mode.
 The preview needs a fresh check of the lens and a clear MF switch.
 Once any focus lock is resolved and the warning clears, Snap is off.
 Start a new attempt to obtain a new **Ready** indication.

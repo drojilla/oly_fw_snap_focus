@@ -7,6 +7,17 @@ and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
 
+## Round forty
+
+Two [additional controls](test_contract_oracle.py) check 26 steps per
+adapter outside the generated histories. Select 5 m on the partial
+lens, start Snap and confirm the grey 3 m row in AF/MF. Both hosts
+withdraw the request. A remount clears the ordinary notice, keeps 5 m
+and leaves Snap off. In the second control an unnumbered Fn1 press
+latches an input fault. Loss, remount and a clean sample leave the
+warning visible until a fresh clear MF observation. The [two manual
+pages](PLAN.md#round-forty-digest-changes) simulate the ordinary case.
+
 ## Round thirty-nine
 
 The [SD histories](test_contract_oracle.py) add 15 histories and 235

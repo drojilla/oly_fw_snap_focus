@@ -83,8 +83,8 @@ limits each to 32 ASCII characters plus terminator. The observed fields
 start at viewer +0x48c plus 74 and 150 with text at field +8.
 **I.** Extend the separate summary to 36 and direct only the two
 selected rows and descriptions to the new data. Icons are optional
-in this experiment. **U.** Summary drawing, translations, final
-glyphs and clipping. The kind 5 trial establishes staging only.
+in this experiment. **U.** Summary drawing, English glyphs after
+menu language changes and clipping. The kind 5 trial establishes staging only.
 
 ### Eligibility and effective assignment
 
@@ -388,10 +388,11 @@ RAM bytes before viewer, stack or private state.
 
 **I.** The [space study](../../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step)
 has 7,232 candidate bytes. Map copies alone exceed that by 136.
-The smaller three-language first case uses 5,640, leaving 1,592
-across seven fragments (largest 504). Even the optimistic increment
-leaves 554 aggregate. The later hybrid has 524 left (largest 132)
-and falls short by 514. A private implementation handling eligibility
+With English text, the smaller BIN estimate uses 5,760, leaving 1,472
+across seven fragments (largest 400). The optimistic increment of
+1,038 leaves 434 aggregate. The hybrid has 436 left in aggregate
+and falls short by 602 with the increment. Section 8 already exceeds
+its budget by 380. A private implementation handling eligibility
 and dispatch in code would remove 536 + 128 from that increment,
 leaving 374 data bytes before pricing the code. **U.** No in-place
 growth, placement, memory ownership or executable fit is qualified.

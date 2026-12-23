@@ -1025,6 +1025,23 @@ def minimize(driver, base, path, predicate):
 
 
 class Differential(unittest.TestCase):
+    def check_idle_lens_notices(self, driver):
+        """A remount clears a grey-row notice but cannot repair an input fault."""
+        def replay(events):
+            rows = []
+            for want, actual in compare_steps(driver, ("off", True, False), events):
+                self.assertEqual(actual, (want, want))
+                rows.append(dict(zip(FIELDS, want, strict=True)))
+            self.assertFalse(rows[-1]["active"] or rows[-1]["unavailable"] or rows[-1]["fault"])
+            return rows
+
+        grey = replay(["partial", ("sample", 12, 0, 0), "clear", *press("FN2", 14), *press("FN1", 18),
+                       "distance", *press("LEFT", 22), *press("OK", 26), "remount"])
+        self.assertTrue(grey[-2]["unavailable"])
+        self.assertEqual(grey[-1]["distance"], 5000)
+        fault = replay([("FN1", "down", None, None), "loss", "remount", ("sample", 12, 0, 0), "clear"])
+        self.assertTrue(all(row["fault"] and row["unavailable"] for row in fault[:-1]))
+
     def check_setup_with_release(self, driver):
         """Positive controls, separate from the original double-down histories."""
         for close, result in (("OK", (3000, False)), ("MENU", (2000, True))):
@@ -1039,6 +1056,7 @@ class Differential(unittest.TestCase):
             driver = Driver()
             self.compare(driver)
             self.check_setup_with_release(driver)
+            self.check_idle_lens_notices(driver)
         except (ImportError, AttributeError, TypeError) as error:
             # A change in the calling convention is distinct from a broken
             # implementation. Never turn errors inside an adapter into skips.

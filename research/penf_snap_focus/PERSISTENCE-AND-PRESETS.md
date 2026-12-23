@@ -400,7 +400,9 @@ estimates. No controller was built for this study.
 | Table alternative | 1,280 code plus 60 → 76 data | Nine 8-byte key/field pairs plus a 4-byte terminator. Check `request_copy` against all nine and remeasure code and stack. This table is separate from calibration. |
 | Distance labels | 48 → 64 | L `code_space/catalogue.py` would add two terminated UTF-16 strings, `0.3` and `0.5`. Verify glyphs and layout. |
 
-Under L `code_space/budget.py`'s smaller three-language assumptions,
+The following projection uses the smaller budget at `cda5b3f`. The
+[current English-only estimate](../penf_snap_integration/code_space/README.md#totals-for-english-notices)
+supersedes it. Under the original assumptions,
 four-byte rounding adds 8 in section 1, 16 in section 5 and about 36
 in section 8. This would change 5,644/7,232 to about 5,704/7,232,
 leaving 368, 228 and 468 respectively in those groups. Section 4

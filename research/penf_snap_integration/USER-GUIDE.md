@@ -28,8 +28,9 @@ are proposed. The mockup assumes the two assignments.
 - Grey distances are below your lens's minimum focus distance or lack
   a calibration row for that lens. Choosing one in AF/MF stops Snap and shows
   **Unavailable** without moving the lens or confirming focus. Fn2 keeps
-  the notice visible. Only **Fn1** dismisses it. Release Fn1 and press
-  again to try a usable distance.
+  the notice visible. Press **Fn1** to dismiss it. Release Fn1 and press
+  again to try a usable distance. Changing lenses while Snap is inactive
+  also clears this notice and leaves Snap off.
 - With the strip closed, mode A keeps aperture on the front dial,
   exposure compensation on the rear dial and AF target on the arrows.
   Look for **SNAP** in the status row and the distance at top right.
@@ -157,7 +158,8 @@ handled the press still handles a matching release.
 **If the preview loses track of an input**, Snap shows **Unavailable**
 and discards unsaved setup changes. This can happen when an event arrives
 late, repeats unexpectedly or lacks a matching press. The camera gets
-that input and any remaining releases. Fn1 cannot dismiss this warning.
+that input and any remaining releases. Neither Fn1 nor a lens change
+clears this warning.
 Let go of all buttons, return to still photo mode and wait for a fresh
 check that the lens is present and the MF switch is clear. Once the
 warning clears, Snap is off. Press Fn1 to start again.

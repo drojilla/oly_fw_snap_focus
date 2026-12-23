@@ -354,7 +354,8 @@
       Strip steps skip them and stop at either end. With the synthetic test lens, one step takes you from 2 m to 5 m.
       The 14 mm preview is all grey pending a compatibility check. No strip step can change the distance.
       Choosing a grey row in AF/MF stops Snap. A menu edit cannot turn Snap on.
-      Only Fn1 dismisses <b>Unavailable</b>. Release it and press again to try a usable distance.</p>
+      Press Fn1 to dismiss <b>Unavailable</b>, then press again to try a usable distance.
+      Changing lenses while Snap is inactive also clears the notice.</p>
     <p><b>Turn off touch shutter and focus bracketing before enabling Snap.</b>
       Snap never changes these settings. A touch shooting message cancels confirmation. With the strip closed, camera arrows keep AF target selection.
       Keyboard ← and → simulate the rear dial. Front dial behaviour with the strip open is unverified.</p>
@@ -667,14 +668,9 @@ byId("lens").onchange = event => {
   showApertures();
   stripOpen = false;
   applyPending();
-  if (state === "Unavailable" && notice === "Lens not supported") {
-    state = "Off";
-    notice = "";
-  }
-  if (state !== "Off") {
-    unavailable(lens.presets.size ? "Lens changed" : "14 mm compatibility unknown");
-    return;
-  }
+  if (active()) return unavailable("Lens changed");
+  state = "Off";
+  notice = "";
   log(lens.presets.size ? "Simulated lens mounted. Press Fn1 to start." : "14 mm preview only. All presets disabled.");
   render();
 };
@@ -751,7 +747,7 @@ function toggleStrip() {
   if (stripOpen) {
     closeStrip("Fn2");
   } else if (!active()) {
-    log(state === "Unavailable" ? "Unavailable. Only Fn1 dismisses the notice." : "Press Fn1 to turn on Snap first.");
+    log(state === "Unavailable" ? "Unavailable. Press Fn1 to dismiss the notice." : "Press Fn1 to turn on Snap first.");
   } else {
     stripOpen = true;
     log("Strip open. Turn the rear dial or use the arrows.");

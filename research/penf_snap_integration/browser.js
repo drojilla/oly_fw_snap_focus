@@ -98,6 +98,8 @@
       check(buttons.every(b => b.getAttribute('aria-disabled') === 'false'), 'All BIN rows');
       find('toggle').click();
     }
+    lens.value = 'Attached';
+    lens.onchange();
     find('toggle').click();
     check(state.value === 'Focusing', 'Fn1');
     const toggleStyle = getComputedStyle(find('toggle'));

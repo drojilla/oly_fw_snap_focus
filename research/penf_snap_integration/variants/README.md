@@ -189,8 +189,8 @@ and [validation](../../../docs/safety/VALIDATION.md).
 
 The first choice is an unchanged stock OSD. [Stock resources](../../../docs/tooling/pen-f/RESOURCES.md)
 include fonts, bitmap letters and a text formatter at `0x60bc1fbf`.
-Qualify a bounded label with separately owned data in main, correct
-alignment, layers, glyphs, clipping and translations. The
+Qualify a bounded label with separately owned data in main. Check
+alignment, layers, clipping and English glyphs for every menu language. The
 [stock font survey](../afl_assignments/NOTICE.md#what-the-resources-establish)
 found no U+221E in the inspected indexes. Verify an alternative such as
 a reviewed short infinity label before offering that preset. No stock
@@ -267,7 +267,7 @@ observations separate from the optical measurements.
 | Repeatable focus | Test 0.3, 0.5, 1, 2, 3 and 5 m from both directions with measured references. Qualify infinity separately. Repeat across power cycles and remounts. Correlate each exposure with the same attempt, stop and live reply. Check optical tolerance, repeatability, no AF search and no query-induced movement. Exclude unqualified distances. |
 | Invalid evidence | Check unsupported lens, uncertain clutch, ring takeover, removal, same-lens remount, movement after confirmation, failed query, timeout and reselection. Include stale, partial and late replies in bounded negative tests. Require loss of Ready and fresh acquisition before it returns. Record any cases that could only be modeled. |
 | Shooting and ownership | Compare all five starting focus modes with Snap off, active and disabled. Check both shutter stages, AEL hold/toggle, AFL, target-AF remaps, held and orphan releases and conflicting Fn assignments against the [proposed rules](../afl_assignments/SPEC.md). Keep genuine exposure lock and stock shutter actions. A possible AF start or escaped AFL revokes confirmation. |
-| Context and display | Test LCD and EVF changes, MF assist, INFO layouts, distance, pending, timeout, error and clear states. Verify supported languages and infinity display. Exercise menus, editor entry, mode dial, C1–C4, Myset, movie, playback and sleep. Check early withdrawal and no automatic reactivation. |
+| Context and display | Test LCD and EVF changes, MF assist, INFO layouts, distance, pending, timeout, error and clear states. Verify English notices and infinity display after menu language changes. Exercise menus, editor entry, mode dial, C1–C4, Myset, movie, playback and sleep. Check early withdrawal and no automatic reactivation. |
 | Stock regressions | Check COLOR1–3, all sectors, ALL, ±5 endpoints, held OK reset, Vivid bitmap, dials, bank registration/recall, ordinary stills, JPEG/ORF, RAW development and movie operation. Compare settings and representative images with the stock control. No extended H/S/L editing is expected. |
 | Return to stock | Verify the matched restore from a functioning A state. Record reboot, normal AF/MF and shutter, stock display and COLOR, retained settings and absence of Snap. Bound the claim to the exact starting state tested. |
 

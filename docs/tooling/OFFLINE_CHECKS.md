@@ -110,6 +110,11 @@ the warning when a grey row coincides with a shooting conflict.
 [Round thirty-nine](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-nine)
 checks empty and fully filtered SD records with and without BIN, a
 single usable SD row, the source marks and AEL/AFL ownership.
+[Round forty](../../research/penf_snap_integration/PLAN.md#round-forty-digest-changes)
+checks that both pages clear an idle notice on a lens change and warn
+when the change interrupts Focusing or Ready. Both adapters retain an
+input fault across remount. The assignment suite compares the lock
+diagram and its accessible description with the English catalogue.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
 in the simulation. Physical validation remains open.
 The [tooling tests](../../tests/test_ci_offline.py) compare the workflow

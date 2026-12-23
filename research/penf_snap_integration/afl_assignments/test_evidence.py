@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+import xml.etree.ElementTree as ET
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -231,6 +232,16 @@ class EvidenceTests(unittest.TestCase):
         messages = [r[1:] for r in rows("NOTICE.md") if r[0] in ("Focus lock", "Entire assignment")]
         self.assertEqual(messages, [[languages.NOTICES[tag][kind] for tag in ("enu",)]
                                     for kind in ("focus", "button")])
+        diagram = ET.parse(HERE.parents[2] / "docs/focus/pen-f/assets/snap-locks.svg")
+        labels = [node.text for node in diagram.findall(".//{*}text[@class='message']")]
+        english = languages.NOTICES["enu"]
+        self.assertEqual(labels, [english["focus"], english["focus"], english["button"]])
+        description = " ".join(diagram.findtext("{*}desc").split())
+        for label in english.values():
+            self.assertIn(label, description)
+        policy = "Both notices stay in English for every menu language."
+        self.assertIn(policy, description)
+        self.assertIn(policy, [node.text for node in diagram.findall(".//{*}text")])
         inventory = [r for r in rows("NOTICE.md") if r[0].isdigit()]
         self.assertEqual(len(inventory), 34)
         for text, record in zip(inventory, LANGS):

@@ -221,8 +221,10 @@ allow it. A full press in this design never enables Snap.
 - Manual takeover, sleep and mode changes end the attempt. Respect the
   destination mode, including video. Require fresh clearance before restarting.
 - Preserve the [controller's interruption and lock rules](../../../research/penf_snap_focus/SF-011.md#interaction-and-states).
-  **Only Fn1 dismisses an ordinary Unavailable notice.** Snap stays off.
-  Release Fn1 and press again for a new attempt. [Fn2 in the lab](../../../research/penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+  Fn1 dismisses an ordinary **Unavailable** notice. Release Fn1 and press
+  again for a new attempt. A lens change clears an idle notice and leaves
+  Snap off. During **Focusing** or **Ready** it interrupts the attempt
+  and shows **Unavailable**. [Fn2 in the lab](../../../research/penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
   cycles the distance while inactive and keeps the notice. An input fault
   needs [separate recovery](../../../research/penf_snap_integration/USER-GUIDE.md#back-to-normal).
 

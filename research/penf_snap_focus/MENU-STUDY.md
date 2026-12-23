@@ -342,8 +342,8 @@ identifies English as 0101 directory entry 8. The bank starts at decoded
 offset `0x81cbe0`, with text base `0xa2ce3c00`. Its 2,892 UTF-16LE
 string pointers start at decoded offset `0x83f364`. The English titles
 and help above resolve through that index. **U.** No unused string IDs
-or layout space have been established. A stock row still needs readable
-values and help across languages, LCD and EVF.
+or layout space have been established. Verify that English Snap values
+and help remain readable on LCD and EVF after a menu language change.
 
 **I.** A pair of seven-value lists could represent 0.3, 0.5, 1, 2,
 3, 5 m and infinity with a stock list editor. The chosen design puts
@@ -514,7 +514,7 @@ approved implementation would need these checks as well.
 ### What option B needs
 
 - [ ] Qualify a seven-value row, both display lists, cursor capacity,
-  localized labels and help. Preserve all existing rows and routes.
+  English labels and help. Preserve all existing rows and routes.
 - [ ] Prove private RAM ownership and a successful commit notification
   independent of OK and exit. Exercise busy, cancel, wake and resets.
 - [ ] Qualify both volatile Fn choices, their filtering, both edges and cleanup
@@ -981,8 +981,8 @@ Assign **Snap distance** to Fn2 for an immediate dial selection while
 Snap is on. Display **m 0.3 0.5 1 2 3 5 ∞**. Only the toggle offers
 Off. Keep both assignments volatile. Grey out any preset without a
 calibration row for this lens or below its minimum focus distance.
-Reject it with **Unavailable** and no movement. Only Fn1 dismisses
-this notice. [All seven distances](PERSISTENCE-AND-PRESETS.md) still
+Reject it with **Unavailable** and no movement. Fn1 or an idle lens
+change clears this notice. [All seven distances](PERSISTENCE-AND-PRESETS.md) still
 need physical acceptance.
 
 **V, GNU.** The [table inventory and picker trials](menu_trace/FN-ENTRY.md#two-choices-in-button-function)

@@ -133,6 +133,26 @@ const setTimeout = fn => pending = fn;
 const clearTimeout = fn => {if (pending === fn) pending = null};
 """
         checks = """
+menuEntries[5].click();
+byId('fn1').click();
+assert.deepEqual([state, selected], ['Focusing', 5]);
+menuEntries[4].click();
+assert.equal(byId('range').textContent, 'Unavailable · No calibration at 3 m');
+byId('lens').onchange({target:{value:'17'}});
+assert.deepEqual([state, selected, notice, pending], ['Off', 5, '', null]);
+assert(byId('snap').hidden && byId('zone').hidden);
+assert.equal(byId('status').textContent, '');
+for (const status of ['Focusing', 'Ready']) {
+  byId('fn1').click();
+  if (status === 'Ready') pending();
+  assert.equal(state, status);
+  byId('lens').onchange({target:{value:'partial'}});
+  assert.deepEqual([state, notice, pending], ['Unavailable', 'Lens changed', null]);
+  byId('lens').onchange({target:{value:'17'}});
+  assert.equal(state, 'Off');
+}
+byId('lens').onchange({target:{value:'partial'}});
+menuEntries[3].click();
 byId('fn1').click();
 byId('fn2').click();
 assert.equal(byId('snap').textContent,'SNAP TEST');
@@ -157,9 +177,8 @@ assert.equal(evTenths, evBefore + 3);
 byId('lens').onchange({target:{value:'14'}});
 byId('fn2').click();
 byId('rearDown').click();
-assert.deepEqual([state, selected, stripOpen, pending], ['Unavailable', 2, false, null]);
+assert.deepEqual([state, selected, stripOpen, pending], ['Off', 2, false, null]);
 assert(!strip.hidden && choices.every(c => c.attributes['aria-disabled'] && !c.attributes['aria-current']));
-byId('fn1').click();
 byId('fn1').click();
 assert.equal(byId('status').textContent,'Lens not supported');
 for (const value of ['17empty', '17filtered']) {

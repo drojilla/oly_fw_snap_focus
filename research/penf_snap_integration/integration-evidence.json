@@ -6,7 +6,7 @@
         "cases": 14,
         "sha256": "d3c82005e6818a3148abc449e843a9245985d1d5ef007bdd48d39685443da15e"
       },
-      "sha256": "a3687a5dd4b235f1ecebf5430eb16a838dee16c419453426759c19d9030d2ba5",
+      "sha256": "9516bfab9d98a4d540f562f9c8c6cd723f96cd86848a19b52890a6298c7294c9",
       "views": 292
     },
     "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
@@ -153,7 +153,7 @@
         "cases": 14,
         "sha256": "d3c82005e6818a3148abc449e843a9245985d1d5ef007bdd48d39685443da15e"
       },
-      "sha256": "a3687a5dd4b235f1ecebf5430eb16a838dee16c419453426759c19d9030d2ba5",
+      "sha256": "9516bfab9d98a4d540f562f9c8c6cd723f96cd86848a19b52890a6298c7294c9",
       "views": 292
     },
     "regressions": {
@@ -275,7 +275,7 @@
         "cases": 14,
         "sha256": "d3c82005e6818a3148abc449e843a9245985d1d5ef007bdd48d39685443da15e"
       },
-      "sha256": "121369982cdfe14bcc2b91d854d5f3f285def2a906356487da321fe5b07d97d0",
+      "sha256": "557234d8aa80b531ac8633f53f3fb351776d910d1ece5c2d08f770a4bcb0e783",
       "views": 292
     },
     "hsl_sources": {
@@ -285,14 +285,14 @@
     "integration_sources": {
       "research/penf_snap_integration/afl_assignments/languages.py": "bc7011faa485543f07a444699b783a00877412ef940b82190130e49565511da8",
       "research/penf_snap_integration/body.py": "e7a0eacd4e9d1bf090b0fdcc8ef3f4d7438dee25d76065a874a93bbd1e037b4d",
-      "research/penf_snap_integration/browser.js": "0ee2fd1854584f2f7bae7da4f4d30b6554fa16c4deea168d430b402a005763ae",
+      "research/penf_snap_integration/browser.js": "081e2e094d5cbdc333c6122c3ea75e34c7235e75c13e9db1366f0c5d61193872",
       "research/penf_snap_integration/browser.py": "a7740d3781550e032f13713021f7a403ac100aafcc345a0b90d13b1ad28f6d7e",
       "research/penf_snap_integration/button_oracle.py": "bcd91f91e04850504959064482190f3ce96f8984a6a0603140bd985aff43a29c",
       "research/penf_snap_integration/coexist.py": "b52aa11e755c217ade75a2153115ffd82a4602fd84d7755e1611846ede9049aa",
       "research/penf_snap_integration/contract_oracle.py": "64ff51b99e1fcd344eef9594e9ffb787ac12f7488025e498139c17a154da3506",
       "research/penf_snap_integration/controls.py": "3055e111e2a28e5f902fde8f764ae776330fefdddae0d23915195cf941944eab",
       "research/penf_snap_integration/dom.js": "9003ae67cfce897fabbee362632934a1e7e258642c789f6988271963a437eae9",
-      "research/penf_snap_integration/dom_test.js": "1d4926a23702f5914e99c01106303bb351e7563e7d39094dfe1121e3a454d124",
+      "research/penf_snap_integration/dom_test.js": "a065fda04eeca70922c61a99e21855e5d9e6f089a54e587e2322d02691ce9cde",
       "research/penf_snap_integration/evidence.py": "bcf7bba8bca4efae29224ccb96dc69a374faa47c0cd4b186354ca6c28013ed57",
       "research/penf_snap_integration/interruption_order.py": "524336d258447fe36c495ad5da82171646c720384f739fc0d69779f78ef723ca",
       "research/penf_snap_integration/isolation.py": "eef56c98d2c9dae2d53755a2e83580c31a2105fed864ac55b36b54a0cbad3281",
@@ -304,7 +304,7 @@
       "research/penf_snap_integration/native_controller.py": "ad72266369ea7bf7e97df9cf5d63c27a6c3ef97d4b26d94d5b5883ab15bb4f04",
       "research/penf_snap_integration/nominal-presets.json": "f6d5df62cbf090c5735cf2fb36c9e9024f3ec9ba5525a75225b596ee797576ac",
       "research/penf_snap_integration/notice.js": "fe0dde697111e3b20e3bd930c4a5495cffd864a480e21d84d1ddde82bed3ab08",
-      "research/penf_snap_integration/preview.py": "c37988cb1de07c975479ead200755dfdee8f315ed63ac0f78b41ab4d5f3b59d0",
+      "research/penf_snap_integration/preview.py": "6d6a297213ee296f09cce89dd786253c1090dcb402d41eee11f8ca1688bc98ef",
       "research/penf_snap_integration/protocol.py": "3cb4baa9e902b00df5f57297ff52e3a3ccf27184880335e7c31a45c65bcc81dc",
       "research/penf_snap_integration/reference.py": "87f2126e61e1e2bfc914abde7ba7f5d77ce7af39ceb58adf70bce7f66731ef90",
       "research/penf_snap_integration/routing.py": "13cfbbaa9b2fab991c7198c3ddf64c34936d0de079baef05240d86c6d8a53806",
@@ -451,7 +451,7 @@
       },
       "scenarios": 661
     },
-    "ui_revision": "blob 8522fa4aa5603605021c15813d3adc388676c0bf",
-    "ui_sha256": "ff75bc4fac3cf141b64c5d50f5e371404cb1a8665e07fa74337178095e760bed"
+    "ui_revision": "blob 4b91d46022e714d2e82af1cd66c761e34aad0766",
+    "ui_sha256": "deb88762fcfd5d6b06718cf4312210103ee89d9f52a1f23c9ffaf16a1158de1a"
   }
 }

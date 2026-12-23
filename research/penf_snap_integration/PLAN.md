@@ -43,7 +43,7 @@ and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The current integration record
-comes from the [round thirty-nine native run](#round-thirty-nine-digest-changes).
+comes from the [round forty native run](#round-forty-digest-changes).
 
 The [runner](verify.py) discovers 253 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
@@ -57,6 +57,104 @@ missing, the runner still verifies the 146 frame records from 14 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round forty digest changes
+
+**PEN-F E122 stock 3.1 build 3101 at `b1ef410`.** Both DOM tests
+reproduced the same failure before the fix. On the synthetic lens,
+start at 5 m and select the grey 3 m row while Focusing. The selection
+fails with **No calibration at 3 m**. The previous request ends.
+Mounting the 17 mm used to leave **Unavailable** on screen. Both
+[manual pages](../../docs/focus/pen-f/SNAP_FLOW.md#grey-presets)
+now clear the notice, keep 5 m and show Off. A change during Focusing
+or Ready still interrupts the attempt and reports **Lens changed**.
+The [browser check](browser.js) restores the nominal 17 mm after the
+empty and fully filtered SD controls.
+
+The [input comparison](CONTRACT-ORACLE.md#round-forty) checks two
+additional histories outside the generated totals. Both adapters match
+the oracle at all 26 steps, including the raw body with the isolated GNU
+controller. An unnumbered Fn1 press latches a fault that survives loss,
+remount and a clean sample. Only fresh clearance resolves it in this
+history. The manual pages do not inject input faults.
+
+**Notice audit.** The [lock diagram](../../docs/focus/pen-f/assets/snap-locks.svg)
+and its accessible description now agree with the [English catalogue](../penf_snap_focus/snap_focus_notices.py).
+[The assignment test](afl_assignments/test_evidence.py) checks both
+against **AFL blocked** and **Button blocked**. All 34 stock menu IDs
+use the same text. The 72 routing cases include two invalid resource
+pairs in Focusing and Ready. Icon fallback still depends on available
+space. No stock menu tags, resource observations or recorded frames changed.
+
+The repository review corrected the following language references.
+
+- `RESEARCH.md`, `ROADMAP.md`, the [focus README](../penf_snap_focus/README.md),
+  [status](../penf_snap_focus/SNAP-FOCUS-STATUS.md) and [offline plan](../penf_snap_focus/OFFLINE-PLAN.md)
+  now describe English notices and the current text budget.
+- The [menu study](../penf_snap_focus/MENU-STUDY.md), [Fn estimates](../penf_snap_focus/menu_trace/FN-ENTRY.md)
+  and [variant checks](variants/README.md) cover English text after menu
+  changes. The [superseded preset study](../penf_snap_focus/PERSISTENCE-AND-PRESETS.md#space-arithmetic)
+  separates its original arithmetic from the current estimate.
+- The [language inventory](afl_assignments/NOTICE.md#stock-inventory)
+  and test inputs still identify the stock menu languages. The original
+  mockup credit and earlier round records retain their historical context.
+
+**Verification.** Both adapters matched the C1–C5, B4 and R1–R4
+comparisons with zero divergences. The input oracle covers 76,805
+histories and 326,033 steps per adapter. The paired generators retain
+112,048 anomalies and 129,760 follow-up releases per adapter. The
+[five readiness paths](readiness/PLAN.md#round-thirty-nine) agree on
+5,114 histories and 54,854 events per path. GNU executed 8,878 distinct
+inputs. The 62 embedded frames and 146 integration frames are unchanged.
+Chromium checked 292 LCD/EVF views at each of 320, 420 and 820 px.
+Separate local checks at those widths and 1,280 px exercised the
+grey-row rejection, remount and touch refusal in both pages. Every
+text box in the lock diagram stayed inside the SVG viewBox.
+
+The [native run](integration-evidence.json) reproduced 661 controller
+scenarios, 9,002 events, 2,692 routing cases, 215 stock cases, 788
+regressions and 24 HSL hashes. Only the UI revision, UI hash, three
+source hashes and three rendered page hashes changed in that report.
+Both [compact copies](code_space/README.md#reproduction) matched 35,202
+calls with 5,360 distinct inputs each. Only the integration and probe
+hashes changed in the space report. The section layout is unchanged.
+The 380-byte excess in section 8 awaits the owner's decision. No
+hardware tests, optical acceptance or firmware output.
+
+| SHA-256 prefix | At `b1ef410` | Round forty |
+| --- | --- | --- |
+| Standalone mockup | `7bff145e616f` | `5a107d50d314` |
+| UI source | `ff75bc4fac3c` | `deb88762fcfd` |
+| Lock diagram | `3dfa3f24b465` | `ec6947bbf61d` |
+| Browser checks | `0ee2fd185458` | `081e2e094d5c` |
+| DOM checks | `1d4926a23702` | `a065fda04eec` |
+| Standalone DOM tests | `a095a1d25bdc` | `5c03bf8975a5` |
+| Contract tests | `929195a184f4` | `c9a7fbdaf6f3` |
+| Assignment tests | `8acdd2c86752` | `2b3a8eb294f2` |
+| Preview | `c37988cb1de0` | `6d6a297213ee` |
+| Integration evidence | `48854cfcb27e` | `42daa3cbe796` |
+| Code space probe | `36449b8ef18c` | `26eacbf6c4b8` |
+| Code space evidence | `2a3579f2938d` | `d17a1d6d055d` |
+
+### Reproduce round forty
+
+Use the [pinned 3101 inputs](../../REPRODUCING.md) and run serially from
+the root. The [browser checks](../../docs/tooling/OFFLINE_CHECKS.md#local-viewport-checks)
+require Chrome Headless Shell. The last command includes the offline
+focus checks and both DOM tests.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus
+python3 -B -S "$lab/afl_assignments/test_evidence.py"
+(cd "$lab" && python3 -B -c 'from test_contract_oracle import Differential, Driver; Differential().check_idle_lens_notices(Driver(native=True))')
+python3 -B "$lab/test_readiness.py" --native
+python3 -B "$lab/test_records.py" --native
+python3 -B "$lab/verify.py" --native
+python3 -B -S "$lab/code_space/probe.py" --compare
+python3 -B tools/ci_offline.py browser
+python3 -B tools/ci_offline.py
+```
 
 ## Round thirty-nine digest changes
 

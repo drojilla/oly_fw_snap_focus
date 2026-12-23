@@ -121,10 +121,13 @@ the usable 2 m fallback. Enabling a grey row reports **Unavailable** before
 checking touch shutter and focus bracketing.
 Round thirty-nine adds empty and fully filtered SD records to both
 prototypes. A usable built-in table keeps all its rows and the plain
-**SNAP** label. The current Git blob is `8522fa4aa5603605021c15813d3adc388676c0bf`.
+**SNAP** label. [Round forty](PLAN.md#round-forty-digest-changes) clears
+ordinary notices when the lens changes while Snap is inactive. A change
+during Focusing or Ready interrupts the attempt and shows Unavailable.
+The current Git blob is `4b91d46022e714d2e82af1cd66c761e34aad0766`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`ff75bc4fac3cf141b64c5d50f5e371404cb1a8665e07fa74337178095e760bed`.
+`deb88762fcfd5d6b06718cf4312210103ee89d9f52a1f23c9ffaf16a1158de1a`.
 No Git object lookup or network access is required.
 
 Check the 62 embedded frames with
