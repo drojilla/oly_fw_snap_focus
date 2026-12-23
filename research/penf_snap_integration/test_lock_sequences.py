@@ -231,6 +231,37 @@ class LockSequences(unittest.TestCase):
                         releases += later
         self.assertEqual((points, faults, releases), (15360, 358400, 473600))
 
+    def test_two_keys_pressed_in_different_modes_and_released_in_photo(self):
+        histories = 0
+        for initial, base in fixtures(False):
+            for away, first, second, reverse, handler, down, up in product(
+                    AWAY, BINDINGS, BINDINGS, (False, True), ("ordinary", "alternate", "target"),
+                    (0, 1), (0, 1)):
+                with self.subTest(initial=initial, away=away, first=first, second=second,
+                                  reverse=reverse, handler=handler, down=down, up=up):
+                    pair = deepcopy(base)
+                    model = Oracle(initial, False, 2 if initial == "off" else 4)
+                    keys = [(FIXED, first, 10), (KEY, second, 11)]
+                    self.deliver(pair, model, FIXED, first, 10, 10, "down", context=handler, result=down)
+                    enter(pair, away)
+                    model.enter(away)
+                    self.check_state(pair, model)
+                    self.deliver(pair, model, KEY, second, 11, 11, "down", context=handler, result=down)
+                    for key, route, start in keys:
+                        self.deliver(pair, model, key, route, start + 2, start, "repeat", context=handler)
+                    enter(pair, "photo")
+                    model.enter("photo")
+                    self.check_state(pair, model)
+                    self.assertTrue(model.routes[FIXED].photo)
+                    self.assertFalse(model.routes[KEY].photo)
+                    if reverse:
+                        keys.reverse()
+                    for seq, (key, route, start) in enumerate(keys, 14):
+                        self.deliver(pair, model, key, route, seq, start, "up", context=handler, result=up)
+                    self.assertFalse(model.routes)
+                    histories += 1
+        self.assertEqual(histories, 12_288)
+
     def test_plain_movie_press_belongs_to_stock_in_photo_and_video(self):
         for video, explicit, extended, shutter in product((False, True), repeat=4):
             with self.subTest(video=video, explicit=explicit, extended=extended, shutter=shutter):

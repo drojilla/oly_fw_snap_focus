@@ -62,6 +62,9 @@ The [strict input checks](../../research/penf_snap_integration/ROUND-49.md#lock-
 compare the raw and logical adapters with independent button and lock
 oracles. They inject 488,048 anomalies at 20,952 positions in 3,952
 conforming histories and check 574,880 releases after withdrawal.
+A separate [two-key comparison](../../research/penf_snap_integration/ROUND-49.md#additional-host-checks)
+checks 12,288 histories with the first press in photo and the second
+in video or during a pending dial change. Both keys release in photo.
 Additional tests cover the
 [deadline boundary](../../research/penf_snap_integration/CONTROLLER.md#lock-handling-at-the-deadline),
 the 24-key limit and focus recovery. The default workflow runs these
@@ -73,7 +76,7 @@ The [input sweep](../../research/penf_snap_integration/PLAN.md#round-twenty-four
 adds 101 paired host steps after each readiness history, including both
 dials inside and outside setup and a complete movie press and release.
 
-The integration step requires the pinned UI page and discovers 260 tests.
+The integration step requires the pinned UI page and discovers 261 tests.
 It runs all 22 [contract tests](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
 once, including 77,336 synthetic histories and 332,600 steps per adapter.
 Use `python3 -B tools/ci_offline.py contract_oracle` to run them separately.

@@ -954,6 +954,12 @@ oracles after each step, including 574,880 releases after withdrawal.
 The lock walks cover photo, video, a pending mode change and a return
 to photo with a key held. A [separate matrix](ROUND-50.md#photo-presses) varies the handler,
 the results on down and up independently and the mode at release.
+In [12,288 additional histories](ROUND-49.md#additional-host-checks),
+one press starts in photo and the other in video or during a pending
+dial change. Both remain held through the return to photo. The
+[test](test_lock_sequences.py) checks the original context of each
+press before releasing both keys in either order. These histories add
+no injected faults.
 Opening setup, switching assignments, focus reconciliation and sleep
 have additional targeted tests. No physical input ordering, timing,
 movement or exposure behavior is established.

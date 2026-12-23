@@ -167,6 +167,13 @@ PY
 
 ## Additional host checks
 
+Round 55 added this comparison to [the lock suite](test_lock_sequences.py).
+Run the regression from the repository root with the following command.
+
+```sh
+(cd research/penf_snap_integration && python3 -B -m unittest -v test_lock_sequences.LockSequences.test_two_keys_pressed_in_different_modes_and_released_in_photo)
+```
+
 In 12,288 separate two-key histories, the first press starts in photo.
 The second starts in video or during a dial transition. Both are still
 held on return to photo. Both release orders agree across the three
