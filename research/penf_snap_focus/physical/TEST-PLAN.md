@@ -264,6 +264,10 @@ writes, updater experiments or guessed clients belong in this plan.
    [SF-006](../SF-006.md#lens-focus-diagnostic-arguments) identifies
    `lens focus b 0` (B0/B1 AD) and `lens focus 1003 0` (D1/AD pulse
    parser). Neither has been established as motion-free.
+   The [optional Panasonic pulse trial](#phase-3--stationary-observations)
+   requires separate, explicit owner approval for each query on the
+   Lumix G 14 mm f/2.5. Approval for the 17 mm or for an A3 trial
+   does not cover it.
 2. In individually approved stationary trials, compare framing and
    motion before, during and after each query, and against no query.
    Keep each output separate. Stop on movement, uncertain delivery or
@@ -354,6 +358,15 @@ isolated and closed before a separate phase 3 review.
    control for that lens. Record any movement, fresh sample evidence and
    timing uncertainty. This decides whether the observer can be considered
    for timing in phase 4. A reply alone cannot qualify it.
+3. **Optional Panasonic Lumix G 14 mm f/2.5 pulse trial.** Follow the
+   [lens order](../PHASE0-PLAN.md#l--other-lenses) and obtain separate
+   owner approval under [phase 3](#phase-3--characterize-the-stock-queries-separately).
+   Compare D1/AD with a no-query control on the identified Lumix and
+   with a separate 17 mm session. [SF-007](../SF-007.md#pulse-counts-in-a-reused-buffer)
+   shows that the emulated PEN-F parser can report an old pulse count.
+   Whether the Lumix supports this path, returns a fresh sample or
+   moves during the query is unknown. Stop on movement or uncertainty.
+   Keep all seven presets unavailable pending separate A3 and optical checks.
 
 ### Phase 4 · Separately approved motion and timing
 

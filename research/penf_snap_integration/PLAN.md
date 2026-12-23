@@ -9,7 +9,7 @@ calibration storage is in scope.
 | Order | Phase | Acceptance | Progress |
 | --- | --- | --- | --- |
 | 1 | SF-013 | Pin stock observations at input, lens and completion boundaries. Exercise controls for stale status, switch delivery and ambiguous ring changes. | Verified in 215 stock cases. |
-| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 671 scenarios (9,122 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (10,329 raw events). |
+| 2 | SF-014 | Execute an isolated MN10300 controller on GNU libsim. Compare against the Python model, including failures and session invalidation. | Verified in 685 scenarios (9,262 events), including [remount and mode indications](CONTROLLER.md#remount-and-mode-indications). A separate [ordering test](CONTROLLER.md#interruption-ordering) covers 739 cases (10,329 raw events). |
 | 3 | SF-015 | Reuse the interactive LCD/EVF work and exercise the shared indication contract from controller output. | 296 desktop views matched across Python and GNU runs. The [preview](afl_assignments/NOTICE.md#try-the-virtual-label) uses English for every stock menu language. |
 | 4 | SF-016 | Connect translated controls, simulated focus, display and isolated preference lifecycle. Test each preset, takeover and bank transitions. | The preview matched 47 workflow frames, 8 lock frames, 10 lens frames, 13 shooting frames and 70 preset frames. The console demo produced 26 frames. |
 | 5 | SF-017 | Check virtual AF pass-through, MF decisions, stock RAM copies and test harness isolation. | 128 MF cases passed. All 36 release-service continuations stopped before shooting operations. Two [regression groups](COEXISTENCE.md#bank-witnesses) each wrote all nine simulated banks using the stock RAM helper. Five memory guards passed. |
@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 77,328 histories per adapter, including [automatic setting notice recovery](#round-forty-five-digest-changes), [CRC and per-lens failures](#round-forty-four-digest-changes), [file rejection through Fn1](#round-forty-three-digest-changes), [damaged SD profiles and idle remounts](#round-forty-one-digest-changes), [SD qualification](#round-thirty-nine-digest-changes), [deferred distances and grey warnings](#round-thirty-eight-digest-changes), [idle recovery and unchanged distances](#round-thirty-seven-digest-changes), [cold starts, restart and grey setup](#round-thirty-six-digest-changes), [profile selection and shooting conflicts](#round-thirty-five-digest-changes), [withdrawal during editing](#round-thirty-four-digest-changes), [lens changes and grey presets](#round-thirty-three-digest-changes), [setup from Unavailable](#round-thirty-two-digest-changes), [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 77,336 histories and 332,600 steps per adapter, including [overlapping SD presets](CONTRACT-ORACLE.md#round-forty-seven), [idle lens warnings](CONTRACT-ORACLE.md#round-forty-six), [automatic setting notice recovery](#round-forty-five-digest-changes), [CRC and per-lens failures](#round-forty-four-digest-changes), [file rejection through Fn1](#round-forty-three-digest-changes), [damaged SD profiles and idle remounts](#round-forty-one-digest-changes), [SD qualification](#round-thirty-nine-digest-changes), [deferred distances and grey warnings](#round-thirty-eight-digest-changes), [idle recovery and unchanged distances](#round-thirty-seven-digest-changes), [cold starts, restart and grey setup](#round-thirty-six-digest-changes), [profile selection and shooting conflicts](#round-thirty-five-digest-changes), [withdrawal during editing](#round-thirty-four-digest-changes), [lens changes and grey presets](#round-thirty-three-digest-changes), [setup from Unavailable](#round-thirty-two-digest-changes), [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 57 events on the synthetic
@@ -38,19 +38,21 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [309 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [312 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
-63 default tests and 87 with `--native`. The current integration record
-comes from the [round forty-five native run](#round-forty-five-digest-changes).
+63 default tests and 87 with `--native`.
 
-The [runner](verify.py) discovers 257 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 260 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 The isolated controller replay uses synthetic memory only.
-The [full report](integration-r45.json)
-and [stock report](stock-evidence.json) contain hashes and counts.
+The [integration checks](README.md#checks) link to the current report.
+The runner and the [published counts check](../../tools/check_snap_counts.py)
+both use `verify.BASELINE` to select it. For the [round 48 checks](ROUND-48.md#verification),
+see the hashes and counts in the [full report](integration-r48.json)
+and [stock report](stock-evidence.json).
 
 The full view counts require the pinned UI. If the vendored file is
 missing, the runner still verifies the 148 frame records from 14 scenarios.
@@ -4082,10 +4084,12 @@ Use an unused report path under the ignored `generated/` directory.
 From the repository root, run the full comparison and check the bytes.
 
 ```sh
-out=research/penf_snap_integration/generated
+lab=research/penf_snap_integration
+out="$lab/generated"
 mkdir -p "$out"
-python3 -B research/penf_snap_integration/verify.py --native --report "$out/local-verification.json"
-cmp "$out/local-verification.json" research/penf_snap_integration/integration-r45.json
+baseline=$(cd "$lab" && python3 -B -c 'from verify import BASELINE; print(BASELINE)')
+python3 -B "$lab/verify.py" --native --report "$out/local-verification.json" &&
+  cmp "$out/local-verification.json" "$baseline"
 ```
 
 Stock observations do not reserve a hook or declare an API safe. Readiness in
