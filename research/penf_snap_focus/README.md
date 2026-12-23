@@ -36,6 +36,7 @@ checks lock handling and recovery in the simulation.
 
 ## Recent checks
 
+- [Round 58](../penf_snap_integration/ROUND-58.md) checks effective SD and BIN pulse windows and four phase 4 parser arguments.
 - [Round 55](../penf_snap_integration/ROUND-55.md) covers the physical checklists, mixed-mode lock regression and native SD requirements.
 - [Round 54](../penf_snap_integration/ROUND-54.md) checks zero-deviation SD rows and protects the verified engine.
 - [Round 53](../penf_snap_integration/ROUND-53.md) checks GNU module regeneration and the two-lens BIN budget.
@@ -53,21 +54,21 @@ sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py
 ```
 
-The [focus runner](run_focus_checks.sh) covers [312 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage),
+The [focus runner](run_focus_checks.sh) covers [313 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage),
 including [nine rendering tests](test_focus_rendering.py).
 Without Pillow, 39 image tests are skipped. Six separate suites add 56
 checks of saved evidence for [deferred switches](deferred_switches/test_evidence.py) (11),
 Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
 and lock assignments, sleep, two keys and language resources (14).
-The [integration runner](../penf_snap_integration/verify.py) discovers [261 unit tests](../penf_snap_integration/README.md#checks)
+The [integration runner](../penf_snap_integration/verify.py) discovers [262 unit tests](../penf_snap_integration/README.md#checks)
 and uses Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 Only the GNU readiness comparison is skipped in the input-free run.
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check
 and [how to verify the published counts](OFFLINE-PLAN.md#verify-the-published-counts).
 Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md),
 including four [variant tests](../penf_snap_integration/variants/test_evidence.py),
-17 [calibration loading tests](calibration_loading/test_evidence.py),
-18 [profile and table tests](calibration_loading/test_profiles.py),
+18 [calibration loading tests](calibration_loading/test_evidence.py),
+20 [profile and table tests](calibration_loading/test_profiles.py),
 12 [code space tests](../penf_snap_integration/code_space/test_evidence.py),
 three [lens layout tests](../penf_snap_integration/code_space/test_lens_layouts.py) and
 seven [printable chart tests](physical/test_focus_chart.py).
@@ -78,7 +79,8 @@ Use `sh research/penf_snap_focus/run_focus_checks.sh --compare` with the
 exact decoded stock image and [GNU MN10300 engine](penf-build-verified.json).
 The runner checks [130 stock window hashes](focus-preimages.json), compares
 [1,105 bounded cases](focus-native-results.json) byte for byte and separately
-compares [291 switch and timer cases](deferred_switches/evidence.json)
+compares [four phase 4 parser cases](phase4-arguments.json),
+[291 switch and timer cases](deferred_switches/evidence.json)
 and the [Fn registration, snapshots, delivery and forwarding results](fn_release/evidence.json).
 It also checks 15 deferred switch windows and 192 additional marked queue
 rotations. [Rendering, storage, MF sources, stock coexistence and lock assignments](OFFLINE-PLAN.md#reproduce-from-the-repository-root)

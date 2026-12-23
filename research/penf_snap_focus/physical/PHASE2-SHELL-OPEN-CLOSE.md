@@ -72,8 +72,15 @@ motion or perform storage operations through the shell.
        computer. Record whether it received an address. Require an
        independently identified camera endpoint and a reviewed passive
        client. Never guess an address or probe for a service.
-5. [ ] Open the approved TCP port 23 connection. Capture the greeting or
-       prompt immediately. **Send nothing, including Enter or `help`.**
+5. [ ] Require **zero client application bytes on connect and throughout
+       the observation**. Review a raw TCP client such as `nc <host> 23`
+       with no input. BSD telnet and PuTTY in Telnet mode can send IAC
+       option negotiation automatically. Stock handling of IAC is unknown.
+       Exclude clients with automatic negotiation. If in doubt, verify
+       zero outgoing payload in a capture against a local test fixture
+       before approval. Stop if that cannot be established.
+       Open the approved TCP port 23 connection and record any greeting
+       or prompt. **Send nothing, including Enter or `help`.**
        No challenge was found in the inspected command path. Assume
        anyone on the network could issue commands. Actual PEN-F behavior
        is unknown.

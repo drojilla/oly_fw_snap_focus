@@ -3,6 +3,8 @@
 from struct import Struct
 from zlib import crc32
 
+from snap_focus_calibration import Calibration, LensProfile, valid_pulse_window
+
 HEADER = Struct("<4sBBHHH")
 RECORD = Struct("<16s14H")
 CHECK = Struct("<I")
@@ -63,7 +65,7 @@ def select(data, identity, *, firmware_ids):
         if (pulse, tolerance) == ABSENT:
             pairs.append(None)
             continue
-        if pulse < tolerance or pulse + tolerance > 65535:
+        if not valid_pulse_window(pulse, tolerance):
             return REJECTED
         pairs.append((pulse, tolerance))
     return tuple(pairs)
@@ -76,8 +78,6 @@ def sd_profile(data, identity, *, firmware_ids, minimum_mm=None):
     comes from the independent lens qualification, never from the file.
     Include every non-None result in the mount, even when it has no rows.
     """
-    from snap_focus_calibration import Calibration, LensProfile
-
     if type(identity) is not bytes:
         raise ValueError("A binary lens identity is required for the host key")
     slots = select(data, identity, firmware_ids=firmware_ids)

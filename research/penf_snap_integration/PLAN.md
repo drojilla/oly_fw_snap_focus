@@ -27,7 +27,7 @@ No preset has physical acceptance.
 - Trace the [stock Live View refresh](../penf_snap_focus/RENDERING.md) from the SF-015 display state through queue delivery and physical paint.
 - [Storage evidence](../penf_snap_focus/STORAGE.md) is separate from SF-016. The virtual preference still has no firmware binding.
 - [Calibration staging](../penf_snap_focus/calibration_loading/README.md) needs a qualified worker and measured adapter sizes. A qualified SD record wins for the matching lens only.
-- [ ] Verify the [native controller's SD input](CONTROLLER.md#native-sd-reader) against the [round 54 zero-deviation case](ROUND-54.md#stored-and-effective-tolerance). A future native reader must preserve stored tolerance 0 on a present row and apply `max(1, min(requested, stored))` before use.
+- [ ] Verify the [native controller's SD input](CONTROLLER.md#native-sd-reader) against the [round 54 zero-deviation case](ROUND-54.md#stored-and-effective-tolerance). A future native reader must validate the [full effective window](ROUND-58.md), preserve stored tolerance 0 on a valid present row and apply `max(1, min(requested, stored))` before use.
 - [Code space](code_space/README.md) keeps the inline controller and built-in 17 mm table. [Round forty-two](#round-forty-two-digest-changes) selects SD option A for sizing. Actual adapters and staging remain unqualified.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
@@ -40,13 +40,14 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [312 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
-and 1,105 native comparisons passed. The switch supplement
+All [313 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+and 1,105 main native comparisons passed. The [phase 4 supplement](../penf_snap_focus/phase4-arguments.json)
+checks four more arguments. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`.
 
-The [runner](verify.py) discovers 261 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 262 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 The isolated controller replay uses synthetic memory only.
@@ -64,6 +65,7 @@ the rendering check. An explicit `--browser` requires a page.
 
 ## Recent checks
 
+- [Round 58](ROUND-58.md) checks SD and BIN windows with the one-pulse minimum before filtering and replays four phase 4 tokens.
 - [Round 55](ROUND-55.md) adds a regression for two keys pressed in different modes and records the Lumix procedures for owner review.
 - [Round 54](ROUND-54.md) covers stored zero deviations and protection of the verified GNU engine.
 - [Round 53](ROUND-53.md) compares GNU builds and checks the two-lens layout.

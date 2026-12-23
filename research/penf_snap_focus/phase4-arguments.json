@@ -1,0 +1,41 @@
+{
+  "firmware_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
+  "lens_focus_arguments": [
+    {
+      "command": "0003",
+      "value": "000003E8",
+      "decoded_command": 3,
+      "decoded_value": 1000,
+      "encoded": 200,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs_sha256": "67e5da93235411771f643d01fc4ae8bfd1f6faf2e64aa8448551cd59beceffb0"
+    },
+    {
+      "command": "0003",
+      "value": "00000BB8",
+      "decoded_command": 3,
+      "decoded_value": 3000,
+      "encoded": 600,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs_sha256": "8851bedbf7ef96dd2f4b92c15962a05ef0e1e11b472876a8bd2d150537596e4d"
+    },
+    {
+      "command": "0003",
+      "value": "000001F4",
+      "decoded_command": 3,
+      "decoded_value": 500,
+      "encoded": 100,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs_sha256": "1e4c9e3b93b66879666c7ffabb5668d8c16942ac0e62fb292852aa4a2b561b7e"
+    },
+    {
+      "command": "0003",
+      "value": "00001388",
+      "decoded_command": 3,
+      "decoded_value": 5000,
+      "encoded": 1000,
+      "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+      "inputs_sha256": "6b5937c9060202a95b72de92202c3199b55693bede87ad896ef661930a3a5039"
+    }
+  ]
+}

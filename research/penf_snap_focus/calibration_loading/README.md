@@ -65,8 +65,10 @@ omit `--synthetic`. The flag marks the entire run as a test, including
 mixed files with `synthetic` or `non-observed` rows. Keep test files off
 cards. Wire v4 has no provenance field. Archive the JSON with the file.
 Each lens must supply at least one usable row. Both writer and reader
-require an integer pulse in 1..65535 and an integer stored tolerance in
-0..65535. Both ends of the stored interval must fit in 0..65535.
+require unsigned 16-bit integers. For a present row, take
+`radius = max(1, stored)` before any caller limit. Require
+`radius <= pulse <= 65535 - radius`. A zero deviation therefore allows
+nominal pulses 1..65534. Explicit rows at 0 and 65535 fail.
 Only `null` encodes the absent pair `(0, 0)`. The generator checks
 every interval and remounts every identity before writing. Bit 0 means
 300 mm and bit 6 means infinity.
@@ -74,12 +76,16 @@ every interval and remounts every identity before writing. Bit 0 means
 The preview shows the stored deviation and the [effective tolerance](../../penf_snap_integration/ROUND-47.md#effective-pulse-limit)
 for a stable mount with no additional minimum distance or tighter request.
 Four identical synthetic samples at 1200 pulses give
-`2000 pulse=1200 stored_tolerance=0 effective_tolerance=1` for the 2 m slot.
+`2000 pulse=1200 stored_tolerance=0 effective_tolerance=1 window=1199..1201`
+for the 2 m slot. The [boundary tests](test_profiles.py) show windows
+`0..2` at pulse 1 and `65533..65535` at pulse 65534 for SD and BIN.
 The model applies `max(1, min(requested, stored))` when using a mounted
 row. The file and the mounted row preserve the measured zero.
 
 **Native reader requirement.** Any future native SD reader must accept
-stored tolerance 0 on an otherwise valid present row and apply the same
+stored tolerance 0 on an otherwise valid present row. Check the full
+window above before minimum-distance filtering, using wide arithmetic.
+For a selected row apply the same
 one-pulse floor, `max(1, min(requested, stored))`, after validating both
 limits. Use the stored limit for an omitted request. Never apply the
 floor to an absent slot or use it to repair an invalid row. The
@@ -377,8 +383,8 @@ and 192 bytes.
 
 The 44-byte record reserves **(0, 0)** for an absent preset. Each marker yields a `None` slot with
 no acceptance interval. A zero pulse with any other tolerance is invalid.
-Each present slot requires a positive pulse and a stored interval within
-0–65,535. The owner accepted touching and overlapping windows for one
+Each present slot requires its [full effective window](#prepare-an-sd-profile-offline)
+to fit in 0–65,535. The owner accepted touching and overlapping windows for one
 lens on 2026-12-23. Distances increase strictly by slot, ending at
 infinity. The host checks explicit SD rows in that order and rejects duplicates.
 Nominal pulses may repeat or change direction. Zero deviation is valid.
@@ -468,8 +474,8 @@ one whole profile for the current mount.
 
 A malformed matching SD row disables Snap for that lens until fixed or removed.
 The host rejects a wrong row identity, an unknown, repeated or out-of-order distance,
-an invalid row structure or a pulse or deviation outside the unsigned
-16-bit field. Even a bad row below the minimum blocks the whole record
+an invalid row structure, an invalid field or an effective window outside
+the unsigned 16-bit range. Even a bad row below the minimum blocks the whole record
 and BIN fallback. A rejection applies to the exact host key.
 
 When BIN is eligible, its rows can arrive in any order, including

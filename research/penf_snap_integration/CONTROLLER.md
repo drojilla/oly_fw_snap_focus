@@ -12,7 +12,7 @@ order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
 The output is 2,526 bytes regardless of the event. The
-[manifest](integration-r50.json) pins its SHA-256. No cross-assembler
+[manifest](integration-r58.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
@@ -450,6 +450,13 @@ supply the observed reply, identity, exact copy count and event order.
 Supplying these in synthetic traces does not establish how to acquire
 them on a body.
 
+The [host mount](../penf_snap_focus/snap_focus_calibration.py) checks
+each present BIN and SD row before any caller limit or distance filter.
+With `radius = max(1, stored)`, require `radius <= pulse <= 65535 - radius`.
+Invalid BIN rows are ignored. A malformed matching SD row vetoes BIN.
+The [round 58 checks](ROUND-58.md) distinguish this eligibility rule
+from raw START comparisons.
+
 The adapter takes both the pulse and the inclusive tolerance from the
 selected BIN or SD row. The host stores that limit in
 `Calibration.observed_deviation`. The console JSON defaults a missing
@@ -485,7 +492,10 @@ at zero. With validated inputs each sum uses at most 17 bits.
   stored tolerance of zero and applies `max(1, min(requested, stored))`
   for the selected row. Validate the [wire record](../penf_snap_focus/calibration_loading/README.md#file-proposal-and-failure-policy)
   and both limits first. Use the stored limit if the request omits one.
-  Keep `(0, 0)` absent. Replay the [round 54 fixture](ROUND-54.md#stored-and-effective-tolerance)
+  Keep `(0, 0)` absent. Check the full effective window before narrowing.
+  Reject `(65535, 0)` and `(0, 1)`. Preserve `(1, 0)` and `(65534, 0)`
+  with inclusive ranges 0..2 and 65533..65535.
+  Replay the [round 54 fixture](ROUND-54.md#stored-and-effective-tolerance)
   with `(1200, 0)` and a request of four. Require an effective tolerance
   of one, including 1199 and 1201 and excluding 1198 and 1202 with
   otherwise valid evidence. Compare with a tighter caller limit on a

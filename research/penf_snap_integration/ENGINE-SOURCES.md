@@ -1,7 +1,7 @@
 # PEN-F 3101 companion source inventory
 
-This branch includes the 17 companion modules, 11 companion tests, four
-CSV files and three evidence files used by the PEN-F E122 3.1 build 3101
+This branch includes the 18 companion modules, 11 companion tests, four
+CSV files and four evidence files used by the PEN-F E122 3.1 build 3101
 research. The paths below are relative to
 [research/penf_snap_focus](../penf_snap_focus/).
 
@@ -34,7 +34,7 @@ records the source commit and SHA-256.
 The import graph includes modules loaded by [check_focus_native.py](../penf_snap_focus/check_focus_native.py)
 even when a specific experiment calls only one of its functions.
 
-### Five other modules used by the focus tools
+### Six other modules used by the focus tools
 
 | File | Local purpose |
 | --- | --- |
@@ -43,6 +43,7 @@ even when a specific experiment calls only one of its functions.
 | `focus_replay.py` | Timed controller replay |
 | `focus_trace.py` | Event log parsing and per-exposure snapshots |
 | `deferred_switches/probe.py` | Separate 291-case deferred switch comparison |
+| `phase4_arguments.py` | Four additional diagnostic parser and A3 conversion cases |
 
 ### Tests and related sources
 
@@ -74,6 +75,7 @@ the selected preimages. It requires the complete deferred supplement.
 | [optical-observations.csv](../penf_snap_focus/optical-observations.csv) | Empty exposure manifest |
 | [synthetic-timed-events.csv](../penf_snap_focus/synthetic-timed-events.csv) | Twelve synthetic events covering a retry, a late reply and a cancellation |
 | [focus-native-results.json](../penf_snap_focus/focus-native-results.json) | 1,105 bounded GNU MN10300 cases with input hashes, modeled registers, synthetic buffers and observations |
+| [phase4-arguments.json](../penf_snap_focus/phase4-arguments.json) | Four additional diagnostic arguments from the [bounded parser replay](../penf_snap_focus/phase4_arguments.py) |
 | [focus-preimages.json](../penf_snap_focus/focus-preimages.json) | Names, address ranges and SHA-256 digests for 130 stock windows |
 | [deferred_switches/evidence.json](../penf_snap_focus/deferred_switches/evidence.json) | 291 supplemental cases with modeled switch and timer outcomes and 15 window hashes |
 
@@ -96,7 +98,7 @@ addresses. The default grant covers only the contributors' own rights.
 Vendor firmware, extracted content, dumps and proprietary disassembly have
 no redistribution grant from this project and are excluded from this inventory.
 The GNU runner, strict patch and simulator preparation script have separate
-GPL-3.0-or-later terms and are outside the 17 modules. The locally built
+GPL-3.0-or-later terms and are outside the 18 modules. The locally built
 simulator and stock input image are external inputs.
 
 ## Verify a clean checkout

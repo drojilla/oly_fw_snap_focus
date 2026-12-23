@@ -65,6 +65,7 @@ class RunnerTests(unittest.TestCase):
                         if mode == "--compare" else [],
                     )
                     self.assertEqual(any("check_focus_native.py" in c for c in calls), mode == "--compare")
+                    self.assertEqual("-B -S phase4_arguments.py --compare" in calls, mode == "--compare")
 
 
 class SavedEvidenceTests(unittest.TestCase):

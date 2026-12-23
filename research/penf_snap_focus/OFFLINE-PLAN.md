@@ -47,7 +47,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | Scope | Progress |
 | --- | --- |
 | SF-005 | [MF sources](clutch_source/README.md) include lens replies, a body input and a communication error. A delayed worker can miss an interruption. |
-| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers [685 scenarios and 9,262 events](../penf_snap_integration/integration-r50.json), including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
+| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers [685 scenarios and 9,262 events](../penf_snap_integration/integration-r58.json), including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
 | SF-009 and SF-011 | [Round seventeen](../penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks out-of-order D1 callbacks and recovery after a missed Fn release. Physical focus reconciliation remains open. |
 | SF-009 and SF-014 | The [five offline readiness paths](../penf_snap_integration/readiness/PLAN.md#round-forty-seven) agreed on [63,286 events per path](../penf_snap_integration/readiness/coverage.json). Physical focus remains unverified. |
 | SF-009 and SF-017 | [Missing IDs](../penf_snap_integration/CONTROLLER.md#sequence-synthesis-audit) leave the next source number available. The paired tests check stock AFL during setup and menu releases after cancellation. |
@@ -65,7 +65,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-017 | The [lock oracle](../penf_snap_integration/test_lock_sequences.py) covers 240 single-key and 512 two-key histories in [five mode sequences each](../penf_snap_integration/ROUND-49.md#lock-comparisons). A [separate regression](../penf_snap_integration/ROUND-49.md#additional-host-checks) checks both release orders in 12,288 histories with presses in different modes. The [live press table](../penf_snap_integration/code_space/README.md#other-read-only-data-writable-state-and-stack) budgets 384 bytes for 24 keys. |
 | SF-007 and SF-008 | IRQ120 registration, ten CPU2 deliveries and 18 paired-source controls passed. All 949 prior results were preserved. |
 | SF-009 and SF-012 | The [session comparison](OPTICAL-ANALYSIS.md#compare-two-sessions) detected an injected shift at infinity and preserved missing or ambiguous observations. |
-| SF-010 | The isolated and upstream suites passed. All 1,105 main native cases reproduced byte for byte. |
+| SF-010 | The isolated and upstream suites passed. The 1,105 main native cases and [four phase 4 parser cases](phase4-arguments.json) reproduced byte for byte. |
 
 ## Offline coverage
 
@@ -77,7 +77,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-007 | Follow interprocessor timer dispatch and record the first unsupported boundary | [All six remote routes](SF-007.md#cross-cpu-timer-delivery) and [paired interrupt sources](SF-007.md#two-pending-interrupt-sources) |
 | SF-008 | Check correlation, expiry, independent stop and rejection of stale evidence | [67 expiry histories](SF-010.md#timer-expiry-replay) and [2,400 event combinations](SF-010.md#event-ordering) |
 | SF-009 | Exercise calibration through session state for every preset and failure path | [Seven presets](SF-010.md#preset-workflow), each with seven negative controls |
-| SF-010 | Compare saved evidence and pinned windows | [312 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage) and [56 supplementary tests](README.md#reproduce-the-published-checks) (11 deferred switch tests and 45 others) passed with [130 main](test_focus_landmarks.py) and [15 deferred switch window hashes](deferred_switches/test_evidence.py). |
+| SF-010 | Compare saved evidence and pinned windows | [313 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage) and [56 supplementary tests](README.md#reproduce-the-published-checks) (11 deferred switch tests and 45 others) passed with [130 main](test_focus_landmarks.py) and [15 deferred switch window hashes](deferred_switches/test_evidence.py). |
 | SF-011 | Reuse the interface contract and verify isolation of the UI files | [Display states](SF-011.md#interaction-and-states) replayed. Four interface file hashes unchanged |
 | SF-012 | Rehearse exposure and event analysis with synthetic inputs and document evidence still needed | 84 synthetic frames in two sessions, seven references, [physical test plan](physical/TEST-PLAN.md), [printable charts](physical/focus_chart.py) and [review guide](physical/READING-RESULTS.md) |
 

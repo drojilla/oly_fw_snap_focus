@@ -123,6 +123,10 @@ Each `session_comparison.series` entry gains a `preset_audit`. The
 [audit](focus_audit.py) uses the same effective tolerance as comparison
 and timed replay. Each inclusive window extends that many pulses either
 side of the qualified baseline nominal pulse, clipped to 0 through 65535.
+Clipping describes the range of observable samples. For [SD and BIN
+profiles](calibration_loading/README.md#prepare-an-sd-profile-offline),
+the entire window with the one-pulse minimum must fit before clipping
+or applying a tighter request. Leave an ineligible preset unavailable.
 `baseline_outside` lists baseline shots outside this window.
 Repeat observations never change it. Overlaps flag ambiguous positions for
 review. Only the selected row determines `in_selected_window` and Ready.

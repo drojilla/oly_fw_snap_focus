@@ -214,14 +214,32 @@ class FileTests(unittest.TestCase):
             self.assertEqual(mount_profile(key, (builtin, sd)), (None, {}))
 
     def test_all_seven_windows_of_the_matching_record(self):
-        for bad_pair in ((0, 1), (65535, 1), (500, 65535)):
+        for bad_pair in ((0, 1), (65535, 0), (65535, 1), (500, 65535)):
             bad = record(IDS[1], (bad_pair,) + PAIRS[1:])
             data = fixture(record(IDS[0]), bad)
             self.assertEqual(candidate(data), PAIRS)
             self.assertIs(candidate(data, IDS[1]), REJECTED)
             self.assertIsNone(candidate(data, IDS[2]))
-        edge = ((65535, 0), (1, 0)) + PAIRS[2:]
+        edge = ((65534, 0), (1, 0)) + PAIRS[2:]
         self.assertEqual(candidate(fixture(record(IDS[0], edge))), edge)
+
+    def test_explicit_rows_require_a_full_window_before_filtering_or_counting_duplicates(self):
+        key = IDS[1].hex()
+        good = Calibration(key, 300, 1, 0)
+        far = Calibration(key, None, 65534, 0)
+        builtin = LensProfile(key, (good, far))
+        expected = {300: good, None: far}
+        self.assertEqual(mount_profile(key, (builtin,)), ("BIN", expected))
+        sd = LensProfile(key, (good, far), source="SD")
+        self.assertEqual(mount_profile(key, (builtin, sd)), ("SD", expected))
+        for pulse, stored in ((0, 0), (65535, 0), (1, 2), (65534, 2)):
+            with self.subTest(pulse=pulse, stored=stored):
+                bad = Calibration(key, 300, pulse, stored)
+                for rows in ((bad, good, far), (good, far, bad)):
+                    self.assertEqual(mount_profile(key, (LensProfile(key, rows),)), ("BIN", expected))
+                self.assertEqual(mount_profile(key, (LensProfile(key, (bad,)),)), (None, {}))
+                damaged = LensProfile(key, (bad, far), minimum_mm=1000, source="SD")
+                self.assertEqual(mount_profile(key, (builtin, damaged)), (None, {}))
 
     def test_sparse_files_check_windows_before_minimum_filtering(self):
         key = IDS[1].hex()
@@ -232,13 +250,13 @@ class FileTests(unittest.TestCase):
             return mount_profile(key, (builtin, sd))
 
         for i in range(7):
-            for bad in ((0, 1), (1, 2), (65535, 1)):
+            for bad in ((0, 1), (1, 2), (65535, 0), (65535, 1)):
                 pairs = [(0, 0)] * 7
                 pairs[i] = bad
                 self.assertEqual(mount(pairs), (None, {}), pairs)
         for i, j in combinations(range(7), 2):
             for left, right in (((100, 1), (102, 1)), ((102, 1), (100, 1)),
-                                ((1, 1), (2, 0)), ((65535, 0), (65534, 1)), ((100, 0), (100, 0))):
+                                ((1, 1), (2, 0)), ((65534, 0), (65533, 1)), ((100, 0), (100, 0))):
                 pairs = [(0, 0)] * 7
                 pairs[i], pairs[j] = left, right
                 source, rows = mount(pairs)

@@ -6,6 +6,7 @@ MN10300 execution and virtual controls leave physical focus unverified.
 
 - [PEN-F 3101 Snap without HSL](research/penf_snap_integration/variants/README.md) covers stock dependencies, placement limits and restore scope. No combined variant is planned.
 - The [physical test plan](research/penf_snap_focus/physical/TEST-PLAN.md) puts [phase 2](research/penf_snap_focus/physical/PHASE2-SHELL-OPEN-CLOSE.md) before the [manual reference photos](research/penf_snap_focus/physical/READING-RESULTS.md) and stock controls. No camera test has run.
+- [Round 58](research/penf_snap_integration/ROUND-58.md) checks effective pulse windows for SD and BIN and replays four Lumix checklist arguments in the stock parser.
 - [Round 55](research/penf_snap_integration/ROUND-55.md) checks 12,288 two-key histories and records the requirements for native SD tolerance handling.
 
 ## PEN-F 3101 offline findings

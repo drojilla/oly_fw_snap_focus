@@ -230,8 +230,9 @@ class LensSafety(unittest.TestCase):
         self.assertIsNone(LENSES[0].minimum_mm)
         spec = json.loads(Path(__file__).with_name("nominal-presets.json").read_bytes())
         spec["lenses"].append(dict(identity="synthetic-partial", minimum_mm=500,
-                                  rows=[dict(preset_mm=300, pulse=4), dict(preset_mm=500, pulse=0, tolerance=3),
-                                        dict(preset_mm=None, pulse=65535)]))
+                                  rows=[dict(preset_mm=300, pulse=4), dict(preset_mm=500, pulse=3, tolerance=3),
+                                        dict(preset_mm=1000, pulse=0, tolerance=3),
+                                        dict(preset_mm=2000, pulse=65535), dict(preset_mm=None, pulse=65534)]))
         table = read_profiles(json.dumps(spec))
         self.assertEqual(table[-1].rows[1].observed_deviation, 3)
         for name, usable in ((SUPPORTED, set(PULSES)), ("synthetic-partial", {500, None}),
@@ -246,6 +247,29 @@ class LensSafety(unittest.TestCase):
             b.attach("synthetic-partial", profiles)
             s.observe_lens("synthetic-partial", profiles, remount=True)
             self.assertFalse(any(b.availability) or any(s.availability))
+
+    def test_both_adapters_check_zero_deviation_edges_before_fn1(self):
+        for source, pulse in product(("BIN", "SD"), (0, 1, 65534, 65535)):
+            with self.subTest(source=source, pulse=pulse):
+                row = replace(PROFILES[3], nominal_pulse=pulse, observed_deviation=0)
+                profile = replace(LENSES[0], rows=(row,), source=source)
+                profiles = (*LENSES, profile) if source == "SD" else (profile,)
+                body = fixture(False, profiles=profiles)
+                session = SnapFocusSession("S-AF", assigned=True)
+                mount = session.observe_lens(SUPPORTED, profiles)
+                drained_off(session)
+                session.manual_switch(mount, 1, False)
+                tap(body, "CUSTOM_KEY")
+                result = session.key_event(KEYS["CUSTOM_KEY"][1], sequence=2, generation=2,
+                                           now=2, deadline=100)
+                if pulse in (0, 65535):
+                    self.assertIsNone(result)
+                    self.assertIsNone(body.trace.oracle.target)
+                    for adapter in (body, session):
+                        self.assertFalse(any(adapter.availability) or adapter.active)
+                else:
+                    for target in (body.trace.oracle.target, result[1]):
+                        self.assertEqual((target.position, target.tolerance), (pulse, 1))
 
     def test_session_can_narrow_but_never_widen_a_mounted_row(self):
         for source in ("BIN", "SD"):

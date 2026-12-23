@@ -102,7 +102,7 @@ class Profiles(unittest.TestCase):
                 generate(lens(0), candidate)
 
     def test_inclusive_edges_and_overlap(self):
-        pairs = ((1, 1), (65534, 1), (298, 2), (298, 2), (1, 0), (65535, 0), (32768, 32767))
+        pairs = ((1, 1), (65534, 1), (298, 2), (298, 2), (1, 0), (65534, 0), (32768, 32767))
         data, _ = generate(lens(pairs=pairs))
         self.assertEqual(data, cases.fixture(cases.record(cases.IDS[1], pairs)))
 
@@ -200,6 +200,64 @@ class Commands(unittest.TestCase):
         _, target = prepare_a3(KEYS[1], "fixture", 1, 2000, rows[2000],
                                tolerance=4, now=0, deadline=10, submitted_sequence=1)
         self.assertEqual((target.position, target.tolerance), (1200, 1))
+
+    def test_zero_deviation_edges_through_writer_loader_bin_preview_and_a3(self):
+        pairs = ((1, 0), (65534, 0), *cases.absent[2:])
+        self.source.write_text(json.dumps(dict(lenses=[lens(pairs=pairs)])))
+        generated = self.run_cli(sd, self.source, self.card, "--synthetic")
+        data = self.card.read_bytes()
+        self.assertEqual(data, cases.fixture(cases.record(cases.IDS[1], pairs)))
+        self.assertEqual(sd.wire.select(data, cases.IDS[1], firmware_ids=frozenset()),
+                         ((1, 0), (65534, 0), None, None, None, None, None))
+        self.run_cli(table, "add", KEYS[1], "--profile", self.card, "--synthetic", "--output", self.preview)
+        listed = self.run_cli(table, "list", "--table", self.preview)
+        for source, profiles, output in (("SD", sd.read_sd(data, synthetic=True), generated),
+                                         ("BIN", table.load_table(self.preview)[0], listed)):
+            name, rows = mount_profile(KEYS[1], profiles)
+            self.assertEqual((name, preset_mask(rows)), (source, 3))
+            for mm, pulse, low, high in ((300, 1, 0, 2), (500, 65534, 65533, 65535)):
+                self.assertIn(f"{mm} pulse={pulse} stored_tolerance=0 effective_tolerance=1 "
+                              f"window={low}..{high}", output)
+                _, target = prepare_a3(KEYS[1], "fixture", 1, mm, rows[mm],
+                                       tolerance=4, now=0, deadline=10, submitted_sequence=1)
+                self.assertEqual((target.position - target.tolerance, target.position + target.tolerance),
+                                 (low, high))
+
+    def test_zero_deviation_extremes_cannot_be_loaded_as_rows(self):
+        key = cases.IDS[1]
+        for pulse in (0, 65535):
+            with self.subTest(pulse=pulse):
+                candidate = lens(pairs=cases.absent)
+                candidate["presets"]["300"] = dict(source="synthetic", pulse=pulse, tolerance=0)
+                self.source.write_text(json.dumps(dict(lenses=[candidate])))
+                self.run_cli(sd, self.source, self.card, "--synthetic", error="effective pulse window")
+                self.assertFalse(self.card.exists())
+
+                # Construct an independent, CRC-valid file even though generation failed.
+                data = cases.fixture(cases.record(key, ((pulse, 0), *cases.absent[1:])))
+                slots = sd.wire.select(data, key, firmware_ids=frozenset([key]))
+                if pulse == 0:
+                    # The v4 wire marker denotes absence. It cannot declare a present row.
+                    self.assertEqual(slots, (None,) * 7)
+                    reason = "fallback"
+                else:
+                    self.assertIs(slots, sd.wire.REJECTED)
+                    reason = "veto BIN"
+                with self.assertRaisesRegex(ValueError, reason):
+                    sd.read_sd(data, synthetic=True)
+                card = self.root / f"{pulse}.dat"
+                card.write_bytes(data)
+                self.run_cli(table, "add", KEYS[1], "--profile", card, "--synthetic",
+                             "--output", self.preview, error=reason)
+                self.assertFalse(self.preview.exists())
+
+                # BIN JSON explicitly declares its rows, even when both fields are zero.
+                row = dict(preset_mm=300, pulse=pulse, tolerance=0)
+                entry = dict(identity=KEYS[1], minimum_mm=None, source="BIN", rows=[row])
+                doc = dict(scope=table.TEST, lenses=[entry], crc32=f"{crc32(data[:-4]):08x}")
+                path = self.root / f"{pulse}.json"
+                path.write_text(json.dumps(doc))
+                self.run_cli(table, "list", "--table", path, error="effective pulse window")
 
     def test_data_paths_only(self):
         bad = self.root / "invalid.bin"

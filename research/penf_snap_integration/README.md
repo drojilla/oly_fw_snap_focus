@@ -132,10 +132,10 @@ for the affected lens.
 [Round forty-four](PLAN.md#round-forty-four-digest-changes) models the
 separate case of an ignored SD file with and without a built-in table.
 The pages simulate the outcome without reading a file.
-The current Git blob is `cd39d30a5ae2d6ac996cf34016b8982b2a190901`.
+The current Git blob is `238eb707208a18b42443f15c07ec879d94f836e7`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`8d90df7d8f4b843288bd78a1eb87c49a83195b100ee1cd9bb63b4da00d32f2c4`.
+`da5f160c497c27cd820c0bb5fd90bbd26cf05db8e596b9b4cfc56f7328bde163`.
 No Git object lookup or network access is required.
 
 Check the 64 embedded frames and the [camera labels](ROUND-50.md#distance-labels) in both pages with
@@ -169,7 +169,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 261 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 262 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
@@ -184,8 +184,9 @@ harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
-The [current manifest](integration-r50.json) records the exact source
-revisions by hash. [Round 55](ROUND-55.md) adds a two-key regression
+The [current manifest](integration-r58.json) records the exact source
+revisions by hash. [Round 58](ROUND-58.md) checks effective pulse windows
+and the phase 4 parser arguments. [Round 55](ROUND-55.md) adds a two-key regression
 and separates the physical approval gates. [Round 54](ROUND-54.md)
 covers zero-deviation SD rows and verified engine protection.
 [Round 53](ROUND-53.md) checks GNU module regeneration and the two-lens

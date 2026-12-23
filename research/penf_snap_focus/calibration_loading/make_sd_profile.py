@@ -11,7 +11,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from calibration_loading import calibration_file as wire
 from calibration_loading.file_cases import IDS as TEST_IDS
-from snap_focus_calibration import Calibration, LensProfile, effective_tolerance, mount_profile, preset_mask
+from snap_focus_calibration import (Calibration, LensProfile, effective_tolerance, mount_profile,
+                                    preset_mask, valid_pulse_window)
 
 SLOTS = {str(mm) if mm is not None else "inf": mm for mm in wire.PRESETS_MM}
 
@@ -91,12 +92,9 @@ def measurements(document, *, synthetic=False):
 def validate_row(row):
     pulse, tolerance = row.nominal_pulse, row.observed_deviation
     label = f"{row.lens_id} preset {row.preset_mm if row.preset_mm is not None else 'inf'}"
-    if type(pulse) is not int or not 1 <= pulse <= 65535:
-        raise ValueError(f"{label} requires an integer pulse in 1..65535")
-    if type(tolerance) is not int or not 0 <= tolerance <= 65535:
-        raise ValueError(f"{label} requires an integer tolerance in 0..65535")
-    if pulse < tolerance or pulse + tolerance > 65535:
-        raise ValueError(f"{label} pulse window exceeds 0..65535 and would veto BIN")
+    if not valid_pulse_window(pulse, tolerance):
+        raise ValueError(f"{label} requires unsigned 16-bit integers and an effective pulse window "
+                         "within 0..65535. An invalid SD row would veto BIN")
 
 
 def read_sd(data, *, synthetic=False):
@@ -167,8 +165,9 @@ def describe(profiles):
             stored = row.observed_deviation
             # Preview the mounted row without a tighter caller limit.
             effective = effective_tolerance(65535, stored)
-            print(f"  {slot} pulse={row.nominal_pulse} stored_tolerance={stored} "
-                  f"effective_tolerance={effective}")
+            pulse = row.nominal_pulse
+            print(f"  {slot} pulse={pulse} stored_tolerance={stored} "
+                  f"effective_tolerance={effective} window={pulse - effective}..{pulse + effective}")
 
 
 def main():

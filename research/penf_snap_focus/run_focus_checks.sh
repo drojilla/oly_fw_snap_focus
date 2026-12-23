@@ -44,6 +44,7 @@ python3 -B -c 'import json, sys; rows = json.load(open(sys.argv[1])); print(sum(
 if [ "${1-}" = "--compare" ]; then
     cmp "$results" focus-native-results.json
     echo "Native results match the saved report byte for byte."
+    python3 -B -S phase4_arguments.py --compare
     if [ "$supplement_files" -eq 3 ]; then
         python3 -B -S deferred_switches/probe.py --compare
     fi

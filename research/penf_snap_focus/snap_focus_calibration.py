@@ -16,6 +16,14 @@ def effective_tolerance(requested, observed_deviation):
     return max(MIN_TOLERANCE, min(requested, observed_deviation))
 
 
+def valid_pulse_window(pulse, stored):
+    """Check a present row before a caller can narrow its acceptance window."""
+    if type(pulse) is not int or type(stored) is not int or not 0 <= stored <= 0xFFFF:
+        return False
+    radius = effective_tolerance(0xFFFF, stored)
+    return radius <= pulse <= 0xFFFF - radius
+
+
 def valid_preset(value):
     return value is None or (type(value) is int and value in PRESETS_MM)
 
@@ -105,8 +113,7 @@ def _usable_rows(profile):
             if strict:
                 return None
             continue
-        if not all(type(n) is int and 0 <= n <= 65535
-                   for n in (row.nominal_pulse, row.observed_deviation)):
+        if not valid_pulse_window(row.nominal_pulse, row.observed_deviation):
             if strict:
                 return None
             continue

@@ -1,5 +1,6 @@
 """Cross-check saved 3101 probes without a stock image or a simulator process."""
 
+from hashlib import sha256
 from itertools import product
 import json
 from pathlib import Path
@@ -100,6 +101,29 @@ class ProbeRecords(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.rows = json.loads((HERE / "focus-native-results.json").read_bytes())
+
+    def test_phase4_arguments_match_checklist_and_both_preset_runs(self):
+        raw = (HERE / "phase4-arguments.json").read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "51df4a2935d4cb863521968524f5dca5050a2d522d14a9027f28bfe2c3c4da02")
+        report = json.loads(raw)
+        main = json.loads((HERE / "firmware-decode-manifest.json").read_bytes())["blocks"][0]
+        self.assertEqual(report["firmware_sha256"], main["decoded_sha256"])
+        moves = (HERE / "physical/PHASE4-LUMIX-FIRST-MOVES.md").read_text()
+        rows = report["lens_focus_arguments"]
+        self.assertEqual([r["decoded_value"] for r in rows], [1000, 3000, 500, 5000])
+        for row in rows:
+            mm, field = row["decoded_value"], row["encoded"]
+            self.assertEqual((row["command"], row["decoded_command"], row["value"], field),
+                             ("0003", 3, f"{mm:08X}", mm // 5))
+            self.assertIn(f"`lens focus 0003 {mm:08X}` | `{field:04X}`", moves)
+            presets = [p for p in self.rows["a3_presets"] if p["mm"] == mm]
+            self.assertEqual([p["register_bytes"] for p in presets],
+                             [prefix + "a3" + field.to_bytes(2, "little").hex() for prefix in ("b0", "b1")])
+            for preset in presets:
+                inputs = json.dumps(preset["inputs"][:2], sort_keys=True, separators=(",", ":"))
+                self.assertEqual(sha256(inputs.encode()).hexdigest(), row["inputs_sha256"])
+                self.assertEqual(preset["engine_sha256"], row["engine_sha256"])
 
     def test_preset_fields_and_both_packet_prefixes(self):
         fields = [(300, 0x003C), (500, 0x0064), (1000, 0x00C8), (2000, 0x0190),

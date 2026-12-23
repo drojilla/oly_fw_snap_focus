@@ -287,8 +287,9 @@ writes, updater experiments or guessed clients belong in this plan.
 2. In individually approved stationary trials, compare framing and
    motion before, during and after each query, and against no query.
    Keep each output separate. Stop on movement, uncertain delivery or
-   error. Use phase 2 teardown. Recheck the phase 0 baseline before
-   considering further work.
+   error. Use phase 2 teardown. Recheck the manual reference made with
+   the lens used in this session before considering further work.
+   Phase 0 covers the 17 mm only.
 3. A repeatable, motion-free observation only supports the tested case.
    Shell output alone cannot establish fresh lens sampling, request
    identity, actual reply writes or stop timing. No qualified live
