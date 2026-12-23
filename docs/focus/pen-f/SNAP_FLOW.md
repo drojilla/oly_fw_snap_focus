@@ -129,6 +129,11 @@ profile even though both copies fall below the minimum. All distances
 stay grey and Fn1 shows **Lens not supported**. Fix or remove that
 profile to use Snap with this lens again.
 
+Two distances may share part of their pulse range, especially 5 m and
+infinity. Both remain available. The [offline controller](../../../research/penf_snap_focus/SF-009.md#calibration)
+checks the selected distance with a minimum tolerance of one pulse.
+The mockups illustrate the result without measuring a lens.
+
 - **17 mm f/1.8** comes first. All seven nominal rows are simulated.
   Select **Synthetic test lens** to grey out **0.3, 0.5 and 3 m** in both
   the AF/MF row and the Fn2 strip. Press Fn1, then Fn2. Turn right

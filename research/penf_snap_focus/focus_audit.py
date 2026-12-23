@@ -7,11 +7,11 @@ from snap_focus_calibration import PRESETS_MM
 
 
 def baseline_windows(rows, groups):
-    """Use only the original session and explicit tolerances, even if a repeat is missing."""
+    """Use the same effective limits as comparison and replay, even without a repeat."""
     windows = {}
     for row in rows:
         indices = row["baseline_groups"]
-        tolerance = row["tolerance"]
+        tolerance = row["effective_tolerance"]
         if len(indices) != 1 or tolerance is None:
             continue
         group = groups[indices[0]]

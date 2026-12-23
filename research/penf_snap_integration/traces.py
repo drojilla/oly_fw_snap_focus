@@ -106,13 +106,14 @@ def ready_path(tr, pulse, **copy):
 
 def preset_checks(native):
     for mm in PRESETS_MM:
-        for target, tolerance, pulse in ((0, 0, 0), (0, 2, 3), (0xFFFF, 1, 0xFFFE),
+        for target, tolerance, pulse in ((0, 0, 0), (0, 0, 1), (65535, 0, 65533),
+                                         (0, 2, 3), (0xFFFF, 1, 0xFFFE),
                                          (100, 2, 98), (100, 2, 103),
                                          (65535, 65535, 0), (0, 65535, 65535)):
             tr = mounted(native)
             tr.begin(mm, target, tolerance)
             ready_path(tr, pulse)
-            result = "ready" if abs(pulse - target) <= tolerance else "out_of_tolerance"
+            result = "ready" if abs(pulse - target) <= max(1, tolerance) else "out_of_tolerance"
             yield tr.finish(result)
 
 

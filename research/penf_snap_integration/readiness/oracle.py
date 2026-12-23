@@ -172,4 +172,4 @@ class Oracle:
                     self.copy.seq < p.seq < e.seq and p.value == 0 for p in self.producers):
                 return
             offset = abs(self.start.target - self.copy.pulse)
-            self.status = "ready" if offset <= self.start.tolerance else "out_of_tolerance"
+            self.status = "ready" if offset <= max(1, self.start.tolerance) else "out_of_tolerance"

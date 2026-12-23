@@ -301,8 +301,8 @@ class SnapFocusSession(LockInputs):
         if profile and calibration is not ... and calibration != profile:
             self.notice = "unavailable"
             return None
-        # With no caller limit, use the mounted row. prepare_a3 also
-        # enforces the row ceiling on explicit limits.
+        # Pass the raw limits through begin. prepare_a3 validates both
+        # before applying the row ceiling and the one-pulse floor.
         if tolerance is ... and profile:
             tolerance = profile.observed_deviation
         try:

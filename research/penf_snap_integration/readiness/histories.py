@@ -3,7 +3,7 @@
 from itertools import permutations, product
 from random import Random
 
-from calibration_loading.file_cases import BIN_FILES, REJECTED_FILES, SD_FILES, SD_ONLY_FILES
+from calibration_loading.file_cases import BIN_FILES, FAR_FILES, REJECTED_FILES, SD_FILES, SD_ONLY_FILES
 from protocol import Event, Op
 from readiness.oracle import navigation
 
@@ -44,9 +44,11 @@ SD_MASKS = {"empty-sd": (127, 0), "filtered-sd": (127, 0),
             "empty-only": (0, 0), "filtered-only": (0, 0), "single-sd": (127, 8),
             "wrong-id-sd": (127, None), "bad-pulse-sd": (127, None), "duplicate-sd": (127, None),
             **dict.fromkeys(REJECTED_FILES, (127, None)), **dict.fromkeys(BIN_FILES, (127, 0)),
+            **dict.fromkeys(FAR_FILES, (127, 96)),
             **dict.fromkeys(SD_FILES, (127, 8)), **dict.fromkeys(SD_ONLY_FILES, (0, 0))}
 # Literal START expectations at the ABI, independent of host row lookup.
-WINDOWS = {1000: (100, 0), 2000: (104, 0), 3000: (110, 2)}
+FAR = {5000: (410, 6), None: (414, 5)}
+WINDOWS = {1000: (100, 0), 2000: (104, 0), 3000: (110, 2), **FAR}
 WINDOW_MOUNTS = ("window-bin", "window-sd")
 STEPS = ("left", "right", "cycle")
 
@@ -76,13 +78,17 @@ def protection_histories():
         yield "notice-sticky", ("unknown", setting, "start", "off", "clear"), 2000
         yield "notice-sticky", ("gap", setting, "setup", "off", "clear"), 2000
     for lens, mm in product(WINDOW_MOUNTS, WINDOWS):
-        for pulse in (100, 101, 104, 107, 108, 110, 112, 113):
+        pulses = ((403, 404, 408, 409, 410, 414, 416, 417, 419, 420) if mm in FAR else
+                  (98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 110, 112, 113))
+        for pulse in pulses:
             yield "row-window", (lens, "off", "clear", "start", *PATH[:3], f"pulse-{pulse}", "callback"), mm
-        yield "row-window", (lens, "off", "clear", "start", "retry", *PATH[:3], "pulse-104", "callback"), mm
+        retry = "pulse-417" if mm in FAR else "pulse-104"
+        yield "row-window", (lens, "off", "clear", "start", "retry", *PATH[:3], retry, "callback"), mm
     for lens, mm in product(SD_MASKS, PULSES):
         yield "sd-qualification", (lens, "off", "clear", "start") + PATH, mm
     for first, lens in (("sd", "empty-sd"), ("sd", "filtered-sd"), ("sd", "duplicate-sd"),
-                        ("file-single", "file-overlap"), ("file-single", "file-absent"),
+                        ("file-single", "file-overflow"), ("file-single", "file-overlap"),
+                        ("file-single", "file-absent"),
                         ("file-single", "file-crc"), ("file-single", "file-crc-sd-only")):
         yield "sd-remount", ((first, "off", "clear", "start") + PATH +
                              (lens, "disable", "off", "clear", "start", "previous") + PATH), 2000
@@ -177,7 +183,7 @@ def events(words, mm=2000):
         if word in WINDOW_MOUNTS or word in SD_MASKS or word in MOUNTS:
             lens = word
         if word in WINDOW_MOUNTS:
-            mask = 28
+            mask = 124
             op, args = Op.ATTACH, dict(value=mask, sd=int(word == "window-sd"))
         elif word in SD_MASKS:
             builtin, sd = SD_MASKS[word]
@@ -199,8 +205,12 @@ def events(words, mm=2000):
             distance = 0xffffffff if mm is None else mm
             previous = retired = owner, attempt, query
             deadline = now + 100
-            target, tolerance = (WINDOWS[mm] if lens in WINDOW_MOUNTS else
-                                 (PULSES[mm] + offset, 0 if lens in SD_FILES else 1))
+            if lens in WINDOW_MOUNTS:
+                target, tolerance = WINDOWS[mm]
+            elif lens in FAR_FILES:
+                target, tolerance = FAR.get(mm, (0, 0))
+            else:
+                target, tolerance = PULSES[mm] + offset, 0 if lens in SD_FILES else 1
             op, args = Op.START, dict(mm=distance, value=1, calibration_session=mount, calibration_mm=distance,
                                      target=target, tolerance=tolerance, deadline=deadline)
             if word == "direct":
@@ -214,7 +224,8 @@ def events(words, mm=2000):
         elif word == "retired":
             op, args = Op.CALLBACK, dict(zip(ids, retired))
         elif word == "copy" or word.startswith("pulse-"):
-            pulse = PULSES[mm] + offset if word == "copy" else int(word[6:])
+            nominal = FAR.get(mm, (0, 0))[0] if lens in FAR_FILES else PULSES[mm] + offset
+            pulse = nominal if word == "copy" else int(word[6:])
             op, args = Op.COPY, dict(copied=4, upper_count=4, pulse=pulse, reply_pulse=pulse)
         elif word == "ack":
             op, args = Op.ACK, dict(copied=2, echo=65535 if mm is None else mm // 5)

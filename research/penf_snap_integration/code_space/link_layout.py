@@ -9,7 +9,7 @@ from probe import HERE, budget, catalogue, checked, compact, digest, measurement
 from penf_emulator import INITIAL_SP, Region, execute
 from protocol import Event, Op, State, Status
 
-STUDY = "a6995fa8e251a6f8b60e669cc4857bd28fa1227405de7092fd8c69e296f2f2db"
+STUDY = "873aeacc5c92212152a15bc6d0db98939a61307cb43bb0492c14c6bce6696c95"
 
 
 def study():
@@ -92,7 +92,7 @@ def call(regions, *, table=False, sd=False):
     updated = compact.native.check_return(result)
     verify.compare(result["engine_sha256"], verify.ENGINE_SHA256, "GNU engine")
     expected = replace(state, status=Status.PENDING, last_seq=3, attempt=3, field=400,
-                       clear_at_selection=2, target=100, deadline=2, now=1)
+                       clear_at_selection=2, target=100, tolerance=1, deadline=2, now=1)
     verify.compare(updated, expected, "synthetic 2 m request")
     captured = {m["name"]: (m["address"], bytes.fromhex(m["hex"]))
                 for m in result["memory"] if m["name"] != context.name}

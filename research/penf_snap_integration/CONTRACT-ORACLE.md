@@ -7,6 +7,17 @@ and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
 
+## Round forty-seven
+
+The [75 file cases](../penf_snap_focus/calibration_loading/file_cases.py) keep
+the same input count. A touching interval now selects the usable 2 m SD
+row after minimum filtering. An overlapping 5 m and infinity pair selects
+SD with only those two rows. Fn1 at 2 m reports Unavailable. Neither
+case falls back to BIN. Six damaged matches still veto BIN. Both host
+adapters agree with these source and eligibility expectations. The
+[readiness oracle](readiness/PLAN.md#round-forty-seven) checks the selected
+pulse window separately on all five paths.
+
 ## Round forty-six
 
 Eight histories add 96 steps per adapter. Mount a lens with no usable
@@ -653,7 +664,7 @@ updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
 discovers 260 tests, including all 22 oracle tests, and skips the GNU
-readiness comparison offline. The model checks 671 scenarios, 9,122 events,
+readiness comparison offline. The model checks 685 scenarios, 9,262 events,
 148 frames and 296 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.
 

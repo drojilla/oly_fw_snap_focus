@@ -247,6 +247,10 @@ def request(p):
     p.set("s.clear_at_selection", "s.switch_seq")
     for name in ("target", "tolerance", "deadline", "now"):
         p.set("s." + name, "e." + name)
+    # START carries the row-capped limit. Apply the SF-005 one-pulse
+    # floor only after validation. A retry retains this same window.
+    p.branch("s.tolerance", "!=", 0, "attempt")
+    p.set("s.tolerance", 1)
     p.jump("attempt")
 
     p.label("retry")

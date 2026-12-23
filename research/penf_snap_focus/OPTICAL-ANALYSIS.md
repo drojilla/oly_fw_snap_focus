@@ -92,12 +92,12 @@ measuring the shift but cannot recenter the comparison.
 | `signed_error_range` | Minimum and maximum repeat pulse minus the fixed baseline nominal, by direction |
 | `max_absolute_error` | Largest absolute difference across all repeat shots |
 | `tolerance` | Requested pulse limit for this preset |
-| `effective_tolerance` | Smaller of the requested limit and the qualified baseline row's observed deviation |
+| `effective_tolerance` | Smaller of the requested limit and the qualified baseline deviation, with a [one-pulse minimum](SF-009.md#calibration) |
 | `outside_tolerance` | Repeat exposure IDs beyond the effective limit, by direction |
 | `within_tolerance` | True only if every repeat shot is within the inclusive effective limit |
 
 Use `--pulse-tolerance` once per preset under review. Values are unsigned
-16-bit pulse counts. Zero requires an exact match. An omitted tolerance
+16-bit pulse counts. A zero request or zero deviation allows one pulse. An omitted tolerance
 leaves the effective limit, verdict and outlier lists null. The independent within-group
 criterion `--max-pulse-deviation` never supplies a tolerance. A blocked
 comparison has a null verdict and no error statistics. All results are
@@ -120,12 +120,12 @@ python3 -B research/penf_snap_focus/analyze_focus_measurements.py photos/series.
 ```
 
 Each `session_comparison.series` entry gains a `preset_audit`. The
-[audit](focus_audit.py) checks for overlap across the full requested
-windows, including limits wider than the controller accepts. Its inclusive
-limits are the qualified baseline nominal pulse plus or minus the requested
-tolerance, clipped to 0 through 65535.
-`baseline_outside` lists baseline shots that the supplied tolerance would
-exclude. Repeat observations never change a window.
+[audit](focus_audit.py) uses the same effective tolerance as comparison
+and timed replay. Each inclusive window extends that many pulses either
+side of the qualified baseline nominal pulse, clipped to 0 through 65535.
+`baseline_outside` lists baseline shots outside this window.
+Repeat observations never change it. Overlaps flag ambiguous positions for
+review. Only the selected row determines `in_selected_window` and Ready.
 
 - `pairs_checked` reaches 21 for seven windows. Every pair is checked,
   including infinity and nonadjacent distances. An intersection of even
@@ -238,7 +238,9 @@ uses the original calibration and processes repeat events in observer order.
 Replay and repeatability statistics share the same effective tolerance.
 For example, a baseline of 100 pulses with an observed deviation of 1
 and a requested tolerance of 4 admits 99 through 101. A repeat at 103
-appears in `outside_tolerance` and yields `out_of_tolerance` in replay.
+appears in `outside_tolerance`, yields `out_of_tolerance` in replay and
+sets `in_selected_window` to false. With a perfectly constant baseline
+of 100, 99 and 101 still pass while the recorded deviation remains zero.
 The controller can still explain individual failures when a repeat group
 cannot qualify and the group verdict is null.
 Missing or contradictory trace evidence cannot produce `ready`. Each

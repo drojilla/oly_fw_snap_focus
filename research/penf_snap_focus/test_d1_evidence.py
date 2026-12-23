@@ -291,11 +291,12 @@ class D1EvidenceTests(unittest.TestCase):
             controller.complete_query(second, new["status"], sample, now=50, stop=stop, sequence=11)
             expected = "pending"
             if stop_seq in (3, 7) and new["copied"] == 4:
-                expected = "ready" if row["register_pulse"] == 102 else "out_of_tolerance"
+                self.assertIn(row["register_pulse"], (101, 102, 103))
+                expected = "ready"
             self.assertEqual(controller.state(50), expected)
             self.assertEqual(controller.state(100), "timeout")
             states[expected] += 1
-        self.assertEqual(states, {"ready": 12, "out_of_tolerance": 24, "pending": 60})
+        self.assertEqual(states, {"ready": 36, "pending": 60})
 
 
 if __name__ == "__main__":

@@ -57,15 +57,14 @@ def select(data, identity, *, firmware_ids):
         return None
 
     pairs = []
-    intervals = []
+    # Distances are unique by slot. Overlap between different presets
+    # is valid because only the selected preset constrains a fresh reply.
     for pulse, tolerance in zip(selected[::2], selected[1::2], strict=True):
         if (pulse, tolerance) == ABSENT:
             pairs.append(None)
             continue
-        low, high = pulse - tolerance, pulse + tolerance
-        if low < 0 or high > 65535 or any(low <= b and a <= high for a, b in intervals):
+        if pulse < tolerance or pulse + tolerance > 65535:
             return REJECTED
-        intervals.append((low, high))
         pairs.append((pulse, tolerance))
     return tuple(pairs)
 

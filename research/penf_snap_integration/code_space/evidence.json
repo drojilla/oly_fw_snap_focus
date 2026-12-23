@@ -3,35 +3,35 @@
   "controller": {
     "baseline": {
       "event_bytes": 80,
-      "sha256": "af72762fb18d23efb217f7f09ed679987c56fdb89d59f65cdb10fdbfd5521f9f",
-      "size": 2510,
+      "sha256": "fd2bfb7f103c7f25b4c2a71231e750939ca69471b5b09d1063c5811fc5b1c408",
+      "size": 2526,
       "state_bytes": 108
     },
-    "short_only_bytes": 1865,
+    "short_only_bytes": 1877,
     "split": {
       "crossings": 52,
       "cut": "start",
       "destinations": 17,
       "direct_extra": 104,
       "first": 1262,
-      "second": 1248,
+      "second": 1264,
       "shared_extra": 47
     },
     "table_sha256": "0ad92ae8b68ff9c02b2ee4187005173c3b9bd9d55aee6c5a48aea3b2f622672f",
     "variants": {
       "inline": {
         "ro_bytes": 0,
-        "sha256": "55620b36daa19ee9ec11c0ddac0dfae622cc20a5aeb91476ea17b6c9a125ff40",
-        "short": 108,
-        "size": 1813,
+        "sha256": "3d865fd05d22474c03adaaf9b8b0d58d44764d56a1070a7c43cf840bf1cee15b",
+        "short": 109,
+        "size": 1825,
         "stack_mapping": 8,
         "via_shared_jump": 67
       },
       "table": {
         "ro_bytes": 88,
-        "sha256": "a6a2bdf4deab832c571eccd0e21bcebf7d86f8b8845d9e7250cb2274984e49f3",
-        "short": 102,
-        "size": 1700,
+        "sha256": "ec4640315b99e4cc9e51241e6cec60271bcd0a333e6fb133a09b14a005f02b27",
+        "short": 103,
+        "size": 1712,
         "stack_mapping": 12,
         "via_shared_jump": 68
       }
@@ -39,30 +39,30 @@
   },
   "differential": {
     "display_frames": 148,
-    "events": 9122,
-    "model_sha256": "4030a098f24f9902c7e2901b24a3649c2afa25f86ce083f0aa3c166d65a74c78",
+    "events": 9262,
+    "model_sha256": "90bf10b10f7553e4be7be35497a0104671a302a253e621a7d2950a86fe8844f1",
     "outcomes": {
       "inline": {
-        "distinct_inputs": 5392,
-        "events": 35321,
-        "max_steps": 148,
-        "sha256": "4030a098f24f9902c7e2901b24a3649c2afa25f86ce083f0aa3c166d65a74c78"
+        "distinct_inputs": 5441,
+        "events": 35461,
+        "max_steps": 152,
+        "sha256": "90bf10b10f7553e4be7be35497a0104671a302a253e621a7d2950a86fe8844f1"
       },
       "table": {
-        "distinct_inputs": 5392,
-        "events": 35321,
-        "max_steps": 168,
-        "sha256": "4030a098f24f9902c7e2901b24a3649c2afa25f86ce083f0aa3c166d65a74c78"
+        "distinct_inputs": 5441,
+        "events": 35461,
+        "max_steps": 172,
+        "sha256": "90bf10b10f7553e4be7be35497a0104671a302a253e621a7d2950a86fe8844f1"
       }
     },
     "routing": 2692,
-    "scenarios": 671
+    "scenarios": 685
   },
   "estimates": {
     "en": {
       "first": {
         "arithmetic_fit": true,
-        "bytes": 5768,
+        "bytes": 5780,
         "qualified": false,
         "sections": {
           "1": {
@@ -120,14 +120,14 @@
             "slack": 288
           },
           "8": {
-            "bytes": 1816,
+            "bytes": 1828,
             "items": [
               "controller"
             ],
-            "slack": 72
+            "slack": 60
           }
         },
-        "slack": 1464
+        "slack": 1452
       },
       "high": {
         "code": {
@@ -143,10 +143,10 @@
           "locks": 1086,
           "notice": 427
         },
-        "first_margin": -1973,
-        "first_raw": 9205,
-        "hybrid_margin": -4373,
-        "hybrid_raw": 11605,
+        "first_margin": -1985,
+        "first_raw": 9217,
+        "hybrid_margin": -4385,
+        "hybrid_raw": 11617,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -170,7 +170,7 @@
       },
       "hybrid": {
         "arithmetic_fit": true,
-        "bytes": 6772,
+        "bytes": 6784,
         "qualified": false,
         "sections": {
           "1": {
@@ -234,14 +234,14 @@
             "slack": 80
           },
           "8": {
-            "bytes": 1816,
+            "bytes": 1828,
             "items": [
               "controller"
             ],
-            "slack": 72
+            "slack": 60
           }
         },
-        "slack": 460
+        "slack": 448
       },
       "low": {
         "code": {
@@ -257,10 +257,10 @@
           "locks": 464,
           "notice": 189
         },
-        "first_margin": 1478,
-        "first_raw": 5754,
-        "hybrid_margin": 478,
-        "hybrid_raw": 6754,
+        "first_margin": 1466,
+        "first_raw": 5766,
+        "hybrid_margin": 466,
+        "hybrid_raw": 6766,
         "ro": {
           "calibration": 60,
           "heading": 10,
@@ -353,23 +353,23 @@
       "cases": 19,
       "sha256": "4cb675864331350d766a03e3cadf18044a11207aa5d5da77daddc6cb46d26ace"
     },
-    "integration_sha256": "460e15268a60b3f49d48ae6dfbefb763fa23109f5d65f3150b4dc2d5e63e9405",
+    "integration_sha256": "e79e7b19927f2195a6ec86bdda5fc9637af9f6d05260c18172d3cbbc50f3d6c7",
     "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
     "sources": {
-      "research/penf_snap_focus/calibration_loading/calibration_file.py": "68dd9798728f1852d12d2255c11c1f1688755574f5808b985dd94661594dde4e",
-      "research/penf_snap_focus/calibration_loading/evidence.json": "f903abbc9996d38cdcd29c594afbf4a8564397c9153ad1916cd0d15c1352244d",
+      "research/penf_snap_focus/calibration_loading/calibration_file.py": "f63978e22a34666ccbe159cbde6add2ee37c6c8bd94bd23ef306aef2c74daef0",
+      "research/penf_snap_focus/calibration_loading/evidence.json": "34bc738fc0d1882502df6292f373e75665f1deb73d47a9128c15019c607c2d27",
       "research/penf_snap_focus/snap_focus_notices.py": "93b1e8886d49bfe682c86cf300a93a92b3db61ca7e31f24e6f868379d6e2e8ec",
       "research/penf_snap_focus/snap_focus_ui.py": "11be7def3cd80789d540cf9c0a524432657f83e2f9ad70f2d6d5ae9540cc8760",
       "research/penf_snap_integration/afl_assignments/languages.py": "bc7011faa485543f07a444699b783a00877412ef940b82190130e49565511da8",
       "research/penf_snap_integration/code_space/budget.py": "6a5b6b3ea6d2f42354bc8ebafa7b433e805b77c79e808472117f5309eb6a49e8",
       "research/penf_snap_integration/code_space/catalogue.py": "84551d036f5d864667773bb2966cd3d3ca890b6b64ec8f6f02e543c7b7ae9d2e",
       "research/penf_snap_integration/code_space/compact.py": "79de220e86f802126b44f20334fce4453a3850f6c0050a5f59f551b03a19f622",
-      "research/penf_snap_integration/code_space/probe.py": "ef9614a50482cee705accfb636711f4a785d8a98f6cb82c014c7bd04adaeeb36",
+      "research/penf_snap_integration/code_space/probe.py": "5e5b7c7c7e113b276bae22f6e40f416b4218aa2b7d8c2f0b76dfc99b2dc1afc7",
       "research/penf_snap_integration/code_space/supply.py": "fffdef19e9ffc1a68596872eb212955c1e164d0d2d54e9415faf6a7780069a4e",
       "research/penf_snap_integration/mn103.py": "f6cccecab73fb707984be441a1b0272f911ec682bb851abd786f0bcbca559d4e",
-      "research/penf_snap_integration/native_controller.py": "74a291bcd40acef49347289dcc3361305c976527c544bbef555fc2fe0c53688b",
+      "research/penf_snap_integration/native_controller.py": "c2a1b9a951d8c87003edbb73e317b421e585c95942d09125678e8bbde99deed1",
       "research/penf_snap_integration/protocol.py": "3cb4baa9e902b00df5f57297ff52e3a3ccf27184880335e7c31a45c65bcc81dc",
-      "research/penf_snap_integration/traces.py": "3788ab97a7fde5348402f338cdce2943e20838cfd1910d3710ebdb2f8beb2411",
+      "research/penf_snap_integration/traces.py": "907149d5a9832ad1e4a2c9255d2bf61839b63f7b6d4c685b6e30cc4b24aa5fba",
       "research/penf_snap_integration/variants/audit.py": "2ad0096a57e342dc1237861a692ea4dd9a72436b90910b387c36f1d6e71155dd",
       "tools/penf_boot_emulator.py": "cd79af8b516079ea7b5ba92c58fa6ea1041128ae9e08fbf14feec524476404d6",
       "tools/penf_code_space_audit.py": "57682fe125b52ace5ab16fe4c51a0ecd8bb5cd032f2620b9973121dc55e09f64",

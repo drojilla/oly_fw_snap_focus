@@ -66,5 +66,7 @@ jobs:
         run: python3 -B tools/ci_offline.py interruption_order
       - name: Verify input contracts, lock sequences, integration digests and Node.js LCD and EVF views
         run: python3 -B tools/ci_offline.py integration
+      - name: Verify published Snap Focus counts and report links
+        run: python3 -B tools/ci_offline.py published_counts
       - name: Check local documentation links and headings
         run: python3 -B tools/ci_offline.py links

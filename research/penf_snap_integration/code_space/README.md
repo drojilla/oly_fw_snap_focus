@@ -1,8 +1,8 @@
 # Snap code space on stock PEN-F 3101
 
-**The small BIN layout leaves 1,464 bytes across seven candidate
+**The small BIN layout leaves 1,452 bytes across seven candidate
 interiors. The owner selected SD option A on 2026-12-23.** It leaves
-460 bytes overall and at least 32 in every nonempty section. Both
+448 bytes overall and at least 32 in every nonempty section. Both
 large estimates exceed total supply.
 
 **Zero bytes are qualified for use.** The isolated controller handles
@@ -13,7 +13,7 @@ No placement, loader or camera trial is authorised.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [round forty-six integration report](../ROUND-46.md).
+replay pins the [round forty-seven integration report](../ROUND-47.md).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -23,7 +23,7 @@ No BIN, device access, physical test or change to stock or HSL was involved. All
 
 [The current ABI](../CONTROLLER.md) has an 80-byte input event and a
 108-byte mutable state. The original function rebuilt in memory matches
-`offline.controller` in [the integration record](../integration-r46.json).
+`offline.controller` in [the integration record](../integration-r47.json).
 Each experiment uses the same event and state layout. The [builder](compact.py)
 replays the original dispatch, request and feedback on a fresh emitter.
 The unchanged encoding and exit path must first reproduce the original
@@ -31,10 +31,10 @@ bytes. Only the two final copies below were tested against the model here.
 
 | Isolated function | Code | Additional read-only bytes | Code margin in section 3 | Code margin in section 8 |
 | --- | ---: | ---: | ---: | ---: |
-| Original | 2,510 | 0 | −1,214 | −622 |
-| Short forms and shared jump targets, intermediate measurement | 1,865 | 0 | −569 | 23 |
-| Inline preset tests and shared withdrawal path | 1,813 | 0 | −517 | 75 |
-| Table lookup and shared withdrawal path | 1,700 | 88 | −404 | 188 |
+| Original | 2,526 | 0 | −1,230 | −638 |
+| Short forms and shared jump targets, intermediate measurement | 1,877 | 0 | −581 | 11 |
+| Inline preset tests and shared withdrawal path | 1,825 | 0 | −529 | 63 |
+| Table lookup and shared withdrawal path | 1,712 | 88 | −416 | 176 |
 
 The 300 and 500 mm fields are 60 and 100. Both fit a signed byte.
 This saves eight bytes in the original emitter and two in the short
@@ -45,7 +45,7 @@ whether explicit monitoring has begun.
 The short forms use register clears, small signed immediates, zero-offset
 loads and stores, immediate comparisons and reuse of a comparison operand
 on straight-line paths. A reverse pass shortens conditional transfers
-within signed byte reach. Of 108 shortened branches in the inline variant,
+within signed byte reach. Of 109 shortened branches in the inline variant,
 67 reach an existing jump to the same destination. Off and Unavailable
 set status and share one attempt clear before returning. This changes
 intermediate write order. Serialize the entire operation and publication
@@ -57,15 +57,15 @@ The other copy replaces the exact seven comparisons with seven triples
 The table is separate from the lens profile. It saves 25 net bytes but
 needs an intact terminator, another read-only region and a saved a2.
 Even the table code alone exceeds section 3. The inline version exceeds
-section 1 by 421 bytes before any local observers.
+section 1 by 433 bytes before any local observers.
 
 **Modeled execution.** Both final copies match the Python model across
-671 controller scenarios and 9,122 events, 2,692 routing cases and 148
+685 controller scenarios and 9,262 events, 2,692 routing cases and 148
 display frames. The harness compares the state fields at every native
 event and compares the resulting summaries with the pinned Python record.
-There were 35,321 event calls per copy. Identical packed state and event
-bytes reuse a result only within that copy, with 5,392 distinct inputs
-run in fresh GNU processes. The longest observed calls used 148 and 168
+There were 35,461 event calls per copy. Identical packed state and event
+bytes reuse a result only within that copy, with 5,441 distinct inputs
+run in fresh GNU processes. The longest observed calls used 152 and 172
 instructions respectively, including the caller, under a limit of 500.
 No camera or stock code runs in this part. The display comparisons
 include the English notices, SD marks and exposure controls.
@@ -221,7 +221,7 @@ using [the original emitter](../mn103.py). A store includes preparation,
 5 or 9 bytes. A far CALL is 7 bytes. Counts are proposed static code
 sites for shared, loop-based routines. Extra bytes cover arithmetic,
 indexing, loops, literal addresses, prologues and exits. The two middle
-columns give checks / stores / calls / extra bytes. Keep the 1,813-byte
+columns give checks / stores / calls / extra bytes. Keep the 1,825-byte
 measured function and local stubs separate.
 
 | Adapter and responsibility | Small | Large | Code bytes |
@@ -302,8 +302,8 @@ stack out of these interiors and out of settings and calibration storage.
 ## Options and recommendation
 
 Keep the measured inline controller intact for the planning exercise.
-The 1,700-byte alternative also needs the 88-byte lookup and an extra
-saved register. Cutting the original at START gives 1,262 and 1,248 bytes,
+The 1,712-byte alternative also needs the 88-byte lookup and an extra
+saved register. Cutting the original at START gives 1,262 and 1,264 bytes,
 with 52 crossing edges to 17 destinations. Separate long jumps add
 104 bytes, or 47 under the shared-stub estimate. Each branch, lifetime
 and alignment assumption would still need proof.
@@ -316,18 +316,18 @@ are raw, before alignment. The site windows are separate.
 
 | Design | Small raw | Aligned use | Aligned margin | Large raw | Large margin |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| BIN | 5,754 | 5,768 | +1,464 | 9,205 | −1,973 |
-| BIN and SD | 6,754 | 6,772 | +460 | 11,605 | −4,373 |
+| BIN | 5,766 | 5,780 | +1,452 | 9,217 | −1,985 |
+| BIN and SD | 6,766 | 6,784 | +448 | 11,617 | −4,385 |
 
 **What the shortfall means for v1.** The [round forty-four figure](../PLAN.md#round-forty-four-digest-changes)
 of **4,367 bytes** was the difference between the large BIN plus SD
 scenario (11,599 raw bytes) and all seven candidate interiors (7,232).
 It assumes the higher costs for the 30 observation sites, adapters,
-SD reader, parser and worker. The new controller adds six raw bytes,
-so that scenario now exceeds supply by 4,373 bytes before alignment.
+SD reader, parser and worker. The current inline controller adds 18 raw bytes relative to round 44,
+so that scenario now exceeds supply by 4,385 bytes before alignment.
 It would rule out that implementation at those sizes, even with perfect
 packing. The first 17 mm BIN-only design excludes the SD components.
-Its own large estimate also fails, by 1,973 bytes. The two small
+Its own large estimate also fails, by 1,985 bytes. The two small
 layouts still fit arithmetically, so neither large estimate blocks
 the v1 design study. Real adapter sizes, section ownership and the
 other [open checks](#open-checks) still block placement.
@@ -354,18 +354,18 @@ Unused interiors contribute no occupied bytes.
 | 5 | 1,248 | Local observers, display, heading, errors and distances | Add path, TEST labels, messages and offsets | 848 / 400 | 932 / 316 | 1,160 / 88 |
 | 6 | 288 | Empty | Add worker and policy | 0 / 288 | 208 / 80 | 208 / 80 |
 | 7 | 0 | Empty load | None | 0 / 0 | 0 / 0 | 0 / 0 |
-| 8 | 1,888 | One inline controller | None | 1,816 / 72 | 2,268 / −380 | 1,816 / 72 |
-| Total | 7,232 | | | 5,768 / 1,464 | 6,796 / 436 | 6,772 / 460 |
+| 8 | 1,888 | One inline controller | None | 1,828 / 60 | 2,268 / −380 | 1,828 / 60 |
+| Total | 7,232 | | | 5,780 / 1,452 | 6,796 / 436 | 6,784 / 448 |
 
 The [round thirty-six](../PLAN.md#round-thirty-six-digest-changes)
 figure of 456 bytes used a 1,786-byte controller, aligned to 1,788.
-The current controller takes 1,813 bytes, aligned to 1,816. Under the owner's
+The current controller takes 1,825 bytes, aligned to 1,828. Under the owner's
 CRC-only v1 decision, removing the 32-byte key reservation raises the
 section 5 margin from 56 to 88 bytes. The 64-byte trailer was on the
 card and never occupied code space. The maximum file shrinks from
 256 to 192 bytes within the same 512-byte scratch sector. The smallest
 section margin remains 32 bytes in section 4. The [negative control](test_evidence.py) restores the former
-SD groups in memory and rejects the resulting 388-byte overflow in section 8.
+SD groups in memory and rejects the resulting 400-byte overflow in section 8.
 
 ### Detached links on GNU MN10300
 
@@ -381,18 +381,18 @@ It never loads stock code into these calls.
 The measured fixtures contain actual controller bytes, terminated
 UTF-16LE literals and 16-bit byte offsets relative to their string pools.
 The other items are zero-filled size reservations. This includes the
-460-byte parser, the reader and all stock adapters. BIN has 2,211 bytes
+460-byte parser, the reader and all stock adapters. BIN has 2,223 bytes
 of code and literals, 3,543 reserved bytes and 14 alignment bytes.
-SD has 2,245, 4,509 and 18 respectively. The [calibration loading
+SD has 2,257, 4,509 and 18 respectively. The [calibration loading
 study](../../penf_snap_focus/calibration_loading/README.md#space-estimate)
 uses the uncompressed controller and a separate cost model.
 
 GNU libsim captures each nonempty input section after a synthetic 2 m
 request. Only the caller and controller are executable. Both inline calls
-return Pending in 135 instructions under a 500-instruction limit. A third
-call checks the separate 1,700-byte table copy and its 88 read-only bytes
+return Pending in 140 instructions under a 500-instruction limit. A third
+call checks the separate 1,712-byte table copy and its 88 read-only bytes
 at the existing synthetic addresses in [compact.py](compact.py). It
-returns Pending in 146 instructions. The table copy has no assigned
+returns Pending in 151 instructions. The table copy has no assigned
 stock location. The [full differential](#what-was-measured) uses its
 original isolated mappings.
 
@@ -502,8 +502,8 @@ python3 -B -S research/penf_snap_integration/code_space/binutils_check.py --buil
 On `f3e8fdd` Claude recorded exit 0 for first, hybrid and detached
 table. Hybrid margins were 92/52/44/32/88/80/80 bytes in sections
 1/2/3/4/5/6/8. The [round forty-five check](../PLAN.md#round-forty-five-digest-changes)
-also exited 0 for all three links. The aligned controller now consumes eight
-more bytes, leaving 72 in section 8. This compares ELF sections and
+also exited 0 for all three links. The [round 47 check](../ROUND-47.md) leaves 60 bytes
+in section 8 after alignment. This compares ELF sections and
 the caller against synthetic inputs. It does not qualify stock placement.
 
 | Input | SHA-256 |
@@ -511,11 +511,11 @@ the caller against synthetic inputs. It does not qualify stock placement.
 | GNU as-new | `cca47f2f685bec52fae993756a6d07c3c63355aa7f177994428e2dd150f3c576` |
 | GNU ld-new | `d700295eaa21165083ff55b5267171ef8252b797aedc24d93913ba56106315cc` |
 | GNU objcopy | `bd90984ff6202b7c89bc3cb8b839c7020e67b9f18fcacf5f604219a0717fd544` |
-| Integration report | `460e15268a60b3f49d48ae6dfbefb763fa23109f5d65f3150b4dc2d5e63e9405` |
+| Integration report | `e79e7b19927f2195a6ec86bdda5fc9637af9f6d05260c18172d3cbbc50f3d6c7` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |
 | GNU MN10300 engine | `12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267` |
-| Original function | `af72762fb18d23efb217f7f09ed679987c56fdb89d59f65cdb10fdbfd5521f9f` |
-| Inline experiment | `55620b36daa19ee9ec11c0ddac0dfae622cc20a5aeb91476ea17b6c9a125ff40` |
-| Table experiment, code only | `a6a2bdf4deab832c571eccd0e21bcebf7d86f8b8845d9e7250cb2274984e49f3` |
+| Original function | `fd2bfb7f103c7f25b4c2a71231e750939ca69471b5b09d1063c5811fc5b1c408` |
+| Inline experiment | `3d865fd05d22474c03adaaf9b8b0d58d44764d56a1070a7c43cf840bf1cee15b` |
+| Table experiment, code only | `ec4640315b99e4cc9e51241e6cec60271bcd0a333e6fb133a09b14a005f02b27` |

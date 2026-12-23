@@ -16,7 +16,7 @@ from focus_trace import (
     COPY_DETAILS, IDENTITY, SEQUENCES, TIMER_SEQUENCES, TRACE, identity, match_exposure, number,
     preset_mm, read_events, timed_sessions,
 )
-from snap_focus_calibration import PRESETS_MM, Observation, qualify, valid_identity, valid_preset
+from snap_focus_calibration import PRESETS_MM, Observation, effective_tolerance, qualify, valid_identity, valid_preset
 from snap_focus_model import check_d1_queue, eligible_enqueues
 
 
@@ -285,7 +285,7 @@ def compare_preset(preset, groups, baseline, repeat, tolerance):
     # Individual timed shots can still be replayed if the repeat group fails
     # qualification. Only a unique baseline may supply the row ceiling.
     candidate = groups[baseline[0]]["candidate"] if len(baseline) == 1 else None
-    effective = (min(tolerance, candidate["observed_deviation"])
+    effective = (effective_tolerance(tolerance, candidate["observed_deviation"])
                  if tolerance is not None and candidate is not None else None)
     result = dict(preset_mm=preset, baseline_groups=baseline, repeat_groups=repeat,
                   tolerance=tolerance, effective_tolerance=effective, within_tolerance=None, blockers=blockers)
@@ -468,7 +468,7 @@ def main():
     parser.add_argument("--compare-sessions", nargs=2, metavar=("BASELINE", "REPEAT"),
                         help="Measure the repeat shots against the baseline session's candidates")
     parser.add_argument("--pulse-tolerance", nargs=2, action="append", metavar=("PRESET_MM", "PULSES"),
-                        help="Comparison limit capped by the baseline row deviation. Use inf for infinity.")
+                        help="Cap by baseline deviation, then allow at least one pulse. Use inf for infinity.")
     parser.add_argument("--audit-presets", action="store_true",
                         help="Check pulse windows, optical disagreements and log coverage across presets")
     args = parser.parse_args()

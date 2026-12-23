@@ -7,8 +7,8 @@ import unittest
 from analyze_focus_measurements import analyze, compare_sessions, summarize
 from focus_audit import audit_presets, exposure_coverage
 from focus_trace import read_events
-from snap_focus_calibration import PRESETS_MM
-from snap_focus_model import Feedback, Target, readiness
+from snap_focus_calibration import Calibration, PRESETS_MM
+from snap_focus_model import Feedback, prepare_a3, readiness
 from test_focus_trace import encode_events, event
 
 
@@ -16,7 +16,7 @@ from test_focus_trace import encode_events, event
 CENTERS = dict(zip(PRESETS_MM, (0, 40, 60, 20, 65535, 100, 80)))
 
 
-def series(session, preset, pulses=None, reviews=(), **changes):
+def series(session, preset, pulses=None, reviews=(), limit=2, **changes):
     if pulses is None:
         pulses = (CENTERS[preset],) * 4
     labels = dict(source="synthetic", body="E122", build="3101", session=session, lens_id="fixture",
@@ -27,7 +27,7 @@ def series(session, preset, pulses=None, reviews=(), **changes):
                   optical=reviews[i] if reviews else "pass", pulse=pulse,
                   trace_issue="deadline_elapsed" if pulse is None else None)
              for i, pulse in enumerate(pulses)]
-    return summarize(labels, shots, repeats=2, limit=2)
+    return summarize(labels, shots, repeats=2, limit=limit)
 
 
 def audit(groups, tolerances):
@@ -70,7 +70,8 @@ class PresetAuditTests(unittest.TestCase):
                     self.assertEqual(result["optical_pass_in_other_windows"], [check["shot"]])
 
     def test_partial_evidence_can_prove_an_intersection_but_cannot_rule_one_out(self):
-        groups = [series("one", 2000), series("one", None), series("two", None)]
+        groups = [series("one", 2000, (20, 20, 20, 51), limit=31),
+                  series("one", None, (50, 80, 80, 80), limit=30), series("two", None)]
         for tolerance, verdict in ((29, None), (30, False), (31, False)):
             result, = audit(groups, {2000: tolerance, None: 30})
             self.assertIs(result["all_windows_disjoint"], verdict)
@@ -84,21 +85,29 @@ class PresetAuditTests(unittest.TestCase):
     def test_pair_intersections_match_exhaustive_integer_membership(self):
         # Compare the interval arithmetic to individual integer pulse decisions.
         for a, b in combinations((0, 1, 2, 4, 6, 8), 2):
-            groups = [series("one", 1000, (a,) * 4), series("one", None, (b,) * 4),
+            groups = [series("one", 1000, (a, a, a, a + 4), limit=4),
+                      series("one", None, (b, b, b, b + 4), limit=4),
                       series("two", 1000)]
             for x, y in product(range(5), repeat=2):
                 result, = audit(groups, {1000: x, None: y})
                 actual = [value for overlap in result["overlaps"]
                           for value in range(overlap["low"], overlap["high"] + 1)]
-                self.assertEqual(actual, [v for v in range(13) if abs(v - a) <= x and abs(v - b) <= y])
+                expected = [v for v in range(13) if abs(v - a) <= max(1, x) and abs(v - b) <= max(1, y)]
+                self.assertEqual(actual, expected)
 
     def test_windows_match_model_readiness_for_every_unsigned_pulse(self):
-        baseline = [series("one", preset) for preset in PRESETS_MM]
+        baseline = []
+        for preset, deviation in zip(PRESETS_MM, (0, 3, 5, 25, 4, 100, 8), strict=True):
+            center = CENTERS[preset]
+            edge = center - deviation if center == 65535 else center + deviation
+            baseline.append(series("one", preset, (center, center, center, edge), limit=deviation))
         tolerances = dict(zip(PRESETS_MM, (2, 0, 1, 25, 4, 65535, 7)))
         result, = audit([*baseline, series("two", None)], tolerances)
         for window in result["windows"]:
             preset = window["preset_mm"]
-            target = Target("two", 1, CENTERS[preset], tolerances[preset], 10, 0)
+            row = Calibration("fixture", preset, **baseline[window["baseline_group"]]["candidate"])
+            _, target = prepare_a3("fixture", "two", 1, preset, row, tolerance=tolerances[preset],
+                                   now=0, deadline=10, submitted_sequence=0)
             transfer = target.transfer_completed(0, 1)
             for pulse in range(65536):
                 feedback = Feedback("two", 1, pulse, 4, stopped=True, response_copy_confirmed=True,
@@ -110,7 +119,7 @@ class PresetAuditTests(unittest.TestCase):
     def test_failed_pending_and_excluded_frames_cannot_supply_positive_evidence(self):
         repeat = series("two", 2000, (20, 20, None, 20), reviews=("fail", "pending", "pass", "pass"))
         failed, _, _, passed = repeat["shots"]
-        baseline = series("one", 2000, (19, 20, 20, 21))
+        baseline = series("one", 2000, (18, 20, 20, 22))
         other = series("one", None, (20,) * 4)
         result, = audit([baseline, repeat, other], {2000: 0, None: 0})
         self.assertEqual(result["windows"][0]["baseline_outside"], ["2000-0", "2000-3"])

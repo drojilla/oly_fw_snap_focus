@@ -7,7 +7,7 @@ import unittest
 
 from body import Body, DistanceStore
 from button_oracle import DISTANCES, Oracle
-from calibration_loading.file_cases import FILES, REJECTED_FILES, SD_FILES, SD_ONLY_FILES
+from calibration_loading.file_cases import FAR_FILES, FILES, REJECTED_FILES, SD_FILES, SD_ONLY_FILES
 from controls import CHANGES, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
 from lock_checks import fixtures
 from protocol import Op
@@ -449,7 +449,12 @@ class ButtonHistories(unittest.TestCase):
         tables = file_tables(LENSES[0])
         for name, inputs in FILES.items():
             key = inputs["identity"].hex()
-            usable = None if name in REJECTED_FILES else (2000,) if name in SD_FILES else ()
+            if name in REJECTED_FILES:
+                usable = None
+            elif name in FAR_FILES:
+                usable = (5000, None)
+            else:
+                usable = (2000,) if name in SD_FILES else ()
             for table in (tables[name], tables[name][::-1]):
                 with self.subTest(case=name, first=table[0].source if table else None):
                     self.check_fn1_mount(key, table, usable, name not in SD_ONLY_FILES)
@@ -472,7 +477,9 @@ class ButtonHistories(unittest.TestCase):
         model.clock, model.cleared = 3, True
         self.deliver(pair, model, FN, 4, 4, "down")
         self.deliver(pair, model, FN, 5, 4, "up")
-        expected = "Focusing" if model.available else "Lens not supported"
+        expected = "Focusing" if 2000 in model.available else "Unavailable"
+        if not model.available:
+            expected = "Lens not supported"
         label = "SNAP TEST 2.0 m" if usable else "SNAP 2.0 m"
         for view in (b.display(), s.display(b.trace.now)):
             self.assertEqual((view.label, view.status, view.confirmed), (label, expected, False))

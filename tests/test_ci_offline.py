@@ -3,6 +3,7 @@
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import subprocess
 import sys
 import unittest
@@ -10,9 +11,19 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import ci_offline as ci
+from check_snap_counts import check
 
 
 class OfflineChecks(unittest.TestCase):
+    def test_published_counts_reject_stale_numbers_and_links(self):
+        with TemporaryDirectory() as directory:
+            page = Path(directory) / "summary.md"
+            page.write_text("[1,312 main\ntests](integration-r46.json)")
+            check(page, "1,312 main tests", "](integration-r46.json)")
+            for stale in ("312 main tests", "1,311 main tests", "](integration-r47.json)"):
+                with self.subTest(stale=stale), self.assertRaisesRegex(SystemExit, "summary.md"):
+                    check(page, stale)
+
     def test_native_probes_are_excluded_from_input_free_checks(self):
         with redirect_stdout(StringIO()) as output:
             ci.exclusions()

@@ -11,8 +11,8 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 2,510 bytes regardless of the event. The
-[manifest](integration-r46.json) pins its SHA-256. No cross-assembler
+The output is 2,526 bytes regardless of the event. The
+[manifest](integration-r47.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
@@ -452,10 +452,12 @@ selected BIN or SD row. The host stores that limit in
 `Calibration.observed_deviation`. The console JSON defaults a missing
 `tolerance` to zero. A valid caller limit may narrow this window.
 [Preparation](../penf_snap_focus/snap_focus_model.py) validates both
-limits before taking the smaller. An omitted session limit uses the
-row. Invalid explicit inputs fail closed. START carries the effective
-limit to the reference and the GNU routine. Neither has a second
-copy of the profile. A retry preserves the same limit and deadline.
+limits before taking the smaller and applying the [one-pulse minimum](../penf_snap_focus/SF-009.md#calibration).
+An omitted session limit uses the row. Invalid explicit inputs fail
+closed. START carries the row limit to the reference and GNU routine.
+Both apply the same minimum after checking the field. A retry preserves
+the resulting limit and deadline. Even if two rows overlap, only the
+selected preset and a fresh reply for this attempt can establish Ready.
 
 The Python target and the native controller both require an integer
 tolerance of 0 through 65,535 pulses. A rejected START cancels any
@@ -973,7 +975,9 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 671 scenarios contain 9,122 events. The 82 safety histories cover
+The 685 scenarios contain 9,262 events. For each of the seven presets,
+two additional cases check a one-pulse match at zero and a two-pulse
+miss at 65,535 with zero recorded deviation. The 82 safety histories cover
 all 12 combinations of 427, 605 and 864, missing evidence, grey
 confirmations, touch messages and unordered notifications. Ten check
 the remaining setting, automatic return to Off and fresh start. Five idle

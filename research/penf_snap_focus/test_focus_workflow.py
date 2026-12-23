@@ -51,13 +51,17 @@ class RepeatabilityTests(unittest.TestCase):
         self.assertEqual(row["max_absolute_error"], 2)
         self.assertEqual(series["presets"][-1]["blockers"], ["missing_baseline", "missing_repeat"])
 
-    def test_exact_baseline_cannot_be_widened_by_the_caller(self):
-        groups = [self.series("one"), self.series("two", (100, 100, 100, 101))]
-        series, = self.compare(groups, {2000: 4})
-        row = series["presets"][PRESETS_MM.index(2000)]
-        self.assertEqual(row["effective_tolerance"], 0)
-        self.assertEqual(row["directions"]["far"]["outside_tolerance"], ["3"])
-        self.assertFalse(row["within_tolerance"])
+    def test_perfect_baseline_preserves_zero_and_accepts_one_pulse(self):
+        baseline = self.series("one")
+        self.assertEqual(baseline["candidate"], dict(nominal_pulse=100, observed_deviation=0))
+        for requested, pulse in product((0, 4), (98, 99, 101, 102)):
+            groups = [baseline, self.series("two", (100, 100, 100, pulse))]
+            series, = self.compare(groups, {2000: requested})
+            row = series["presets"][PRESETS_MM.index(2000)]
+            self.assertEqual(row["effective_tolerance"], 1)
+            inside = pulse in (99, 101)
+            self.assertEqual(row["directions"]["far"]["outside_tolerance"], [] if inside else ["3"])
+            self.assertIs(row["within_tolerance"], inside)
 
     def test_zero_tolerance_differs_from_missing_and_does_not_transfer_to_infinity(self):
         groups = [self.series(session, preset_mm=None, distance_mm="inf") for session in ("one", "two")]

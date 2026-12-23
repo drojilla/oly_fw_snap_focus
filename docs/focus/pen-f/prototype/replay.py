@@ -114,12 +114,12 @@ for name in ("Transfer error", "Timeout", "Position mismatch", "Retry"):
         frame(6, "A3 succeeds. Stop and position checks are still required.", "Focusing")
         stop = target.motion_stopped(7)
         query = controller.activate_query(target, 8, now=8)
-        copy = query.response_copied(9, 4, 100 if retry else 101)
+        copy = query.response_copied(9, 4, 101 if retry else 102)
         controller.complete_query(query, 0, copy, stop=stop, sequence=10, now=10)
         if retry:
-            frame(10, "The retry has its own stop and matching 100-pulse sample.", "Ready")
+            frame(10, "The retry has its own stop. 101 is within one pulse of 100.", "Ready")
         else:
-            frame(10, "101 pulses measured in the model. Expected 100 with zero tolerance.",
+            frame(10, "102 pulses measured in the model. Expected 100 within one pulse.",
                   "Out of tolerance")
 
 # C2 is an illustrative name. The model accepts the incoming focus mode.

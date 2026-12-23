@@ -196,7 +196,7 @@ class Decisions(unittest.TestCase):
         rows = scenarios()
         self.assertEqual(len(rows["order_checks"]), 120)
         self.assertEqual(sum(r["final"] == "ready" for r in rows["order_checks"]), 1)
-        self.assertEqual(len(rows["preset_checks"]), 49)
+        self.assertEqual(len(rows["preset_checks"]), 63)
         self.assertEqual(len(rows["availability_checks"]), 28)
         self.assertEqual(len(rows["invalid_checks"]), 78)
         self.assertEqual(len(rows["remount_checks"]), 6)

@@ -5,6 +5,16 @@ from statistics import median
 NOMINAL_ID = "synthetic-17mm-f1.8"
 PRESETS_MM = (300, 500, 1000, 2000, 3000, 5000, None)
 
+# SF-005 "What can trigger a ring event": around 100, the modelled stock
+# callback ignores 99..101 and dispatches at 98 and 102. Use that single
+# pulse step as an offline floor. Optical repeatability is still unknown.
+MIN_TOLERANCE = 1
+
+
+def effective_tolerance(requested, observed_deviation):
+    """Combine validated pulse limits without changing the calibration evidence."""
+    return max(MIN_TOLERANCE, min(requested, observed_deviation))
+
 
 def valid_preset(value):
     return value is None or (type(value) is int and value in PRESETS_MM)
@@ -82,7 +92,8 @@ def _usable_rows(profile):
     if strict and type(profile.rows) is not tuple:
         return None
     minimum = profile.minimum_mm
-    rows, seen = {}, set()
+    rows = {}
+    previous = -1
     for row in profile.rows:
         if (not isinstance(row, Calibration) or type(row.lens_id) is not str
                 or row.lens_id != profile.lens_id or not valid_preset(row.preset_mm)):
@@ -90,12 +101,12 @@ def _usable_rows(profile):
                 return None
             continue
         mm = row.preset_mm
-        if mm in seen:
-            if strict:
-                return None
-            rows.pop(mm, None)
-            continue
-        seen.add(mm)
+        # File slots imply this distance order. Check explicit host rows
+        # before filtering, including infinity. Pulse order is unrestricted.
+        index = PRESETS_MM.index(mm)
+        if index <= previous:
+            return None
+        previous = index
         if not all(type(n) is int and 0 <= n <= 65535
                    for n in (row.nominal_pulse, row.observed_deviation)):
             if strict:

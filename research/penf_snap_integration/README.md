@@ -132,10 +132,10 @@ for the affected lens.
 [Round forty-four](PLAN.md#round-forty-four-digest-changes) models the
 separate case of an ignored SD file with and without a built-in table.
 The pages simulate the outcome without reading a file.
-The current Git blob is `cf136dc6a1b7d049ec3511275d23abfc8dd5fd6d`.
+The current Git blob is `643c649714869ff57bc101afca69c71ce5ab2bac`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`3b564d97cc0ff26ca5cab0b97996cb999da73b4108e77d7748470564620987e5`.
+`4efb3f5826ae1156971404b1b86b1d7c48052212ab9949545487acb7b2ec8974`.
 No Git object lookup or network access is required.
 
 Check the 64 embedded frames with
@@ -173,7 +173,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,914 histories and 62,542 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,995 histories and 63,286 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
@@ -184,9 +184,9 @@ harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
-The [current manifest](integration-r46.json) records the exact source
-revisions by hash. [Round 46](ROUND-46.md) describes the notice and
-tolerance checks. The [earlier report](integration-evidence.json) is
+The [current manifest](integration-r47.json) records the exact source
+revisions by hash. [Round 47](ROUND-47.md) describes the pulse minimum and
+overlapping presets. The [earlier report](integration-evidence.json) is
 retained for comparison. Keep Python assertions enabled.
 
 Use [`--report` with an unused path](PLAN.md#reproduce-the-current-report)
@@ -225,7 +225,7 @@ python3 -B tools/run_checks.py --native
   A3 and D1 observations. The stock code can report a matching old buffer
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
-  671 differential scenarios with 9,122 events. A separate
+  685 differential scenarios with 9,262 events. A separate
   [739-case comparison](CONTROLLER.md#interruption-ordering)
   varies interruption order and checks recovery after an unsequenced switch.
   [Remount and mode indications](CONTROLLER.md#remount-and-mode-indications)

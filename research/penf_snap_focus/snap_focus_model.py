@@ -2,7 +2,7 @@
 from dataclasses import dataclass, field
 from math import isfinite
 
-from snap_focus_calibration import Calibration, valid_identity, valid_preset
+from snap_focus_calibration import Calibration, MIN_TOLERANCE, effective_tolerance, valid_identity, valid_preset
 
 
 def valid_time(value):
@@ -81,7 +81,7 @@ def prepare_a3(lens_id, lens_session, request_id, distance_mm, calibration, *,
     if not valid_pulse(tolerance):
         raise ValueError("Tolerance must be an unsigned 16-bit pulse count")
     target = Target(lens_session, request_id, calibration.nominal_pulse,
-                    min(tolerance, calibration.observed_deviation), deadline, submitted_sequence)
+                    effective_tolerance(tolerance, calibration.observed_deviation), deadline, submitted_sequence)
     return encoded, target
 
 
@@ -106,6 +106,9 @@ class Target:
             raise ValueError("Target position must be an unsigned 16-bit pulse count")
         if not valid_pulse(self.tolerance):
             raise ValueError("Tolerance must be an unsigned 16-bit pulse count")
+        if self.tolerance < MIN_TOLERANCE:
+            # Direct transport fixtures can construct a target without prepare_a3.
+            object.__setattr__(self, "tolerance", MIN_TOLERANCE)
         if type(self.submitted_sequence) is not int or not valid_time(self.deadline):
             raise ValueError("Target requires a submission sequence and a finite deadline")
 

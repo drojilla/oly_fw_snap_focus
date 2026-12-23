@@ -160,30 +160,47 @@ class MeasurementTests(unittest.TestCase):
         inline = self.report(session_pair=("one", "two"), preset_audit=True)
         self.assertNotIn("exposure_coverage", inline["session_comparison"])
 
-    def test_repeat_and_replay_use_the_narrower_pulse_window(self):
+    def test_repeat_replay_and_audit_use_the_same_pulse_window(self):
         self.rows[-1]["pulse"] = 101
+        self.check_repeat_window(deviation=1, last=103)
+
+    def test_one_pulse_jitter_after_perfect_calibration(self):
+        for row in self.rows:
+            row["pulse"] = 100
+        self.check_repeat_window(deviation=0, last=99)
+
+    def check_repeat_window(self, deviation, last):
         for i, original in enumerate(self.rows.copy()):
             image = f"repeat-{i}.pgm"
             chart(self.root / image, 96, i)
-            self.rows.append(dict(original, session="two", image=image, pulse=103 if i == 5 else 101))
+            self.rows.append(dict(original, session="two", image=image, pulse=last if i == 5 else 101))
         events = self.event_series()
         for row in events:
             row["tick"] = int(row["sequence"]) // 10
             if row["event"] == "submit":
                 row["deadline_tick"] = row["tick"] + 7
-        for requested, effective, missed in ((4, 1, ["5"]), (0, 0, list("012345"))):
+        missed = ["5"] if last == 103 else []
+        for requested in (4, 0):
             with self.subTest(requested=requested):
-                report = self.report(events=events, session_pair=("one", "two"), tolerances={2000: requested})
+                report = self.report(events=events, session_pair=("one", "two"),
+                                     tolerances={2000: requested}, preset_audit=True)
                 series, = report["session_comparison"]["series"]
                 row = series["presets"][PRESETS_MM.index(2000)]
                 baseline = report["groups"][row["baseline_groups"][0]]
-                self.assertEqual(baseline["candidate"], dict(nominal_pulse=100, observed_deviation=1))
-                self.assertIs(row["within_tolerance"], False)
-                self.assertEqual((row["tolerance"], row["effective_tolerance"]), (requested, effective))
+                self.assertEqual(baseline["candidate"], dict(nominal_pulse=100, observed_deviation=deviation))
+                self.assertIs(row["within_tolerance"], not missed)
+                self.assertEqual((row["tolerance"], row["effective_tolerance"]), (requested, 1))
                 self.assertEqual([shot for direction in ("near", "far")
                                   for shot in row["directions"][direction]["outside_tolerance"]], missed)
-                for shot in row["controller_replay"]:
-                    self.assertEqual(shot["state"], "out_of_tolerance" if shot["shot"] in missed else "ready")
+                audit = series["preset_audit"]
+                window, = audit["windows"]
+                self.assertEqual((window["low"], window["high"]), (99, 101))
+                self.assertEqual(audit["optical_pass_outside"], missed)
+                for shot, check in zip(row["controller_replay"], audit["repeat_checks"], strict=True):
+                    self.assertEqual(shot["shot"], check["shot"])
+                    inside = shot["shot"] not in missed
+                    self.assertIs(check["in_selected_window"], inside)
+                    self.assertEqual(shot["state"], "ready" if inside else "out_of_tolerance")
 
     def test_timed_repeat_keeps_the_frame_but_rejects_late_or_conflicting_feedback(self):
         for i, original in enumerate(self.rows.copy()):

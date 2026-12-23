@@ -33,8 +33,10 @@ SD_TABLES = sd_tables(TABLE)
 WINDOW_KEY = IDS[0].hex()
 WINDOW_BIN = LensProfile(WINDOW_KEY, (Calibration(WINDOW_KEY, 1000, 100, 0),
                                      Calibration(WINDOW_KEY, 2000, 104, 0),
-                                     Calibration(WINDOW_KEY, 3000, 110, 2)))
-WINDOW_FILE = fixture(record(IDS[0], ((0, 0), (0, 0), (100, 0), (104, 0), (110, 2), (0, 0), (0, 0))))
+                                     Calibration(WINDOW_KEY, 3000, 110, 2),
+                                     Calibration(WINDOW_KEY, 5000, 410, 6),
+                                     Calibration(WINDOW_KEY, None, 414, 5)))
+WINDOW_FILE = fixture(record(IDS[0], ((0, 0), (0, 0), (100, 0), (104, 0), (110, 2), (410, 6), (414, 5))))
 SD_TABLES["window-bin"] = (WINDOW_BIN,)
 SD_TABLES["window-sd"] = (sd_profile(WINDOW_FILE, IDS[0], firmware_ids=frozenset()),)
 
@@ -112,7 +114,7 @@ class Direct:
             # Offer a wider caller limit to both host APIs. The oracle and
             # isolated ABI independently receive the expected row window.
             args = dict(now=now, deadline=e.deadline, sequence=seq,
-                        tolerance=e.tolerance if self.historical else 5)
+                        tolerance=e.tolerance if self.historical else 7)
             if s and start_key is None:
                 result = s._start(fn1=False, calibration=self.profile, **args)
             elif s:
@@ -293,9 +295,9 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
                 assert body.distance == controller.mm
                 if oracle.status == "pending":
                     for target in (body.trace.oracle.target, ref.target, controller.c._target, session.c._target):
-                        assert (target.position, target.tolerance) == (e.target, e.tolerance)
+                        assert (target.position, target.tolerance) == (e.target, max(1, e.tolerance))
                     if native:
-                        assert (state.target, state.tolerance) == (e.target, e.tolerance)
+                        assert (state.target, state.tolerance) == (e.target, max(1, e.tolerance))
                 if words[i] in ("setup", "direct"):
                     submitted = body.trace.history[-1][0]
                     assert (submitted.op, submitted.value, submitted.mm) == (e.op, e.value, e.mm)
@@ -424,7 +426,8 @@ class Readiness(unittest.TestCase):
             if group == "row-window":
                 with self.subTest(path=words, mm=mm):
                     pulse = int(words[-2].split("-")[1])
-                    accepted = {1000: pulse == 100, 2000: pulse == 104, 3000: 108 <= pulse <= 112}
+                    accepted = {1000: 99 <= pulse <= 101, 2000: 103 <= pulse <= 105,
+                                3000: 108 <= pulse <= 112, 5000: 404 <= pulse <= 416, None: 409 <= pulse <= 419}
                     want = "ready" if accepted[mm] else "out_of_tolerance"
                     self.assertEqual(replay(words, mm=mm), want)
 

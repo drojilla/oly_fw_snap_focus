@@ -11,9 +11,44 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round forty-seven
+
+The [current replay](coverage.json) covers 5,995 histories and 63,286 events
+per path. All five paths agree. Each host receives [101 paired inputs](adapter_inputs.py)
+per history for 605,495 additional steps. GNU used 9,564 distinct calls.
+The GNU body matched 613 histories and 8,032 host inputs.
+
+The [134 row checks](histories.py) include the 54 earlier cases, 36 more
+around the nearer boundaries and 44 at 5 m and infinity. Both direct
+host APIs receive a seven-pulse caller limit. The raw body, reference
+and GNU START receive the selected row limit. All paths apply the
+[one-pulse minimum](../../penf_snap_focus/SF-009.md#calibration) after validation.
+There are 46 Ready and 88 Out of tolerance results.
+
+| Distance | Nominal | Stored deviation | Inclusive Ready window |
+| --- | ---: | ---: | --- |
+| 1 m | 100 | 0 | 99–101 |
+| 2 m | 104 | 0 | 103–105 |
+| 3 m | 110 | 2 | 108–112 |
+| 5 m | 410 | 6 | 404–416 |
+| Infinity | 414 | 5 | 409–419 |
+
+The [file cases](../../penf_snap_focus/calibration_loading/file_cases.py)
+now accept touching and overlapping windows. Across 75 files and seven
+distances they yield 195 Ready, 301 Unsupported and 29 Unavailable.
+Remounting with the two far rows withdraws a prior 2 m selection.
+A separate overflow still vetoes BIN. The host parses synthetic files.
+The isolated GNU routine receives the resulting mask and START fields.
+
+## Round forty-six
+
+The [notice controls](../ROUND-46.md) added 16 histories and 80 events,
+bringing the comparison to 5,914 histories and 62,542 events per path
+at that revision.
+
 ## Round forty-five
 
-The [current replay](coverage.json) checks 5,898 histories, 62,462
+The previous replay checked 5,898 histories, 62,462
 events per path and 595,698 additional inputs per host. The five
 implementations match at every step. GNU used 9,309 distinct calls.
 The GNU body also matched 605 histories and 7,936 host inputs.
@@ -82,7 +117,7 @@ add 343 attempts across seven distances. All 301 attempts on rejected
 inputs end in Unsupported despite seven BIN rows. Each of five BIN
 controls yields seven Ready results. The single-row SD control reaches
 Ready only at 2 m. Two further histories begin with that confirmed SD
-request. On remount, overlapping windows leave the lens unsupported.
+request. At that revision, overlapping windows left the lens unsupported on remount.
 Removing the file permits a new BIN request. A stale callback cannot
 confirm either attempt.
 
@@ -311,7 +346,7 @@ Controller IDs can still arrive late or go missing. C1–C5 apply to the
 separate input stream. The frozen historical adapters retain their
 original interface.
 
-After each history, [100 paired inputs](adapter_inputs.py) continue from
+In round twenty-three, [100 paired inputs](adapter_inputs.py) continued from
 the final state. The sweep settles photo mode, then tests both dials
 with ten deltas inside and outside setup. It also covers both rings,
 translated press and release pairs, both shutter stages with and without
@@ -380,7 +415,7 @@ and GNU engine SHA-256
 The [isolated controller](../native_controller.py) runs only the project
 routine in synthetic memory, bounded to 500 instructions. It maps no stock
 code or hardware. One run caches identical state and event pairs only
-within that run. The full corpus takes 7,387 distinct GNU calls. This
+within that run. The [current corpus](#round-forty-seven) takes 9,564 distinct GNU calls. This
 comparison adds no static firmware findings.
 
 ## Readiness fuzz digest changes

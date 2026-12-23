@@ -47,12 +47,12 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | Scope | Progress |
 | --- | --- |
 | SF-005 | [MF sources](clutch_source/README.md) include lens replies, a body input and a communication error. A delayed worker can miss an interruption. |
-| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers [671 scenarios and 9,122 events](../penf_snap_integration/integration-r45.json), including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
+| SF-008 and SF-009 | The [controller comparison](../penf_snap_integration/CONTROLLER.md#differential-evidence) covers [685 scenarios and 9,262 events](../penf_snap_integration/integration-r47.json), including [remount and early mode indications](../penf_snap_integration/CONTROLLER.md#remount-and-mode-indications). The [ordering matrix](../penf_snap_integration/CONTROLLER.md#interruption-ordering) checks 739 cases including the next real clear and press after a missing switch sequence. |
 | SF-009 and SF-011 | [Round seventeen](../penf_snap_integration/PLAN.md#round-seventeen-digest-changes) checks out-of-order D1 callbacks and recovery after a missed Fn release. Physical focus reconciliation remains open. |
-| SF-009 and SF-014 | The [five offline readiness paths](../penf_snap_integration/readiness/PLAN.md#round-forty-five) agreed on [62,462 events per path](../penf_snap_integration/readiness/coverage.json). Physical focus remains unverified. |
+| SF-009 and SF-014 | The [five offline readiness paths](../penf_snap_integration/readiness/PLAN.md#round-forty-seven) agreed on [63,286 events per path](../penf_snap_integration/readiness/coverage.json). Physical focus remains unverified. |
 | SF-009 and SF-017 | [Missing IDs](../penf_snap_integration/CONTROLLER.md#sequence-synthesis-audit) leave the next source number available. The paired tests check stock AFL during setup and menu releases after cancellation. |
 | SF-008, SF-009 and SF-017 | [Round twenty](../penf_snap_integration/PLAN.md#round-twenty-digest-changes) adds 78 raw zero-ID histories, 72 rejected dial turns, 24 setup focus presses with Snap off and 24 retry histories after withdrawal. |
-| SF-009, SF-011 and SF-017 | The [readiness sweep](../penf_snap_integration/readiness/coverage.json) adds [101 paired inputs](../penf_snap_integration/readiness/adapter_inputs.py) after each of 5,898 histories, for 595,698 additional steps per host adapter. |
+| SF-009, SF-011 and SF-017 | The [readiness sweep](../penf_snap_integration/readiness/coverage.json) adds [101 paired inputs](../penf_snap_integration/readiness/adapter_inputs.py) after each of 5,995 histories, for 605,495 additional steps per host adapter. |
 | SF-011 and SF-016 | [Round twenty-three](../penf_snap_integration/PLAN.md#round-twenty-three-digest-changes) checks 112,048 input anomalies. Each discards setup changes, returns all keys to stock and requires fresh MF clearance. Physical generation and orphan-release handling remain open. |
 | SF-011 | [Clock regression](SF-011.md#logical-key-and-switch-events) restores the saved mode and displays Unavailable. The session and virtual body agree at every step in five starting modes. |
 | SF-011 | [Storage probes](STORAGE.md) checked two RAM reloads, nine bank copies and two reset paths. Ownership and physical persistence remain open. |
@@ -77,7 +77,7 @@ controller interface and SF-013 through SF-017 integration work are separate.
 | SF-007 | Follow interprocessor timer dispatch and record the first unsupported boundary | [All six remote routes](SF-007.md#cross-cpu-timer-delivery) and [paired interrupt sources](SF-007.md#two-pending-interrupt-sources) |
 | SF-008 | Check correlation, expiry, independent stop and rejection of stale evidence | [67 expiry histories](SF-010.md#timer-expiry-replay) and [2,400 event combinations](SF-010.md#event-ordering) |
 | SF-009 | Exercise calibration through session state for every preset and failure path | [Seven presets](SF-010.md#preset-workflow), each with seven negative controls |
-| SF-010 | Compare saved evidence and pinned windows | [309 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage) and [56 supplementary tests](README.md#reproduce-the-published-checks) (11 deferred switch tests and 45 others) passed with [130 main](test_focus_landmarks.py) and [15 deferred switch window hashes](deferred_switches/test_evidence.py). |
+| SF-010 | Compare saved evidence and pinned windows | [312 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage) and [56 supplementary tests](README.md#reproduce-the-published-checks) (11 deferred switch tests and 45 others) passed with [130 main](test_focus_landmarks.py) and [15 deferred switch window hashes](deferred_switches/test_evidence.py). |
 | SF-011 | Reuse the interface contract and verify isolation of the UI files | [Display states](SF-011.md#interaction-and-states) replayed. Four interface file hashes unchanged |
 | SF-012 | Rehearse exposure and event analysis with synthetic inputs and document evidence still needed | 84 synthetic frames in two sessions, seven references, [physical test plan](physical/TEST-PLAN.md), [printable charts](physical/focus_chart.py) and [review guide](physical/READING-RESULTS.md) |
 
@@ -98,7 +98,7 @@ python3 -B tools/run_checks.py --native
 ```
 
 The first command includes six evidence suites and needs only the
-repository and Python. Pillow enables all 37 image tests. The second
+repository and Python. Pillow enables all 39 image tests. The second
 checks the integration model and uses Node.js for the pinned UI. The
 last three commands need the [local stock inputs and GNU engine](../../REPRODUCING.md).
 `--compare` checks the main, deferred switch and Fn release reports.
@@ -108,7 +108,7 @@ HSL verification here checks the saved reproduction record and source hashes.
 
 - Reproduce [round nine lock and notice checks](../penf_snap_integration/PLAN.md#round-nine-digest-changes) with Python and isolated GNU MN10300 using the two integration commands above.
 - Run `python3 -B tools/ci_offline.py lock_sequences` for the [bounded lock comparisons](../penf_snap_integration/PLAN.md#round-twenty-digest-changes), [Fn shortcuts](../penf_snap_integration/PLAN.md#shortcut-and-lock-coverage) and [stock release and deadline checks](../penf_snap_integration/PLAN.md#stock-release-and-deadline-coverage) on the host.
-- Each host adapter matches the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) across [77,328 synthetic histories and 332,504 steps](../penf_snap_integration/test_contract_oracle.py).
+- Each host adapter matches the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) across [77,336 synthetic histories and 332,600 steps](../penf_snap_integration/test_contract_oracle.py).
 - Check [English notices and glyph coverage](../penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) with `python3 -B tools/ci_offline.py afl_assignments` and `python3 -B tools/ci_offline.py code_space`.
 - Check [interruption ordering](../penf_snap_integration/CONTROLLER.md#interruption-ordering) with `python3 -B tools/ci_offline.py interruption_order`.
 - Run `python3 -B tools/ci_offline.py` for all nine evidence suites including [variants](../penf_snap_integration/variants/README.md#reproduction) and [code space](../penf_snap_integration/code_space/README.md#reproduction), plus the printable charts. Run `python3 -B -S research/penf_snap_integration/variants/check_model.py` separately to test the model with HSL reads blocked.
@@ -130,66 +130,13 @@ both 0101 and 0106 in addition to the main image.
 
 ### Verify the published counts
 
-Run this optional check from the repository root with assertions enabled.
-It counts the [generated histories](../penf_snap_integration/test_contract_oracle.py)
-and discovered tests, then checks the three summaries against the saved
-reports. The [integration runner](../penf_snap_integration/verify.py)
-selects the current baseline. Only the host adapters receive the extra
-inputs after each readiness history.
-
-```sh
-python3 -B - <<'PY'
-import json, re, sys, unittest
-sys.path.insert(0, "research/penf_snap_integration")
-from lab_paths import FOCUS, HERE
-from test_contract_oracle import histories
-from verify import BASELINE
-
-def tests(directory):
-    loader = unittest.TestLoader()
-    count = loader.discover(str(directory)).countTestCases()
-    assert not loader.errors, loader.errors
-    return count
-
-def check(page, *phrases):
-    text = " ".join((FOCUS / page).read_text().split())
-    for phrase in phrases:
-        assert re.search(r"(?<![\d,])" + re.escape(phrase), text), (page, phrase)
-
-lengths = [len(events) for _, _, events in histories()]
-common = (f"{tests(FOCUS)} main tests",
-          f"{len(lengths):,} synthetic histories and {sum(lengths):,} steps")
-check("README.md", *common, f"{tests(HERE)} unit tests")
-
-ready = json.loads((HERE / "readiness/coverage.json").read_text())
-steps = ready["adapter_inputs"]["steps"]
-per_history, remainder = divmod(steps, ready["histories"])
-assert remainder == 0
-report = json.loads(BASELINE.read_text())["controller"]
-trace, display = report["traces"], report["display"]
-replay = (f"{ready['events']:,} events per path", f"{per_history} paired inputs",
-          f"{ready['histories']:,} histories", f"{steps:,} additional steps",
-          f"{trace['scenarios']:,} scenarios and {trace['events']:,} events")
-check("OFFLINE-PLAN.md", *common, *replay)
-
-space = HERE / "code_space"
-controller = json.loads((space / "evidence.json").read_text())["controller"]
-original = controller["baseline"]["size"]
-inline = controller["variants"]["inline"]["size"]
-layouts = json.loads((space / "linked.json").read_text())["layouts"]
-check("SNAP-FOCUS-STATUS.md", *common, *replay,
-      f"{display['frames']} frames and {display['views']} LCD/EVF views",
-      f"measures {inline:,} bytes", f"measures {original:,} bytes")
-for name, label in (("first", "BIN"), ("hybrid", "SD option A")):
-    sections = layouts[name]["sections"]
-    margins = [row["slack"] for row in sections.values()]
-    used, left = sections["8"]["bytes"], sections["8"]["slack"]
-    capacity = used + left
-    check("SNAP-FOCUS-STATUS.md", f"{sum(margins):,} bytes for {label}",
-          f"{min(margins)} bytes left", f"{used:,} bytes after alignment",
-          f"leaving {left} bytes", f"{capacity:,}-byte interior by {original - capacity} bytes")
-PY
-```
+Run `python3 -B tools/ci_offline.py published_counts` from the repository root.
+The [CI check](../../tools/check_snap_counts.py) counts the [generated histories](../penf_snap_integration/test_contract_oracle.py)
+and discovered tests, including the image tests skipped without Pillow.
+It verifies the focus README, this checklist, the status report and the
+current readiness summary against the saved evidence. The [integration
+runner](../penf_snap_integration/verify.py) selects the report. CI fails
+if its link or the published figures fall behind.
 
 ## Evidence still required
 

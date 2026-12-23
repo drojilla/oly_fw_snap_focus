@@ -270,9 +270,11 @@ and 192 bytes.
 
 The 44-byte record reserves **(0, 0)** for an absent preset. Each marker yields a `None` slot with
 no acceptance interval. A zero pulse with any other tolerance is invalid.
-For each present slot, require a positive pulse and a closed interval
-within 0–65,535, disjoint from every other present interval in the same
-record. Zero tolerance is allowed. No monotone lens curve is assumed.
+Each present slot requires a positive pulse and a stored interval within
+0–65,535. The owner accepted touching and overlapping windows for one
+lens on 2026-12-23. Distances increase strictly by slot, ending at
+infinity. The host checks explicit distance order and rejects duplicates.
+Nominal pulses may repeat or change direction. Zero deviation is valid.
 Validate every slot of the matching record before filtering by minimum
 distance. A malformed row for a different lens has no effect on this one.
 
@@ -283,11 +285,13 @@ Seven absent slots give the SD candidate mask `0x00`. The
 the same identity. The synthetic 45 mm example omits 0.3 m and yields
 `0x7e`. Its eligibility is illustrative. No 45 mm limit has been measured.
 The inclusive window limits independent D1/AD evidence. The selected
-row's tolerance is stored as `Calibration.observed_deviation`. A valid
-caller limit can only tighten it. Validate each as an unsigned 16-bit
-integer before taking the smaller. Zero requires an exact match.
-These values supply
-neither motion parameters nor proof of focus. Retain all
+row's tolerance is stored as `Calibration.observed_deviation`. Validate
+both limits as unsigned 16-bit integers, take the smaller and apply the
+[one-pulse minimum](../SF-009.md#calibration). The pulse itself must
+stay in range. For example, the synthetic 17 mm rows at 5 m (410 ± 6)
+and infinity (414 ± 5) both admit 409–416. A fresh reading of 417 can
+confirm infinity alone. The same rule applies to SD and BIN. These
+values supply neither motion parameters nor proof of focus. Retain all
 [SF-008](../SF-008.md) motion, completion, timing and takeover checks.
 
 **D + P.** Identity is a proposed lossless 16-byte token, with zero and
@@ -356,7 +360,7 @@ one whole profile for the current mount.
 | Absent, empty or entirely below minimum | None | All seven positions stay grey. Fn1 shows **Lens not supported**. |
 
 A malformed matching row disables Snap for that lens until fixed or removed.
-The host rejects a wrong row identity, an unknown or duplicate distance,
+The host rejects a wrong row identity, an unknown, repeated or out-of-order distance,
 an invalid row structure or a pulse or deviation outside the unsigned
 16-bit field. Even a bad row below the minimum blocks the whole record
 and BIN fallback. A rejection applies to the exact host key.
@@ -379,7 +383,7 @@ seven-row BIN mask at `0x7f`. Adding 1 m selects SD with mask `0x04`.
 Duplicating 0.3 m even alongside a usable 2 m row yields `(None, {})`
 and mask `0x00`. The [file cases](file_cases.py) also cover a damaged
 record before or after a match, closed intervals sharing one endpoint,
-and corruption below the minimum. The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-forty-four)
+and corruption below the minimum. The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-forty-seven)
 checks all 75 inputs through both virtual adapters, including 22
 file-level faults with and without BIN.
 
@@ -434,8 +438,8 @@ a camera test, motion, firmware generation or installation.
 uses 64-byte margins and inward 16-byte alignment. We rerun its section
 calculation with HSL ranges and measure the [current isolated controller](../../penf_snap_integration/CONTROLLER.md)
 in memory. The older 1,819-byte figure is obsolete for this tree.
-The controller is 2,510 bytes. Section 8's studied interior
-`0x6115b060..0x6115b7c0` is 1,888 bytes, already **622 bytes short**.
+The controller is 2,526 bytes. Section 8's studied interior
+`0x6115b060..0x6115b7c0` is 1,888 bytes, already **638 bytes short**.
 These intervals are not approved placements.
 
 **D.** Two planning scenarios use the [local emitter](../../penf_snap_integration/mn103.py)
@@ -450,7 +454,7 @@ prologues, exits and a small CRC routine in the parser.
 | Fixed path, gating, request, completion, invalidation | 12–24 | 10–20 | 6–12 | 60–120 | 272–744 |
 | Framing, CRC, identity, conflicts, interval validation | 22–36 | 12–24 | 4–8 | 130–270 | 452–1,082 |
 
-Allow **724–1,826 additional code bytes**, or **3,234–4,336** with the
+Allow **724–1,826 additional code bytes**, or **3,250–4,352** with the
 controller, before task integration,
 UI, adapters, linkage and literals. A packed built-in table adds 44 bytes
 per identity before its envelope, 176 for four. The staging buffer alone
@@ -459,7 +463,7 @@ private validated state, allocations and stack. The controller's 108-byte
 state and 80-byte event are separate. These estimates are neither hard
 bounds nor proof that RAM is available. With the compact controller,
 [SD option A](../../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step)
-leaves 460 bytes overall and at least 32 per occupied section in the
+leaves 448 bytes overall and at least 32 per occupied section in the
 small estimate. No space is qualified. Check joint residency,
 relocations, DMA, aliases, load order and competing HSL use under
 [the placement policy](../../../docs/safety/CODE_SPACE.md) before considering
@@ -467,7 +471,7 @@ a build. No new location is proposed.
 
 ## Reproduction and limits
 
-From the [round forty-four](../../penf_snap_integration/PLAN.md#round-forty-four-digest-changes) tree, run the
+From the [round forty-seven](../../penf_snap_integration/ROUND-47.md) tree, run the
 first command with Python 3.12 and the saved evidence only. For the second,
 supply all four [decoded components](../../../REPRODUCING.md), the
 [pinned engine](../penf-build-verified.json) and Pillow for the existing

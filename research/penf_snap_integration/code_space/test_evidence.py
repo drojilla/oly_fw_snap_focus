@@ -11,7 +11,7 @@ from afl_assignments import languages
 from probe import HERE, budget, catalogue, supply
 
 
-LINKED = "64f4b334556a451ff8762726d78738d30a9b6182cd59adc61ca1e3f71402a156"
+LINKED = "464e3b2552cc8c1d2e5b2be7c077e5cb3f468e97c8c54cb25be7f219ed470dbd"
 
 
 class SpaceStudy(unittest.TestCase):
@@ -94,24 +94,24 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual([hit[2] for hit in hits], [5, 9, 17, 21, 25])
 
     def test_copy_and_differential(self):
-        self.assertEqual(self.sizes["baseline"]["size"], 2510)
-        self.assertEqual(self.sizes["variants"]["inline"]["size"], 1813)
-        self.assertEqual(self.sizes["variants"]["table"]["size"], 1700)
+        self.assertEqual(self.sizes["baseline"]["size"], 2526)
+        self.assertEqual(self.sizes["variants"]["inline"]["size"], 1825)
+        self.assertEqual(self.sizes["variants"]["table"]["size"], 1712)
         self.assertEqual(self.sizes["variants"]["table"]["ro_bytes"], 88)
         self.assertEqual(self.sizes["baseline"]["event_bytes"], 80)
         self.assertEqual(self.sizes["baseline"]["state_bytes"], 108)
         split = self.sizes["split"]
-        self.assertEqual(split["first"] + split["second"], 2510)
+        self.assertEqual(split["first"] + split["second"], 2526)
         self.assertEqual(split["direct_extra"], 2 * split["crossings"])
         self.assertLess(split["shared_extra"], split["direct_extra"])
         replay = self.report["differential"]
         self.assertEqual((replay["scenarios"], replay["events"], replay["display_frames"],
-                          replay["routing"]), (671, 9122, 148, 2692))
+                          replay["routing"]), (685, 9262, 148, 2692))
         self.assertEqual(set(replay["outcomes"]), {"inline", "table"})
         for row in replay["outcomes"].values():
             self.assertEqual(row["sha256"], replay["model_sha256"])
             self.assertLess(row["max_steps"], 500)
-            self.assertEqual((row["events"], row["distinct_inputs"]), (35321, 5392))
+            self.assertEqual((row["events"], row["distinct_inputs"]), (35461, 5441))
             self.assertGreater(row["events"], replay["events"])
         self.assertEqual(probe.digest(probe.verify.BASELINE.read_bytes()), probe.BASELINE)
         self.assertEqual(probe.measurements(), self.sizes)
@@ -136,7 +136,7 @@ class SpaceStudy(unittest.TestCase):
                                                  other_states=84, experimental=34))
 
     def test_budgets_fit_each_fragment_or_fail_closed(self):
-        expected = {"en": (1464, 460)}
+        expected = {"en": (1452, 448)}
         self.assertEqual(len(self.report["observation_windows"]), 30)
         for option, margins in expected.items():
             plan = self.report["estimates"][option]
@@ -164,8 +164,8 @@ class SpaceStudy(unittest.TestCase):
         first = plan["first"]["sections"]
         hybrid = plan["hybrid"]["sections"]
         keys = ("1", "2", "3", "4", "5", "6", "8")
-        for sections, used in ((first, (1016, 796, 1052, 240, 848, 0, 1816)),
-                               (hybrid, (1300, 796, 1252, 240, 1160, 208, 1816))):
+        for sections, used in ((first, (1016, 796, 1052, 240, 848, 0, 1828)),
+                               (hybrid, (1300, 796, 1252, 240, 1160, 208, 1828))):
             self.assertEqual(set(sections), set(keys))
             self.assertEqual(tuple(sections[k]["bytes"] for k in keys), used)
             self.assertEqual(sections["8"]["items"], ["controller"])
@@ -175,7 +175,7 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(hybrid["5"]["items"],
                          first["5"]["items"] + ["path", "experimental"] + pool)
         self.assertEqual(hybrid["8"], first["8"])
-        self.assertEqual(hybrid["8"]["slack"] - plan["low"]["sd_code"]["parser"], -388)
+        self.assertEqual(hybrid["8"]["slack"] - plan["low"]["sd_code"]["parser"], -400)
 
     def test_linked_sections_match_gnu_captures(self):
         bounds, plan = link_layout.study()
@@ -185,12 +185,12 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(saved["engine_sha256"], probe.verify.ENGINE_SHA256)
         self.assertFalse(saved["qualified"])
         self.assertEqual(saved["physical_tests"], 0)
-        self.assertEqual(saved["table"], dict(code_bytes=1700, ro_bytes=88, steps=146))
+        self.assertEqual(saved["table"], dict(code_bytes=1712, ro_bytes=88, steps=151))
         for design, key in (("first", "3"), ("hybrid", "5")):
             groups = link_layout.parts(plan, design)
             linked = link_layout.assemble(bounds, groups)
             rows = link_layout.measure(bounds, linked)
-            self.assertEqual(saved["layouts"][design], dict(sections=rows, steps=135))
+            self.assertEqual(saved["layouts"][design], dict(sections=rows, steps=140))
             for section, row in rows.items():
                 for field in ("bytes", "slack"):
                     self.assertEqual(row[field], plan[design]["sections"][section][field])
@@ -216,13 +216,13 @@ class SpaceStudy(unittest.TestCase):
             groups["3"][item] = groups["5"].pop(item)
         groups["8"]["parser"] = groups["3"].pop("parser")
         previous = link_layout.assemble(bounds, groups)
-        self.assertEqual(sum(len(data) for _, data in previous.values()), 6772)
-        with self.assertRaisesRegex(ValueError, "Section 8 exceeds its interior by 388 bytes"):
+        self.assertEqual(sum(len(data) for _, data in previous.values()), 6784)
+        with self.assertRaisesRegex(ValueError, "Section 8 exceeds its interior by 400 bytes"):
             link_layout.measure(bounds, previous)
 
     def test_local_shortage_cannot_borrow_aggregate_margin(self):
         capacity = {row["section"]: row["budget"]["interior"] for row in self.rows if row["budget"]}
-        plan = budget.layout(capacity, 2510, False)
+        plan = budget.layout(capacity, 2526, False)
         self.assertGreater(plan["slack"], 0)
         self.assertLess(plan["sections"]["8"]["slack"], 0)
         self.assertFalse(plan["arithmetic_fit"])

@@ -10,11 +10,11 @@ import unittest
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from calibration_loading.calibration_file import MAX_BYTES, PRESETS_MM, RECORD, REJECTED, sd_profile, select
-from calibration_loading.file_cases import (BIN_FILES, FILES, IDS, PAIRS, REJECTED_FILES, SD_ONLY_FILES,
+from calibration_loading.file_cases import (BIN_FILES, FAR_FILES, FILES, IDS, PAIRS, REJECTED_FILES, SD_ONLY_FILES,
                                             case, fixture, record)
 from snap_focus_calibration import Calibration, LensProfile, mount_profile, preset_mask, rows_for
 
-DIGEST = "f903abbc9996d38cdcd29c594afbf4a8564397c9153ad1916cd0d15c1352244d"
+DIGEST = "34bc738fc0d1882502df6292f373e75665f1deb73d47a9128c15019c607c2d27"
 EMPTY = frozenset()
 
 
@@ -72,6 +72,12 @@ class FileTests(unittest.TestCase):
                         self.assertIsNone(slots)
                         self.assertIsNone(sd)
                     expected = "BIN", {2000: builtin.rows[0]}
+                elif reason in FAR_FILES:
+                    far = {5000: Calibration(key, 5000, 410, 6), None: Calibration(key, None, 414, 5)}
+                    self.assertEqual(slots, (None,) * 5 + ((410, 6), (414, 5)))
+                    builtin = LensProfile(key, tuple(far.values()))
+                    self.assertEqual(mount_profile(key, (builtin,)), ("BIN", far))
+                    expected = "SD", far
                 else:
                     expected = "SD", {2000: Calibration(key, 2000, 300, 0)}
                 table = (second,) if reason in SD_ONLY_FILES else (builtin, second)
@@ -104,7 +110,7 @@ class FileTests(unittest.TestCase):
         partial = ((0, 0), (1, 1), (0, 0)) + PAIRS[3:]
         self.assertEqual(candidate(fixture(record(IDS[0], partial))),
                          (None, (1, 1), None) + PAIRS[3:])
-        for bad in ((0, 1), (2, 0), (65535, 65535)):
+        for bad in ((0, 1), (2, 3), (65535, 65535)):
             rows = record(IDS[1], partial[:2] + (bad,) + partial[3:])
             data = fixture(record(IDS[0]), rows)
             self.assertEqual(candidate(data), PAIRS)
@@ -171,7 +177,7 @@ class FileTests(unittest.TestCase):
         second = LensProfile(other, (Calibration(other, 2000, 20, 0),))
         negative = Calibration(key, 500, -1, 0)
         foreign = Calibration(other, None, 1, 0)
-        for bad in ((foreign,), (None,), (near, near), (good, good),
+        for bad in ((foreign,), (None,), (near, near), (good, good), (good, near),
                     (good, good, negative, foreign), (negative,), (Calibration(key, 1000, 65536, 0),),
                     (Calibration(key, 3000, True, 0),), (Calibration(key, None, 1, False),),
                     (Calibration(key, 5000, 1, 65536),), (Calibration(key, 500.0, 5, 0),),
@@ -187,7 +193,7 @@ class FileTests(unittest.TestCase):
             self.assertEqual(mount_profile(key, (builtin, sd)), (None, {}))
 
     def test_all_seven_windows_of_the_matching_record(self):
-        for bad_pair in ((0, 1), (65535, 1), (200, 0), (203, 1), (101, 1), (500, 65535)):
+        for bad_pair in ((0, 1), (65535, 1), (500, 65535)):
             bad = record(IDS[1], (bad_pair,) + PAIRS[1:])
             data = fixture(record(IDS[0]), bad)
             self.assertEqual(candidate(data), PAIRS)
@@ -211,10 +217,13 @@ class FileTests(unittest.TestCase):
                 self.assertEqual(mount(pairs), (None, {}), pairs)
         for i, j in combinations(range(7), 2):
             for left, right in (((100, 1), (102, 1)), ((102, 1), (100, 1)),
-                                ((1, 1), (2, 0)), ((65535, 0), (65534, 1))):
+                                ((1, 1), (2, 0)), ((65535, 0), (65534, 1)), ((100, 0), (100, 0))):
                 pairs = [(0, 0)] * 7
                 pairs[i], pairs[j] = left, right
-                self.assertEqual(mount(pairs), (None, {}), pairs)
+                source, rows = mount(pairs)
+                usable = {PRESETS_MM[k]: Calibration(key, PRESETS_MM[k], *pairs[k])
+                          for k in (i, j) if k >= 2}
+                self.assertEqual((source, rows), ("SD", usable) if usable else ("BIN", {2000: builtin.rows[0]}))
         for mask in range(128):
             pairs = [p if mask & (1 << i) else (0, 0) for i, p in enumerate(PAIRS)]
             source, rows = mount(pairs)
@@ -264,11 +273,11 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.data["free_bytes_proven"], 0)
         budget = self.data["budget"]
         self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
-        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r46.json"
+        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r47.json"
         controller = json.loads(integration.read_bytes())["offline"]["controller"]
         self.assertEqual((budget["controller"], budget["controller_sha256"]),
                          (controller["size"], controller["sha256"]))
-        self.assertEqual(budget["controller"] - budget["largest_interior"], 622)
+        self.assertEqual(budget["controller"] - budget["largest_interior"], 638)
         for i in range(2):
             self.assertEqual(budget["subtotal"][i], budget["controller"]
                              + budget["reader_estimate"][i] + budget["parser_estimate"][i])

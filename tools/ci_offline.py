@@ -156,6 +156,10 @@ def browser():
     python(LAB / "verify.py", "--browser", shell)
 
 
+def published_counts():
+    python("-S", "tools/check_snap_counts.py")
+
+
 def links():
     """Check local inline Markdown links and heading fragments against tracked paths."""
     paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT, text=True)
@@ -200,7 +204,7 @@ def links():
 WORKFLOW = (
     exclusions, upstream, contracts, loopback, tooling, deferred_switches, fn_release,
     storage, calibration_loading, clutch_source, coexistence_stock, afl_assignments, variants,
-    code_space, rendering, physical, focus, timing, interruption_order, integration, links,
+    code_space, rendering, physical, focus, timing, interruption_order, integration, published_counts, links,
 )
 
 

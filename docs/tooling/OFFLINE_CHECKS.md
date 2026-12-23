@@ -13,7 +13,7 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 311 tests across 22 modules with Pillow, including nine rendering
+discovers 312 tests across 22 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
@@ -90,10 +90,10 @@ checks lens changes, the Fn2 strip and the AF/MF distance row.
 [Round thirty-four](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-four)
 checks editors after a clock failure and navigation across all 128 masks.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
-checks 5,914 histories on four Python paths. CI skips only its GNU test.
+checks 5,995 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
 with both pinned inputs to include the fifth path.
-The integration replay covers 671 scenarios and 9,122 events.
+The integration replay covers 685 scenarios and 9,262 events.
 Node.js tests Fn1 on the [historical page](../focus/pen-f/prototype/index.html)
 with the clutch engaged and released. It checks jumps over grey rows,
 the strip limits and editor closure in the [standalone mockup](../focus/pen-f/prototype/snap-flow.html).
@@ -128,6 +128,11 @@ in the simulation. Physical validation remains open.
 The [tooling tests](../../tests/test_ci_offline.py) compare the workflow
 with the default command, check coverage of every tracked `test_*.py` under `research/`
 and simulate browser startup and layout failures.
+
+The [published counts check](../../tools/check_snap_counts.py) compares the
+focus summaries and readiness plan with discovery, generated histories,
+the selected integration report and saved size measurements. Run
+`python3 -B tools/ci_offline.py published_counts` to repeat it separately.
 
 ## Local viewport checks
 

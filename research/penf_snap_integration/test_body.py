@@ -251,7 +251,7 @@ class LensSafety(unittest.TestCase):
         for source in ("BIN", "SD"):
             row = replace(PROFILES[3], observed_deviation=2)
             profile = replace(LENSES[0], rows=(row,), source=source)
-            for args, limit in (({}, 2), ({"tolerance": 0}, 0), ({"tolerance": 1}, 1),
+            for args, limit in (({}, 2), ({"tolerance": 0}, 1), ({"tolerance": 1}, 1),
                                 ({"tolerance": 5}, 2), ({"tolerance": False}, None),
                                 ({"tolerance": None}, None), ({"tolerance": 65536}, None)):
                 with self.subTest(source=source, **args):

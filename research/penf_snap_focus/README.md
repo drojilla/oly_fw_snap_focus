@@ -8,12 +8,13 @@ cover remount and mode changes. [Round nine](../penf_snap_integration/CONTROLLER
 checks lock handling and recovery in the simulation.
 
 - [MF sources and lens loss](clutch_source/README.md) · [Fn release delivery](fn_release/README.md)
+- [Check the one-pulse minimum and overlapping preset windows](../penf_snap_integration/ROUND-47.md)
 - [Reproduce the readiness order comparison](../penf_snap_integration/readiness/PLAN.md#coverage-and-reproduction)
 - [Audit missing input and callback IDs and reproduce the setup lock checks](../penf_snap_integration/PLAN.md#round-nineteen-digest-changes)
 - [Check rejected dials, AFL before the first selection, zero-ID callbacks and stock retries after withdrawal](../penf_snap_integration/PLAN.md#round-twenty-digest-changes)
 - [Compare the shared input clock and ownership of setup dials on both adapters](../penf_snap_integration/PLAN.md#round-twenty-one-digest-changes)
 - [Reproduce the C1–C5 input contract checks, including 112,048 injected anomalies](../penf_snap_integration/PLAN.md#round-twenty-three-digest-changes)
-- Each host adapter matches the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) across [77,328 synthetic histories and 332,504 steps](../penf_snap_integration/test_contract_oracle.py).
+- Each host adapter matches the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) across [77,336 synthetic histories and 332,600 steps](../penf_snap_integration/test_contract_oracle.py).
 - [Stock focus coexistence](../penf_snap_integration/coexistence_stock/README.md) · [Lock assignments and release behaviour](../penf_snap_integration/afl_assignments/README.md)
 - [Touch shutter, AF target placement and Snap in MF](TOUCH-STUDY.md)
 - [Lock ownership, uncertain exposure and recovery after a missed release](../penf_snap_integration/CONTROLLER.md#per-key-state-machine)
@@ -43,13 +44,13 @@ sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py
 ```
 
-The [focus runner](run_focus_checks.sh) covers [309 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage),
+The [focus runner](run_focus_checks.sh) covers [312 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage),
 including [nine rendering tests](test_focus_rendering.py).
-Without Pillow, 37 image tests are skipped. Six separate suites add 56
+Without Pillow, 39 image tests are skipped. Six separate suites add 56
 checks of saved evidence for [deferred switches](deferred_switches/test_evidence.py) (11),
 Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
 and lock assignments, sleep, two keys and language resources (14).
-The [integration runner](../penf_snap_integration/verify.py) discovers [257 unit tests](../penf_snap_integration/README.md#checks)
+The [integration runner](../penf_snap_integration/verify.py) discovers [260 unit tests](../penf_snap_integration/README.md#checks)
 and uses Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 Only the GNU readiness comparison is skipped in the input-free run.
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check

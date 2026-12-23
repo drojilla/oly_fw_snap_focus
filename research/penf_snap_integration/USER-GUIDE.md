@@ -133,9 +133,11 @@ The 45 mm f/1.8 and 25 mm f/1.8 also await testing.
 
 The [controller preview](README.md#lcd-and-evf) uses simulated evidence.
 **Ready** requires a fresh position reading within the tolerance for
-the selected distance. Zero tolerance requires an exact match. For
-example, if the 1 m row requires exactly 100 pulses, a reading of
-104 pulses cannot confirm 1 m even if it matches the 2 m row.
+the selected distance. The model allows at least [one pulse](../penf_snap_focus/SF-009.md#calibration)
+even if all calibration readings were identical. At a nominal 100 pulses
+with zero deviation, 99 through 101 pass. The 5 m and infinity ranges
+can overlap on the same lens. Both presets remain available. A reading
+inside only the infinity range cannot confirm 5 m.
 Ready applies only to the current attempt. If it disappears, check focus
 yourself or start Snap again and wait for fresh confirmation.
 

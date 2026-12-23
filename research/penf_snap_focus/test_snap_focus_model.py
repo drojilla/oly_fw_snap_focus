@@ -198,7 +198,8 @@ class A3PreparationTests(unittest.TestCase):
         calibration = Calibration("fixture", 300, 120, 1)
         for value in (0, 65535):
             _, target = self.prepare(calibration, tolerance=value)
-            self.assertEqual(target.tolerance, min(value, 1))
+            self.assertEqual(target.tolerance, 1)
+        self.assertEqual(replace(target, tolerance=0).tolerance, 1)
         for value in (-1, 65536, 0xFFFFFFFF, 1 << 32, False, 1.0, float("inf"), None):
             with self.subTest(value=value):
                 with self.assertRaises(ValueError):
