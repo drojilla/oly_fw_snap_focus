@@ -29,7 +29,8 @@ def exclusions():
     print("SKIP run_focus_checks.sh without --offline or with --compare"
           " (check_focus_landmarks.py needs stock 3101, check_focus_native.py also needs GNU)")
     for probe in ("deferred_switches/probe.py", "fn_release/probe.py", "storage/probe.py",
-                  "calibration_loading/probe.py", "clutch_source/probe.py", "coexistence_stock/probe.py",
+                  "calibration_loading/probe.py", "clutch_source/probe.py", "clutch_source/focus_queue.py",
+                  "coexistence_stock/probe.py",
                   "afl_assignments/probe.py", "afl_assignments/sleep.py", "afl_assignments/two_keys.py",
                   "code_space/probe.py", "check_focus_rendering.py", "menu_trace/probe.py"):
         print(f"SKIP {probe} --compare (stock 3101 and GNU MN10300 required)")
@@ -87,6 +88,7 @@ def calibration_loading():
 
 def clutch_source():
     python("-S", FOCUS / "clutch_source/test_evidence.py", "-v")
+    python("-S", FOCUS / "clutch_source/test_focus_queue.py", "-v")
 
 
 def coexistence_stock():

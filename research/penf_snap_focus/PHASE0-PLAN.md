@@ -337,7 +337,7 @@ adapters leave too little room for two profiles.
 
 | Separate row | Goal and setup | Next decision |
 | --- | --- | --- |
-| L1 · Panasonic Lumix G 14 mm f/2.5 II (H-H014A) | Verify the exact variant, ordinary recognition, MF and S-AF at a shared, cleared finite target. Match body, subject and starting distances to a separate 17 mm control. Use f/2.5 for the Lumix reference. | Decide whether an A3 protocol comparison is justified |
+| L1 · Panasonic Lumix G 14 mm f/2.5 II (H-H014A) | Verify the exact variant, ordinary recognition, MF and S-AF at a shared, cleared finite target. Match body, subject and starting distances to a separate 17 mm control. Use f/2.5 for the Lumix reference. | Decide whether an [A3 protocol comparison](LUMIX-STOCK-PATHS.md) is justified |
 | L2 · M.Zuiko Digital 25 mm f/1.8 | Establish its minimum, reachable targets and MF takeover at f/1.8 with a fresh reference at every distance. | Independent 25 mm calibration review |
 
 For each lens record identity, firmware, stock recognition, controls,

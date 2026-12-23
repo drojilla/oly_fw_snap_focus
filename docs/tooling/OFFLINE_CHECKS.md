@@ -16,8 +16,8 @@ The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-publis
 discovers 313 tests across 22 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips the nested suites. The nine CI steps below cover
-90 tests in `test_evidence.py` files, 20 profile and table tests and
-three lens layout tests (113 tests counting each suite once).
+90 tests in `test_evidence.py` files, six diagnostic queue tests,
+20 profile and table tests and three lens layout tests (119 tests counting each suite once).
 The `physical` step runs seven
 [printable chart tests](../../research/penf_snap_focus/physical/test_focus_chart.py)
 without a printer or camera.
@@ -27,7 +27,7 @@ without a printer or camera.
 | `deferred_switches` | 11 | [Deferred switch and timer delivery](../../research/penf_snap_focus/deferred_switches/README.md) |
 | `fn_release` | 4 | [Fn delivery and callback arguments](../../research/penf_snap_focus/fn_release/README.md) |
 | `storage` | 6 | [Preference storage](../../research/penf_snap_focus/STORAGE.md) |
-| `clutch_source` | 10 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) |
+| `clutch_source` | 16 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) and [diagnostic queue tests](../../research/penf_snap_focus/clutch_source/test_focus_queue.py) |
 | `coexistence_stock` | 11 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
 | `afl_assignments` | 14 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [English notices across 34 stock menu IDs](../../research/penf_snap_integration/afl_assignments/NOTICE.md#stock-inventory) |
 | `calibration_loading` | 38 | [Per-lens calibration loading, absent rows and damaged profiles](../../research/penf_snap_focus/calibration_loading/README.md) and [profile and table tests](../../research/penf_snap_focus/calibration_loading/test_profiles.py) |

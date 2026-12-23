@@ -275,6 +275,8 @@ writes, updater experiments or guessed clients belong in this plan.
 
 ### Phase 3 — Characterize the stock queries separately
 
+See the [Lumix 14 mm II query results and stop conditions](../LUMIX-STOCK-PATHS.md#risk-table).
+
 1. Require a verified phase 2 exit, a new approved session and a
    reviewed way to observe motion. See the [Lumix comparison](PHASE3-AT-REST-QUERIES.md).
    [SF-006](../SF-006.md#lens-focus-diagnostic-arguments) identifies
@@ -296,6 +298,9 @@ writes, updater experiments or guessed clients belong in this plan.
    observer for these events has been demonstrated.
 
 ### Phase 4 — A3 motion, settling and optical qualification
+
+See the [Lumix 14 mm II A3 encoding](../LUMIX-STOCK-PATHS.md#distance-and-transport)
+and [limits of the shell output](../LUMIX-STOCK-PATHS.md#reading-the-shell-fields).
 
 1. Obtain **separate motion approval** for each proposed range and lens.
    Require a reviewed safe range, an independent observer, an abort plan
