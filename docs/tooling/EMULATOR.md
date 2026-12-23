@@ -15,8 +15,9 @@ firmware services with modeled hardware rather than a complete reset boot.
 
 ## Build
 
-Python 3.12, a C/C++ build environment, GNU make and the GNU simulator's host
-build dependencies are required. IDA and Wine are not needed. The builder
+Python 3.12, a C/C++ build environment, GNU make, a host `nm` supporting
+`-g` and the GNU simulator's host build dependencies are required.
+IDA and Wine are not needed. The builder
 performs no downloads and installs nothing outside `toolchains/`.
 
 Supply a local [binutils-gdb archive](https://gnu.googlesource.com/binutils-gdb/+archive/87ffb882e0f4d73401a0746177ffabb8e8bbe4ac.tar.gz)
@@ -32,7 +33,7 @@ Run from the repository root with a writable local toolchain directory.
 
 ```bash
 python3 -B -S tests/test_build_mn103_emulator.py -v
-python3 tools/build_mn103_emulator.py --archive /path/to/binutils-gdb-87ffb882.tar.gz
+python3 -B tools/build_mn103_emulator.py --jobs 2 --archive /path/to/binutils-gdb-87ffb882.tar.gz
 ```
 
 Fresh extraction uses a temporary directory and Python's data filter.
@@ -46,8 +47,48 @@ local checkout because preparation changes the tree. The preparation tool saves
 verified pristine MN103 sources inside the extracted tree and applies the
 [reproducible patch](../../tools/mn103_strict.patch). Repeated preparation accepts
 only the pinned original or known patched content. Subsequent builds may omit
-`--archive`. The executable is `toolchains/mn103-gnu-build/penf-mn103`; the build
-manifest records configuration and source/binary hashes.
+`--archive`.
+
+### Simulator modules and executable identity
+
+GNU's source scan can produce an empty `sim/mn10300/modules.c` even when
+the module installers compiled successfully. After `make all-sim`, the
+[builder](../../tools/build_mn103_emulator.py) asks the simulator Makefile
+for the harness archives, resolves libtool's static archives and runs
+`nm -g` on them. It keeps global text definitions of `sim_install_*`,
+removes the Mach-O leading underscore and ignores undefined references.
+It sorts the unique names and generates the registry in GNU
+`sim/common/local.mk` format. This configuration yields `sim_install_engine`,
+`sim_install_profile` and `sim_install_trace`. A changed registry forces
+a rebuild of `modules.o`, `libsim.a` and the harness. No manual edit is needed.
+The builder checks the module hash before writing and again after linking.
+The [offline regression test](../../tests/test_build_mn103_emulator.py)
+uses recorded symbols and needs no GNU installation.
+
+Check the manifest and both files from the repository root.
+
+```sh
+build=toolchains/mn103-gnu-build
+cat "$build/penf-build.json"
+shasum -a 256 "$build/sim/mn10300/modules.c" "$build/penf-mn103"
+```
+
+`penf-build.json` records the source identity, configuration, local
+adjustment, archives, installers and SHA-256 values. Compare with
+[the verified research build](../../research/penf_snap_focus/penf-build-verified.json).
+
+| File | Reference SHA-256 |
+| --- | --- |
+| `sim/mn10300/modules.c` | `027e6d534c7051610cb19059a26daa5102ed2cd3c0baf75eb3a139aadf84ad9d` |
+| `penf-mn103` | `12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267` |
+
+The registry is reproducible from the pinned sources and definitions.
+The executable also depends on the host toolchain, SDK, absolute paths
+and object timestamps. A fresh build can pass the registry check and
+still differ from the research executable. Exact evidence comparisons
+require the recorded executable hash. Preserve the verified engine and
+use a separate writable build tree for experiments. A different binary
+requires independent qualification before it can support new evidence.
 
 GNU sources retain their upstream notices. The native wrapper
 [mn103_runner.c](../../tools/mn103_runner.c), simulator patch and

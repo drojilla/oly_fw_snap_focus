@@ -65,6 +65,7 @@ def loopback():
 
 def tooling():
     python("-S", "tests/test_ci_offline.py", "-v")
+    python("-S", "tests/test_build_mn103_emulator.py", "-v")
 
 
 def deferred_switches():

@@ -1,4 +1,4 @@
-"""Offline checks for pristine binutils source provenance."""
+"""Offline checks for GNU source provenance and the MN10300 module list."""
 
 import json
 from pathlib import Path
@@ -14,6 +14,44 @@ import build_mn103_emulator as builder
 
 # git write-tree with tool/run, tool.txt and current staged as below.
 FIXTURE_TREE = "d966980f3085b0dc9c7eb3acdaff4401e8621a1b"
+
+# nm -g on the five harness archives after rebuilding modules.o on Darwin arm64.
+# Keep only sim_install_* rows. The first three are references from modules.o.
+INSTALLERS_NM = """\
+                 U _sim_install_engine
+                 U _sim_install_profile
+                 U _sim_install_trace
+0000000000000374 T _sim_install_engine
+0000000000000318 T _sim_install_profile
+0000000000000000 T _sim_install_trace
+"""
+
+
+class ModuleTests(unittest.TestCase):
+    def test_recorded_symbols_reproduce_pinned_modules(self):
+        record = builder.ROOT / "research/penf_snap_focus/penf-build-verified.json"
+        expected = json.loads(record.read_text())["sha256"][
+            "toolchains/mn103-gnu-build/sim/mn10300/modules.c"]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "modules.c"
+            path.write_text("empty registry\n")
+            for symbols, first in ((INSTALLERS_NM, True), (INSTALLERS_NM.replace("_sim_", "sim_"), False)):
+                # Exercise GNU and Darwin spelling, archive order and duplicates.
+                output = "\n".join(reversed(symbols.splitlines())) + "\n" + symbols
+                names, changed = builder.regenerate_modules(path, output + "    U sim_install_absent\n")
+                self.assertEqual(changed, first)
+                self.assertEqual(names, ["sim_install_engine", "sim_install_profile", "sim_install_trace"])
+                self.assertEqual(builder.sha(path), expected)
+
+    def test_unexpected_definitions_leave_previous_file_intact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "modules.c"
+            path.write_text("previous\n")
+            for symbols in ("", INSTALLERS_NM.replace(" T _sim_install_trace", " U _sim_install_trace"),
+                            INSTALLERS_NM + "0000 T sim_install_extra\n"):
+                with self.subTest(symbols=symbols), self.assertRaisesRegex(ValueError, "definitions"):
+                    builder.regenerate_modules(path, symbols)
+                self.assertEqual(path.read_text(), "previous\n")
 
 
 class SourceTests(unittest.TestCase):
