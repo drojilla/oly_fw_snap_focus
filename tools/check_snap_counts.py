@@ -36,7 +36,8 @@ def main():
     if not sys.flags.no_site:
         raise SystemExit("Run python3 -B tools/ci_offline.py published_counts to count Pillow skips")
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research/penf_snap_integration"))
-    from lab_paths import FOCUS, HERE
+    from lab_paths import FOCUS, HERE, ROOT
+    from snap_flow.check import EXPECTED, WIDTHS
     from test_contract_oracle import histories
     from verify import BASELINE
 
@@ -55,6 +56,11 @@ def main():
         raise SystemExit("Readiness input total is not a whole number of steps per history")
     report = json.loads(BASELINE.read_text())["controller"]
     trace, display = report["traces"], report["display"]
+    browser = (f"{sum(EXPECTED.values())} agreed mockup views",
+               f"{display['views']} historical LCD/EVF views",
+               f"{WIDTHS[0]}, {WIDTHS[1]} and {WIDTHS[2]} px")
+    check(ROOT / "docs/tooling/OFFLINE_CHECKS.md", *browser)
+    check(HERE / "README.md", *browser)
     readiness = (f"{ready['events']:,} events per path", f"{ready['histories']:,} histories",
                  f"{per_history} paired inputs", f"{steps:,} additional steps")
     check(HERE / "readiness/PLAN.md", *readiness)
@@ -68,7 +74,7 @@ def main():
     inline = controller["variants"]["inline"]["size"]
     layouts = json.loads((space / "linked.json").read_text())["layouts"]
     status = FOCUS / "SNAP-FOCUS-STATUS.md"
-    check(status, *common, *replay,
+    check(status, *common, *replay, *browser,
           f"{display['frames']} frames and {display['views']} LCD/EVF views",
           f"measures {inline:,} bytes", f"measures {original:,} bytes")
     for name, label in (("first", "BIN"), ("hybrid", "SD option A")):
@@ -79,7 +85,7 @@ def main():
         check(status, f"{sum(margins):,} bytes for {label}", f"{min(margins)} bytes left",
               f"{used:,} bytes after alignment", f"leaving {left} bytes",
               f"{capacity:,}-byte interior by {original - capacity} bytes")
-    print(f"Published counts match discovery, generated histories and {BASELINE.name}.")
+    print(f"Published counts match discovery, generated histories, browser checks and {BASELINE.name}.")
 
 
 if __name__ == "__main__":

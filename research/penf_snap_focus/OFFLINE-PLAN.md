@@ -3,7 +3,8 @@
 Start with the [published checks](README.md#reproduce-the-published-checks)
 to verify the models and saved evidence in a clean checkout. The
 [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) covers the workflow
-and the local browser check.
+and the [local Chromium checks](../penf_snap_integration/ROUND-59.md) for
+the agreed design and the historical controller replay.
 
 Scope is the [Snap Focus MVP](../../SPEC.md) on stock PEN-F E122 3.1 build 3101.
 The [roadmap](../../ROADMAP.md) includes physical acceptance. This checklist tracks

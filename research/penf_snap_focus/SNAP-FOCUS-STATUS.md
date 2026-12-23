@@ -7,6 +7,12 @@ The [integration lab](../penf_snap_integration/PLAN.md) also checks virtual
 buttons and a desktop LCD/EVF preview. No Snap firmware has been built or
 installed. No camera was tested and **no preset is optically qualified**.
 
+**[snap-flow.html](../../docs/focus/pen-f/prototype/snap-flow.html) is the agreed design.**
+[Round 59](../penf_snap_integration/ROUND-59.md) checked 78 agreed mockup views
+and 296 historical LCD/EVF views at each of 320, 420 and 820 px in Chromium.
+The pinned [historical prototype](../../docs/focus/pen-f/prototype/index.html)
+remains the source of the controller replay.
+
 **The small BIN and SD option A layouts fit in simulation.**
 The [compact inline controller](../penf_snap_integration/code_space/test_evidence.py)
 measures 1,825 bytes. In both [GNU MN10300 captures](../penf_snap_integration/code_space/linked.json)
@@ -65,7 +71,7 @@ that run without private inputs.
 | SF-011 follow-up | [Live View overlays](RENDERING.md) were traced in 151 bounded cases. Physical LCD/EVF rendering remains open. [Fn releases](fn_release/README.md) reached a modeled callback boundary. The active still-photo handler remains unknown. |
 | SF-011 follow-up | [Snap shortcuts retain stock focus warnings](../penf_snap_integration/CONTROLLER.md#clearing-site-audit). Both virtual adapters require separate stock focus reconciliation. Physical release order and AFL cleanup remain unverified. |
 | SF-012 | [Validation plan](SF-012.md) and [optical analysis tool](OPTICAL-ANALYSIS.md) ready. An optional [event log](OPTICAL-ANALYSIS.md#chronological-event-log) records attempts without photographs and checks evidence at exposure. The stock camera test series, a way to observe transport and physical evidence are still needed. |
-| SF-013–016 | The [stock boundaries](../penf_snap_integration/BOUNDARIES.md) passed offline checks. The [round 58 report](../penf_snap_integration/integration-r58.json) records 685 scenarios and 9,262 events for the [isolated controller](../penf_snap_integration/CONTROLLER.md#differential-evidence). The [desktop preview](../penf_snap_integration/README.md#lcd-and-evf) covers 148 frames and 296 LCD/EVF views. Snap notices use English for every menu language. |
+| SF-013–016 | The [stock boundaries](../penf_snap_integration/BOUNDARIES.md) passed offline checks. The [round 58 report](../penf_snap_integration/integration-r58.json) records 685 scenarios and 9,262 events for the [isolated controller](../penf_snap_integration/CONTROLLER.md#differential-evidence). The [historical replay](../penf_snap_integration/README.md#lcd-and-evf) covers 148 frames and 296 LCD/EVF views. Snap notices use English for every menu language. |
 | SF-017 | [AEL and AFL](../penf_snap_integration/afl_assignments/README.md) are separate requests. MF composite profile 2 selects AFL alone in the tested action. [Round fourteen](../penf_snap_integration/PLAN.md#round-fourteen-digest-changes) introduced an independent oracle for both virtual adapters. Under [rules R1–R4](../penf_snap_integration/CONTROLLER.md#per-key-state-machine), exposure uncertainty alone leaves focus clearance unchanged. Possible stock AFL blocks Ready. Physical tests remain open. |
 | SF-017 | The [lock oracle](../penf_snap_integration/test_lock_sequences.py) covers 240 single-key and 512 two-key histories in [five mode sequences each](../penf_snap_integration/ROUND-49.md#lock-comparisons). A [separate regression](../penf_snap_integration/ROUND-49.md#additional-host-checks) checks both release orders in 12,288 histories with presses in different modes. The [live press table](../penf_snap_integration/code_space/README.md#other-read-only-data-writable-state-and-stack) budgets 384 bytes for 24 keys. |
 

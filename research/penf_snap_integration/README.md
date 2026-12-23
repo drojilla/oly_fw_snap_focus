@@ -1,5 +1,10 @@
 # PEN-F Snap Focus offline lab
 
+**Open [snap-flow.html](../../docs/focus/pen-f/prototype/snap-flow.html) for the agreed design.**
+Fn2 opens the distance strip. The left vertical scale shows the theoretical
+zone during Ready. **[index.html](../../docs/focus/pen-f/prototype/index.html)
+is the pinned HISTORICAL prototype** for the LCD/EVF replay below.
+
 Olympus PEN-F E122, stock 3.1 build 3101 only. This directory implements
 the [five offline phases](PLAN.md) as an isolated experiment. You can drive
 the virtual body, inspect its LCD/EVF, compare an original MN10300 controller
@@ -61,6 +66,9 @@ also accepts commands on separate lines through standard input.
 
 ## LCD and EVF
 
+**Historical replay only.** For the agreed interface, use
+[snap-flow.html](../../docs/focus/pen-f/prototype/snap-flow.html) directly.
+
 Open the local `research/penf_snap_integration/generated/snap-focus-3101.html`
 if present. It is a standalone, generated file. The examples below
 keep local previews in the ignored `generated/` directory. Choose an
@@ -98,7 +106,7 @@ browser storage is required.
 ### UI source and provenance
 
 [preview.py](preview.py) reads the [pinned historical prototype](../../docs/focus/pen-f/prototype/index.html)
-from the checkout by default. The [new interactive mockup](../../docs/focus/pen-f/prototype/snap-flow.html)
+from the checkout by default. The [agreed design](../../docs/focus/pen-f/prototype/snap-flow.html)
 is independent of the lab and its digests. The historical HTML and [session replay generator](../../docs/focus/pen-f/prototype/replay.py)
 derive from `research/snap-ui` commit `40b5ac4617f18aefc9e309c2ef49e98ba68fbd7e`.
 Round thirty updates the distance list, scale and embedded session.
@@ -203,13 +211,20 @@ retained for comparison. Keep Python assertions enabled.
 Use [`--report` with an unused path](PLAN.md#reproduce-the-current-report)
 to save a verified subset or the full comparison in `generated/`.
 Reports and HTML files use exclusive creation. A mismatch
-fails the run and leaves the baseline intact. Add `--browser PATH` with
-a local Chromium executable that supports 320, 420 and 820 pixel viewports
-using a temporary profile. Desktop Chrome can impose a wider minimum.
-The default Node test uses a small DOM and checks rendering logic only.
-Chrome Headless Shell checked all 296
-LCD/EVF views at each width, including bounds, horizontal overflow, mode,
-bank, status, scale placement, navigation and sandbox separation.
+fails the run and leaves the baseline intact. Node.js checks logic with a
+small DOM. Use [the local browser step](../../docs/tooling/OFFLINE_CHECKS.md#local-viewport-checks)
+to measure layout with Chrome Headless Shell on PATH.
+
+```sh
+python3 -B tools/ci_offline.py browser
+```
+
+[Round 59](ROUND-59.md) checked 78 agreed mockup views and 296 historical
+LCD/EVF views at each of 320, 420 and 820 px. To run one page with a
+specific local executable, use [snap_flow/check.py](snap_flow/check.py)
+with `--browser PATH` for the agreed design or `verify.py --browser PATH`
+for the historical replay. Both use temporary profiles. Desktop Chrome
+can impose a wider minimum viewport.
 
 The [saved transport replay](test_records.py) checks 22 A3 replies and
 null buffers, 12 retry histories, four D1 copy controls with and without

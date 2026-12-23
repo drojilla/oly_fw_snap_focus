@@ -28,6 +28,7 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [x] Compare [lock recovery](research/penf_snap_integration/PLAN.md#backlog-digest-changes) in photo, video, setup and pending mode changes offline.
 - [x] Run [offline CI checks](docs/tooling/OFFLINE_CHECKS.md) for models, saved evidence and local documentation links.
 - [x] SF-011: Design UI and persistence without interfering with HSL. See [offline UI and persistence](research/penf_snap_focus/SF-011.md).
+- [x] Check the [agreed Snap mockup](docs/focus/pen-f/prototype/snap-flow.html) at [three viewport widths in Chromium](research/penf_snap_integration/ROUND-59.md).
 - [ ] Qualify [Snap preference storage](research/penf_snap_focus/STORAGE.md) across power cycles, C1–C4, resets and updates.
 - [ ] Identify the still-photo handler for [Fn releases after wake or restart](research/penf_snap_focus/fn_release/README.md).
 - [ ] Establish the [input sequence source](research/penf_snap_integration/CONTROLLER.md#input-counter-and-sleep), width, reset points and deferred delivery across sleep and restart on PEN-F 3101.

@@ -40,7 +40,8 @@ def exclusions():
     print("SKIP verify.py --native (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --controller-only (GNU MN10300 required even without stock)")
     print("SKIP test_records.py --native (GNU MN10300 required even without stock)")
-    print("SKIP browser (local only, requires chrome-headless-shell on PATH)")
+    print("SKIP browser (snap-flow.html and historical index.html are opt-in,"
+          " require chrome-headless-shell on PATH)")
 
 
 def upstream():
@@ -147,8 +148,9 @@ def contract_oracle():
 
 def browser():
     shell = shutil.which("chrome-headless-shell")
+    pages = "snap-flow.html and historical index.html"
     if not shell:
-        print("SKIP browser (chrome-headless-shell missing from PATH)")
+        print(f"SKIP browser ({pages}, chrome-headless-shell missing from PATH)")
         return
     # Check startup separately so a real layout or integration failure still fails.
     with tempfile.TemporaryDirectory(prefix="penf-browser-") as profile:
@@ -157,9 +159,12 @@ def browser():
                             "--disable-gpu", f"--user-data-dir={profile}", "--dump-dom", "about:blank"],
                            capture_output=True, timeout=15, check=True)
         except (OSError, subprocess.SubprocessError) as error:
-            print(f"SKIP browser (chrome-headless-shell could not start: {error})")
+            print(f"SKIP browser ({pages}, chrome-headless-shell could not start: {error})")
             return
+    print("Checking the pinned historical index.html replay", flush=True)
     python(LAB / "verify.py", "--browser", shell)
+    print("Checking the agreed snap-flow.html design", flush=True)
+    python("-S", LAB / "snap_flow/check.py", "--browser", shell)
 
 
 def published_counts():

@@ -2,16 +2,19 @@
 
 from contextlib import redirect_stdout
 from io import StringIO
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
 import sys
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import ci_offline as ci
 from check_snap_counts import check
+sys.path.insert(0, str(ci.ROOT / ci.LAB))
+from snap_flow import check as flow
 
 
 class OfflineChecks(unittest.TestCase):
@@ -97,14 +100,40 @@ class OfflineChecks(unittest.TestCase):
                 ci.browser()
                 verify.assert_not_called()
                 self.assertIn("SKIP browser", output.getvalue())
+                self.assertIn("snap-flow.html and historical index.html", output.getvalue())
 
     def test_layout_failure_after_startup_is_fatal(self):
-        with (patch.object(ci.shutil, "which", return_value="chrome"),
-              patch.object(ci.subprocess, "run"),
-              patch.object(ci, "python", side_effect=subprocess.CalledProcessError(1, "verify.py")) as verify,
-              self.assertRaises(subprocess.CalledProcessError)):
-            ci.browser()
-        verify.assert_called_once_with(ci.LAB / "verify.py", "--browser", "chrome")
+        checks = [call(ci.LAB / "verify.py", "--browser", "chrome"),
+                  call("-S", ci.LAB / "snap_flow/check.py", "--browser", "chrome")]
+        for index, command in enumerate(checks):
+            failure = subprocess.CalledProcessError(1, command.args)
+            with (self.subTest(command=command), patch.object(ci.shutil, "which", return_value="chrome"),
+                  patch.object(ci.subprocess, "run"), redirect_stdout(StringIO()),
+                  patch.object(ci, "python", side_effect=[None] * index + [failure]) as verify,
+                  self.assertRaises(subprocess.CalledProcessError)):
+                ci.browser()
+            self.assertEqual(verify.call_args_list, checks[:index + 1])
+
+    def test_snap_flow_script_uses_the_standalone_page_and_model_labels(self):
+        source = flow.PAGE.read_text(encoding="utf-8")
+        page = flow.instrument(source)
+        self.assertIn("default-src 'none'", page)
+        self.assertIn(source.split("<script>")[1].split("</script>")[0], page)
+        script = page.rsplit("<script>", 1)[1].split("</script>")[0]
+        self.assertIn('"2.0 m"', script)
+        self.assertIn('"INF"', script)
+        subprocess.run(["node", "--check"], input=script, text=True, check=True)
+
+    def test_snap_flow_rejects_missing_failed_or_incomplete_views(self):
+        page = flow.PAGE.read_text(encoding="utf-8")
+        short = dict(flow.EXPECTED, Ready=flow.EXPECTED["Ready"] - 1)
+        for result in ("", "FAIL zone", json.dumps(dict(width=420, views=flow.EXPECTED)),
+                       json.dumps(dict(width=320, views=short))):
+            output = f'<pre id="snap-flow-check">{result}</pre>' if result else ""
+            proc = subprocess.CompletedProcess(["chrome"], 0, stdout=output, stderr="")
+            with (self.subTest(result=result), patch.object(flow.subprocess, "run", return_value=proc),
+                  self.assertRaisesRegex((RuntimeError, AssertionError), "320px")):
+                flow.check_page("chrome", page)
 
 
 if __name__ == "__main__":

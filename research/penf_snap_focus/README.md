@@ -1,5 +1,9 @@
 # Snap Focus for PEN-F 3.1 build 3101
 
+**Open [snap-flow.html](../../docs/focus/pen-f/prototype/snap-flow.html) for the agreed design**
+with the Fn2 distance strip and vertical scale. **[index.html](../../docs/focus/pen-f/prototype/index.html)
+is the pinned HISTORICAL prototype** used by the integration replay.
+
 [Status of phases](SNAP-FOCUS-STATUS.md) · [Manual focus input](SF-005.md) · [A3 movement command](SF-006.md) · [D1/AD position and Live View status](SF-007.md) · [Positioning contract](SF-008.md) · [Controller and calibration](SF-009.md) · [Offline validation](SF-010.md) · [Interface and persistence](SF-011.md) · [Physical validation plan](SF-012.md)
 
 The [round seven review](ROUND-7.md) records the controls and remaining
@@ -36,6 +40,7 @@ checks lock handling and recovery in the simulation.
 
 ## Recent checks
 
+- [Round 59](../penf_snap_integration/ROUND-59.md) checks both pages in Chromium and keeps the Ready zone visible at 0.3 m.
 - [Round 58](../penf_snap_integration/ROUND-58.md) checks effective SD and BIN pulse windows and four phase 4 parser arguments.
 - [Round 55](../penf_snap_integration/ROUND-55.md) covers the physical checklists, mixed-mode lock regression and native SD requirements.
 - [Round 54](../penf_snap_integration/ROUND-54.md) checks zero-deviation SD rows and protects the verified engine.
@@ -61,7 +66,7 @@ checks of saved evidence for [deferred switches](deferred_switches/test_evidence
 Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
 and lock assignments, sleep, two keys and language resources (14).
 The [integration runner](../penf_snap_integration/verify.py) discovers [262 unit tests](../penf_snap_integration/README.md#checks)
-and uses Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
+and uses Node.js to check both pages, including the [historical LCD/EVF replay](../penf_snap_integration/README.md#lcd-and-evf).
 Only the GNU readiness comparison is skipped in the input-free run.
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check
 and [how to verify the published counts](OFFLINE-PLAN.md#verify-the-published-counts).

@@ -2,7 +2,10 @@
 
 **Design decisions · 2026-12-23 · E122 stock 3.1 build 3101 · First-generation M.Zuiko Digital 17 mm f/1.8**
 
-[Try the interactive mockup](prototype/snap-flow.html) or [follow a shot](SNAP_FLOW.md).
+**[snap-flow.html](prototype/snap-flow.html) shows the agreed design.**
+The [pinned HISTORICAL prototype](prototype/index.html) supplies the
+controller replay. See the [walkthrough](SNAP_FLOW.md) to try the current controls.
+
 The controls and layout below are requirements for a proposed still-photo
 feature. No Snap firmware exists. All camera behaviour and all seven
 distances await physical verification. The linked studies distinguish
@@ -278,7 +281,12 @@ tests the order of the evidence. Run these checks from the repository root.
 ```sh
 sed -n '/^<script>$/,/^<\/script>$/p' docs/focus/pen-f/prototype/snap-flow.html | sed '1d;$d' | node --check
 python3 -B tools/ci_offline.py
+python3 -B tools/ci_offline.py browser
 ```
+
+The [optional browser step](../../tooling/OFFLINE_CHECKS.md#local-viewport-checks)
+checks both pages with a local Chrome Headless Shell. Try these flows by hand
+in [snap-flow.html](prototype/snap-flow.html).
 
 1. Select **Synthetic test lens**. Press **1**, **2**, then **→** before the timer
    finishes. The strip should jump from 2 m to 5 m. Press **←** twice

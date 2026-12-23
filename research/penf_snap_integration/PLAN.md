@@ -2,7 +2,9 @@
 
 All five offline phases passed their checks. The integration uses the
 included [engine sources](ENGINE-SOURCES.md) and
-the [pinned UI page](README.md#ui-source-and-provenance). No camera,
+the [pinned historical prototype](README.md#ui-source-and-provenance).
+The [agreed design](../../docs/focus/pen-f/prototype/snap-flow.html) has
+its own [browser check](snap_flow/check.py). No camera,
 firmware output or change to upstream files, HSL, boot, update or
 calibration storage is in scope.
 
@@ -65,6 +67,7 @@ the rendering check. An explicit `--browser` requires a page.
 
 ## Recent checks
 
+- [Round 59](ROUND-59.md) checks the agreed design and historical replay separately in Chromium at three widths.
 - [Round 58](ROUND-58.md) checks SD and BIN windows with the one-pulse minimum before filtering and replays four phase 4 tokens.
 - [Round 55](ROUND-55.md) adds a regression for two keys pressed in different modes and records the Lumix procedures for owner review.
 - [Round 54](ROUND-54.md) covers stored zero deviations and protection of the verified GNU engine.

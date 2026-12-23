@@ -102,7 +102,7 @@ checks 5,995 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
 with both pinned inputs to include the fifth path.
 The integration replay covers 685 scenarios and 9,262 events.
-Node.js tests Fn1 on the [historical page](../focus/pen-f/prototype/index.html)
+Node.js tests Fn1 on the [pinned historical page](../focus/pen-f/prototype/index.html)
 with the clutch engaged and released. It checks jumps over grey rows,
 the strip limits and editor closure in the [standalone mockup](../focus/pen-f/prototype/snap-flow.html).
 It also checks 296 LCD/EVF views for 148 frames, including SD marks
@@ -139,7 +139,7 @@ and simulate browser startup and layout failures.
 
 The [published counts check](../../tools/check_snap_counts.py) compares the
 focus summaries and readiness plan with discovery, generated histories,
-the selected integration report and saved size measurements. Run
+the selected integration report, expected browser views and saved size measurements. Run
 `python3 -B tools/ci_offline.py published_counts` to repeat it separately.
 
 ## Local viewport checks
@@ -149,12 +149,34 @@ GitHub Actions omits the browser step because the workflow does not install
 Chrome Headless Shell. The default local run has the same scope. Node.js
 checks the page logic with a simulated DOM.
 
-Run `python3 -B tools/ci_offline.py browser` to check layout at 320, 420 and
-820 px. If `chrome-headless-shell` is missing from PATH or cannot start with
-a temporary profile, the command prints `SKIP browser` and the reason.
-No viewport has passed in that case. Once startup succeeds, integration
-and layout failures fail the command. To require a specific executable, use
-[`verify.py --browser PATH`](../../research/penf_snap_integration/README.md#checks).
+Run `python3 -B tools/ci_offline.py browser` with `chrome-headless-shell`
+on PATH. [Round 59](../../research/penf_snap_integration/ROUND-59.md) covers
+78 agreed mockup views and 296 historical LCD/EVF views at each of
+320, 420 and 820 px. Each page uses local files and temporary profiles.
+The runner never downloads a browser. If the executable is missing or
+cannot start, the command prints `SKIP browser` with the reason. Neither
+page has passed in that case. Once startup succeeds, any missing result,
+wrong viewport, wrong count or layout failure fails the command.
+
+To require a specific executable, set `CHROME` to its absolute path and
+run either check directly from the repository root.
+
+```sh
+python3 -B -S research/penf_snap_integration/snap_flow/check.py --browser "$CHROME"
+python3 -B research/penf_snap_integration/verify.py --browser "$CHROME"
+```
+
+- **[snap-flow.html](../focus/pen-f/prototype/snap-flow.html) is the agreed design.**
+  The [browser test](../../research/penf_snap_integration/snap_flow/check.js)
+  drives Fn1, Fn2, both dials, all presets, the partial and unsupported
+  profiles, touch and bracketing. It checks bounds, the clear centre,
+  the status row, labels, grey choices and the visible Ready zone on
+  the left scale. Chromium advances the page's timers in virtual time
+  with reduced motion.
+- **[index.html](../focus/pen-f/prototype/index.html) is the pinned HISTORICAL prototype.**
+  [The replay](../../research/penf_snap_integration/README.md#lcd-and-evf)
+  renders 148 frames on two simulated displays. Its source hash and
+  integration digests are independent of the agreed mockup.
 
 ## Clean checkout audit
 

@@ -2,9 +2,12 @@
 
 **Olympus PEN-F E122 · Stock 3.1 build 3101 · Design of 2026-12-22**
 
-[Open the interactive mockup](prototype/snap-flow.html) locally and pick
-the first-generation 17 mm f/1.8. The mockup simulates a successful focus
-check at 1, 2, 5 m and infinity. The [design and evidence](SNAP_UI_DESIGN.md)
+**Open [snap-flow.html](prototype/snap-flow.html) for the agreed design.**
+The pinned [HISTORICAL prototype](prototype/index.html) preserves the
+earlier settings preview for controller tests.
+
+Choose the first-generation 17 mm f/1.8. The mockup simulates a successful
+focus check at all seven nominal presets. The [design and evidence](SNAP_UI_DESIGN.md)
 describe what still needs verification. No Snap firmware has been built
 or tested on a camera.
 
@@ -86,7 +89,7 @@ without a calibration row for that lens. Arrows and the rear dial skip
 grey entries and stop at either end. Confirming a grey entry in AF/MF
 stops Snap, closes the strip, cancels any pending check and shows
 **Unavailable**. The previously accepted distance stays stored.
-In [the settings preview](prototype/index.html), changing the distance
+In [the historical settings preview](prototype/index.html), changing the distance
 to a grey row rejects the entire draft. To return both Fn buttons to
 stock, leave the distance unchanged and choose **None**. The assignment
 and **Distance scale** apply even with no lens or an unrecognised lens.

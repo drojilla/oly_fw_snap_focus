@@ -119,7 +119,7 @@
     border-radius: .25cqw;
   }
   .scale .unit { position: absolute; bottom: 103%; left: 0; }
-  .tick { position: absolute; left: 2.8cqw; transform: translateY(-50%); }
+  .tick { position: absolute; left: 2.8cqw; line-height: 1.15; transform: translateY(-50%); }
   .tick::before {
     content: "";
     position: absolute;
@@ -128,7 +128,15 @@
     top: 50%;
     border-top: 1px solid #fffa;
   }
-  #zone { position: absolute; inset-inline: 0; background: #87e99ad9; transition: top .18s, height .18s; }
+  /* At 0.3 m the whole range can fit behind the mark. Keep its yellow ends visible. */
+  #zone {
+    position: absolute;
+    inset-inline: 0;
+    z-index: 1;
+    min-height: 1px;
+    background: #87e99a;
+    transition: bottom .18s, height .18s;
+  }
   #mark {
     position: absolute;
     width: 3cqw;
@@ -631,7 +639,7 @@ function render() {
   byId("zone").hidden = !ready;
   if (ready) {
     const [near, far] = depthOfField(distance, aperture);
-    byId("zone").style.top = topPercent(far) + "%";
+    byId("zone").style.bottom = (100 - topPercent(near)) + "%";
     byId("zone").style.height = (topPercent(near) - topPercent(far)) + "%";
     byId("range").textContent = `Theoretical zone at f/${aperture} · ${limit(near)} – ${limit(far)}`;
   } else {
