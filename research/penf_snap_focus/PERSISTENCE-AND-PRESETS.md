@@ -457,9 +457,11 @@ Only a separately approved extension could add these targets.
    actual A3 response copy, independent stop and fresh D1/AD pulse
    through exposure. Repeat after remount and restart in a separate
    session. Review optical results independently, estimate median and
-   worst deviation in each series, freeze tolerances before validation
-   and check all 36 pairs for overlap. Reject ambiguous, clipped,
-   stale or inconsistent results. No preset has physical acceptance.
+   worst deviation in each series and freeze tolerances before validation.
+   For the proposed nine presets, record overlaps across all 36 pairs
+   for information. Check each repeat against its selected preset's
+   own window. Reject uncertain attribution, clipping, stale samples
+   or inconsistent results. No preset has physical acceptance.
 
 ## Reproduction
 

@@ -232,12 +232,17 @@ python3 -B research/penf_snap_focus/analyze_focus_measurements.py photos/series.
    Account for every missing ID, interrupted attempt and preset mismatch.
    Separate analyses with different rectangles cannot demonstrate a
    complete joint audit.
-5. A failure inside the window questions its safety. A pass outside
-   calls for a check of alignment, repeatability, timing and drift.
-   A pass matching another window or any overlap leaves separation
-   unresolved. Keep the preset unavailable. Do not silently widen,
-   narrow or recenter a window to fit the repeat data. Propose a change
-   only with new optical evidence independent of the calibration spread.
+   Record `all_windows_disjoint` and `other_matches_mm` for information.
+   Judge each pulse against the selected preset's own window. In the
+   17 mm example, 5 m at 410 ± 6 and infinity at 414 ± 5 can both qualify.
+   Pulses 409–416 fit either selection. A reading of 417 fits infinity
+   alone and fails the 5 m check even if the image passes optical review.
+5. A failure inside the selected window questions its safety. A pass
+   outside calls for a check of alignment, repeatability, timing and
+   drift. Keep the preset unavailable until the discrepancy is resolved.
+   Do not silently widen, narrow or recenter a window to fit the repeat
+   data. Propose a change only with new optical evidence independent
+   of the calibration spread.
    Preserve the old limits, document why, freeze the revised limits and
    retest on new sessions. Missing tolerances or null verdicts stay open.
 

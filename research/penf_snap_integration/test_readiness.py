@@ -31,11 +31,17 @@ TABLE = tuple(replace(lens, rows=tuple(replace(row, observed_deviation=1) for ro
               for lens in synthetic_lenses())
 SD_TABLES = sd_tables(TABLE)
 WINDOW_KEY = IDS[0].hex()
-WINDOW_BIN = LensProfile(WINDOW_KEY, (Calibration(WINDOW_KEY, 1000, 100, 0),
+# The host must produce the same five eligible distances as the clean SD
+# file below. Infinity comes first, 500 mm is ambiguous and the first
+# 1 m row has an invalid pulse. The oracle independently expects mask 0x7c.
+WINDOW_BIN = LensProfile(WINDOW_KEY, (Calibration(WINDOW_KEY, None, 414, 5),
+                                     Calibration(WINDOW_KEY, 500, 60, 1),
+                                     Calibration(WINDOW_KEY, 1000, -1, 0),
+                                     Calibration(WINDOW_KEY, 1000, 100, 0),
                                      Calibration(WINDOW_KEY, 2000, 104, 0),
                                      Calibration(WINDOW_KEY, 3000, 110, 2),
                                      Calibration(WINDOW_KEY, 5000, 410, 6),
-                                     Calibration(WINDOW_KEY, None, 414, 5)))
+                                     Calibration(WINDOW_KEY, 500, 65, 1)))
 WINDOW_FILE = fixture(record(IDS[0], ((0, 0), (0, 0), (100, 0), (104, 0), (110, 2), (410, 6), (414, 5))))
 SD_TABLES["window-bin"] = (WINDOW_BIN,)
 SD_TABLES["window-sd"] = (sd_profile(WINDOW_FILE, IDS[0], firmware_ids=frozenset()),)

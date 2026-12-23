@@ -55,7 +55,7 @@ def rows_for(identity, profiles):
 
 
 def mount_profile(identity, profiles):
-    """Snapshot one mount. Ambiguous identities and duplicate distances fail closed."""
+    """Select one whole SD or BIN profile for the mounted identity."""
     if type(identity) is not str or not valid_identity(identity):
         return None, {}
     profiles = tuple(profiles)
@@ -87,31 +87,42 @@ def mount_profile(identity, profiles):
 
 
 def _usable_rows(profile):
-    """Return None for a damaged SD record, {} for a valid empty selection."""
+    """Validate SD in distance order before filtering, returning None on damage.
+
+    BIN rows may arrive in any order. Ignore invalid rows and drop only
+    distances with multiple valid rows. An empty selection returns {}.
+    """
     strict = profile.source == "SD"
     if strict and type(profile.rows) is not tuple:
         return None
     minimum = profile.minimum_mm
     rows = {}
     previous = -1
+    seen = set()
     for row in profile.rows:
         if (not isinstance(row, Calibration) or type(row.lens_id) is not str
                 or row.lens_id != profile.lens_id or not valid_preset(row.preset_mm)):
             if strict:
                 return None
             continue
-        mm = row.preset_mm
-        # File slots imply this distance order. Check explicit host rows
-        # before filtering, including infinity. Pulse order is unrestricted.
-        index = PRESETS_MM.index(mm)
-        if index <= previous:
-            return None
-        previous = index
         if not all(type(n) is int and 0 <= n <= 65535
                    for n in (row.nominal_pulse, row.observed_deviation)):
             if strict:
                 return None
             continue
+        mm = row.preset_mm
+        if strict:
+            # Explicit SD rows follow the wire slots, including infinity.
+            index = PRESETS_MM.index(mm)
+            if index <= previous:
+                return None
+            previous = index
+        else:
+            # Remember discarded distances so a third row cannot restore one.
+            if mm in seen:
+                rows.pop(mm, None)
+                continue
+            seen.add(mm)
         if mm is None or minimum is None or mm >= minimum:
             rows[mm] = row
     return rows

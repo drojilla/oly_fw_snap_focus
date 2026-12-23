@@ -12,7 +12,7 @@ order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
 The output is 2,526 bytes regardless of the event. The
-[manifest](integration-r47.json) pins its SHA-256. No cross-assembler
+[manifest](integration-r48.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
@@ -378,14 +378,17 @@ file vetoes BIN. A different lens's rows never decide this mount.
 
 At each mount [mount_profile](../penf_snap_focus/snap_focus_calibration.py)
 checks SD first for the exact identity. A mismatched identity, invalid
-row or duplicate distance anywhere in the matching SD record disables
+row or non-increasing distance anywhere in the matching SD record disables
 both sources for that lens. Only a structurally valid record can lose
 rows to the minimum distance filter. Infinity needs its own row. An
 empty record or one entirely below minimum leaves BIN eligible. Even
 one usable SD row selects SD alone. No other source may fill a gap.
-Ambiguous candidates within a source under review, an invalid minimum
-or an unknown source
-fail closed. If neither profile supplies a row, the source is absent and
+
+For BIN, [the host](ROUND-48.md) ignores invalid rows and accepts
+distances in any order. If multiple valid rows share a distance, only
+that distance becomes unavailable. Ambiguous profile identities within
+a source under review, an invalid minimum or an unknown source fail
+closed. If neither profile supplies a row, the source is absent and
 the mask is zero. The [partial fixture](workflow.py)
 is synthetic only. Its minimum of 1 m excludes 0.3 and 0.5 m, and it
 lacks 3 m. Its separate pulses exercise replacement of a valid row.

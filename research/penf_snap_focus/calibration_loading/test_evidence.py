@@ -169,12 +169,31 @@ class FileTests(unittest.TestCase):
                     self.assertEqual(mount_profile(key, (*table, builtin)), (None, {}))
                 self.assertEqual(mount_profile(key, (*table, sd)), (None, {}))
 
-    def test_bad_sd_rows_disable_only_the_matching_lens_before_filtering(self):
+    def test_bad_rows_are_isolated_by_source_and_lens(self):
         key, other = (i.hex() for i in IDS[:2])
         good = Calibration(key, 2000, 100, 0)
         near = Calibration(key, 300, 10, 0)
         builtin = LensProfile(key, (good,))
         second = LensProfile(other, (Calibration(other, 2000, 20, 0),))
+        far = Calibration(key, 5000, 410, 6)
+        infinity = Calibration(key, None, 414, 5)
+        invalid = Calibration(key, 2000, -1, 0)
+        conflict = Calibration(key, 2000, 101, 0)
+        for rows, expected in (
+                ((infinity, far, good), {2000: good, 5000: far, None: infinity}),
+                ((good, far, conflict), {5000: far}),
+                ((good, good, good, infinity), {None: infinity}),
+                ((infinity, far, infinity), {5000: far}),
+                ((invalid, good), {2000: good}),
+                ((good, invalid), {2000: good}),
+                ((Calibration(key, 2000, 100, 65536), good), {2000: good})):
+            with self.subTest(rows=rows):
+                profile = LensProfile(key, rows)
+                self.assertEqual(mount_profile(key, (profile,)), ("BIN", expected))
+                sd = LensProfile(key, rows, source="SD")
+                for table in ((builtin, sd), (sd, builtin)):
+                    self.assertEqual(mount_profile(key, table), (None, {}))
+
         negative = Calibration(key, 500, -1, 0)
         foreign = Calibration(other, None, 1, 0)
         for bad in ((foreign,), (None,), (near, near), (good, good), (good, near),
@@ -273,7 +292,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.data["free_bytes_proven"], 0)
         budget = self.data["budget"]
         self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
-        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r47.json"
+        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r48.json"
         controller = json.loads(integration.read_bytes())["offline"]["controller"]
         self.assertEqual((budget["controller"], budget["controller_sha256"]),
                          (controller["size"], controller["sha256"]))

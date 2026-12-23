@@ -382,9 +382,10 @@ infinity. Justify a within-series pulse deviation limit separately from
 each preset's tolerance in pulses using independent optical evidence.
 Freeze the original rounded pooled median and limits before comparing
 new sessions after a power cycle and separately after remount. Require
-every repeat inside its window. Review
-worst errors, missing exposures and [all 21 pairs of windows](physical/READING-RESULTS.md#review-a-preset).
-Overlap, failed optics, missing limits or stale samples block acceptance.
+every repeat inside the selected preset's own window. Review worst
+errors, missing exposures and [all 21 pairs of windows](physical/READING-RESULTS.md#review-a-preset).
+Record overlaps for information. The owner accepted them on 2026-12-23.
+Failed optics, missing limits or stale samples still block acceptance.
 Never transfer a row between lenses or widen a limit to fit a repeat.
 No result here authorizes a calibration write or firmware work.
 

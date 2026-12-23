@@ -273,7 +273,7 @@ no acceptance interval. A zero pulse with any other tolerance is invalid.
 Each present slot requires a positive pulse and a stored interval within
 0–65,535. The owner accepted touching and overlapping windows for one
 lens on 2026-12-23. Distances increase strictly by slot, ending at
-infinity. The host checks explicit distance order and rejects duplicates.
+infinity. The host checks explicit SD rows in that order and rejects duplicates.
 Nominal pulses may repeat or change direction. Zero deviation is valid.
 Validate every slot of the matching record before filtering by minimum
 distance. A malformed row for a different lens has no effect on this one.
@@ -359,11 +359,18 @@ one whole profile for the current mount.
 | Absent, empty or entirely below minimum | One or more | BIN alone. Show **SNAP** without a TEST mark. |
 | Absent, empty or entirely below minimum | None | All seven positions stay grey. Fn1 shows **Lens not supported**. |
 
-A malformed matching row disables Snap for that lens until fixed or removed.
+A malformed matching SD row disables Snap for that lens until fixed or removed.
 The host rejects a wrong row identity, an unknown, repeated or out-of-order distance,
 an invalid row structure or a pulse or deviation outside the unsigned
 16-bit field. Even a bad row below the minimum blocks the whole record
 and BIN fallback. A rejection applies to the exact host key.
+
+When BIN is eligible, its rows can arrive in any order, including
+infinity first. Ignore invalid rows before checking for duplicates.
+Two or more valid rows for one distance disable only that distance,
+even when their values agree. Other valid distances remain available.
+The [round 48 checks](../../penf_snap_integration/ROUND-48.md) exercise
+these rules with the same lens identity in both sources.
 
 The [host selector](calibration_file.py) distinguishes ignored or absent input
 (`None`), rejection (`REJECTED`) and a tuple of seven slots. Pass
@@ -380,7 +387,7 @@ lens descriptors to those bytes has been established. The
 each identity. The [tests](test_evidence.py) exercise both input orders.
 With a synthetic 1 m minimum, zero rows or only 0.3 and 0.5 m leave the
 seven-row BIN mask at `0x7f`. Adding 1 m selects SD with mask `0x04`.
-Duplicating 0.3 m even alongside a usable 2 m row yields `(None, {})`
+Duplicating 0.3 m in SD alongside a usable 2 m row yields `(None, {})`
 and mask `0x00`. The [file cases](file_cases.py) also cover a damaged
 record before or after a match, closed intervals sharing one endpoint,
 and corruption below the minimum. The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-forty-seven)
@@ -417,8 +424,9 @@ a camera test, motion, firmware generation or installation.
    adjustment. Start a new mount and selection. Freeze the final candidate
    and check all seven windows against held-out shots in another session,
    including remount and power cycles. Do not tune against the held-out
-   results. Reject ambiguous windows, unsafe motion, stale replies or
-   optical disagreement.
+   results. Record shared pulses for information. Each shot must pass
+   its selected window. Reject uncertain attribution, unsafe motion,
+   stale replies or optical disagreement.
 4. Archive measurements, file digest, lens scope and signed-off criteria.
    Promote the exact approved values to the immutable table in the next
    planned BIN. Batch lenses where possible. Retain the SD loader only
@@ -471,7 +479,7 @@ a build. No new location is proposed.
 
 ## Reproduction and limits
 
-From the [round forty-seven](../../penf_snap_integration/ROUND-47.md) tree, run the
+From the [round forty-eight](../../penf_snap_integration/ROUND-48.md) tree, run the
 first command with Python 3.12 and the saved evidence only. For the second,
 supply all four [decoded components](../../../REPRODUCING.md), the
 [pinned engine](../penf-build-verified.json) and Pillow for the existing

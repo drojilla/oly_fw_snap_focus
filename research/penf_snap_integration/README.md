@@ -132,10 +132,10 @@ for the affected lens.
 [Round forty-four](PLAN.md#round-forty-four-digest-changes) models the
 separate case of an ignored SD file with and without a built-in table.
 The pages simulate the outcome without reading a file.
-The current Git blob is `643c649714869ff57bc101afca69c71ce5ab2bac`.
+The current Git blob is `07aa0f5d79015251d9fed2afc4a8a2b9922435e1`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`4efb3f5826ae1156971404b1b86b1d7c48052212ab9949545487acb7b2ec8974`.
+`53d7638d98026ada8530d73d59e2238d511a3d9be95372103aa22cf4eef6f41b`.
 No Git object lookup or network access is required.
 
 Check the 64 embedded frames with
@@ -184,8 +184,9 @@ harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
-The [current manifest](integration-r47.json) records the exact source
-revisions by hash. [Round 47](ROUND-47.md) describes the pulse minimum and
+The [current manifest](integration-r48.json) records the exact source
+revisions by hash. [Round 48](ROUND-48.md) covers BIN row selection and
+SD rejection. [Round 47](ROUND-47.md) describes the pulse minimum and
 overlapping presets. The [earlier report](integration-evidence.json) is
 retained for comparison. Keep Python assertions enabled.
 
