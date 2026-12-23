@@ -13,7 +13,7 @@ and 296 historical LCD/EVF views at each of 320, 420 and 820 px in Chromium.
 The pinned [historical prototype](../../docs/focus/pen-f/prototype/index.html)
 remains the source of the controller replay.
 
-**The small BIN and SD option A layouts fit in simulation.**
+**Two BIN profiles with SD option A fit the partial budget.**
 The [compact inline controller](../penf_snap_integration/code_space/test_evidence.py)
 measures 1,825 bytes. In both [GNU MN10300 captures](../penf_snap_integration/code_space/linked.json)
 it occupies 1,828 bytes after alignment, leaving 60 bytes in [section 8](../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step).
@@ -22,9 +22,11 @@ measures 2,526 bytes and exceeds the 1,888-byte interior by 638 bytes.
 The [GNU binutils ELF check](../penf_snap_integration/code_space/README.md#gnu-binutils-elf-check)
 passed for both layouts and the separate table variant.
 
-**No placement is qualified.** The [simulated layouts](../penf_snap_integration/code_space/README.md#detached-links-on-gnu-mn10300)
-use placeholders for stock adapters and, in SD option A, the profile parser.
-Actual sizes, section residency, RAM, stack, camera bindings and restoration
+[Round 60](../penf_snap_integration/ROUND-60.md) accounts for 5,216 measured bytes
+and 1,608 estimated bytes with two synthetic BIN profiles. The measured
+objects leave 616 bytes free in section 1 and 48 bytes after estimates.
+Section 5 has 16 bytes left after estimates. **No placement is qualified.**
+The card transfer, stock adapters, residency, RAM, stack and restoration
 still need review.
 
 **The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
@@ -103,7 +105,7 @@ Calibrate each offered preset from both directions against an optical reference.
 - Each host adapter matches the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) across [77,336 synthetic histories and 332,600 steps](../penf_snap_integration/test_contract_oracle.py).
 - The [storage survey](STORAGE.md) found no qualified persistent preference outside HSL storage. Keep Snap off at restart.
 - [Lens calibration loading](calibration_loading/README.md) keeps the first 17 mm table in firmware. SD staging remains experimental.
-- With built-in 17 mm calibration and English text, the [small layouts](../penf_snap_integration/code_space/README.md#totals-for-english-notices) leave 1,380 bytes for BIN and 376 bytes for SD option A across all candidate sections. The [tightest sections](../penf_snap_integration/code_space/test_evidence.py) have 32 bytes left in BIN section 4 and 16 bytes left in SD section 5. Both large estimates exceed total capacity.
+- For comparison, the original single-profile [small layouts](../penf_snap_integration/code_space/README.md#totals-for-english-notices) leave 1,380 bytes for BIN and 376 bytes for SD option A across all candidate sections. The [tightest sections](../penf_snap_integration/code_space/test_evidence.py) have 32 bytes left in BIN section 4 and 16 bytes left in SD section 5. Both large estimates exceed total capacity.
 - Power-off, lens removal, a new selection or loss of session identity invalidates confirmation. Reactivation requires a fresh request. Disabling Snap returns control to normal focusing.
 - [The first release targets Snap on stock 3101 without HSL](../penf_snap_integration/variants/README.md#why-the-first-release-ships-without-hsl). No combined variant is planned.
 

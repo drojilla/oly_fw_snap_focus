@@ -29,7 +29,7 @@ No preset has physical acceptance.
 - Trace the [stock Live View refresh](../penf_snap_focus/RENDERING.md) from the SF-015 display state through queue delivery and physical paint.
 - [Storage evidence](../penf_snap_focus/STORAGE.md) is separate from SF-016. The virtual preference still has no firmware binding.
 - [Calibration staging](../penf_snap_focus/calibration_loading/README.md) needs a qualified worker and measured adapter sizes. A qualified SD record wins for the matching lens only.
-- [ ] Verify the [native controller's SD input](CONTROLLER.md#native-sd-reader) against the [round 54 zero-deviation case](ROUND-54.md#stored-and-effective-tolerance). A future native reader must validate the [full effective window](ROUND-58.md), preserve stored tolerance 0 on a valid present row and apply `max(1, min(requested, stored))` before use.
+- [x] Verify the [native controller's SD input](CONTROLLER.md#native-sd-reader) for the [round 54 zero-deviation case](ROUND-54.md#stored-and-effective-tolerance). [Round 60](ROUND-60.md) checks the stored window before filtering and applies the one-pulse floor after the caller cap. Physical data acquisition remains open.
 - [Code space](code_space/README.md) keeps the inline controller and built-in 17 mm table. [Round forty-two](#round-forty-two-digest-changes) selects SD option A for sizing. Actual adapters and staging remain unqualified.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
@@ -69,6 +69,7 @@ the rendering check. An explicit `--browser` requires a page.
 
 - [Round 62](ROUND-62.md) checks that painting leaves the controller clock, notice and editors intact.
 - [Round 61](ROUND-61.md) checks the Fn1 adapter at both ends of the pulse range on GNU MN10300.
+- [Round 60](ROUND-60.md) measures the detached adapters and tests SD selection, BIN fallback, notices and distance labels on GNU MN10300.
 - [Round 59](ROUND-59.md) checks the agreed design and historical replay separately in Chromium at three widths.
 - [Round 58](ROUND-58.md) checks SD and BIN windows with the one-pulse minimum before filtering and replays four phase 4 tokens.
 - [Round 55](ROUND-55.md) adds a regression for two keys pressed in different modes and records the Lumix procedures for owner review.

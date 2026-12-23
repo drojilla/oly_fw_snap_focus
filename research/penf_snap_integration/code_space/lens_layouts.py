@@ -6,7 +6,7 @@ import json
 import link_layout as link
 from calibration_loading import calibration_file as wire, file_cases, make_sd_profile as sd
 from penf_emulator import Region
-from probe import FOCUS, HERE, digest, verify
+from probe import FOCUS, HERE, ROOT, digest, verify
 
 SAVED = HERE / "lens_layouts.json"
 
@@ -78,6 +78,11 @@ def report(*, native):
     bounds, plan = link.study()
     if native:
         verify.verify_engine()
+    raw = (HERE / "native_adapters.json").read_bytes()
+    adapters = json.loads(raw)
+    verify.compare(adapters["study_sha256"], link.STUDY, "adapter study")
+    verify.compare(verify.fingerprints(ROOT / path for path in adapters["sources"]),
+                   adapters["sources"], "adapter inputs")
     layouts = {}
     for count, data in tables():
         row = dict(table_bytes=len(data), table_sha256=digest(data))
@@ -86,10 +91,17 @@ def report(*, native):
             row[design] = layout(bounds, parts, design == "hybrid", native=native)
             if design == "hybrid":
                 row["measured_sd_a"] = measured(bounds, parts)
+                current = adapters["links"][str(count)]
+                verify.compare(current["table_sha256"], digest(data), "linked table")
+                units = dict(adapters["units"], calibration=current["calibration"])
+                costs = link.budget.native_budget(bounds, parts, units)
+                for flag, field in (("measured_fit", "measured_link"), ("arithmetic_fit", "reserved_link")):
+                    verify.compare(costs[flag], current[field] == "matched", field)
+                row["native_sd_a"] = costs
         layouts[str(count)] = row
     sources = [HERE / name for name in ("lens_layouts.py", "link_layout.py", "binutils_check.py")]
     sources += [FOCUS / "calibration_loading" / name for name in ("file_cases.py", "make_sd_profile.py")]
-    return dict(study_sha256=link.STUDY, engine_sha256=verify.ENGINE_SHA256,
+    return dict(adapters_sha256=digest(raw), study_sha256=link.STUDY, engine_sha256=verify.ENGINE_SHA256,
                 sources=verify.fingerprints(sources), layouts=layouts,
                 synthetic=True, qualified=False, physical_tests=0)
 

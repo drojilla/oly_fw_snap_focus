@@ -15,7 +15,7 @@ from probe import HERE, ROOT, checked, digest, verify
 from protocol import EVENT_WORDS, STATE_WORDS, Event, Op, State
 
 SAVED = HERE / "native_sizes.json"
-LINKED = "36bada5f47c3b2e3f595bcb60c996a2f34969253801d6063b709c5b8114e928e"
+LINKED = "c5a47032d5146aad304a322fbcdef4d58c13caa43b33f51d6681728e749c7e30"
 TOOLS = {
     "gas/as-new": "cca47f2f685bec52fae993756a6d07c3c63355aa7f177994428e2dd150f3c576",
     "ld/ld-new": "d700295eaa21165083ff55b5267171ef8252b797aedc24d93913ba56106315cc",

@@ -52,7 +52,8 @@ Each built-in (BIN) profile requires its own calibration and acceptance on camer
 
 - [x] Compare persistent settings with runtime SD loading. Stock uses Mode key `0x83b4`. The SD path still needs proof of the actual copy length.
 - [x] Study [stock code space](research/penf_snap_integration/code_space/README.md) for Snap without HSL.
-- [ ] Qualify stock section ownership, actual adapter sizes, guards, stack and volatile RAM before placement.
+- [x] Measure the [detached MN10300 profile and UI routines](research/penf_snap_integration/ROUND-60.md) and compare their decisions with Python.
+- [ ] Qualify stock section ownership, remaining adapter sizes, guards, stack and volatile RAM before placement.
 - [ ] Qualify [SD calibration staging](research/penf_snap_focus/calibration_loading/README.md) for later lenses, including identity, CRC, transfer length, card changes and code space.
 - [ ] For v2, restore SD profile signature verification if a suitable stock verifier is found or enough code space becomes available. [Snap v1](research/penf_snap_integration/PLAN.md#round-forty-four-digest-changes) assumes the owner's card and detects accidental corruption only.
 
@@ -72,9 +73,12 @@ holds up to four profiles (**SNAP TEST**). Review the other lenses in order.
 - [ ] Panasonic Lumix G 14 mm f/2.5 II (H-H014A) for the second BIN slot. Check whether it uses the same lens protocol paths as the 17 mm.
 - [ ] M.Zuiko Digital 25 mm f/1.8 on SD. If the Lumix encounters problems in testing, the 25 mm takes its BIN slot after independent acceptance.
 
-The [two-record estimate with SD option A](research/penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
-leaves 48 bytes in section 1. If the actual adapters leave too little
-space for two profiles, keep only the 17 mm in the BIN.
+The [two-record layout with SD option A](research/penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
+leaves 616 bytes in section 1 before the remaining estimates and 48
+after them. Section 5 has only 16 bytes after estimates. The release
+margin remains unknown. If section 1 rules out two profiles, keep only
+the 17 mm in the BIN. Removing a record saves 44 bytes in section 1
+alone.
 
 The owner dropped the M.Zuiko Digital 45 mm f/1.8 from the BIN roadmap
 because a short telephoto on Micro Four Thirds does not suit their snap

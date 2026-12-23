@@ -115,3 +115,39 @@ def ram(state, event):
                            display_and_notice=10 * 4, label_buffer=32 * 2),
                 sd_extra=dict(sector=512, selected=RECORD.size, generations=4 * 4),
                 qualified_bytes=0)
+
+
+# R60 retains R57 as a historical comparison. Partial items keep any
+# unused part of the old small allowance for the missing implementation.
+# Neither that allowance nor the large scenario bounds unknown callees.
+PARTIAL = frozenset({"lens", "guards", "input", "locks", "display", "identity",
+                     "reader", "worker_and_policy", "notice",
+                     *(f"local_{key}" for key in OBSERVATIONS)})
+
+
+def native_budget(bounds, parts, units):
+    """Price the same SD A groups with measured text, data and external sites."""
+    if set(units) != {name for items in parts.values() for name in items}:
+        raise ValueError("Incomplete native inventory")
+    sections = {}
+    for key, items in parts.items():
+        used = estimate = text = rodata = 0
+        for name, old in items.items():
+            unit = units[name]
+            size = unit["text"] + unit["rodata"]
+            if not size or unit["data"] or unit["bss"] or unit["partial"] != (name in PARTIAL):
+                raise ValueError(f"Unreviewed native unit {name}")
+            aligned = (size + 3) & ~3
+            used += aligned
+            text += unit["text"]
+            rodata += unit["rodata"]
+            if unit["partial"]:
+                estimate += max(0, ((len(old) + 3) & ~3) - aligned)
+        margin = bounds[key]["interior"] - used
+        sections[key] = dict(text=text, rodata=rodata, padding=used - text - rodata,
+                             measured=used, estimated=estimate, measured_margin=margin,
+                             margin_with_estimates=margin - estimate)
+    totals = {name: sum(row[name] for row in sections.values()) for name in next(iter(sections.values()))}
+    return dict(sections=sections, **totals, release_slack=None, qualified=False,
+                measured_fit=all(row["measured_margin"] >= 0 for row in sections.values()),
+                arithmetic_fit=all(row["margin_with_estimates"] >= 0 for row in sections.values()))

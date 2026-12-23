@@ -1,4 +1,5 @@
 {
+  "adapters_sha256": "fdee72b8ea8a150b43239771ac9fa4b1da64a70a12cd678ea057a7dfca332fc7",
   "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
   "layouts": {
     "1": {
@@ -172,6 +173,84 @@
           }
         },
         "slack_before_reservations": 4836
+      },
+      "native_sd_a": {
+        "arithmetic_fit": true,
+        "estimated": 1608,
+        "margin_with_estimates": 452,
+        "measured": 5172,
+        "measured_fit": true,
+        "measured_margin": 2060,
+        "padding": 30,
+        "qualified": false,
+        "release_slack": null,
+        "rodata": 751,
+        "sections": {
+          "1": {
+            "estimated": 568,
+            "margin_with_estimates": 92,
+            "measured": 732,
+            "measured_margin": 660,
+            "padding": 6,
+            "rodata": 60,
+            "text": 666
+          },
+          "2": {
+            "estimated": 412,
+            "margin_with_estimates": 52,
+            "measured": 384,
+            "measured_margin": 464,
+            "padding": 7,
+            "rodata": 0,
+            "text": 377
+          },
+          "3": {
+            "estimated": 192,
+            "margin_with_estimates": 120,
+            "measured": 984,
+            "measured_margin": 312,
+            "padding": 6,
+            "rodata": 172,
+            "text": 806
+          },
+          "4": {
+            "estimated": 144,
+            "margin_with_estimates": 32,
+            "measured": 96,
+            "measured_margin": 176,
+            "padding": 0,
+            "rodata": 0,
+            "text": 96
+          },
+          "5": {
+            "estimated": 276,
+            "margin_with_estimates": 16,
+            "measured": 956,
+            "measured_margin": 292,
+            "padding": 7,
+            "rodata": 519,
+            "text": 430
+          },
+          "6": {
+            "estimated": 16,
+            "margin_with_estimates": 80,
+            "measured": 192,
+            "measured_margin": 96,
+            "padding": 1,
+            "rodata": 0,
+            "text": 191
+          },
+          "8": {
+            "estimated": 0,
+            "margin_with_estimates": 60,
+            "measured": 1828,
+            "measured_margin": 60,
+            "padding": 3,
+            "rodata": 0,
+            "text": 1825
+          }
+        },
+        "text": 4391
       },
       "table_bytes": 60,
       "table_sha256": "2f862596b46d35a44b6431012ba224303ef1d36c62b06fa6ad79c957e718d9aa"
@@ -348,6 +427,84 @@
         },
         "slack_before_reservations": 4792
       },
+      "native_sd_a": {
+        "arithmetic_fit": true,
+        "estimated": 1608,
+        "margin_with_estimates": 408,
+        "measured": 5216,
+        "measured_fit": true,
+        "measured_margin": 2016,
+        "padding": 30,
+        "qualified": false,
+        "release_slack": null,
+        "rodata": 795,
+        "sections": {
+          "1": {
+            "estimated": 568,
+            "margin_with_estimates": 48,
+            "measured": 776,
+            "measured_margin": 616,
+            "padding": 6,
+            "rodata": 104,
+            "text": 666
+          },
+          "2": {
+            "estimated": 412,
+            "margin_with_estimates": 52,
+            "measured": 384,
+            "measured_margin": 464,
+            "padding": 7,
+            "rodata": 0,
+            "text": 377
+          },
+          "3": {
+            "estimated": 192,
+            "margin_with_estimates": 120,
+            "measured": 984,
+            "measured_margin": 312,
+            "padding": 6,
+            "rodata": 172,
+            "text": 806
+          },
+          "4": {
+            "estimated": 144,
+            "margin_with_estimates": 32,
+            "measured": 96,
+            "measured_margin": 176,
+            "padding": 0,
+            "rodata": 0,
+            "text": 96
+          },
+          "5": {
+            "estimated": 276,
+            "margin_with_estimates": 16,
+            "measured": 956,
+            "measured_margin": 292,
+            "padding": 7,
+            "rodata": 519,
+            "text": 430
+          },
+          "6": {
+            "estimated": 16,
+            "margin_with_estimates": 80,
+            "measured": 192,
+            "measured_margin": 96,
+            "padding": 1,
+            "rodata": 0,
+            "text": 191
+          },
+          "8": {
+            "estimated": 0,
+            "margin_with_estimates": 60,
+            "measured": 1828,
+            "measured_margin": 60,
+            "padding": 3,
+            "rodata": 0,
+            "text": 1825
+          }
+        },
+        "text": 4391
+      },
       "table_bytes": 104,
       "table_sha256": "8b837da052c54421ceb34f08f8e4cd2e83f0540273c2b591ca0247d930534b88"
     },
@@ -523,6 +680,84 @@
         },
         "slack_before_reservations": 4748
       },
+      "native_sd_a": {
+        "arithmetic_fit": true,
+        "estimated": 1608,
+        "margin_with_estimates": 364,
+        "measured": 5260,
+        "measured_fit": true,
+        "measured_margin": 1972,
+        "padding": 30,
+        "qualified": false,
+        "release_slack": null,
+        "rodata": 839,
+        "sections": {
+          "1": {
+            "estimated": 568,
+            "margin_with_estimates": 4,
+            "measured": 820,
+            "measured_margin": 572,
+            "padding": 6,
+            "rodata": 148,
+            "text": 666
+          },
+          "2": {
+            "estimated": 412,
+            "margin_with_estimates": 52,
+            "measured": 384,
+            "measured_margin": 464,
+            "padding": 7,
+            "rodata": 0,
+            "text": 377
+          },
+          "3": {
+            "estimated": 192,
+            "margin_with_estimates": 120,
+            "measured": 984,
+            "measured_margin": 312,
+            "padding": 6,
+            "rodata": 172,
+            "text": 806
+          },
+          "4": {
+            "estimated": 144,
+            "margin_with_estimates": 32,
+            "measured": 96,
+            "measured_margin": 176,
+            "padding": 0,
+            "rodata": 0,
+            "text": 96
+          },
+          "5": {
+            "estimated": 276,
+            "margin_with_estimates": 16,
+            "measured": 956,
+            "measured_margin": 292,
+            "padding": 7,
+            "rodata": 519,
+            "text": 430
+          },
+          "6": {
+            "estimated": 16,
+            "margin_with_estimates": 80,
+            "measured": 192,
+            "measured_margin": 96,
+            "padding": 1,
+            "rodata": 0,
+            "text": 191
+          },
+          "8": {
+            "estimated": 0,
+            "margin_with_estimates": 60,
+            "measured": 1828,
+            "measured_margin": 60,
+            "padding": 3,
+            "rodata": 0,
+            "text": 1825
+          }
+        },
+        "text": 4391
+      },
       "table_bytes": 148,
       "table_sha256": "13863398083a73153bcd6667acf4a6afef1383273951d02a03b8938acda3128a"
     },
@@ -697,6 +932,84 @@
         },
         "slack_before_reservations": 4704
       },
+      "native_sd_a": {
+        "arithmetic_fit": false,
+        "estimated": 1608,
+        "margin_with_estimates": 320,
+        "measured": 5304,
+        "measured_fit": true,
+        "measured_margin": 1928,
+        "padding": 30,
+        "qualified": false,
+        "release_slack": null,
+        "rodata": 883,
+        "sections": {
+          "1": {
+            "estimated": 568,
+            "margin_with_estimates": -40,
+            "measured": 864,
+            "measured_margin": 528,
+            "padding": 6,
+            "rodata": 192,
+            "text": 666
+          },
+          "2": {
+            "estimated": 412,
+            "margin_with_estimates": 52,
+            "measured": 384,
+            "measured_margin": 464,
+            "padding": 7,
+            "rodata": 0,
+            "text": 377
+          },
+          "3": {
+            "estimated": 192,
+            "margin_with_estimates": 120,
+            "measured": 984,
+            "measured_margin": 312,
+            "padding": 6,
+            "rodata": 172,
+            "text": 806
+          },
+          "4": {
+            "estimated": 144,
+            "margin_with_estimates": 32,
+            "measured": 96,
+            "measured_margin": 176,
+            "padding": 0,
+            "rodata": 0,
+            "text": 96
+          },
+          "5": {
+            "estimated": 276,
+            "margin_with_estimates": 16,
+            "measured": 956,
+            "measured_margin": 292,
+            "padding": 7,
+            "rodata": 519,
+            "text": 430
+          },
+          "6": {
+            "estimated": 16,
+            "margin_with_estimates": 80,
+            "measured": 192,
+            "measured_margin": 96,
+            "padding": 1,
+            "rodata": 0,
+            "text": 191
+          },
+          "8": {
+            "estimated": 0,
+            "margin_with_estimates": 60,
+            "measured": 1828,
+            "measured_margin": 60,
+            "padding": 3,
+            "rodata": 0,
+            "text": 1825
+          }
+        },
+        "text": 4391
+      },
       "table_bytes": 192,
       "table_sha256": "a1a9868c7c018fd524293136c52918415e2695c09cef51a599b5b6f1bcf3c09e"
     }
@@ -707,9 +1020,9 @@
     "research/penf_snap_focus/calibration_loading/file_cases.py": "c6dbe5b1e87aba5dd7c826216ab5829416836c5a0fbb4417c80b6fb0c7200139",
     "research/penf_snap_focus/calibration_loading/make_sd_profile.py": "cabdea6c72a2428733d7a9457e836124fae112ab50748ed565ba2e282b5c99aa",
     "research/penf_snap_integration/code_space/binutils_check.py": "c6e6f7b14ac80ab5e83672ae29b6c14e482def9d3f61be0c8d1de1698a86920a",
-    "research/penf_snap_integration/code_space/lens_layouts.py": "c686089a7995615e4c37570d858523642865262596f91e3953aead0bc11e5fe3",
-    "research/penf_snap_integration/code_space/link_layout.py": "f3929173a2fe896dbff18691c511c0e6279b1315b9dc86140f7e114ac2a9e8aa"
+    "research/penf_snap_integration/code_space/lens_layouts.py": "b756a9e6459a6ceec2689f8009bc5a70004bdb3a09405331962c800d262b684f",
+    "research/penf_snap_integration/code_space/link_layout.py": "0ae55ad3092e58faa84f6d8519143d57ca438997fb6fddda1452d323892348d0"
   },
-  "study_sha256": "7c37abfff050cc69eb345832fd6f932a4d29f8d3ed0cd665cf0b9ae129cba920",
+  "study_sha256": "ffe4d6a8538b77209fa2d47f9c70f6fa656d89f0a7eb3d71c09a547fb7d205dd",
   "synthetic": true
 }

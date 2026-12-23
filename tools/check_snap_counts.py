@@ -85,6 +85,17 @@ def main():
         check(status, f"{sum(margins):,} bytes for {label}", f"{min(margins)} bytes left",
               f"{used:,} bytes after alignment", f"leaving {left} bytes",
               f"{capacity:,}-byte interior by {original - capacity} bytes")
+    adapters = json.loads((space / "native_adapters.json").read_text())
+    calls = sum(row["cases"]["calls"] for row in adapters["links"].values())
+    sweep = adapters["links"]["2"]["cases"]["sweep"]
+    calls += sweep["calls"]
+    two = json.loads((space / "lens_layouts.json").read_text())["layouts"]["2"]["native_sd_a"]
+    check(status, f"{two['measured']:,} measured bytes", f"{two['estimated']:,} estimated bytes",
+          f"{two['sections']['1']['measured_margin']} bytes free in section 1",
+          f"{two['sections']['1']['margin_with_estimates']} bytes after estimates")
+    check(HERE / "ROUND-60.md", f"{calls:,} simulator calls",
+          f"{sum(sweep['pairs'].values()):,} distinct pairs",
+          f"{two['margin_with_estimates']} bytes overall")
     print(f"Published counts match discovery, generated histories, browser checks and {BASELINE.name}.")
 
 

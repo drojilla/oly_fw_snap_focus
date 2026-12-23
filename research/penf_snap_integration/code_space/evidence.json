@@ -466,7 +466,7 @@
       "research/penf_snap_focus/snap_focus_ui.py": "7c3aca1369205e3bd21c53c2a591f62be78b84889e420016087f1f91253718af",
       "research/penf_snap_integration/afl_assignments/evidence.json": "088bb47afc30343aaa9e70914644a71f949b313eb3adbbcfdf11b2149b60c070",
       "research/penf_snap_integration/afl_assignments/languages.py": "bc7011faa485543f07a444699b783a00877412ef940b82190130e49565511da8",
-      "research/penf_snap_integration/code_space/budget.py": "6a5b6b3ea6d2f42354bc8ebafa7b433e805b77c79e808472117f5309eb6a49e8",
+      "research/penf_snap_integration/code_space/budget.py": "7c0521af52466099e51041f4bc655b184b518a9b235ee138f4c9ceed7cbad873",
       "research/penf_snap_integration/code_space/catalogue.py": "4ec648bce81600e967492d474c9d03f392d05d15dbcd758ae3a0c75b14240d10",
       "research/penf_snap_integration/code_space/compact.py": "79de220e86f802126b44f20334fce4453a3850f6c0050a5f59f551b03a19f622",
       "research/penf_snap_integration/code_space/probe.py": "2a369e932e1f4cbfd6acca3c82ab87e712d0990c80c7c5db162a09f3e4fda632",

@@ -14,7 +14,7 @@ from calibration_loading import make_sd_profile as sd
 from snap_focus_calibration import Calibration, LensProfile, valid_preset
 
 LAYOUTS = LAB / "code_space/lens_layouts.json"
-LAYOUT_HASH = "3eedf7d5280cfbb1e10b5765e36c71c12047ba370afd77e5f4413cee43bf239a"
+LAYOUT_HASH = "0ac4819539abb77de19ea5f156701e75555265f5ae80af6d29ff62977f36901c"
 TEST = "PEN-F E122 3101 synthetic test rows"
 OBSERVED = "PEN-F E122 3101 observed preview"
 
@@ -62,14 +62,27 @@ def space(count, hybrid):
     if record["table_bytes"] != sd.wire.HEADER.size + count * sd.wire.RECORD.size + sd.wire.CHECK.size:
         raise ValueError("Table size differs from the measured layout")
     name = "SD option A" if hybrid else "BIN"
-    layout = record["hybrid" if hybrid else "first"]
-    if not layout["arithmetic_fit"]:
-        raise ValueError(f"{name} exceeds section 1 by {-layout['sections']['1']['slack']} bytes")
-    print(f"{name} table={record['table_bytes']} bytes, total={layout['bytes']}, "
-          f"left={layout['slack']}, section 1 left={layout['sections']['1']['slack']}")
-    if not record["hybrid"]["arithmetic_fit"]:
-        print("This inventory only fits without SD option A.")
-    print("Small estimate only. No placement or lens is qualified.")
+    current = record["native_sd_a"]
+    if hybrid:
+        for section, row in current["sections"].items():
+            left = row["margin_with_estimates"]
+            if left < 0:
+                raise ValueError(f"{name} exceeds section {section} by {-left} bytes with estimates")
+        first = current["sections"]["1"]
+        print(f"{name} table={record['table_bytes']} bytes, measured={current['measured']}, "
+              f"estimated={current['estimated']}")
+        print(f"Measured margins overall={current['measured_margin']}, section 1={first['measured_margin']}")
+        print(f"Margins with estimates overall={current['margin_with_estimates']}, "
+              f"section 1={first['margin_with_estimates']}")
+    else:
+        layout = record["first"]
+        if not layout["arithmetic_fit"]:
+            raise ValueError(f"{name} exceeds section 1 by {-layout['sections']['1']['slack']} bytes")
+        print(f"{name} table={record['table_bytes']} bytes, total={layout['bytes']}, "
+              f"left={layout['slack']}, section 1 left={layout['sections']['1']['slack']}")
+        if not current["arithmetic_fit"]:
+            print("This inventory only fits without SD option A under the small estimates.")
+    print("Release margin unknown. No placement or lens is qualified.")
 
 
 def edit(profiles, action, key, incoming):

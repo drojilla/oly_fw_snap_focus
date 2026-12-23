@@ -55,7 +55,7 @@ class LensLayouts(unittest.TestCase):
 class NativeSizes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        pin = "746cfba9a3ec23036ed06d80e3f0b32868a8cac5cee9add8975e256038c65947"
+        pin = "aeca902c050781e8007809bf250093c05f0f1a827cb7fa5048827381cc3dfeab"
         cls.gnu = json.loads(native.checked(native.SAVED, pin))
         cls.rows = json.loads(study.SAVED.read_bytes())["layouts"]
 
@@ -122,6 +122,126 @@ class NativeSizes(unittest.TestCase):
         with self.assertRaisesRegex(AssertionError, "controller.o symbols"):
             native.GNU.inspect(gnu, "controller.o", ["controller T 0 1825"])
         gnu.run.assert_called_once()
+
+
+class NativeAdapters(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import native_adapters as adapters
+        cls.probe = adapters
+        saved = json.loads(study.SAVED.read_bytes())
+        cls.rows = saved["layouts"]
+        cls.report = json.loads(native.checked(adapters.SAVED, saved["adapters_sha256"]))
+
+    def test_adapter_inputs_and_relocation_policy(self):
+        report = self.report
+        self.assertEqual(report["sources"], self.probe.sources())
+        self.assertEqual(report["tools"], native.TOOLS)
+        self.assertEqual(report["assembler_flags"], native.AS)
+        self.assertEqual(report["partial_flags"], self.probe.PARTIAL_LD)
+        self.assertEqual(report["replay_flags"], native.LD)
+        self.assertEqual(report["engine_sha256"], study.verify.ENGINE_SHA256)
+        self.assertEqual(set(report["objects"]), set(self.probe.ASSEMBLY))
+        self.assertFalse(report["release_qualified"])
+        self.assertEqual(report["physical_tests"], 0)
+
+    def test_external_calls_are_counted_but_never_mapped(self):
+        units = self.report["units"]
+        counts = {name: u["external_calls"] for name, u in units.items() if u["external_calls"]}
+        self.assertEqual(counts, self.probe.dependencies())
+        self.assertEqual(sum(sum(row.values()) for row in counts.values()), 52)
+        self.assertEqual(len({name for row in counts.values() for name in row}), 23)
+        for key, sites in counts.items():
+            self.assertTrue(units[key]["partial"])
+            self.assertGreaterEqual(units[key]["bridge"], 7*sum(sites.values()))
+        for link in self.report["links"].values():
+            expected = {"calibrationr"}
+            for name, unit in units.items():
+                if unit["text"] > unit["bridge"]:
+                    expected.add(name + "rx")
+                if unit["rodata"]:
+                    expected.add(name + "r")
+            self.assertEqual(set(link["mapped"]), expected)
+
+    def test_measured_assets_and_fixed_alignment(self):
+        assets = self.probe.assets()
+        self.assertEqual(assets["path"], b"SNAP\\FOCUS.DAT\0")
+        self.assertEqual(len(assets["notice_icons"]), 64)
+        self.assertNotEqual(assets["notice_icons"][:32], assets["notice_icons"][32:])
+        self.assertEqual(len(assets["lock_keys"]), 72)
+        for name, data in {**study.link.components(), **assets}.items():
+            key = "locks" if name == "remap_values" else name
+            region = key + ("rx" if key == "controller" else "r")
+            for link in self.report["links"].values():
+                self.assertEqual(link["mapped"][region], study.digest(data))
+        self.assertFalse(self.report["units"]["parser"]["partial"])
+
+    def test_native_margins_and_remaining_estimates(self):
+        for count, item in self.rows.items():
+            delta = (int(count)-2)*44
+            layout = item["native_sd_a"]
+            self.assertIsNone(layout["release_slack"])
+            self.assertFalse(layout["qualified"])
+            self.assertTrue(layout["measured_fit"])
+            self.assertEqual(layout["arithmetic_fit"], count != "4")
+            self.assertEqual(layout["measured"], 5216 + delta)
+            self.assertEqual(layout["measured_margin"], 2016 - delta)
+            self.assertEqual(layout["estimated"], 1608)
+            self.assertEqual(layout["margin_with_estimates"], 408 - delta)
+            expected = {"1": (616-delta, 568), "2": (464, 412), "3": (312, 192),
+                        "4": (176, 144), "5": (292, 276), "6": (96, 16), "8": (60, 0)}
+            for key, (margin, estimate) in expected.items():
+                row = layout["sections"][key]
+                self.assertEqual((row["measured_margin"], row["estimated"]), (margin, estimate))
+                self.assertEqual(row["margin_with_estimates"], margin - estimate)
+                self.assertEqual(row["text"] + row["rodata"] + row["padding"], row["measured"])
+            link = self.report["links"][count]
+            self.assertEqual(link["measured_link"], "matched")
+            self.assertEqual(link["reserved_link"], "section 1 overflow" if count == "4" else "matched")
+
+    def test_missing_component_or_changed_storage_stops_budget(self):
+        bounds, plan = study.link.study()
+        count, data = next(study.tables())
+        groups = study.groups(plan, "hybrid", data)
+        units = dict(self.report["units"], calibration=self.report["links"][str(count)]["calibration"])
+        calculate = study.link.budget.native_budget
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            calculate(bounds, groups, self.report["units"])
+        for change in (dict(data=4), dict(bss=1), dict(partial=False), dict(text=0)):
+            with self.assertRaisesRegex(ValueError, "Unreviewed"):
+                calculate(bounds, groups, dict(units, reader=dict(units["reader"], **change)))
+        # A partial implementation larger than its old estimate must cost its real extent.
+        enlarged = dict(units, reader=dict(units["reader"], text=400))
+        result = calculate(bounds, groups, enlarged)
+        self.assertFalse(result["arithmetic_fit"])
+        self.assertEqual(result["sections"]["1"]["margin_with_estimates"], -24)
+
+    def test_saved_differentials_cover_edges_and_all_masks(self):
+        from adapter_cases import file_matrix
+        cases = dict(file_matrix())
+        self.assertEqual(len(cases), 363)
+        for mask in range(128):
+            self.assertIn(f"mask-{mask}", cases)
+        for slot in range(7):
+            for pulse in (0, 1, 65534, 65535):
+                for tolerance in range(3):
+                    self.assertIn(f"slot-{slot}-{pulse}-{tolerance}", cases)
+        for count, link in self.report["links"].items():
+            calls = link["cases"]
+            self.assertLess(calls["max_steps"], 50000)
+            self.assertEqual(calls["calls"], sum(calls["entries"].values()))
+            self.assertEqual(calls["calls"], 8153 if count == "2" else 36)
+            self.assertEqual(calls["entries"]["publish"], 13)
+            self.assertEqual(calls["entries"]["bind_table"], 1)
+        entries = self.report["links"]["2"]["cases"]["entries"]
+        self.assertEqual(entries["read_all"], len(cases)*2)
+        self.assertEqual(entries["cycle"], 7*2*128*2)
+        self.assertEqual(entries["lookup"], 3*7*5*2 + 2)
+        sweep = self.report["links"]["2"]["cases"]["sweep"]
+        self.assertEqual(sweep["pairs"], dict(present=262130, absent=1, invalid=131075))
+        self.assertEqual(sweep["calls"], 2*((sum(sweep["pairs"].values()) + 1023)//1024))
+        self.assertLess(sweep["max_steps"], 500000)
+        self.assertEqual(entries["rows"], 429)
 
 
 if __name__ == "__main__":

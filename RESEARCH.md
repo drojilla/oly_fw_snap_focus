@@ -35,7 +35,7 @@ MN10300 execution and virtual controls leave physical focus unverified.
 - [Live View overlays and refresh](research/penf_snap_focus/RENDERING.md) cover panel selection, the focus icon and magnification text in bounded emulation.
 - The [storage survey](research/penf_snap_focus/STORAGE.md) could not establish exclusive use of Mode key `0x83b4`.
 - [Calibration loading](research/penf_snap_focus/calibration_loading/README.md) shows stock access to Mode key `0x83b4` and a runtime SD read request whose reported size can exceed its buffer.
-- The [stock code space study](research/penf_snap_integration/code_space/README.md) measures a 1,384-byte isolated controller and seven candidate section interiors. No placement is qualified.
+- [Round 60](research/penf_snap_integration/ROUND-60.md) measures 5,216 aligned bytes for two synthetic BIN records with SD option A. Another 1,608 bytes remain estimates. No placement is qualified.
 - The [offline CI guide](docs/tooling/OFFLINE_CHECKS.md) lists reproducible checks without private inputs and separates local browser layout tests.
 
 ## Initial upstream review

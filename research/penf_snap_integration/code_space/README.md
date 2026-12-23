@@ -1,10 +1,10 @@
 # Snap code space on stock PEN-F 3101
 
 **The [two-record BIN with SD option A](#one-to-four-built-in-lenses)
-has no measured release margin yet.** The [GNU object study](../ROUND-57.md)
-accounts for 2,440 aligned bytes. Another 4,460 bytes remain estimates.
-Including those reservations leaves 48 bytes in section 1, 16 in section 5
-and 332 overall. Both large estimates exceed total supply.
+fits the partial budget.** [Round 60](../ROUND-60.md) measures 5,216
+aligned bytes. Another 1,608 bytes remain estimates. Section 1 has
+616 bytes left before those estimates and 48 afterwards. Section 5
+has only 16 after estimates. The release margin is unknown.
 
 **Zero bytes are qualified for use.** The isolated controller handles
 supplied observations. Acquiring coherent settings and proving that
@@ -331,6 +331,8 @@ and alignment assumption would still need proof.
 
 ### Totals for English notices
 
+These are the original planning scenarios. See the [updated SD option A measurements](#one-to-four-built-in-lenses) for the current estimate.
+
 These single-record estimates use 7,232 candidate bytes. Round each
 component up to a multiple of four for the small grouped estimates.
 The larger estimates below are raw, before alignment. The site windows
@@ -364,7 +366,7 @@ their sections. BIN keeps the message pool in 3 and the inline controller
 in 8. Section 7 has no load or interior.
 
 The last three columns give aligned **used / left** bytes. The old SD
-column is the failed arithmetic plan at `482678e`. The two current
+column is the failed arithmetic plan at `482678e`. The two reference
 columns use [GNU simulator captures](linked.json) of the single-record fixtures.
 Unused interiors contribute no occupied bytes.
 
@@ -392,6 +394,41 @@ has its smallest margin in section 4 at 32 bytes. The [negative control](test_ev
 SD groups in memory and rejects the resulting 400-byte overflow in section 8.
 
 ### One to four built-in lenses
+
+[Round 60](../ROUND-60.md) updates the two-lens decision with
+[GNU measurements](native_adapters.json) for all 17 formerly estimated
+items. [The budget](budget.py) charges the actual aligned size of each
+complete unit. For a partially measured unit it keeps any unused part of
+the original small allowance. A larger measured routine always pays
+its full size. The [layout rows](lens_layouts.json) name this comparison
+`native_sd_a`. The table gives signed margins in bytes.
+
+| BIN lenses | Table | Measured use | Still estimated | Measured section 1 margin | Measured total margin | Section 1 with estimates | Total with estimates |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 60 | 5,172 | 1,608 | +660 | +2,060 | +92 | +452 |
+| 2 | 104 | 5,216 | 1,608 | +616 | +2,016 | +48 | +408 |
+| 3 | 148 | 5,260 | 1,608 | +572 | +1,972 | +4 | +364 |
+| 4 | 192 | 5,304 | 1,608 | +528 | +1,928 | −40 | +320 |
+
+The [assembler sources](profiles.s) implement CRC-32, ordered identity
+checks, strict and tolerant row handling and whole-profile selection.
+[The UI](presentation.s) uses the measured English catalogue. [Adapter
+code](adapters.s) also contains 52 call sites for 23 unresolved symbols.
+The [link probe](native_adapters.py) keeps them undefined in GNU
+relocatable links. The [differential replay](adapter_cases.py) maps only
+the routines with closed dependencies and their data. No external
+call site or stock instruction runs in that replay. All four measured
+layouts link. With the estimates included, only the four-lens layout
+fails its section 1 assertion.
+
+The [owner's default](../../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera)
+remains the first-generation 17 mm and Lumix 14 mm II. Reducing the BIN
+to the 17 mm recovers 44 bytes in section 1 only. A deficit in section 5
+would remain. Each lens still requires independent acceptance. The SD
+file can carry up to four experimental profiles regardless of the BIN
+count. **No release margin or stock placement is established.**
+
+### Earlier estimates and object subset
 
 The [round 52 study](../ROUND-52.md) replaces the single zero reservation
 in section 1 with [synthetic profiles](lens_layouts.py). Both small layouts
@@ -440,29 +477,23 @@ records with SD. Its figures above are the pre-link extents. We did
 not map that layout in the simulator. The remaining aggregate space
 cannot cover an overflow in that section.
 
-The [owner's choice](../../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera)
-is **row 2 with SD option A**. The 104-byte table leaves **48 bytes in
-section 1** and 332 overall. The first-generation M.Zuiko Digital 17 mm
-f/1.8 and Panasonic Lumix G 14 mm f/2.5 II (H-H014A) each require
-independent camera calibration. The M.Zuiko Digital 25 mm f/1.8 is
-one of up to four experimental SD profiles (**SNAP TEST**). If the Lumix
-has problems in testing, the 25 mm can take its slot after acceptance.
-If actual adapters rule out two slots, retain only the 17 mm in the BIN.
-The large estimates already exceed supply at one record. Simultaneous
-residency and ownership remain open.
-**Zero bytes are qualified.**
+The two earlier tables preserve the reference values for
+`first`, `hybrid` and `measured_sd_a`. They predate the adapter
+measurements above. The large scenarios exceed total supply even for
+one lens.
 
 ```sh
 space=research/penf_snap_integration/code_space
 python3 -B -S "$space/test_lens_layouts.py" -v
 python3 -B -S "$space/native_sizes.py" --build toolchains/mn103-binutils-build --compare
+python3 -B -S "$space/native_adapters.py" --build toolchains/mn103-binutils-build --compare
 python3 -B -S "$space/lens_layouts.py" --compare
 python3 -B -S "$space/binutils_check.py" --build toolchains/mn103-binutils-build
 ```
 
 ### Detached links on GNU MN10300
 
-The [link probe](link_layout.py) verifies the study hash, source hashes,
+The original [link probe](link_layout.py) verifies the study hash, source hashes,
 integration record and both compact encodings. It takes each origin and
 exclusive end from the [pinned interiors](evidence.json). The repository
 emitter resolves the controller branches. The probe packs each section

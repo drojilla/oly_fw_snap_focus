@@ -13,7 +13,7 @@ from snap_focus_calibration import PRESETS_MM
 from snap_focus_ui import DISTANCE_UNIT, STRIP_LABELS, _STATUS_LABELS, display_snap
 
 
-LINKED = "36bada5f47c3b2e3f595bcb60c996a2f34969253801d6063b709c5b8114e928e"
+LINKED = "c5a47032d5146aad304a322fbcdef4d58c13caa43b33f51d6681728e749c7e30"
 
 
 class SpaceStudy(unittest.TestCase):

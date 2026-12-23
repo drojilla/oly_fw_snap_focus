@@ -496,19 +496,18 @@ at zero. With validated inputs each sum uses at most 17 bits.
 
 ### Native SD reader
 
-- [ ] Verify end to end that a future native SD reader preserves a valid
-  stored tolerance of zero and applies `max(1, min(requested, stored))`
-  for the selected row. Validate the [wire record](../penf_snap_focus/calibration_loading/README.md#file-proposal-and-failure-policy)
-  and both limits first. Use the stored limit if the request omits one.
-  Keep `(0, 0)` absent. Check the full effective window before narrowing.
-  Reject `(65535, 0)` and `(0, 1)`. Preserve `(1, 0)` and `(65534, 0)`
-  with inclusive ranges 0..2 and 65533..65535.
-  Replay the [round 54 fixture](ROUND-54.md#stored-and-effective-tolerance)
-  with `(1200, 0)` and a request of four. Require an effective tolerance
-  of one, including 1199 and 1201 and excluding 1198 and 1202 with
-  otherwise valid evidence. Compare with a tighter caller limit on a
-  wider row. The existing GNU START checks receive prepared fields.
-  They do not execute an SD reader.
+[Round 60](ROUND-60.md) exercises the detached profile reader and
+controller on GNU MN10300 with synthetic buffers. It validates the
+[wire record](../penf_snap_focus/calibration_loading/README.md#file-proposal-and-failure-policy)
+and both limits before applying `max(1, min(requested, stored))`.
+A limit of 65535 leaves the stored deviation uncapped. The reader keeps
+`(0, 0)` absent, rejects `(65535, 0)` and `(0, 1)`, and preserves
+`(1, 0)` and `(65534, 0)`. For the [round 54 fixture](ROUND-54.md#stored-and-effective-tolerance),
+a request of four and a stored deviation of zero produce a radius of
+one. The supplied replies 1199 through 1201 pass with otherwise valid
+evidence. The adjacent 1198 and 1202 fail. A stored five with a caller
+limit of two includes both. Physical SD transfer and stock scheduling
+remain open.
 
 ## Remount and mode indications
 

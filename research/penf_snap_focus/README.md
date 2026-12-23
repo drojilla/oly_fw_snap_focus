@@ -40,6 +40,7 @@ checks lock handling and recovery in the simulation.
 
 ## Recent checks
 
+- [Round 60](../penf_snap_integration/ROUND-60.md) compares the native profile and UI decisions with Python and prices unresolved calls separately.
 - [Round 59](../penf_snap_integration/ROUND-59.md) checks both pages in Chromium and keeps the Ready zone visible at 0.3 m.
 - [Round 58](../penf_snap_integration/ROUND-58.md) checks effective SD and BIN pulse windows and four phase 4 parser arguments.
 - [Round 55](../penf_snap_integration/ROUND-55.md) covers the physical checklists, mixed-mode lock regression and native SD requirements.
@@ -76,7 +77,7 @@ including four [variant tests](../penf_snap_integration/variants/test_evidence.p
 18 [calibration loading tests](calibration_loading/test_evidence.py),
 20 [profile and table tests](calibration_loading/test_profiles.py),
 12 [code space tests](../penf_snap_integration/code_space/test_evidence.py),
-[three lens layout tests and six native size tests](../penf_snap_integration/code_space/test_lens_layouts.py) and
+15 [lens layout, native size and adapter tests](../penf_snap_integration/code_space/test_lens_layouts.py) and
 seven [printable chart tests](physical/test_focus_chart.py).
 
 ## Reproduce the native results

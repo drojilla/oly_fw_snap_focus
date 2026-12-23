@@ -82,7 +82,7 @@ for the 2 m slot. The [boundary tests](test_profiles.py) show windows
 The model applies `max(1, min(requested, stored))` when using a mounted
 row. The file and the mounted row preserve the measured zero.
 
-**Native reader requirement.** Any future native SD reader must accept
+**Native reader requirement.** The detached reader accepts
 stored tolerance 0 on an otherwise valid present row. Check the full
 window above before minimum-distance filtering, using wide arithmetic.
 For a selected row apply the same
@@ -90,7 +90,7 @@ one-pulse floor, `max(1, min(requested, stored))`, after validating both
 limits. Use the stored limit for an omitted request. Never apply the
 floor to an absent slot or use it to repair an invalid row. The
 [native controller check](../../penf_snap_integration/CONTROLLER.md#native-sd-reader)
-remains open.
+passed with synthetic buffers. Physical SD transfer remains open.
 
 4. Only after separate approval and qualification of the loader, copy the
    reviewed file on the computer to `SNAP/FOCUS.DAT` under the card root.
@@ -123,8 +123,9 @@ to drop a record. Retain one to four lenses. Each preview carries the
 CRC-32 of its canonical v4 data. Listing revalidates it.
 
 The tool checks BIN alone by default. To preview the owner's plan, use
-two records and add `--sd` for option A. The [small estimate](../../penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
-uses a 104-byte BIN table and leaves **48 bytes in section 1**. The SD
+two records and add `--sd` for option A. The [partial native budget](../../penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
+uses a 104-byte BIN table. The measured objects leave 616 bytes in
+section 1, reduced to **48 bytes with estimates**. The SD
 file's profile count is independent. Neither tool reads or writes firmware images.
 
 ## Decision
@@ -586,10 +587,10 @@ per identity before its envelope, 176 for four. The staging buffer alone
 requires at least 512 bytes of suitably aligned RAM for this path, plus
 private validated state, allocations and stack. The controller's 108-byte
 state and 80-byte event are separate. These estimates are neither hard
-bounds nor proof that RAM is available. With the compact controller,
-[SD option A](../../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step)
-leaves 376 bytes overall with one BIN record and 332 with the planned
-two in the small estimate. Both leave 16 bytes in section 5.
+bounds nor proof that RAM is available. The [round 60 SD option A budget](../../penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
+includes the compact controller. After estimates it leaves 452 bytes
+overall with one BIN record and 408 with the planned two. Both leave
+16 bytes in section 5.
 No space is qualified. Check joint residency,
 relocations, DMA, aliases, load order and competing HSL use under
 [the placement policy](../../../docs/safety/CODE_SPACE.md) before considering
