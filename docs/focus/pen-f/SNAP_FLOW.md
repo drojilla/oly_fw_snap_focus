@@ -134,7 +134,8 @@ infinity. Both remain available. The [offline controller](../../../research/penf
 checks the selected distance with a minimum tolerance of one pulse.
 The mockups illustrate the result without measuring a lens.
 
-- **17 mm f/1.8** comes first. All seven nominal rows are simulated.
+- **M.Zuiko Digital 17 mm f/1.8** (first generation) comes first in
+  the planned BIN. All seven nominal rows are simulated.
   Select **Synthetic test lens** to grey out **0.3, 0.5 and 3 m** in both
   the AF/MF row and the Fn2 strip. Press Fn1, then Fn2. Turn right
   once from 2 m to reach 5 m. Choose 3 m in AF/MF while **Focusing**
@@ -142,15 +143,20 @@ The mockups illustrate the result without measuring a lens.
   clears, Snap stays **Off** and the last accepted distance is still
   5 m. If you keep the synthetic lens mounted, press Fn1 to dismiss,
   release it and press again to retry.
-- **M.Zuiko Digital 25 mm f/1.8** is next once the 17 mm passes on camera.
-  Each lens needs its own calibration. No lens or distance has passed
-  the optical tests yet.
-- **Panasonic Lumix G 14 mm f/2.5 II (H-H014A)** follows the 25 mm and
+- **Panasonic Lumix G 14 mm f/2.5 II (H-H014A)** is next for the
+  second built-in profile once the 17 mm passes on camera. It
   awaits a [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
   Selecting it shows all seven presets in grey in a read-only preview.
   No strip step can change the distance. Changing lenses during a focus
   check cancels it. Switching back to the 17 mm after **Lens not
   supported** returns to Off. It cannot restore Ready.
+- **M.Zuiko Digital 25 mm f/1.8** is planned for the SD file, which
+  holds up to four experimental profiles (**SNAP TEST**). If the Lumix
+  has problems in testing, the 25 mm takes its BIN slot.
+
+Each lens needs its own calibration on camera. No preset has passed
+optical tests yet. If two profiles do not fit with the final adapters,
+only the 17 mm will be built in.
 
 ## What you see
 

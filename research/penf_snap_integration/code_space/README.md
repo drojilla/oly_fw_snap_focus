@@ -1,9 +1,9 @@
 # Snap code space on stock PEN-F 3101
 
-**The small BIN layout leaves 1,380 bytes across seven candidate
-interiors. The owner selected SD option A on 2026-12-23.** It leaves
-376 bytes overall and just 16 in section 5. Both
-large estimates exceed total supply.
+**The planned [two-record BIN with SD option A](#one-to-four-built-in-lenses)
+leaves 48 bytes in section 1, 16 in section 5 and 332 overall** in the
+small estimate. The single-record baseline leaves 1,380 bytes with BIN
+alone or 376 with SD. Both large estimates exceed total supply.
 
 **Zero bytes are qualified for use.** The isolated controller handles
 supplied observations. Acquiring coherent settings and proving that
@@ -330,9 +330,10 @@ and alignment assumption would still need proof.
 
 ### Totals for English notices
 
-Use 7,232 candidate bytes and round each component up to a multiple
-of four for the small grouped estimates. The larger estimates below
-are raw, before alignment. The site windows are separate.
+These single-record estimates use 7,232 candidate bytes. Round each
+component up to a multiple of four for the small grouped estimates.
+The larger estimates below are raw, before alignment. The site windows
+are separate.
 
 | Design | Small raw | Aligned use | Aligned margin | Large raw | Large margin |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -363,7 +364,7 @@ in 8. Section 7 has no load or interior.
 
 The last three columns give aligned **used / left** bytes. The old SD
 column is the failed arithmetic plan at `482678e`. The two current
-columns use [GNU simulator captures](linked.json) of the small fixtures.
+columns use [GNU simulator captures](linked.json) of the single-record fixtures.
 Unused interiors contribute no occupied bytes.
 
 | Section | Candidate | BIN group | SD changes to BIN | BIN | Previous SD | SD option A |
@@ -414,11 +415,16 @@ records with SD. Its figures above are the pre-link extents. We did
 not map that layout in the simulator. The remaining aggregate space
 cannot cover an overflow in that section.
 
-The owner's plan covers the first-generation 17 mm f/1.8, 25 mm f/1.8
-and Lumix G 14 mm f/2.5 II, each after independent camera calibration.
-With SD this leaves just four bytes in section 1. Keep the 17 mm alone
-if implementation costs require it. The large estimates already exceed
-supply at one record. Simultaneous residency and ownership remain open.
+The [owner's choice](../../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera)
+is **row 2 with SD option A**. The 104-byte table leaves **48 bytes in
+section 1** and 332 overall. The first-generation M.Zuiko Digital 17 mm
+f/1.8 and Panasonic Lumix G 14 mm f/2.5 II (H-H014A) each require
+independent camera calibration. The M.Zuiko Digital 25 mm f/1.8 is
+one of up to four experimental SD profiles (**SNAP TEST**). If the Lumix
+has problems in testing, the 25 mm can take its slot after acceptance.
+If actual adapters rule out two slots, retain only the 17 mm in the BIN.
+The large estimates already exceed supply at one record. Simultaneous
+residency and ownership remain open.
 **Zero bytes are qualified.**
 
 ```sh

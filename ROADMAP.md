@@ -44,7 +44,8 @@ No preset has optical acceptance. No Snap firmware has been built.
 
 ## Per-lens calibration before the second lens
 
-The planned 17 mm version keeps its calibration table inside the firmware.
+The first-generation M.Zuiko Digital 17 mm f/1.8 comes first. Each
+built-in (BIN) profile requires its own calibration and acceptance on camera.
 
 - [x] Compare persistent settings with runtime SD loading. Stock uses Mode key `0x83b4`. The SD path still needs proof of the actual copy length.
 - [x] Study [stock code space](research/penf_snap_integration/code_space/README.md) for Snap without HSL.
@@ -61,19 +62,25 @@ preset independently and define how manual focus takes over without an
 MF clutch. Measure mechanical limits and settling time. Check that
 position queries return fresh samples without moving the lens.
 
-On 2026-12-23 the owner set this order for built-in (BIN) profiles.
+On 2026-12-23 the owner chose **two BIN profiles** by default, the
+first-generation 17 mm and the Lumix below. The experimental SD file
+holds up to four profiles (**SNAP TEST**). Review the other lenses in order.
 
-- [ ] M.Zuiko Digital 25 mm f/1.8
-- [ ] Panasonic Lumix G 14 mm f/2.5 II (H-H014A). Check whether it uses the same lens protocol paths as the 17 mm.
+- [ ] Panasonic Lumix G 14 mm f/2.5 II (H-H014A) for the second BIN slot. Check whether it uses the same lens protocol paths as the 17 mm.
+- [ ] M.Zuiko Digital 25 mm f/1.8 on SD. If the Lumix encounters problems in testing, the 25 mm takes its BIN slot after independent acceptance.
+
+The [two-record estimate with SD option A](research/penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
+leaves 48 bytes in section 1. If the actual adapters leave too little
+space for two profiles, keep only the 17 mm in the BIN.
 
 The owner dropped the M.Zuiko Digital 45 mm f/1.8 from the BIN roadmap
 because a short telephoto on Micro Four Thirds does not suit their snap
 shooting. Like any lens outside the BIN roadmap, the 45 mm could only
 be tried with an experimental SD profile (**SNAP TEST**).
 
-Reserve the remaining BIN profile space for wide and normal primes,
-including a 12 mm, newer 17 mm and 25 mm versions and f/2.8 primes in
-that range. The owner has yet to set their order.
+Reserve any future BIN expansion for wide and normal primes, including
+a 12 mm, newer 17 mm and 25 mm versions and f/2.8 primes in that range.
+The owner has yet to set their order.
 
 ## Phase 2
 

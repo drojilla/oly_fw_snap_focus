@@ -143,10 +143,16 @@ still needs verification.
 Whenever Snap withdraws, close its editors. New arrows and dial turns
 return to stock. A held press keeps its owner through release.
 
-Start with the first-generation **17 mm f/1.8**. Once it passes on camera,
-qualify the **M.Zuiko Digital 25 mm f/1.8** next. The **Panasonic Lumix G
-14 mm f/2.5 II (H-H014A)** follows the 25 mm and still needs a
+The default BIN plan starts with the first-generation **M.Zuiko Digital
+17 mm f/1.8**. Once it passes on camera, assess the **Panasonic Lumix G
+14 mm f/2.5 II (H-H014A)** for the second slot. It still needs a
 [physical compatibility check](../../../research/penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
+The **M.Zuiko Digital 25 mm f/1.8** is planned for SD (**SNAP TEST**,
+up to four profiles). It replaces the Lumix in the BIN if testing
+reveals problems with the Lumix. Each lens requires independent camera
+calibration. If actual adapter costs rule out two built-in profiles,
+keep only the 17 mm.
+
 The [offline model](../../../research/penf_snap_integration/CONTROLLER.md#availability-by-lens)
 uses a verified identity as its lookup key. Its only nominal profile
 represents the first-generation 17 mm and includes all seven test rows.

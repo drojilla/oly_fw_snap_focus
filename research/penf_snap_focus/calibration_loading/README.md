@@ -1,9 +1,14 @@
 # Loading Snap calibration on PEN-F E122 3.1 build 3101
 
-**Start calibration with the first-generation M.Zuiko 17 mm f/1.8.**
-The planned BIN holds the 17 mm, 25 mm f/1.8 and Lumix G 14 mm f/2.5 II
-only after each passes on camera. Keep just the 17 mm if space is tight.
-Use a read-only SD file for explicitly experimental testing, including a replacement for a known identity.
+**Start calibration with the first-generation M.Zuiko Digital 17 mm f/1.8.**
+The planned default BIN pairs it with the Panasonic Lumix G 14 mm f/2.5 II
+(H-H014A). Each lens needs its own calibration and acceptance on camera.
+The experimental read-only SD file holds up to four profiles (**SNAP TEST**),
+including the M.Zuiko Digital 25 mm f/1.8 or a replacement for a known identity.
+If the Lumix has problems in testing, an independently accepted 25 mm
+takes its BIN slot. If real adapter costs rule out two slots, keep only
+the 17 mm in the BIN.
+
 Promote validated records together at the next planned release. This avoids
 rebuilding for each adjustment and removes the card dependency for established
 lenses. Promotion still needs a new BIN and a separately approved installation.
@@ -94,9 +99,10 @@ persists across edits. Use `remove ID --table current.json --output next.json`
 to drop a record. Retain one to four lenses. Each preview carries the
 CRC-32 of its canonical v4 data. Listing revalidates it.
 
-The default [space check](../../penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
-uses BIN alone. Add `--sd` to require option A as well. This checks only
-the small estimate. Neither tool reads or writes firmware images.
+The tool checks BIN alone by default. To preview the owner's plan, use
+two records and add `--sd` for option A. The [small estimate](../../penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
+uses a 104-byte BIN table and leaves **48 bytes in section 1**. The SD
+file's profile count is independent. Neither tool reads or writes firmware images.
 
 ## Decision
 
@@ -493,8 +499,8 @@ write, installation or physical calibration is authorised here.
 a camera test, motion, firmware generation or installation.
 
 1. Follow the [BIN roadmap](../../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera).
-   Once the 17 mm passes on camera, review the M.Zuiko Digital 25 mm
-   f/1.8, then the Panasonic Lumix G 14 mm f/2.5 II (H-H014A). For each
+   Once the 17 mm passes on camera, review the Lumix 14 mm II for the
+   second BIN slot, then the 25 mm for SD testing. For each
    lens, establish exact identity, safe limits and independent feedback
    first. Adapt the [printable chart plan](../physical/TEST-PLAN.md)
    to that lens. Its current approvals and assumptions are specific to
@@ -559,8 +565,9 @@ private validated state, allocations and stack. The controller's 108-byte
 state and 80-byte event are separate. These estimates are neither hard
 bounds nor proof that RAM is available. With the compact controller,
 [SD option A](../../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step)
-leaves 376 bytes overall and at least 16 per occupied section in the
-small estimate. No space is qualified. Check joint residency,
+leaves 376 bytes overall with one BIN record and 332 with the planned
+two in the small estimate. Both leave 16 bytes in section 5.
+No space is qualified. Check joint residency,
 relocations, DMA, aliases, load order and competing HSL use under
 [the placement policy](../../../docs/safety/CODE_SPACE.md) before considering
 a build. No new location is proposed.

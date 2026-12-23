@@ -324,11 +324,16 @@ and MF assist changes remain [future physical checks](RENDERING.md#open-physical
 Follow the [owner's order](../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera).
 The manual 17 mm series alone cannot clear this gate. After physical
 acceptance of the first-generation 17 mm, review one lens at a time.
+The default BIN pairs the 17 mm with the Lumix after independent
+camera calibration. The 25 mm is planned for SD (**SNAP TEST**, up to
+four profiles). If the Lumix has problems in testing, the 25 mm takes
+its BIN slot once accepted. Keep only the 17 mm in the BIN if the real
+adapters leave too little room for two profiles.
 
 | Separate row | Goal and setup | Next decision |
 | --- | --- | --- |
-| L1 · M.Zuiko Digital 25 mm f/1.8 | Establish its minimum, reachable targets and MF takeover at f/1.8 with a fresh reference at every distance. | Independent 25 mm calibration review |
-| L2 · Panasonic Lumix G 14 mm f/2.5 II (H-H014A) | Verify the exact variant, ordinary recognition, MF and S-AF at a shared, cleared finite target. Match body, subject and starting distances to a separate 17 mm control. Use f/2.5 for the Lumix reference. | Decide whether an A3 protocol comparison is justified |
+| L1 · Panasonic Lumix G 14 mm f/2.5 II (H-H014A) | Verify the exact variant, ordinary recognition, MF and S-AF at a shared, cleared finite target. Match body, subject and starting distances to a separate 17 mm control. Use f/2.5 for the Lumix reference. | Decide whether an A3 protocol comparison is justified |
+| L2 · M.Zuiko Digital 25 mm f/1.8 | Establish its minimum, reachable targets and MF takeover at f/1.8 with a fresh reference at every distance. | Independent 25 mm calibration review |
 
 For each lens record identity, firmware, stock recognition, controls,
 minimum bound and uncertainty, motion, settling and any errors. Observe
@@ -407,12 +412,12 @@ controls. Only firsthand observations can fill the physical rows.
   body screen shows 3.1, and the owner states that only official firmware
   has ever been installed on this PEN-F. A displayed 3.1 still does not
   prove build 3101; record the screen in the first session.
-  The owner also reports an M.Zuiko Digital 25 mm f/1.8 (row L1) with no
+  The owner identified the Panasonic Lumix G 14 mm f/2.5 II (H-H014A)
+  (row L1) from the markings on the lens and reports no manual/auto
+  clutch ring and lens firmware 1.1.
+  The owner also reports an M.Zuiko Digital 25 mm f/1.8 (row L2) with no
   manual/auto clutch ring and lens firmware 1.2. Its MF takeover must be
   observed on its own, without assuming the 17 mm clutch.
-  The owner identified the Panasonic Lumix G 14 mm f/2.5 II (H-H014A)
-  (row L2) from the markings on the lens and reports no manual/auto
-  clutch ring and lens firmware 1.1.
 - Which measured distances, near-side starts and distant subject are available?
 - Which temporary settings, assignments, shot counts and viewing conditions
   would the owner accept for each separate comparison?

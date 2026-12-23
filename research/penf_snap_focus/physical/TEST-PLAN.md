@@ -56,8 +56,8 @@ cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
 ### Lens limits for printing
 
 The offline charts show **minimum pending** for the M.Zuiko Digital
-17 mm f/1.8, the M.Zuiko Digital 25 mm f/1.8 and the Panasonic Lumix G
-14 mm f/2.5 II (H-H014A).
+17 mm f/1.8, the Panasonic Lumix G 14 mm f/2.5 II (H-H014A) and the
+M.Zuiko Digital 25 mm f/1.8.
 No exact-variant manufacturer specification was available locally.
 The [17 mm descriptor](../PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
 has no verified value or unit. The [45 mm example](../calibration_loading/test_evidence.py)
@@ -322,9 +322,12 @@ writes, updater experiments or guessed clients belong in this plan.
 
 These are proposals for **stock 3101 only, with no flashing or calibration
 writes**. Obtain [separate approval](#approval-for-later-phases) for each
-observation, lens, range and method. Once the 17 mm f/1.8 passes,
-qualify the M.Zuiko Digital 25 mm f/1.8 next. Then assess the Panasonic
-Lumix G 14 mm f/2.5 II (H-H014A) using the compatibility comparison below.
+observation, lens, range and method. Once the first-generation 17 mm
+f/1.8 passes, assess the Panasonic Lumix G 14 mm f/2.5 II (H-H014A)
+for the second BIN slot using the compatibility comparison below. Then
+assess the M.Zuiko Digital 25 mm f/1.8 for SD (**SNAP TEST**). Each
+needs its own camera calibration. The [owner's plan](../../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera)
+allows the 25 mm to replace the Lumix if testing reveals problems.
 Use powered-off lens changes and a new session for every mount. Record
 the lens identity and firmware, settings, controls, failed attempts and
 measurement uncertainty. A missing observer leaves the decision open.
@@ -348,7 +351,7 @@ isolated and closed before a separate phase 3 review.
 
 ### Phase 3 · Stationary observations
 
-1. **Lens minimum.** For the 17, 25 and 14 mm separately, require a
+1. **Lens minimum.** For the 17, 14 and 25 mm separately, require a
    reviewed, motion-free way to observe the [lens characteristics](../PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports).
    Record row count, applicable row index and raw hexadecimal `dst_min`.
    Check its units independently against the phase 1 measurements and
@@ -380,7 +383,7 @@ stop, fresh feedback and exposure. Stop on any unexpected access or drive.
 | --- | --- | --- |
 | Touch and shutter events | For the phase 1 cases, align touch, AF requests, all lens motion and exposure. Separately time delivery of half and full press on a one-go press. Preserve missing stages and any movement away and back. | Whether any touch route merits a version-two study and whether the physical shutter gives a measurable, repeatable time budget. |
 | A3 time per jump | For each approved start and destination in both directions, log submission, ACK, retries, first and last motion, stable detail and fresh confirmation. Report move time and total time to confirmation separately. Include **0.3 m to infinity** as the candidate worst case only if both endpoints and the entire path are cleared. | Which jump actually takes longest and whether even the slowest confirmed jump, including uncertainty, fits the shortest half-to-full gap. Otherwise leave Full Press Snap unqualified. |
-| A3 and step moves by lens | Compare the 25 and 14 mm individually against the 17 mm baseline. For each lens record A3 acceptance, actual displacement, settling and optical result. In separate trials with an independently reviewed step method, measure direction, magnitude and repeatability of small steps both ways. | Whether each lens accepts absolute requests and whether it can make reproducible relative moves. Neither implies the other. No step method means the step test stays blocked. |
+| A3 and step moves by lens | Compare the 14 and 25 mm individually against the 17 mm baseline. For each lens record A3 acceptance, actual displacement, settling and optical result. In separate trials with an independently reviewed step method, measure direction, magnitude and repeatability of small steps both ways. | Whether each lens accepts absolute requests and whether it can make reproducible relative moves. Neither implies the other. No step method means the step test stays blocked. |
 | Lumix 14 mm alongside the 17 mm | On the same body in separate sessions, compare the [SF-006 diagnostic](../SF-006.md#lens-focus-diagnostic-arguments) `lens focus 0003 <mm>` at the same independently cleared finite target from matched starting distances. The placeholder means millimetres in bare hexadecimal. Compare submission, error or ACK, fresh position, actual motion and sharp plane. | Whether the Lumix can proceed to its own calibration study. A matching echo or status alone leaves compatibility unknown and all seven presets grey. |
 | Availability by lens and preset | For each lens, list 0.3, 0.5, 1, 2, 3, 5 m and infinity separately. Compare the verified minimum and safe travel with each target before considering motion. Check the matching calibration row and [optical evidence](READING-RESULTS.md#review-a-preset) across directions and sessions. | Which presets could be offered. Grey out any below minimum, missing a valid row or lacking evidence. Selection must give **Unavailable** without movement or Ready. Never substitute another lens's row. |
 

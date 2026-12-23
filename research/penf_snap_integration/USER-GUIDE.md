@@ -128,9 +128,16 @@ the strip is open to close it and cancel the attempt.
 An unidentified lens has seven grey entries. The 14 mm preview
 illustrates this pending a
 [physical compatibility check](../penf_snap_focus/physical/TEST-PLAN.md#optional-stock-observations).
-Once the 17 mm passes on camera, the [next built-in profiles](../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera)
-are planned for the M.Zuiko Digital 25 mm f/1.8 and then the Panasonic
-Lumix G 14 mm f/2.5 II (H-H014A).
+
+The [planned BIN](../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera)
+has two built-in profiles. The first-generation M.Zuiko Digital 17 mm
+f/1.8 comes first, then the Panasonic Lumix G 14 mm f/2.5 II (H-H014A).
+Each must pass its own calibration on camera. The SD file can hold up
+to four experimental profiles (**SNAP TEST**), including the M.Zuiko
+Digital 25 mm f/1.8. If the Lumix has problems in testing, the 25 mm
+takes its place after calibration. If the final code leaves room for
+only one built-in profile, it will be the 17 mm.
+
 The M.Zuiko Digital 45 mm f/1.8 could only be tried with an experimental
 SD profile (**SNAP TEST**).
 

@@ -3,10 +3,14 @@
 Olympus PEN-F E122 stock 3.1 build 3101, starting at `e225a0a`.
 The [SD generator](../penf_snap_focus/calibration_loading/README.md#prepare-an-sd-profile-offline)
 and [BIN preview](../penf_snap_focus/calibration_loading/README.md#bin-table-preview)
-work entirely on the host. The owner plan is the first-generation
-17 mm f/1.8, 25 mm f/1.8 and Lumix G 14 mm f/2.5 II, each after
-independent camera acceptance. If space proves tight, retain just
-the 17 mm. The [phase 0 record](../penf_snap_focus/PHASE0-PLAN.md)
+work entirely on the host. The [owner's follow-up](../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera)
+on 2026-12-23 selects two built-in profiles after individual camera
+calibration, the first-generation M.Zuiko Digital 17 mm f/1.8 and the
+Panasonic Lumix G 14 mm f/2.5 II (H-H014A). Use the M.Zuiko Digital
+25 mm f/1.8 on SD (**SNAP TEST**, up to four profiles). If the Lumix
+has problems in testing, the 25 mm takes its BIN slot after independent
+acceptance. Keep only the 17 mm if real adapters rule out two profiles.
+The [phase 0 record](../penf_snap_focus/PHASE0-PLAN.md)
 does not establish any binary lens token, pulse or optical acceptance.
 
 ## Data checks
@@ -33,12 +37,14 @@ field. CRC detects accidental changes only.
 ## Space
 
 In the [layout matrix](code_space/README.md#one-to-four-built-in-lenses)
+the selected two-record table takes 104 bytes. With SD option A,
+48 bytes remain in section 1 and 332 overall. For comparison,
 three records take 148 bytes. BIN alone has 288 bytes left in section 1
 and 1,292 overall. SD option A leaves 4 and 288 respectively. The
 four-record SD layout exceeds section 1 by 40 despite 244 bytes left
 overall. The [evidence](code_space/lens_layouts.json) records seven
-bounded GNU captures and one rejected layout. GNU ld also rejected
-that layout. Only the isolated controller ran. Real adapter costs,
+bounded GNU captures and one rejected layout. The [round 53 link check](ROUND-53.md#lens-decision-and-link-limits)
+reproduced GNU ld's rejection. Only the isolated controller ran. Real adapter costs,
 concurrent residency, transfers and physical focus remain open.
 There were zero camera tests, firmware outputs or qualified bytes.
 
@@ -125,7 +131,7 @@ seventeen [loading tests](calibration_loading/test_evidence.py) and seventeen [p
 twelve [code space tests](../penf_snap_integration/code_space/test_evidence.py), three [lens layout tests](../penf_snap_integration/code_space/test_lens_layouts.py) and
 
 <!-- research/penf_snap_focus/OFFLINE-PLAN.md and SNAP-FOCUS-STATUS.md -->
-| SF-009 | The [profile tools](../penf_snap_integration/ROUND-52.md) cover all 127 nonempty masks. Three built-in records with SD option A leave four bytes in section 1. Residency and optical calibration remain open. |
+| SF-009 | The [profile tools](../penf_snap_integration/ROUND-52.md) cover all 127 nonempty masks. Two built-in records with SD option A leave 48 bytes in section 1. Residency and optical calibration remain open. |
 
 <!-- RESEARCH.md -->
 - [PEN-F 3101 profile tools](research/penf_snap_integration/ROUND-52.md) check SD data, preview BIN tables and compare one to four synthetic records.
