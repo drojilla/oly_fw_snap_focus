@@ -146,7 +146,10 @@ if its link or the published figures fall behind.
   reliable query identity, lens limits and timing on the 17 mm f/1.8.
   All six routes use synthetic latching and stop at or before the first
   unmodeled controller write. Real interrupt delivery remains unverified.
-- [Phase 0](physical/TEST-PLAN.md) is a manual reference series on stock
+- Review [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md) before phases 0
+  and 1. Verify closure without sending commands. Every subsequent
+  access, query or movement needs separate approval and safeguards.
+- [Phase 0](physical/TEST-PLAN.md#phase-0--make-a-manual-reference-series) is a manual reference series on stock
   firmware. Stop after photo review. Later phases require separate approval.
   Optical qualification requires bidirectional observations, a separate
   infinity reference, independently observed timing and justified tolerances.

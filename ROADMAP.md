@@ -39,13 +39,15 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [ ] Verify [physical button assignments](research/penf_snap_integration/afl_assignments/README.md), hold and toggle behaviour, profile changes during a press and exposure retention on PEN-F 3101.
 - [ ] Verify [Fn assignment changes](research/penf_snap_integration/afl_assignments/README.md#changing-an-fn-assignment) and focus cleanup across photo and video modes on PEN-F 3101.
 - [ ] Qualify [Snap on stock 3101](research/penf_snap_integration/variants/README.md) and its matching stock restore. No combined HSL variant is planned.
-- [ ] SF-012: Start with the [stock manual reference series](research/penf_snap_focus/physical/TEST-PLAN.md) and [printable A4 charts](research/penf_snap_focus/physical/focus_chart.py). Stop after photo review. Each later phase needs separate approval and risk review.
+- [ ] SF-012 starts with [phase 2](research/penf_snap_focus/physical/PHASE2-SHELL-OPEN-CLOSE.md) before phases 0 and 1. Verify exit without commands. Keep the [manual reference series](research/penf_snap_focus/physical/TEST-PLAN.md#phase-0--make-a-manual-reference-series) and [printable A4 charts](research/penf_snap_focus/physical/focus_chart.py) separate. Stop after photo review. Require approval and risk review per action.
 - [ ] Obtain a [firsthand camera report](CONTRIBUTING.md#hardware-testing-for-firmware-patches) before any release.
 
 ## Per-lens calibration before the second lens
 
-The first-generation M.Zuiko Digital 17 mm f/1.8 comes first. Each
-built-in (BIN) profile requires its own calibration and acceptance on camera.
+The first-generation M.Zuiko Digital 17 mm f/1.8 comes first for BIN
+acceptance. The owner chose the Lumix 14 mm II first for the separate
+[diagnostic proposals](research/penf_snap_focus/physical/TEST-PLAN.md).
+Each built-in (BIN) profile requires its own calibration and acceptance on camera.
 
 - [x] Compare persistent settings with runtime SD loading. Stock uses Mode key `0x83b4`. The SD path still needs proof of the actual copy length.
 - [x] Study [stock code space](research/penf_snap_integration/code_space/README.md) for Snap without HSL.

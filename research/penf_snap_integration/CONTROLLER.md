@@ -479,6 +479,19 @@ renders as confirmed. The controller adds both sides of the tolerance
 comparison as unsigned 32-bit values to avoid subtraction underflow
 at zero. With validated inputs each sum uses at most 17 bits.
 
+### Native SD reader
+
+- [ ] Verify end to end that a future native SD reader preserves a valid
+  stored tolerance of zero and applies `max(1, min(requested, stored))`
+  for the selected row. Validate the [wire record](../penf_snap_focus/calibration_loading/README.md#file-proposal-and-failure-policy)
+  and both limits first. Use the stored limit if the request omits one.
+  Keep `(0, 0)` absent. Replay the [round 54 fixture](ROUND-54.md#stored-and-effective-tolerance)
+  with `(1200, 0)` and a request of four. Require an effective tolerance
+  of one, including 1199 and 1201 and excluding 1198 and 1202 with
+  otherwise valid evidence. Compare with a tighter caller limit on a
+  wider row. The existing GNU START checks receive prepared fields.
+  They do not execute an SD reader.
+
 ## Remount and mode indications
 
 The [loss and setup observations](../penf_snap_focus/clutch_source/README.md#loss-remount-and-ordering)

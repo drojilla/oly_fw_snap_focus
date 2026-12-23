@@ -1,13 +1,28 @@
 # PEN-F focus tests for the owner
 
-**Start here.** Phase 0 uses only ordinary photography on the stock Olympus
-PEN-F E122 3.1 build 3101 and the first-generation M.Zuiko Digital 17 mm
-f/1.8 with the sliding ring. No cable, network, debug card, firmware change
-or Snap feature is needed. Stop after the photos and [review](READING-RESULTS.md).
-This is a plan. No camera was tested and no preset qualifies yet.
-The [third-party reports](../EXTERNAL-EVIDENCE.md) narrow some questions but leave every phase and approval requirement unchanged.
+**Review phase 2 first, before phases 0 and 1.** The owner chose this
+order on 2026-12-23 for the stock Olympus PEN-F E122 3.1 build 3101.
+Phase numbers identify the type of test. No physical test has run,
+no preset qualifies and no action is authorized by this plan.
+
+| Owner review | Scope and stopping point |
+| --- | --- |
+| [Phase 2 · Open and close](PHASE2-SHELL-OPEN-CLOSE.md) | Lumix 14 mm II first. No commands. Stop after shutdown and two checks without the test card. |
+| [Phase 0 · Manual reference](#phase-0--make-a-manual-reference-series) and [phase 1 · Stock controls](#phase-1--stock-controls-without-a-connection) | Separate ordinary photography and controls on the original 17 mm, disconnected. Stop for review between phases. |
+| [Phase 3 · Queries at rest](PHASE3-AT-REST-QUERIES.md) | New session after verified closure. Start with the Lumix. Approve each query separately. |
+| [Phase 4 · First moves](PHASE4-LUMIX-FIRST-MOVES.md) | Blocked Lumix proposal. Safe travel, independent observation, abort and recovery remain open. |
+| [Private session log](SESSION-LOG-TEMPLATE.md) | Use for phases 2–4. Keep every attempt and stop. |
+
+Apply the [approval rules](#approval-for-later-phases) to every diagnostic
+action. No permission or result transfers between lenses. The Lumix
+trial order is independent of [acceptance for the BIN](../../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera).
+[Third-party reports](../EXTERNAL-EVIDENCE.md) cannot clear any gate.
 
 ## Phase 0 — Make a manual reference series
+
+Phase 0 uses only ordinary stock photography with the first-generation
+M.Zuiko Digital 17 mm f/1.8 and its sliding ring. Leave the cable, network
+and debug card out of this phase. Stop after the photos and [review](READING-RESULTS.md).
 
 ### Before touching the camera
 
@@ -206,7 +221,7 @@ conditions. **Stop here.** No result authorizes a connection or lens command.
 
 ## Approval for later phases
 
-Each phase below needs **new, explicit owner approval** for the exact
+For every action, obtain **new, explicit owner approval** for the exact
 procedure, equipment, risks, stop conditions and recovery plan. Missing
 methods keep the affected test blocked even with consent. A failure,
 unexpected access, loss of identity or ambiguous result ends the run.
@@ -232,11 +247,10 @@ separate approval as well. They do not extend phase 0.
 
 ### Phase 2 — Establish a stock connection only
 
-1. Review [ordinary Wi-Fi](../../../docs/protocols/pen-f/WIFI.md). The camera
-   hosts a network joined by SSID/password or QR code. Private supports
-   remote operation. One-Time is limited. The usual HTTP address
-   `192.168.0.10` identifies the recipe service context. It establishes
-   no diagnostic endpoint or focus API.
+1. Use the [opening and closure checklist](PHASE2-SHELL-OPEN-CLOSE.md)
+   for the first owner review. [Ordinary Wi-Fi](../../../docs/protocols/pen-f/WIFI.md)
+   in Private or One-Time mode establishes no diagnostic endpoint or
+   focus API. Do not infer the shell address from the recipe service.
 2. The separate [debug route](../../../docs/protocols/pen-f/WIFI_DEBUG.md)
    studied in [SF-012](../SF-012.md) uses the SD-root file
    `PARAMDT/CP000001.CSV` with the single line `Wifi shell,0xF971,1,1`.
@@ -261,7 +275,8 @@ writes, updater experiments or guessed clients belong in this plan.
 
 ### Phase 3 — Characterize the stock queries separately
 
-1. Require a verified session and a reviewed way to observe motion.
+1. Require a verified phase 2 exit, a new approved session and a
+   reviewed way to observe motion. See the [Lumix comparison](PHASE3-AT-REST-QUERIES.md).
    [SF-006](../SF-006.md#lens-focus-diagnostic-arguments) identifies
    `lens focus b 0` (B0/B1 AD) and `lens focus 1003 0` (D1/AD pulse
    parser). Neither has been established as motion-free.
@@ -288,7 +303,8 @@ writes, updater experiments or guessed clients belong in this plan.
    `0003` takes bare hexadecimal millimetres. `000007D0` means 2000 mm,
    `2000` means 8192 mm and `0x` prefixes can yield zero. Finite A3 units
    are 5 mm. `FFFFFFFF` maps to the infinity sentinel `ffff`. Encoding
-   proves no usable travel limit. Do not send examples as commands.
+   proves no usable travel limit. The [first Lumix requests](PHASE4-LUMIX-FIRST-MOVES.md)
+   are for review only. Do not send examples as commands.
 2. Use the timing and preset tests below. Correlate each approach,
    including retries, with actual motion, the image and the
    [chronological or timed log](READING-RESULTS.md#independent-events).
@@ -322,9 +338,10 @@ writes, updater experiments or guessed clients belong in this plan.
 
 These are proposals for **stock 3101 only, with no flashing or calibration
 writes**. Obtain [separate approval](#approval-for-later-phases) for each
-observation, lens, range and method. Once the first-generation 17 mm
-f/1.8 passes, assess the Panasonic Lumix G 14 mm f/2.5 II (H-H014A)
-for the second BIN slot using the compatibility comparison below. Then
+observation, lens, range and method. Review the Panasonic Lumix G 14 mm
+f/2.5 II (H-H014A) first for the diagnostic trials above. Assess it
+for the second BIN slot only after the first-generation 17 mm f/1.8
+passes its own physical checks. Then
 assess the M.Zuiko Digital 25 mm f/1.8 for SD (**SNAP TEST**). Each
 needs its own camera calibration. The [owner's plan](../../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera)
 allows the 25 mm to replace the Lumix if testing reveals problems.
@@ -363,10 +380,10 @@ isolated and closed before a separate phase 3 review.
    timing uncertainty. This decides whether the observer can be considered
    for timing in phase 4. A reply alone cannot qualify it.
 3. **Optional Panasonic Lumix G 14 mm f/2.5 II (H-H014A) pulse trial.** Follow the
-   [lens order](../PHASE0-PLAN.md#l--other-lenses) and obtain separate
+   [at-rest checklist](PHASE3-AT-REST-QUERIES.md) and obtain separate
    owner approval under [phase 3](#phase-3--characterize-the-stock-queries-separately).
    Compare D1/AD with a no-query control on the identified Lumix and
-   with a separate 17 mm session. [SF-007](../SF-007.md#pulse-counts-in-a-reused-buffer)
+   later with a separately approved 17 mm session. [SF-007](../SF-007.md#pulse-counts-in-a-reused-buffer)
    shows that the emulated PEN-F parser can report an old pulse count.
    Whether the Lumix supports this path, returns a fresh sample or
    moves during the query is unknown. Stop on movement or uncertainty.

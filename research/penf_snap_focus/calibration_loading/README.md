@@ -78,6 +78,14 @@ Four identical synthetic samples at 1200 pulses give
 The model applies `max(1, min(requested, stored))` when using a mounted
 row. The file and the mounted row preserve the measured zero.
 
+**Native reader requirement.** Any future native SD reader must accept
+stored tolerance 0 on an otherwise valid present row and apply the same
+one-pulse floor, `max(1, min(requested, stored))`, after validating both
+limits. Use the stored limit for an omitted request. Never apply the
+floor to an absent slot or use it to repair an invalid row. The
+[native controller check](../../penf_snap_integration/CONTROLLER.md#native-sd-reader)
+remains open.
+
 4. Only after separate approval and qualification of the loader, copy the
    reviewed file on the computer to `SNAP/FOCUS.DAT` under the card root.
    **SNAP TEST** marks experimental SD selection. Usable SD replaces the

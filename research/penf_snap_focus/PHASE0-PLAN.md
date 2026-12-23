@@ -2,7 +2,10 @@
 
 **Draft for the owner · Olympus PEN-F E122 · Stock 3.1 build 3101 only**
 
-Start with **one manual reference at 1 m and six independent test shots**
+The owner scheduled [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md)
+before phases 0 and 1. Review the exit checks before starting this
+disconnected series. For phase 0, start with **one manual reference
+at 1 m and six independent test shots**
 on the first-generation M.Zuiko Digital 17 mm f/1.8. Review them before
 moving the tripod. [SF-012](SF-012.md) ends phase 0 after the manual
 series and photo review. The later rows below describe separate decisions
@@ -25,7 +28,7 @@ never authorizes the next row.
 | [L](#l--other-lenses) · Later stock comparisons | Separate approval per lens and series, after 17 mm acceptance | None for ordinary photos |
 | [A3 compatibility](#what-would-establish-a3-compatibility) · Phases 2–4 | Blocked. New explicit approval at each access, query and motion decision | No access authorized |
 
-Read-only observation here means the owner uses ordinary controls and
+For phases 0 and 1, read-only observation means the owner uses ordinary controls and
 reviews visible results. Photos write to an ordinary photo card. Stock
 settings can persist. If the owner wants no setting changes, skip any
 case that requires one. No camera cable, remote, Wi-Fi, debug card,
@@ -321,7 +324,9 @@ and MF assist changes remain [future physical checks](RENDERING.md#open-physical
 
 ## L · Other lenses
 
-Follow the [owner's order](../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera).
+These rows cover [lens acceptance](../../ROADMAP.md#additional-lenses-after-the-17-mm-passes-on-camera).
+The separate [diagnostic proposals](physical/TEST-PLAN.md) start with
+the Lumix. No result or permission transfers to the 17 mm.
 The manual 17 mm series alone cannot clear this gate. After physical
 acceptance of the first-generation 17 mm, review one lens at a time.
 The default BIN pairs the 17 mm with the Lumix after independent
@@ -352,14 +357,14 @@ successful AF shot cannot demonstrate A3 acceptance.
 qualified observer, safe range or verified emergency stop here. Require
 **explicit owner approval at that moment** for any USB connection,
 diagnostic access by any route, each query and each lens motion trial.
-Even a proposed read may move the lens. No standing consent, access
-recipe or commands are provided. Follow the [separate phase gates](physical/TEST-PLAN.md#approval-for-later-phases).
+Even a proposed read may move the lens. The [checklists](physical/TEST-PLAN.md)
+grant no standing consent. Follow the [separate phase gates](physical/TEST-PLAN.md#approval-for-later-phases).
 
 | Decision | Required evidence before considering the next review |
 | --- | --- |
 | Phase 2 · Connection alone | Reviewed isolation and exit plan, verified session identity, clean teardown and normal return. No commands. An unverified exit blocks further access. |
 | Phase 3 · Stationary observations | For each proposed query compare against no query with independent motion observation. Record delivery, freshness, timing and uncertainty. Any movement or ambiguous result blocks its use as a stationary observer. |
-| Phase 4 · Absolute motion | Separate approval per lens and range, qualified observer, verified limits, abort and recovery plan. Review the 17 mm first. No approval follows from phases 2 or 3. |
+| Phase 4 · Absolute motion | Separate approval per lens and range, qualified observer, verified limits, abort and recovery plan. Review the [Lumix proposal](physical/PHASE4-LUMIX-FIRST-MOVES.md) first. No approval follows from phases 2 or 3. |
 
 **Lumix comparison.** At the same independently cleared finite target,
 compare matched approaches from both sides in separate 17 mm and 14 mm

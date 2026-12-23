@@ -185,7 +185,11 @@ The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
 The [current manifest](integration-r50.json) records the exact source
-revisions by hash. [Round 52](ROUND-52.md) covers SD profile generation,
+revisions by hash. [Round 55](ROUND-55.md) adds a two-key regression
+and separates the physical approval gates. [Round 54](ROUND-54.md)
+covers zero-deviation SD rows and verified engine protection.
+[Round 53](ROUND-53.md) checks GNU module regeneration and the two-lens
+BIN plan. [Round 52](ROUND-52.md) covers SD profile generation,
 BIN table previews and space for one to four lenses.
 [Round 51](ROUND-51.md) checks distance logs and compares the lock
 oracle with 158 saved cases. [Round 50](ROUND-50.md) checks distance labels and
@@ -264,5 +268,6 @@ switch mapping, a stop tied to the actual motor request, optics at each
 preset, lens limits, timing, real storage, rendering and AF behaviour
 on a body remain unresolved. The [first target](variants/README.md)
 preserves stock COLOR. No combined HSL variant is planned. The
-[physical plan](../penf_snap_focus/physical/TEST-PLAN.md) starts with
-manual reference photos on stock firmware. Later phases need separate approval.
+[physical plan](../penf_snap_focus/physical/TEST-PLAN.md) schedules
+[phase 2](../penf_snap_focus/physical/PHASE2-SHELL-OPEN-CLOSE.md) before
+manual reference photos and controls. Each action needs separate approval.

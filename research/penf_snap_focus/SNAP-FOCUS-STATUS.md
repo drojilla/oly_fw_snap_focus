@@ -21,7 +21,14 @@ use placeholders for stock adapters and, in SD option A, the profile parser.
 Actual sizes, section residency, RAM, stack, camera bindings and restoration
 still need review.
 
-**The first physical check needs the camera.** [Phase 0](physical/TEST-PLAN.md)
+**The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
+Review an isolated, command-free opening and verified closure with the
+Lumix 14 mm II before phases 0 and 1. The [queries](physical/PHASE3-AT-REST-QUERIES.md)
+and [proposed movements](physical/PHASE4-LUMIX-FIRST-MOVES.md) need
+separate review and approval for each action. No result transfers to
+the 17 mm.
+
+[Phase 0](physical/TEST-PLAN.md#phase-0--make-a-manual-reference-series)
 uses ordinary stock photography on PEN-F E122 3.1 build 3101 with the
 first-generation M.Zuiko Digital 17 mm f/1.8. Start at 1 m with a magnified
 manual reference and three independent approaches from each side. Use the

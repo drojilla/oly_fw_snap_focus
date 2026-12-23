@@ -17,7 +17,8 @@ calibration storage is in scope.
 [The first Snap target](variants/README.md) uses stock COLOR. HSL remains
 a regression reference for SF-017. No combined variant is planned.
 The [physical test plan](../penf_snap_focus/physical/TEST-PLAN.md) starts
-with manual reference photos and [printable A4 charts](../penf_snap_focus/physical/focus_chart.py).
+with [phase 2](../penf_snap_focus/physical/PHASE2-SHELL-OPEN-CLOSE.md)
+before the manual series with [printable A4 charts](../penf_snap_focus/physical/focus_chart.py).
 No preset has physical acceptance.
 
 **Related evidence and open integration work**
@@ -26,6 +27,7 @@ No preset has physical acceptance.
 - Trace the [stock Live View refresh](../penf_snap_focus/RENDERING.md) from the SF-015 display state through queue delivery and physical paint.
 - [Storage evidence](../penf_snap_focus/STORAGE.md) is separate from SF-016. The virtual preference still has no firmware binding.
 - [Calibration staging](../penf_snap_focus/calibration_loading/README.md) needs a qualified worker and measured adapter sizes. A qualified SD record wins for the matching lens only.
+- [ ] Verify the [native controller's SD input](CONTROLLER.md#native-sd-reader) against the [round 54 zero-deviation case](ROUND-54.md#stored-and-effective-tolerance). A future native reader must preserve stored tolerance 0 on a present row and apply `max(1, min(requested, stored))` before use.
 - [Code space](code_space/README.md) keeps the inline controller and built-in 17 mm table. [Round forty-two](#round-forty-two-digest-changes) selects SD option A for sizing. Actual adapters and staging remain unqualified.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
@@ -59,6 +61,14 @@ missing, the runner still verifies the 148 frame records from 14 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Recent checks
+
+- [Round 55](ROUND-55.md) adds a regression for two keys pressed in different modes and records the Lumix procedures for owner review.
+- [Round 54](ROUND-54.md) covers stored zero deviations and protection of the verified GNU engine.
+- [Round 53](ROUND-53.md) compares GNU builds and checks the two-lens layout.
+- [Round 52](ROUND-52.md) checks SD profile generation and BIN table sizes.
+- [Round 51](ROUND-51.md) checks distance logs, manifest selection and the lock oracle.
 
 ## Round forty-five digest changes
 

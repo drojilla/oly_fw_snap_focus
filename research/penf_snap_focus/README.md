@@ -29,9 +29,18 @@ checks lock handling and recovery in the simulation.
 - [Per-lens calibration storage, SD loading and promotion](calibration_loading/README.md)
 - [Snap on stock 3101, component scope and physical acceptance](../penf_snap_integration/variants/README.md)
 - [Stock 3101 code space, controller sizing and English text budget](../penf_snap_integration/code_space/README.md)
-- [Physical test plan](physical/TEST-PLAN.md) · [Printable A4 charts](physical/focus_chart.py) · [Reading the results](physical/READING-RESULTS.md)
-- [Phase 0 observation plan and separate owner approvals](PHASE0-PLAN.md)
+- [Physical test index](physical/README.md) · [Test plan](physical/TEST-PLAN.md) · [Printable A4 charts](physical/focus_chart.py) · [Reading the results](physical/READING-RESULTS.md)
+- [Phase 2 · Open and close first](physical/PHASE2-SHELL-OPEN-CLOSE.md) · [Phase 0 observation plan and separate owner approvals](PHASE0-PLAN.md)
+- [Phase 3 · Queries at rest](physical/PHASE3-AT-REST-QUERIES.md) · [Phase 4 · Proposed Lumix movements](physical/PHASE4-LUMIX-FIRST-MOVES.md) · [Private session log](physical/SESSION-LOG-TEMPLATE.md)
 - [Third-party camera reports and stock 3101 cross-checks](EXTERNAL-EVIDENCE.md)
+
+## Recent checks
+
+- [Round 55](../penf_snap_integration/ROUND-55.md) covers the physical checklists, mixed-mode lock regression and native SD requirements.
+- [Round 54](../penf_snap_integration/ROUND-54.md) checks zero-deviation SD rows and protects the verified engine.
+- [Round 53](../penf_snap_integration/ROUND-53.md) checks GNU module regeneration and the two-lens BIN budget.
+- [Round 52](../penf_snap_integration/ROUND-52.md) covers SD generation and BIN table previews.
+- [Round 51](../penf_snap_integration/ROUND-51.md) checks distance logs and 158 saved lock cases.
 
 ## Reproduce the published checks
 
