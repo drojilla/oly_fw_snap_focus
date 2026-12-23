@@ -16,8 +16,14 @@ def sd_tables(table):
     empty = replace(sd, rows=())
     filtered = replace(sd, rows=tuple(row for row in sd.rows if row.preset_mm in (300, 500)))
     single = replace(sd, rows=(*filtered.rows, next(row for row in sd.rows if row.preset_mm == 2000)))
+    near, _, usable = single.rows
+    wrong = replace(sd, rows=(replace(usable, lens_id=partial.lens_id),))
+    bad_pulse = replace(sd, rows=(usable, replace(near, nominal_pulse=65536)))
+    duplicate = replace(sd, rows=(near, near, usable))
     return {"sd": (*table, sd), "empty-sd": (builtin, empty), "filtered-sd": (filtered, builtin),
-            "empty-only": (empty,), "filtered-only": (filtered,), "single-sd": (builtin, single)}
+            "empty-only": (empty,), "filtered-only": (filtered,), "single-sd": (builtin, single),
+            "wrong-id-sd": (builtin, wrong), "bad-pulse-sd": (bad_pulse, builtin),
+            "duplicate-sd": (builtin, duplicate)}
 
 
 def check_adapters(body, session):

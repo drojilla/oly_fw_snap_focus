@@ -124,17 +124,23 @@ prototypes. A usable built-in table keeps all its rows and the plain
 **SNAP** label. [Round forty](PLAN.md#round-forty-digest-changes) clears
 ordinary notices when the lens changes while Snap is inactive. A change
 during Focusing or Ready interrupts the attempt and shows Unavailable.
-The current Git blob is `4b91d46022e714d2e82af1cd66c761e34aad0766`.
+[Round forty-one](PLAN.md#round-forty-one-digest-changes) extends this
+to Focus error, Timed out and Out of tolerance and isolates manual
+notices from replay. Both pages model a missing input ID separately
+from missing safety readings. A damaged SD record blocks both sources
+for the affected lens.
+The current Git blob is `ed0709b24d7a0efef5a30b57dce2a2948d00d008`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`deb88762fcfd5d6b06718cf4312210103ee89d9f52a1f23c9ffaf16a1158de1a`.
+`dcd8f604ca5de1e30bac459e39e378b4590bf19c7b5d685d8332a3e818e5b5be`.
 No Git object lookup or network access is required.
 
 Check the 62 embedded frames with
 `python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus`.
 Append `--update` only when intentionally regenerating the fixture.
-In both pages, **Fn1 · Dismiss notice** returns to Off without starting
-a request. The generator replaces the replay and adds the lock controls.
+In both pages, Fn1 dismisses an ordinary notice without starting a
+request. An input fault needs a fresh check. The generator replaces
+the replay and adds the lock controls.
 Firmware rendering and physical lens behavior remain unverified.
 
 If the default page is absent, `verify.py` checks the controller, routing,
@@ -157,11 +163,11 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 253 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 254 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,114 histories and 54,854 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,139 histories and 55,085 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and

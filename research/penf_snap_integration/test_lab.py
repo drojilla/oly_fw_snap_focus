@@ -181,6 +181,12 @@ assert.deepEqual([state, selected, stripOpen, pending], ['Off', 2, false, null])
 assert(!strip.hidden && choices.every(c => c.attributes['aria-disabled'] && !c.attributes['aria-current']));
 byId('fn1').click();
 assert.equal(byId('status').textContent,'Lens not supported');
+byId('lens').onchange({target:{value:'17damaged'}});
+byId('fn1').click();
+assert.equal(byId('status').textContent,'Lens not supported');
+assert.deepEqual([lens.presets.size, active(), pending], [0, false, null]);
+assert(byId('menuSource').hidden && byId('stripSource').hidden);
+assert([...choices, ...menuEntries].every(row => row.attributes['aria-disabled']));
 for (const value of ['17empty', '17filtered']) {
   byId('lens').onchange({target:{value}});
   assert.equal(state,'Off');
@@ -195,6 +201,27 @@ for (const value of ['17empty', '17filtered']) {
 byId('lens').onchange({target:{value:'17'}});
 assert.equal(state, 'Off');
 assert.equal(byId('status').textContent, '');
+for (const id of ['missingSafety', 'pendingLens']) {
+  byId(id).checked = true;
+  byId(id).onchange();
+  byId('fn1').click();
+  assert.equal(state, 'Unavailable');
+  byId('lens').onchange({target:{value:'partial'}});
+  assert.equal(state, 'Off');
+  byId('sampleId').click();
+  byId('lens').onchange({target:{value:'17'}});
+  byId('fn1').click();
+  assert.deepEqual([state, notice, pending], ['Unavailable', 'Missing input ID', null]);
+  assert(byId('sampleId').disabled && byId('fn1').disabled && byId('fn2').disabled);
+  byId(id).checked = false;
+  byId(id).onchange();
+  assert.equal(state, 'Unavailable');
+  byId('sampleId').click();
+  assert.equal(state, 'Off');
+  byId('fn1').click();
+  assert.equal(state, 'Focusing');
+  byId('fn1').click();
+}
 byId('missingSafety').checked = true;
 byId('missingSafety').onchange();
 assert.equal(state, 'Off');

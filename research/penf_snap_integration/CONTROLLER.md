@@ -360,11 +360,14 @@ An adapter must supply a verified identity and travel range. Their
 remains open. The lab injects symbolic identities only.
 
 At each mount [mount_profile](../penf_snap_focus/snap_focus_calibration.py)
-checks SD first for the exact identity. It drops mismatched, invalid,
-duplicate and below-minimum rows. Infinity needs its own row. An empty
-result leaves BIN eligible under the same checks. Even one usable SD row
-selects SD alone. No other source may fill a gap. Ambiguous candidates
-within a source under review, an invalid minimum or an unknown source
+checks SD first for the exact identity. A mismatched identity, invalid
+row or duplicate distance anywhere in the matching SD record disables
+both sources for that lens. Only a structurally valid record can lose
+rows to the minimum distance filter. Infinity needs its own row. An
+empty record or one entirely below minimum leaves BIN eligible. Even
+one usable SD row selects SD alone. No other source may fill a gap.
+Ambiguous candidates within a source under review, an invalid minimum
+or an unknown source
 fail closed. If neither profile supplies a row, the source is absent and
 the mask is zero. The [partial fixture](workflow.py)
 is synthetic only. Its minimum of 1 m excludes 0.3 and 0.5 m, and it

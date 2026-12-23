@@ -55,14 +55,22 @@ preview. The next Fn1 press starts a fresh attempt. This simulates a
 new sample, verified drain and manual clearance. If focus work was
 already pending, the model also requires confirmation that it ended.
 
+To try a missing input ID, choose **Send sample without ID**. The
+**Unavailable** warning survives a lens change. Fn1 and Fn2 stay
+disabled. Clear **Missing safety sample** and any pending lens work,
+then select **Check sample and MF switch**. The preview simulates
+a fresh check and returns to Off. Press Fn1 to start again.
+
 **Check the profile.** A validated card profile with at least one usable
 distance replaces the entire built-in table for that lens. **SNAP TEST**
 on LCD and EVF and **TEST** in AF/MF and the strip identify the SD source.
 Missing card distances stay grey. If the card record is empty or all its
-distances are filtered out, Snap uses the built-in profile and shows
+distances fall below the lens minimum, Snap uses the built-in profile and shows
 **SNAP** without TEST. If neither source has a usable distance, Fn1 shows
 **Lens not supported**. Switching to a supported lens clears that notice
-and leaves Snap off.
+and leaves Snap off. **A damaged SD profile disables Snap for that lens
+until you fix or remove the profile.** Fn1 shows **Lens not supported**
+even when the lens has a built-in profile.
 
 Setup, AF/MF, Fn2 and restart never adopt or save a grey distance.
 Changing the setup distance to a grey entry stops
@@ -84,7 +92,8 @@ choose **M.Zuiko Digital 17 mm f/1.8 · SD test profile** and press Fn1.
 Look for **SNAP TEST** and seven simulated positions. Turn Snap off,
 choose **17 mm · empty SD** or **17 mm · SD below minimum** and press
 Fn1 again. All seven built-in positions are available under **SNAP**.
-No card is read.
+Turn Snap off and choose **17 mm · damaged SD**. All seven positions
+are grey. The preview uses synthetic profiles and reads no card.
 
 **Try the lens selector.** The first-generation 17 mm f/1.8 has seven
 [simulated rows](nominal-presets.json). No distance has passed optical
@@ -225,6 +234,9 @@ mode. Release it and press again to retry.
   or waking the camera does not bring Ready back.
 - Movement clears Ready. Taking manual control, an uncertain clutch position
   or losing the lens stops Snap. Check the lens before starting again.
+- Changing lenses during **Focus error**, **Timed out** or **Out of tolerance**
+  ends the selection. The controller preview shows **Unavailable** and
+  **Lens changed**. Manual notices stay hidden during replay.
 - Switching between screen and viewfinder alone keeps Ready while Snap can
   still confirm focus and lens identity.
 

@@ -75,7 +75,8 @@ class LockSequences(unittest.TestCase):
 
     def test_lock_services_follow_fn1_after_sd_filtering(self):
         tables = sd_tables(synthetic_lenses())
-        for lens in ("empty-sd", "filtered-sd", "single-sd", "empty-only", "filtered-only"):
+        for lens in ("empty-sd", "filtered-sd", "single-sd", "empty-only", "filtered-only",
+                     "wrong-id-sd", "bad-pulse-sd", "duplicate-sd"):
             b, s = pair = next(fixtures(False))[1]
             b.assigned = s.assigned = True
             b.attach(SUPPORTED, tables[lens], input_sequence=3)
@@ -84,7 +85,7 @@ class LockSequences(unittest.TestCase):
             clear(pair, 4)
             for seq, phase in ((5, "down"), (6, "up")):
                 self.assertTrue(send(pair, "CUSTOM_KEY", seq, 5, phase, profiles=None))
-            status = "unsupported" if lens in ("empty-only", "filtered-only") else "pending"
+            status = "pending" if lens in ("empty-sd", "filtered-sd", "single-sd") else "unsupported"
             for route in ("hold", "toggle", "afl", "split"):
                 with self.subTest(lens=lens, route=route):
                     branch, model = deepcopy(pair), Oracle(status, True, 6)

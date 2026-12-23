@@ -11,9 +11,30 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round forty-one
+
+The [current replay](coverage.json) covers 5,139 histories and 55,085
+events per path. All five paths agree. Each host receives 519,039
+follow-up inputs. GNU executed 8,892 distinct state and event pairs.
+
+The [generator](histories.py) adds 21 cases for three damaged SD
+records across all seven distances. A wrong identity, a pulse of 65,536
+or a duplicate distance makes the entire record ineligible. All three
+have a complete BIN table. The expected ATTACH mask and SD flag are
+both zero. Every Fn1 attempt stays unsupported. The extra remount
+after SD reaches Ready also stays unsupported after a stale callback.
+Three more histories remount during a transfer error, timeout or
+out-of-tolerance result. Each ends in Unavailable.
+
+The [host comparison](../CONTRACT-ORACLE.md#round-forty-one) checks 95
+histories and 1,656 inputs on the GNU body and logical session, including
+idle remounts with and without a valid sample ID. The host resolves the
+input fault and the profile. The controller receives the resulting
+observations and mask through its unchanged ABI.
+
 ## Round thirty-nine
 
-The [current replay](coverage.json) covers 5,114 histories and 54,854
+The previous replay covered 5,114 histories and 54,854
 events per path. All five paths agree. Each host also receives 516,514
 follow-up inputs. GNU executed 8,878 distinct state and event pairs.
 

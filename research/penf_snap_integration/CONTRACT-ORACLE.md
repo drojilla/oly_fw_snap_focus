@@ -1,11 +1,34 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **76,805 histories and 326,033 steps per adapter**. The oracle derives
+in **76,818 histories and 326,224 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round forty-one
+
+The [SD comparison](test_contract_oracle.py) adds nine histories and
+141 steps. Each remount occurs with AEL held, starting from Off,
+Pending or Ready. One record contains a single row for another lens.
+The other two contain a usable 2 m row alongside an
+out-of-range pulse or a duplicate below the minimum. The contract and
+[button oracle](button_oracle.py) distinguish a damaged record (`None`)
+from a valid empty set (`()`). Only the latter permits BIN fallback.
+Both adapters report an absent source, seven grey entries and **Lens
+not supported** after Fn1. The [lock checks](test_lock_sequences.py)
+exercise hold, toggle, AFL and split assignments on all eight fixtures.
+
+Four idle remounts add 50 steps. A numbered sample with missing
+coverage invalidates clearance. A lens change clears the ordinary Fn1
+refusal. A sample with no input ID latches a fault under C4. Remount,
+Fn1 and a new sample leave **Unavailable** visible until fresh manual
+clearance. Message 2 adds an independent focus recovery requirement
+in both cases. Two short checks outside the generated totals repeat
+the unnumbered sample with complete readings. The four short lens
+checks now cover 35 steps per adapter. The [native replay](readiness/PLAN.md#round-forty-one)
+also checks the generated histories on the raw body.
 
 ## Round forty
 
@@ -569,7 +592,7 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 253 tests, including all 21 oracle tests, and skips the GNU
+discovers 254 tests, including all 21 oracle tests, and skips the GNU
 readiness comparison offline. The model checks 661 scenarios, 9,002 events,
 146 frames and 292 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.

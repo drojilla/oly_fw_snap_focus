@@ -419,12 +419,16 @@ class ButtonHistories(unittest.TestCase):
                 self.assertEqual((b.status, b.assigned, b.store.record), (expected, True, b""))
                 self.assertFalse(b.trace.oracle.attempt or s.controller._target)
 
-    def test_fn1_uses_bin_only_when_no_sd_rows_survive(self):
+    def test_fn1_uses_bin_only_for_valid_empty_sd_selections(self):
         builtin = LensProfile("L", tuple(replace(row, lens_id="L") for row in PROFILES))
         short = builtin.rows[:2]
-        for rows, usable in (((), ()), (short, ()), ((*short, builtin.rows[3]), (2000,))):
+        good = builtin.rows[3]
+        for rows, usable in (((), ()), (short, ()), ((*short, good), (2000,)),
+                             ((replace(good, lens_id="other"),), None),
+                             ((replace(short[0], nominal_pulse=-1), good), None),
+                             ((good, good), None)):
             for has_bin in (True, False):
-                with self.subTest(rows=len(rows), builtin=has_bin):
+                with self.subTest(rows=rows, builtin=has_bin):
                     sd = LensProfile("L", rows, 1000 if rows else None, source="SD")
                     table = (builtin, sd) if has_bin else (sd,)
                     b, s = pair = Body(assigned=True), SnapFocusSession("S-AF", assigned=True)
@@ -444,7 +448,7 @@ class ButtonHistories(unittest.TestCase):
                     model.clock, model.cleared = 3, True
                     self.deliver(pair, model, FN, 4, 4, "down")
                     self.deliver(pair, model, FN, 5, 4, "up")
-                    expected = "Focusing" if usable or has_bin else "Lens not supported"
+                    expected = "Focusing" if model.available else "Lens not supported"
                     label = "SNAP TEST 2.0 m" if usable else "SNAP 2.0 m"
                     for view in (b.display(), s.display(b.trace.now)):
                         self.assertEqual((view.label, view.status, view.confirmed), (label, expected, False))

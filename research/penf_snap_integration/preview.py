@@ -12,9 +12,9 @@ from snap_focus_calibration import PRESETS_MM
 from snap_focus_notices import NOTICES
 from snap_focus_ui import display_snap
 
-REVISION = "blob 4b91d46022e714d2e82af1cd66c761e34aad0766"
+REVISION = "blob ed0709b24d7a0efef5a30b57dce2a2948d00d008"
 SOURCE = "docs/focus/pen-f/prototype/index.html"
-UI_HASH = "deb88762fcfd5d6b06718cf4312210103ee89d9f52a1f23c9ffaf16a1158de1a"
+UI_HASH = "dcd8f604ca5de1e30bac459e39e378b4590bf19c7b5d685d8332a3e818e5b5be"
 
 
 class MissingUI(ValueError):

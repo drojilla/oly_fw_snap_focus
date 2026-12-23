@@ -17,7 +17,7 @@ discovers 309 tests across 22 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips their subdirectories and each suite uses the filename
 `test_evidence.py`. CI runs all nine suites in separate named steps
-(82 tests counting each suite once). The `physical` step runs five
+(83 tests counting each suite once). The `physical` step runs five
 [printable chart tests](../../research/penf_snap_focus/physical/test_focus_chart.py)
 without a printer or camera.
 
@@ -29,7 +29,7 @@ without a printer or camera.
 | `clutch_source` | 10 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) |
 | `coexistence_stock` | 11 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
 | `afl_assignments` | 14 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [English notices across 34 stock menu IDs](../../research/penf_snap_integration/afl_assignments/NOTICE.md#stock-inventory) |
-| `calibration_loading` | 13 | [Per-lens calibration loading and absent rows](../../research/penf_snap_focus/calibration_loading/README.md) |
+| `calibration_loading` | 14 | [Per-lens calibration loading, absent rows and damaged profiles](../../research/penf_snap_focus/calibration_loading/README.md) |
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
 | `code_space` | 9 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [English notice sizes and TEST coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) |
 
@@ -69,9 +69,9 @@ The [input sweep](../../research/penf_snap_integration/PLAN.md#round-twenty-four
 adds 101 paired host steps after each readiness history, including both
 dials inside and outside setup and a complete movie press and release.
 
-The integration step requires the pinned UI page and discovers 253 tests.
+The integration step requires the pinned UI page and discovers 254 tests.
 It runs all 21 [contract tests](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
-once, including 76,805 synthetic histories and 326,033 steps per adapter.
+once, including 76,818 synthetic histories and 326,224 steps per adapter.
 Use `python3 -B tools/ci_offline.py contract_oracle` to run them separately.
 The [Movie assignment tests](../../research/penf_snap_integration/PLAN.md#round-twenty-six-digest-changes)
 check the shared AEL level, exposure requests, focus warnings, recovery
@@ -90,7 +90,7 @@ checks lens changes, the Fn2 strip and the AF/MF distance row.
 [Round thirty-four](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-four)
 checks editors after a clock failure and navigation across all 128 masks.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
-checks 5,114 histories on four Python paths. CI skips only its GNU test.
+checks 5,139 histories on four Python paths. CI skips only its GNU test.
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
 with both pinned inputs to include the fifth path.
 The integration replay covers 661 scenarios and 9,002 events.
@@ -115,6 +115,9 @@ checks that both pages clear an idle notice on a lens change and warn
 when the change interrupts Focusing or Ready. Both adapters retain an
 input fault across remount. The assignment suite compares the lock
 diagram and its accessible description with the English catalogue.
+[Round forty-one](../../research/penf_snap_integration/PLAN.md#round-forty-one-digest-changes)
+checks damaged SD profiles, lens changes after failed focus attempts,
+manual notices during replay and unnumbered safety samples on remount.
 The [lock rules](../../research/penf_snap_integration/USER-GUIDE.md) run
 in the simulation. Physical validation remains open.
 The [tooling tests](../../tests/test_ci_offline.py) compare the workflow

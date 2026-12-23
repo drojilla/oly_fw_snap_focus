@@ -118,7 +118,8 @@ class Contract:
         """Only an interrupted live selection leaves a new ordinary notice."""
         self.close()
         self.reason = None
-        self.available = (sd or available) if mounted else ()
+        # A damaged record (None) vetoes BIN. A valid empty set permits it.
+        self.available = (sd or available) if mounted and sd is not None else ()
         self.source = ("SD" if sd else "BIN") if self.available else None
         self.notice = self.fault or self.state != "off"
         self.levels = 12

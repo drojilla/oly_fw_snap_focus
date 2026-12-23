@@ -40,7 +40,9 @@ clearance unless a refusal is already shown. When idle, an empty or
 uncovered observation, a pre-mount reading or a reading during a mode
 transition needs a fresh drained sample on the settled mount, then a
 new manual clearance. Any earlier focus conflict still needs independent
-reconciliation. Release with 427 = 2,
+reconciliation. If the safety input has no sequence ID, keep **Unavailable**
+across a lens change and a clean sample. Clear the fault only after any
+pending work has ended and a fresh MF check succeeds. Release with 427 = 2,
 real observation and physical exclusion remain open. See the
 [current input contract](../../../research/penf_snap_integration/CONTROLLER.md#touch-shutter-and-focus-bracketing).
 
@@ -110,14 +112,17 @@ Confirming the displayed 2 m in either editor preserves the original
 record, including after moving the cursor away and back. Never substitute
 a nearby distance.
 
-Select a [profile for the mounted lens](../../../research/penf_snap_focus/calibration_loading/README.md#3-hybrid-staging-and-promotion)
-after filtering its rows. A validated SD record with at least one usable
+Validate every row of the [profile for the mounted lens](../../../research/penf_snap_focus/calibration_loading/README.md#3-hybrid-staging-and-promotion)
+before filtering by minimum distance. A valid SD record with at least one usable
 row replaces the entire BIN profile for that identity. Leave its gaps
 grey. Show **SNAP TEST** on LCD and EVF and **TEST** in AF/MF and the strip.
-An empty SD record or one with every row filtered out leaves the built-in
-profile in use. Show **SNAP** and clear both TEST marks. If neither source
+If a valid SD record is empty or entirely below the minimum, use the
+built-in profile. Show **SNAP** and clear both TEST marks. If neither source
 offers a usable row, Fn1 shows **Lens not supported**. Mounting a supported
-lens clears that notice and leaves Snap off.
+lens clears that notice and leaves Snap off. A damaged SD profile disables
+Snap for that lens until fixed or removed. Even one malformed row blocks
+BIN fallback. Grey all seven distances, clear TEST and show **Lens not
+supported** on Fn1.
 Re-evaluate on every source change. All Snap messages are English,
 independent of the stock language. All 34 [surveyed font indexes](../../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22)
 cover the characters of the tag with a space. Physical rendering
@@ -222,9 +227,11 @@ allow it. A full press in this design never enables Snap.
   destination mode, including video. Require fresh clearance before restarting.
 - Preserve the [controller's interruption and lock rules](../../../research/penf_snap_focus/SF-011.md#interaction-and-states).
   Fn1 dismisses an ordinary **Unavailable** notice. Release Fn1 and press
-  again for a new attempt. A lens change clears an idle notice and leaves
-  Snap off. During **Focusing** or **Ready** it interrupts the attempt
-  and shows **Unavailable**. [Fn2 in the lab](../../../research/penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
+  again for a new attempt. A lens change clears an ordinary idle notice and
+  leaves Snap off. During **Focusing**, **Ready**, **Focus error**, **Timed out**
+  or **Out of tolerance**, it ends the selection and shows **Unavailable**
+  with **Lens changed**. Replay hides manual notices until the user returns
+  to the controls. [Fn2 in the lab](../../../research/penf_snap_integration/CONTROLLER.md#fn1-and-fn2-as-snap-shortcuts)
   cycles the distance while inactive and keeps the notice. An input fault
   needs [separate recovery](../../../research/penf_snap_integration/USER-GUIDE.md#back-to-normal).
 

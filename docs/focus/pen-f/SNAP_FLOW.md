@@ -64,6 +64,11 @@ This also works if the first sample arrived before mounting the lens.
 After a conflict the preview assumes separate confirmation that the
 competing work has ended. The desktop examples otherwise start cleared.
 
+Try **Send sample without ID** while Off. Changing lenses leaves
+**Unavailable** on screen and the Snap shortcuts disabled. Clear
+**Missing safety sample** and any pending lens work, then choose
+**Check sample and MF switch**. The preview returns to Off.
+
 ## Grey presets
 
 The strip greys out distances below the lens's minimum focus distance or
@@ -101,6 +106,11 @@ usable distance for the mounted lens, Fn1 shows **Lens not supported**
 and leaves Snap off.
 Press **Fn1** to dismiss this notice. Fitting a supported lens also
 clears it. Snap stays off until you start it again.
+
+With **17 mm · damaged SD**, a duplicate 0.3 m entry invalidates the
+profile even though both copies fall below the minimum. All distances
+stay grey and Fn1 shows **Lens not supported**. Fix or remove that
+profile to use Snap with this lens again.
 
 - **17 mm f/1.8** comes first. All seven nominal rows are simulated.
   Select **Synthetic test lens** to grey out **0.3, 0.5 and 3 m** in both
@@ -172,7 +182,8 @@ for a later stop and a fresh query under the original deadline.
 - **Lens loss, remount or manual takeover** [end the attempt](../../../research/penf_snap_focus/SF-011.md#interaction-and-states).
   An uncertain MF switch does too. Snap restores the previous mode and
   shows **Unavailable**. Even the same lens needs a fresh switch check
-  after remounting.
+  after remounting. In the controller preview a lens change also ends a
+  selection showing **Focus error**, **Timed out** or **Out of tolerance**.
 - **Changing modes** turns Snap off at the [first indication](../../../research/penf_snap_integration/CONTROLLER.md#remount-and-mode-indications).
   The new settings take precedence even if they also use MF. Back in
   photo mode, Snap needs a fresh switch check. Sleep also clears held

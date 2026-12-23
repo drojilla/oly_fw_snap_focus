@@ -372,6 +372,18 @@ class Readiness(unittest.TestCase):
 
     def test_remount_interrupts_selection(self):
         self.assertEqual(replay(SETUP + ("attach",) + PATH), "unavailable")
+        for group, words, mm in protection_histories():
+            if group == "error-remount":
+                with self.subTest(path=words):
+                    expected = {"nack": "transfer_error", "deadline": "timeout", "callback": "out_of_tolerance"}
+                    self.assertEqual(replay(words[:-1]), expected[words[-2]])
+                    self.assertEqual(replay(words), "unavailable")
+
+    def test_bad_sd_disables_every_distance_including_usable_rows(self):
+        for group, words, mm in protection_histories():
+            if group == "sd-qualification" and words[0] in ("wrong-id-sd", "bad-pulse-sd", "duplicate-sd"):
+                with self.subTest(path=words, mm=mm):
+                    self.assertEqual(replay(words, mm=mm), "unsupported")
 
     def test_idle_coverage_loss_and_pending_work_have_different_recovery(self):
         for group, words, mm in protection_histories():
@@ -473,7 +485,7 @@ class Readiness(unittest.TestCase):
                 for want, actual in compare_steps(driver, base, events):
                     self.assertEqual(actual, (want, want))
                     steps += 1
-        self.assertEqual((paths, steps), (82, 1465))
+        self.assertEqual((paths, steps), (95, 1656))
         print(f"GNU body passed {paths} recovery, editor and SD histories and {steps} host inputs.", flush=True)
 
 

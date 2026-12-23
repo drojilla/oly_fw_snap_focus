@@ -539,6 +539,15 @@ def recovery_histories():
             ("sample", stamp, 0, 0), ("sample", 5, 0, 0), "clear", *press("FN1", 14)]
 
     base = "off", True, False
+    # Missing input order latches C4. A numbered coverage gap only
+    # invalidates clearance. Escaped bracket work also needs a witness.
+    for stamp, message in product((None, 5), (0, 2)):
+        cleanup = ["reconcile"] if message else []
+        attempt = press("FN1", 6)
+        yield base, "idle-remount", [
+            ("sample", stamp, 12, message),
+            *(["remount", *attempt] if stamp is None else [*attempt, "remount"]),
+            ("sample", 12, 0, 0), *cleanup, "clear", *press("FN1", 14)]
     for prefix in (["loss", ("sample", 5, 0, 0), "remount"],
                    [("sample", 5, 12, 0)], ["empty"], ["uncovered"],
                    [*press("MOVIE", 5), ("sample", 9, 0, 0), "close"]):
@@ -567,9 +576,13 @@ def editor_histories():
                                       *press("UP", 18), *press("RIGHT", 22), *press("OK", 26)]
 
 
+DAMAGED_SD = ("wrong-id-sd", "bad-pulse-sd", "duplicate-sd")
+
+
 def sd_histories():
     """Keep AEL held across the mount, then test AFL ownership after Fn1."""
-    for state, lens in product(STATES, ("empty-sd", "filtered-sd", "empty-only", "filtered-only", "single-sd")):
+    for state, lens in product(STATES, ("empty-sd", "filtered-sd", "empty-only", "filtered-only",
+                                        "single-sd", *DAMAGED_SD)):
         dismiss = [] if state == "off" else press("FN1", 14)
         yield (state, True, False), "sd-qualification", [
             ("AEL", "down", 5, 5), lens, ("AEL", "up", 6, 5), ("sample", 12, 0, 0),
@@ -936,6 +949,8 @@ def expected(c, event):
         c.lens_change(True, sd=(2000,) if event == "single-sd" else ())
     elif event in ("empty-only", "filtered-only"):
         c.lens_change(True, ())
+    elif event in DAMAGED_SD:
+        c.lens_change(True, sd=None)
     elif event in (*LENS_CHANGES, "gap"):
         available = {"remount": DISTANCES, "partial": (1000, 2000, 5000, None),
                      "gap": (300, 1000), "unknown": (), "loss": ()}
@@ -1041,6 +1056,13 @@ class Differential(unittest.TestCase):
         self.assertEqual(grey[-1]["distance"], 5000)
         fault = replay([("FN1", "down", None, None), "loss", "remount", ("sample", 12, 0, 0), "clear"])
         self.assertTrue(all(row["fault"] and row["unavailable"] for row in fault[:-1]))
+        for message in (0, 2):
+            cleanup = ["reconcile"] if message else []
+            fault = replay([("sample", None, 0, message), "remount", ("sample", 12, 0, 0),
+                            *cleanup, "clear"])
+            self.assertTrue(all(row["fault"] and row["unavailable"] for row in fault[:-1]))
+            self.assertEqual(fault[1]["focus-pending"], bool(message))
+            self.assertTrue(fault[-1]["clear"])
 
     def check_setup_with_release(self, driver):
         """Positive controls, separate from the original double-down histories."""
@@ -1144,8 +1166,9 @@ class Differential(unittest.TestCase):
         self.assertEqual((coverage["unchanged-grey"], coverage["idle-recovery"],
                           coverage["work-recovery"], coverage["lens-notice"]), (24, 5, 4, 1))
         self.assertEqual(coverage["safety-order"], 6)
-        self.assertEqual(coverage["sd-qualification"], 15)
-        self.assertEqual((sum(coverage.values()), steps), (76805, 326033))
+        self.assertEqual(coverage["idle-remount"], 4)
+        self.assertEqual(coverage["sd-qualification"], 24)
+        self.assertEqual((sum(coverage.values()), steps), (76818, 326224))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

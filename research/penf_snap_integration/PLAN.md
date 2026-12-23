@@ -30,7 +30,7 @@ No preset has physical acceptance.
 - The [stock coexistence survey](coexistence_stock/README.md) extends SF-017 to shutter, lock, mode and power transitions. Focus through exposure remains open.
 - Both virtual adapters implement [lock rules R1–R4](CONTROLLER.md#per-key-state-machine). The [independent oracle](lock_oracle.py) checks [ownership, recovery and deadlines](CONTROLLER.md#lock-comparison-coverage) on the host. Physical button assignments, exposure retention, glyph reuse and display delivery remain open.
 - [Input rules C1–C5](CONTROLLER.md#shared-input-clock) define one input clock and one live record per key. The [paired generators](#round-twenty-three-digest-changes) check 112,048 anomalies per adapter.
-- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 76,805 histories per adapter, including [SD qualification](#round-thirty-nine-digest-changes), [deferred distances and grey warnings](#round-thirty-eight-digest-changes), [idle recovery and unchanged distances](#round-thirty-seven-digest-changes), [cold starts, restart and grey setup](#round-thirty-six-digest-changes), [profile selection and shooting conflicts](#round-thirty-five-digest-changes), [withdrawal during editing](#round-thirty-four-digest-changes), [lens changes and grey presets](#round-thirty-three-digest-changes), [setup from Unavailable](#round-thirty-two-digest-changes), [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
+- The [C1–C5 comparison](CONTRACT-ORACLE.md) checks 76,818 histories per adapter, including [damaged SD profiles and idle remounts](#round-forty-one-digest-changes), [SD qualification](#round-thirty-nine-digest-changes), [deferred distances and grey warnings](#round-thirty-eight-digest-changes), [idle recovery and unchanged distances](#round-thirty-seven-digest-changes), [cold starts, restart and grey setup](#round-thirty-six-digest-changes), [profile selection and shooting conflicts](#round-thirty-five-digest-changes), [withdrawal during editing](#round-thirty-four-digest-changes), [lens changes and grey presets](#round-thirty-three-digest-changes), [setup from Unavailable](#round-thirty-two-digest-changes), [Fn2 during Unavailable](#round-thirty-one-digest-changes), [rejected lock presses and reassignment during REC](#round-twenty-nine-digest-changes) and [default REC without a release](#round-twenty-eight-digest-changes).
 - See the [offline CI guide](../../docs/tooling/OFFLINE_CHECKS.md) for the current checks and exclusions.
 
 In `guarded_preferences`, the harness replays 57 events on the synthetic
@@ -43,9 +43,9 @@ and 1,105 native comparisons passed. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`. The current integration record
-comes from the [round forty native run](#round-forty-digest-changes).
+comes from the [round forty-one native run](#round-forty-one-digest-changes).
 
-The [runner](verify.py) discovers 253 local tests. Only the GNU readiness
+The [runner](verify.py) discovers 254 local tests. Only the GNU readiness
 comparison requires `--native` in this suite. The additional saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 The isolated controller replay uses synthetic memory only.
@@ -57,6 +57,111 @@ missing, the runner still verifies the 146 frame records from 14 scenarios.
 It marks LCD/EVF rendering as skipped and gives the reason in the console
 and JSON report. An exact local page supplied with `--source` restores
 the rendering check. An explicit `--browser` requires a page.
+
+## Round forty-one digest changes
+
+**PEN-F E122 stock 3.1 build 3101 at `e3d7ed5`.** The previous
+[mount lookup](../penf_snap_focus/snap_focus_calibration.py) treated a
+row for the wrong lens as an empty SD record and returned BIN. It
+could also select surviving rows from a damaged record. The lookup
+now validates every SD row before excluding distances below the
+minimum. A malformed row disables both sources for this identity.
+The result is `(None, {})`, mask zero and **Lens not supported** on
+Fn1 after clearance. The [file and host tests](../penf_snap_focus/calibration_loading/README.md#3-hybrid-staging-and-promotion)
+cover both input orders and an unaffected second identity. A valid
+empty or entirely below-minimum record still allows BIN. Any usable
+row in a valid SD record selects SD alone.
+
+**Remount and recovery.** An ordered observation with missing coverage
+revokes clearance. A lens change clears an ordinary Fn1 refusal at
+rest. An unnumbered sample instead latches an input fault. The
+[session](../penf_snap_focus/snap_focus_session.py) and raw body keep
+**Unavailable** across remount, Fn1 and a fresh sample. Pending bracket
+work also needs independent reconciliation before the next manual
+clearance. Both [manual pages](../../docs/focus/pen-f/SNAP_FLOW.md#grey-presets)
+let the user send a sample without an ID separately from simulating
+missing readings. Clearing the pending work control simulates the end
+of that job. **Check sample and MF switch** simulates recovery and
+leaves Snap off.
+
+**Displays.** The controller preview used to return to Off when a
+lens changed during **Focus error**, **Timed out** or **Out of tolerance**.
+All three still own the selection. They now show **Unavailable** and
+**Lens changed**. [DOM checks](dom_test.js) exercise each outcome,
+hide both manual lens notices throughout replay and restore the
+original notice on exit. Both prototypes grey all seven distances
+when the SD profile repeats 0.3 m below a 1 m minimum alongside a
+usable 2 m entry. Chromium checked 292 LCD/EVF views at each of 320,
+420 and 820 px. Local checks of both standalone pages at those widths
+and 1,280 px also covered damaged SD, idle remount and fault recovery.
+
+**Comparisons.** The [input oracle](CONTRACT-ORACLE.md#round-forty-one)
+adds 13 histories and 191 steps. Both adapters match all 76,818 histories
+and 326,224 steps each. The paired generators retain 112,048 anomalies
+and 129,760 follow-up releases per adapter. No divergences under C1–C5,
+B4 or R1–R4. The [readiness replay](readiness/PLAN.md#round-forty-one)
+adds 25 histories and 231 events. All five paths agree on 5,139 histories
+and 55,085 events each. GNU executed 8,892 distinct inputs. The host
+supplies the resolved mask and source. No controller ABI change was needed.
+The GNU body and logical session also matched the input oracle on 95
+recovery, editor and SD histories covering 1,656 inputs.
+
+**Modeled execution and limits.** The 1,105 bounded focus cases and
+291 deferred switch cases reproduced their saved reports byte for byte.
+The 140 transport records passed on GNU. The [integration run](integration-evidence.json)
+matched 661 controller scenarios, 9,002 events, 2,692 routing cases and
+146 frames. Identical state and event pairs were reused within this
+build only, with 5,396 distinct GNU inputs. The 215 stock cases, 788
+regressions, 24 HSL hashes and 2,518-byte controller are unchanged.
+Only the UI revision, UI hash, six source hashes and three rendered page
+hashes changed in the integration report. The 62 embedded frames are
+unchanged. Both [compact copies](code_space/README.md#reproduction)
+matched 35,202 calls with 5,360 distinct inputs each. Only the integration
+and probe hashes changed in the space study. Section 8 still exceeds
+its SD allowance by 380 bytes. The layout awaits the owner's decision.
+No camera, card I/O, optical qualification or firmware output.
+
+| SHA-256 prefix | At `e3d7ed5` | Round forty-one |
+| --- | --- | --- |
+| Profile selection | `e3ced13a4dc5` | `b750e828462e` |
+| Calibration loading tests | `82bdede9d5fa` | `8efebd62a097` |
+| Button oracle | `bcd91f91e048` | `5850aa0f6011` |
+| Contract oracle | `64ff51b99e1f` | `84055ff6f1ad` |
+| Contract tests | `c9a7fbdaf6f3` | `e92c3922ab59` |
+| Readiness inputs | `794ae66b07ef` | `9d05e0e3e4aa` |
+| Readiness histories | `6f4870c66cc3` | `01dd279a6b88` |
+| Readiness coverage | `05e416329459` | `76f6ceeb6d36` |
+| Standalone mockup | `5a107d50d314` | `a838fe261406` |
+| UI source | `deb88762fcfd` | `dcd8f604ca5d` |
+| Browser checks | `081e2e094d5c` | `e70992887ae9` |
+| DOM checks | `a065fda04eec` | `fd5f1750c38f` |
+| Standalone DOM tests | `5c03bf8975a5` | `b07dab89b046` |
+| Preview | `6d6a297213ee` | `ad3b17452c37` |
+| Integration evidence | `42daa3cbe796` | `2612cba588fc` |
+| Code space probe | `26eacbf6c4b8` | `081a05c5e2cb` |
+| Code space evidence | `d17a1d6d055d` | `18909abc7ce3` |
+
+### Reproduce round forty-one
+
+Use the [pinned 3101 image and engine](../../REPRODUCING.md) and run
+the checks serially from the repository root. The [local viewport
+check](../../docs/tooling/OFFLINE_CHECKS.md#local-viewport-checks)
+needs Chrome Headless Shell. The last command includes the offline
+focus checks, the input oracle, both DOM tests and the model replay.
+
+```sh
+lab=research/penf_snap_integration
+python3 -B -S research/penf_snap_focus/calibration_loading/test_evidence.py
+python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus
+(cd "$lab" && python3 -B -c 'from test_contract_oracle import Differential, Driver; Differential().check_idle_lens_notices(Driver(native=True))')
+python3 -B "$lab/test_readiness.py" --native
+python3 -B "$lab/test_records.py" --native
+sh research/penf_snap_focus/run_focus_checks.sh --compare
+python3 -B "$lab/verify.py" --native
+python3 -B -S "$lab/code_space/probe.py" --compare
+python3 -B tools/ci_offline.py browser
+python3 -B tools/ci_offline.py
+```
 
 ## Round forty digest changes
 

@@ -38,9 +38,10 @@ for name, changes in {
 # Numeric expectations independent of the model file. The partial lens is a test fixture.
 PULSES = {300: 110, 500: 93, 1000: 104, 2000: 100, 3000: 107, 5000: 101, None: 98}
 MOUNTS = {"attach": 127, "sd": 108, "partial": 108, "unknown": 0, "gap": 5, "single": 8}
-# Independent expected BIN and SD masks after the synthetic 1 m minimum.
+# None denotes a damaged SD record. Zero denotes a valid, empty selection.
 SD_MASKS = {"empty-sd": (127, 0), "filtered-sd": (127, 0),
-            "empty-only": (0, 0), "filtered-only": (0, 0), "single-sd": (127, 8)}
+            "empty-only": (0, 0), "filtered-only": (0, 0), "single-sd": (127, 8),
+            "wrong-id-sd": (127, None), "bad-pulse-sd": (127, None), "duplicate-sd": (127, None)}
 STEPS = ("left", "right", "cycle")
 
 
@@ -54,9 +55,11 @@ SAFETY = {
 def protection_histories():
     for lens, mm in product(SD_MASKS, PULSES):
         yield "sd-qualification", (lens, "off", "clear", "start") + PATH, mm
-    for lens in ("empty-sd", "filtered-sd"):
+    for lens in ("empty-sd", "filtered-sd", "duplicate-sd"):
         yield "sd-remount", (("sd", "off", "clear", "start") + PATH +
                              (lens, "disable", "off", "clear", "start", "previous") + PATH), 2000
+    for result in (("nack",), ("deadline",), ("ack", "stop", "query", "over", "callback")):
+        yield "error-remount", SETUP + result + ("attach",), 2000
     for token in ("touch", "af_frame", "bracket", "both"):
         for lens in ("gap", "unknown", "partial"):
             yield "setup-blocked", (lens, token, "setup") + PATH, 2000
@@ -144,7 +147,7 @@ def events(words, mm=2000):
             mm = chosen
         if word in SD_MASKS:
             builtin, sd = SD_MASKS[word]
-            mask = sd or builtin
+            mask = 0 if sd is None else sd or builtin
             offset = 200 if sd else 0
             op, args = Op.ATTACH, dict(value=mask, sd=int(bool(sd)))
         elif word in MOUNTS:

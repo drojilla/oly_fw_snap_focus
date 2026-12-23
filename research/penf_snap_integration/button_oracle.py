@@ -46,8 +46,8 @@ class Oracle:
         self.interrupt(sequence, sleep=False)
         self.mounted = True
         self.blocked = "unavailable"
-        self.available = sd or builtin
-        self.source = "SD" if sd else "BIN" if builtin else None
+        self.available = () if sd is None else sd or builtin
+        self.source = ("SD" if sd else "BIN") if self.available else None
         if self.saved and self.saved[0] in self.available:
             self.distance, self.saved = self.saved[0], ()
 

@@ -69,27 +69,39 @@ def mount_profile(identity, profiles):
         if minimum is not None and (type(minimum) is not int or minimum <= 0):
             return None, {}
         rows = _usable_rows(profile)
+        if rows is None:
+            return None, {}
         if rows:
             return source, rows
     return None, {}
 
 
 def _usable_rows(profile):
+    """Return None for a damaged SD record, {} for a valid empty selection."""
+    strict = profile.source == "SD"
+    if strict and type(profile.rows) is not tuple:
+        return None
     minimum = profile.minimum_mm
     rows, seen = {}, set()
     for row in profile.rows:
         if (not isinstance(row, Calibration) or type(row.lens_id) is not str
                 or row.lens_id != profile.lens_id or not valid_preset(row.preset_mm)):
+            if strict:
+                return None
             continue
         mm = row.preset_mm
         if mm in seen:
+            if strict:
+                return None
             rows.pop(mm, None)
             continue
         seen.add(mm)
-        if mm is not None and minimum is not None and mm < minimum:
+        if not all(type(n) is int and 0 <= n <= 65535
+                   for n in (row.nominal_pulse, row.observed_deviation)):
+            if strict:
+                return None
             continue
-        if all(type(n) is int and 0 <= n <= 65535
-               for n in (row.nominal_pulse, row.observed_deviation)):
+        if mm is None or minimum is None or mm >= minimum:
             rows[mm] = row
     return rows
 

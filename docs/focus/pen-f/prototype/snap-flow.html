@@ -295,6 +295,7 @@
         <option value="17sd">M.Zuiko Digital 17 mm f/1.8 · SD test profile</option>
         <option value="17empty">17 mm · empty SD</option>
         <option value="17filtered">17 mm · SD below minimum</option>
+        <option value="17damaged">17 mm · damaged SD</option>
         <option value="partial">Synthetic test lens · SD override</option>
         <option value="14">Panasonic Lumix G 14 mm f/2.5</option>
       </select>
@@ -335,6 +336,7 @@
       <label class="label"><input type="checkbox" id="touch"> Touch shutter</label>
       <label class="label"><input type="checkbox" id="bracket"> Focus bracketing</label>
       <label class="label"><input type="checkbox" id="pendingLens"> Pending bracket lens request</label>
+      <button id="sampleId">Send sample without ID</button>
       <div class="row" aria-label="Touch shooting messages">
         <button id="touchEvent">Start · 57</button>
         <button id="touchIcon">Icon · 58</button>
@@ -355,7 +357,8 @@
       The 14 mm preview is all grey pending a compatibility check. No strip step can change the distance.
       Choosing a grey row in AF/MF stops Snap. A menu edit cannot turn Snap on.
       Press Fn1 to dismiss <b>Unavailable</b>, then press again to try a usable distance.
-      Changing lenses while Snap is inactive also clears the notice.</p>
+      Changing lenses while Snap is inactive also clears a grey preset notice.
+      A missing input ID requires a fresh check after pending work ends.</p>
     <p><b>Turn off touch shutter and focus bracketing before enabling Snap.</b>
       Snap never changes these settings. A touch shooting message cancels confirmation. With the strip closed, camera arrows keep AF target selection.
       Keyboard ← and → simulate the rear dial. Front dial behaviour with the strip open is unverified.</p>
@@ -469,6 +472,9 @@ const distances = [0.3, 0.5, 1, 2, 3, 5, Infinity];
 const apertures17 = [1.8, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
 const syntheticMinimum = 1;
 function profile17(sd = [], minimum = 0) {
+  if (new Set(sd).size !== sd.length || sd.some(m => !distances.includes(m))) {
+    return { presets: new Set(), damaged: true, apertures: apertures17 };
+  }
   const rows = sd.filter(m => m >= minimum);
   if (!rows.length) return { source: "BIN", presets: new Set(distances), apertures: apertures17 };
   return { source: "SD", presets: new Set(rows), minimum, apertures: apertures17 };
@@ -478,6 +484,7 @@ const lenses = {
   "17sd": profile17(distances),
   "17empty": profile17([]),
   "17filtered": profile17([0.3, 0.5], syntheticMinimum),
+  "17damaged": profile17([0.3, 0.3, 2], syntheticMinimum),
   partial: profile17(distances.filter(m => m !== 3), syntheticMinimum),
   14: { presets: new Set(), apertures: [2.5, 2.8, 4, 5.6, 8, 11, 16, 22] }
 };
@@ -490,6 +497,7 @@ const clampIndex = (index, list) => Math.max(0, Math.min(index, list.length - 1)
 let state = "Off";
 let lens = lenses[byId("lens").value];
 let notice = "";
+let inputFault = false;
 const active = () => state === "Ready" || state === "Focusing";
 let stripOpen = false;
 let selected = 2;
@@ -592,7 +600,8 @@ function render() {
   byId("screen").dataset.state = state;
   byId("screen").setAttribute("aria-label",
     `Snap ${state}${showLabel ? " at " + metres(distance) : ""}, f/${aperture}, ${ev} EV, ${remaining} shots left`);
-  byId("availability").textContent = preview ? "Compatibility unknown" : `${lens.presets.size} simulated presets`;
+  byId("availability").textContent = lens.damaged ? "Damaged SD profile" :
+    preview ? "Compatibility unknown" : `${lens.presets.size} simulated presets`;
   byId("af").textContent = on ? "MF" : "S-AF";
   const test = lens.source === "SD";
   byId("snap").textContent = test ? "SNAP TEST" : "SNAP";
@@ -621,7 +630,10 @@ function render() {
     }[state];
   }
   byId("fn1").setAttribute("aria-pressed", on);
-  byId("fn1Action").textContent = state === "Unavailable" ? "Dismiss" : "Snap on/off";
+  byId("fn1Action").textContent = inputFault ? "Unavailable" : state === "Unavailable" ? "Dismiss" : "Snap on/off";
+  byId("fn1").disabled = byId("fn2").disabled = inputFault;
+  byId("sampleId").textContent = inputFault ? "Check sample and MF switch" : "Send sample without ID";
+  byId("sampleId").disabled = inputFault && (byId("missingSafety").checked || byId("pendingLens").checked);
   byId("fn2").setAttribute("aria-expanded", stripOpen);
   byId("strip").hidden = !stripOpen && !preview;
   byId("strip").classList.toggle("preview", preview);
@@ -632,6 +644,7 @@ function render() {
     choice.classList.toggle("grey", grey);
     choice.setAttribute("aria-disabled", grey);
     menuEntries[index].setAttribute("aria-disabled", grey);
+    menuEntries[index].disabled = inputFault;
     menuEntries[index].setAttribute("aria-pressed", distances[index] === selected);
     choice.setAttribute("aria-current", stripOpen && index === cursor);
   });
@@ -645,10 +658,20 @@ function unavailable(reason) {
   stripOpen = false;
   cursor = distances.indexOf(selected);
   state = "Unavailable";
-  notice = reason;
-  log(`${reason}. Snap inactive. Press Fn1 to dismiss.`);
+  notice = inputFault ? "Missing input ID" : reason;
+  log(inputFault ? "Missing input ID. Check the sample and MF switch after pending work ends." :
+    `${reason}. Snap inactive. Press Fn1 to dismiss.`);
   render();
 }
+
+byId("sampleId").onclick = () => {
+  inputFault = !inputFault;
+  if (inputFault) return unavailable("Missing input ID");
+  state = "Off";
+  notice = "";
+  log("Fresh sample and manual clearance. Snap stays off.");
+  render();
+};
 
 byId("restart").onclick = () => {
   clearTimeout(focusTimer);
@@ -657,6 +680,7 @@ byId("restart").onclick = () => {
   pendingRestore ??= selected;
   selected = 2;
   applyPending();
+  if (inputFault) return unavailable("Missing input ID");
   log(pendingRestore === undefined ? "Restarted with the saved distance." :
     "Restarted at 2 m. Waiting for a profile with " + metres(pendingRestore) + ".");
   render();
@@ -668,10 +692,12 @@ byId("lens").onchange = event => {
   showApertures();
   stripOpen = false;
   applyPending();
+  if (inputFault) return unavailable("Missing input ID");
   if (active()) return unavailable("Lens changed");
   state = "Off";
   notice = "";
-  log(lens.presets.size ? "Simulated lens mounted. Press Fn1 to start." : "14 mm preview only. All presets disabled.");
+  log(lens.damaged ? "Fix or remove the damaged SD profile." :
+    lens.presets.size ? "Simulated lens mounted. Press Fn1 to start." : "14 mm preview only. All presets disabled.");
   render();
 };
 
@@ -686,6 +712,7 @@ function interference() {
 
 for (const id of ["touch", "touchAF", "bracket", "pendingLens", "missingSafety"]) {
   byId(id).onchange = () => {
+    if (inputFault) return render();
     if (active() || (state !== "Off" && byId(id).checked && ["pendingLens", "missingSafety"].includes(id))) {
       unavailable(interference() || "Settings changed");
     }
@@ -703,7 +730,7 @@ function requestDistance() {
   clearTimeout(focusTimer);
   const distance = distances[cursor];
   if (!lens.presets.has(distance)) {
-    if (!lens.presets.size) unavailable("14 mm compatibility unknown");
+    if (!lens.presets.size) unavailable(lens.damaged ? "Lens not supported" : "14 mm compatibility unknown");
     else if (distance < lens.minimum) unavailable("Below the synthetic " + metres(lens.minimum) + " minimum");
     else unavailable("No calibration at " + metres(distance));
     return;
@@ -723,6 +750,7 @@ function requestDistance() {
 }
 
 function toggleSnap() {
+  if (inputFault) return;
   stripOpen = false;
   if (state === "Off") {
     cursor = distances.indexOf(selected);
@@ -744,6 +772,7 @@ function closeStrip(key) {
 }
 
 function toggleStrip() {
+  if (inputFault) return;
   if (stripOpen) {
     closeStrip("Fn2");
   } else if (!active()) {

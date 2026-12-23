@@ -89,6 +89,11 @@
     }
     find('run').click();
     check(!saved && find('replay').hidden && !find('manual').hidden, 'Sandbox mode');
+    lens.value = 'Damaged SD';
+    lens.onchange();
+    find('toggle').click();
+    check(out.textContent === 'SNAP 2.0 mLens not supported' && onscreen(out), 'Damaged SD refusal');
+    check(buttons.every(b => b.getAttribute('aria-disabled') === 'true'), 'Damaged SD blocks BIN');
     for (const fixture of ['Empty SD', 'Filtered SD']) {
       lens.value = fixture;
       lens.onchange();
@@ -100,6 +105,25 @@
     }
     lens.value = 'Attached';
     lens.onchange();
+    pendingLens.click();
+    find('sampleId').click();
+    lens.value = 'Synthetic partial';
+    lens.onchange();
+    check(state.value === 'Unavailable' && find('sampleId').disabled, 'Fault survives remount');
+    pendingLens.click();
+    check(state.value === 'Unavailable' && find('toggle').disabled, 'Fault needs fresh clearance');
+    find('sampleId').click();
+    check(state.value === 'Off', 'Fresh check');
+    find('toggle').click();
+    find('expire').click();
+    lens.value = 'Attached';
+    lens.onchange();
+    check(state.value === 'Unavailable' && find('condition').textContent === 'Lens changed', 'Timeout remount');
+    find('run').click();
+    check(!find('condition').textContent.includes('Lens changed'), 'Replay isolates manual notices');
+    find('run').click();
+    check(find('condition').textContent === 'Lens changed', 'Restored manual notice');
+    find('toggle').click();
     find('toggle').click();
     check(state.value === 'Focusing', 'Fn1');
     const toggleStyle = getComputedStyle(find('toggle'));

@@ -329,20 +329,24 @@ offline work must cover filesystem error behavior as well as payloads.
 
 ## 3. Hybrid staging and promotion
 
-**D. Precedence.** After file and identity validation, filter the matching
-SD record for the current mount. It qualifies only if at least one usable
-row remains. Select one whole profile for that exact identity.
+**D. Precedence.** After file and identity validation, check every row
+of the matching SD record before applying the minimum distance. Select
+one whole profile for the current mount.
 
-| Usable SD rows | Usable BIN rows | Result after a clean sample, clearance and Fn1 |
+| Matching SD record | Usable BIN rows | Result after a clean sample, clearance and Fn1 |
 | --- | --- | --- |
-| One or more | Any | SD alone. Show **SNAP TEST**. Missing SD positions stay grey. |
-| None | One or more | BIN alone. Show **SNAP** without a TEST mark. |
-| None | None | All seven positions stay grey. Fn1 shows **Lens not supported**. |
+| Damaged | Any | No source. All seven positions stay grey. Fn1 shows **Lens not supported**. |
+| Valid with at least one usable row | Any | SD alone. Show **SNAP TEST**. Missing SD positions stay grey. |
+| Absent, empty or entirely below minimum | One or more | BIN alone. Show **SNAP** without a TEST mark. |
+| Absent, empty or entirely below minimum | None | All seven positions stay grey. Fn1 shows **Lens not supported**. |
 
-An empty record and one whose rows all fall below the verified minimum
-both leave BIN eligible. Never fill gaps in a selected SD profile with
-BIN rows. Keep unrelated identities eligible. A repeated identity within
-the SD file, invalid framing or failure of trust still rejects the file.
+A damaged SD profile disables Snap for that lens until fixed or removed.
+The host rejects a wrong row identity, an unknown or duplicate distance,
+an invalid row structure or a pulse or deviation outside the unsigned
+16-bit field. Even a bad row below the minimum blocks the whole record
+and BIN fallback. Unrelated lens identities remain eligible. The file
+checks still reject repeated identities, invalid framing and failed trust
+before the host receives a profile.
 
 The [host selector](calibration_file.py) validates every row before
 publishing a result. `sd_profile` uses the 16-byte identity in hex as
@@ -352,7 +356,8 @@ lens descriptors to those bytes has been established. The
 each identity. The [tests](test_evidence.py) exercise both input orders.
 With a synthetic 1 m minimum, zero rows or only 0.3 and 0.5 m leave the
 seven-row BIN mask at `0x7f`. Adding 1 m selects SD with mask `0x04`.
-The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-nine)
+Duplicating 0.3 m even alongside a usable 2 m row yields `(None, {})`
+and mask `0x00`. The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-forty-one)
 checks the selected source through the virtual controls.
 
 Show **SNAP TEST** on both status displays and **TEST** on the AF/MF

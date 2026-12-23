@@ -115,6 +115,19 @@ assert.equal(out.textContent,'SNAP TEST 5.0 mFocusing');
 buttons[4].click();
 assert.equal(out.textContent,'SNAP TEST 5.0 mUnavailable');
 assert.match(find('condition').textContent,/No calibration at 3 m/);
+function checkReplayIsolation(notice) {
+  const manual = find('condition').textContent;
+  assert.match(manual, notice);
+  find('run').click();
+  for (const index of frames.keys()) {
+    showFrame(index);
+    assert.doesNotMatch(find('condition').textContent, notice);
+    assert.equal(state.value,frames[index].status);
+  }
+  find('run').click();
+  assert.equal(find('condition').textContent,manual);
+}
+checkReplayIsolation(/No calibration at 3 m/);
 lens.value='Attached';
 lens.onchange();
 assert.equal(state.value,'Off');
@@ -122,9 +135,11 @@ assert.equal(find('condition').textContent,'Photo mode · Lens available');
 assert.equal(millimeters[distance],5000);
 assert(out.hidden && find('scale').hidden);
 assert.equal(find('toggle').textContent,'Fn1 · Enable Snap');
-for (const status of ['Focusing','Ready']) {
+for (const status of ['Focusing','Ready','Focus error','Timed out','Out of tolerance']) {
   find('toggle').click();
-  if (status==='Ready') {
+  if (status==='Timed out') find('expire').click();
+  else if (status!=='Focusing') {
+    outcome.value=status;
     find('hold').click();
     find('deliver').click();
   }
@@ -133,6 +148,8 @@ for (const status of ['Focusing','Ready']) {
   lens.onchange();
   assert.equal(state.value,'Unavailable');
   assert.match(find('condition').textContent,/Lens changed/);
+  assert(!snapActive() && find('scale').hidden);
+  if (status==='Focus error') checkReplayIsolation(/Lens changed/);
   assert.equal(find('feedback').textContent,'');
   lens.value='Attached';
   lens.onchange();
@@ -175,6 +192,13 @@ lens.value='Uncalibrated';
 lens.onchange();
 find('toggle').click();
 assert.equal(state.value,'Lens not supported');
+lens.value='Damaged SD';
+lens.onchange();
+find('toggle').click();
+assert.equal(out.textContent,'SNAP 2.0 mLens not supported');
+assert.equal(find('menuSource').textContent,'');
+assert(buttons.every(button=>button.attributes['aria-disabled']==='true'));
+assert(!snapActive() && find('hold').disabled);
 for (const fixture of ['Empty SD', 'Filtered SD']) {
   lens.value=fixture;
   lens.onchange();
@@ -287,6 +311,30 @@ missingSafety.onchange();
 find('toggle').click();
 assert.equal(state.value,'Focusing');
 find('toggle').click();
+for (const control of [missingSafety,pendingLens]) {
+  control.checked=true;
+  control.onchange();
+  find('toggle').click();
+  assert.equal(state.value,'Unavailable');
+  lens.value='Attached';
+  lens.onchange();
+  assert.equal(state.value,'Off');
+  find('sampleId').click();
+  lens.value='Synthetic partial';
+  lens.onchange();
+  find('toggle').click();
+  assert.equal(state.value,'Unavailable');
+  assert.match(find('condition').textContent,/Missing input ID/);
+  assert(find('sampleId').disabled && find('toggle').disabled && find('next').disabled);
+  control.checked=false;
+  control.onchange();
+  assert.equal(state.value,'Unavailable');
+  find('sampleId').click();
+  assert.equal(state.value,'Off');
+  find('toggle').click();
+  assert.equal(state.value,'Focusing');
+  find('toggle').click();
+}
 for (const [control,message] of [[touch,'Turn off touch shutter'], [touchAF,'Turn off touch shutter'],
                                  [missingSafety,'Unavailable'], [bracket,'Turn off focus bracketing'],
                                  [pendingLens,'Unavailable']]) {
