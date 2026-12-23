@@ -3,9 +3,23 @@
 from dataclasses import replace
 from itertools import product
 
+from calibration_loading.calibration_file import sd_profile
+from calibration_loading.file_cases import FILES
 from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS,
                       PLAY_PRESS, SLEEP_REQUEST)
 from readiness.oracle import navigation
+
+
+def file_tables(builtin):
+    """Keep the caller's full BIN inventory eligible unless the file vetoes it."""
+    tables = {}
+    for name, inputs in FILES.items():
+        key = inputs["identity"].hex()
+        profile = replace(builtin, lens_id=key,
+                          rows=tuple(replace(row, lens_id=key) for row in builtin.rows))
+        sd = sd_profile(**inputs, minimum_mm=1000)
+        tables[name] = (profile,) if sd is None else (profile, sd)
+    return tables
 
 
 def sd_tables(table):
@@ -23,7 +37,7 @@ def sd_tables(table):
     return {"sd": (*table, sd), "empty-sd": (builtin, empty), "filtered-sd": (filtered, builtin),
             "empty-only": (empty,), "filtered-only": (filtered,), "single-sd": (builtin, single),
             "wrong-id-sd": (builtin, wrong), "bad-pulse-sd": (bad_pulse, builtin),
-            "duplicate-sd": (builtin, duplicate)}
+            "duplicate-sd": (builtin, duplicate), **file_tables(builtin)}
 
 
 def check_adapters(body, session):

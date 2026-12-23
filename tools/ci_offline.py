@@ -33,6 +33,7 @@ def exclusions():
                   "afl_assignments/probe.py", "afl_assignments/sleep.py", "afl_assignments/two_keys.py",
                   "code_space/probe.py", "check_focus_rendering.py", "menu_trace/probe.py"):
         print(f"SKIP {probe} --compare (stock 3101 and GNU MN10300 required)")
+    print("SKIP code_space/link_layout.py --compare (GNU MN10300 simulator required)")
     print("SKIP menu_trace/overlay.py --gnu and --compare (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --native (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --controller-only (GNU MN10300 required even without stock)")

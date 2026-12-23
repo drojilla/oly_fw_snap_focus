@@ -6,6 +6,7 @@ import unittest
 
 from controls import KEYS, MOVIE_PRESS, MOVIE_RELEASE
 from lock_checks import fixtures
+from calibration_loading.file_cases import BIN_FILES, FILES
 from lock_oracle import Oracle
 from protocol import Op
 from readiness.adapter_inputs import check_adapters, sd_tables
@@ -76,16 +77,18 @@ class LockSequences(unittest.TestCase):
     def test_lock_services_follow_fn1_after_sd_filtering(self):
         tables = sd_tables(synthetic_lenses())
         for lens in ("empty-sd", "filtered-sd", "single-sd", "empty-only", "filtered-only",
-                     "wrong-id-sd", "bad-pulse-sd", "duplicate-sd"):
+                     "wrong-id-sd", "bad-pulse-sd", "duplicate-sd", *FILES):
             b, s = pair = next(fixtures(False))[1]
             b.assigned = s.assigned = True
-            b.attach(SUPPORTED, tables[lens], input_sequence=3)
-            s.observe_lens(SUPPORTED, tables[lens], input_sequence=3, remount=True)
+            key = FILES[lens]["identity"].hex() if lens in FILES else SUPPORTED
+            b.attach(key, tables[lens], input_sequence=3)
+            s.observe_lens(key, tables[lens], input_sequence=3, remount=True)
             drained_off(*pair)
             clear(pair, 4)
             for seq, phase in ((5, "down"), (6, "up")):
                 self.assertTrue(send(pair, "CUSTOM_KEY", seq, 5, phase, profiles=None))
-            status = "pending" if lens in ("empty-sd", "filtered-sd", "single-sd") else "unsupported"
+            accepted = lens in ("empty-sd", "filtered-sd", "single-sd", "file-single", *BIN_FILES)
+            status = "pending" if accepted else "unsupported"
             for route in ("hold", "toggle", "afl", "split"):
                 with self.subTest(lens=lens, route=route):
                     branch, model = deepcopy(pair), Oracle(status, True, 6)

@@ -13,11 +13,13 @@ import ci_offline as ci
 
 
 class OfflineChecks(unittest.TestCase):
-    def test_menu_traces_are_excluded_from_input_free_checks(self):
+    def test_native_probes_are_excluded_from_input_free_checks(self):
         with redirect_stdout(StringIO()) as output:
             ci.exclusions()
         for command in ("menu_trace/probe.py --compare", "menu_trace/overlay.py --gnu"):
             self.assertIn(f"SKIP {command}", output.getvalue())
+        self.assertIn("SKIP code_space/link_layout.py --compare (GNU MN10300 simulator required)",
+                      output.getvalue().splitlines())
 
     def test_workflow_runs_the_same_steps_as_the_default_command(self):
         source = (ci.ROOT / ".github/workflows/offline-checks.yml").read_text()

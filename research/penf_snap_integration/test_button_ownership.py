@@ -7,10 +7,11 @@ import unittest
 
 from body import Body, DistanceStore
 from button_oracle import DISTANCES, Oracle
+from calibration_loading.file_cases import BIN_FILES, FILES, REJECTED_FILES
 from controls import CHANGES, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS, PLAY_PRESS, SLEEP_REQUEST
 from lock_checks import fixtures
 from protocol import Op
-from readiness.adapter_inputs import check_adapters
+from readiness.adapter_inputs import check_adapters, file_tables
 from workflow import drained_off, LENSES, PROFILES, PULSES, SUPPORTED, synthetic_lenses
 from snap_focus_calibration import LensProfile
 from snap_focus_locks import Binding, Decision
@@ -431,27 +432,39 @@ class ButtonHistories(unittest.TestCase):
                 with self.subTest(rows=rows, builtin=has_bin):
                     sd = LensProfile("L", rows, 1000 if rows else None, source="SD")
                     table = (builtin, sd) if has_bin else (sd,)
-                    b, s = pair = Body(assigned=True), SnapFocusSession("S-AF", assigned=True)
-                    b.live_strip = s.live_strip = True
-                    model = Oracle("off", True, 0, strip_mode=True)
-                    b.attach("L", table, input_sequence=1)
-                    s.observe_lens("L", table, input_sequence=1)
-                    model.mount(1, DISTANCES if has_bin else (), sd=usable)
-                    compare(pair, model, KEYS)
-                    levels = (0, 0, 0)
-                    for a in pair:
-                        self.assertEqual(a.source, model.source)
-                        sample = SafetySnapshot(a._mount_session, levels, levels, 0, True, True, True)
-                        a.observe_safety(sample, sequence=2)
-                    model.observation(2, touch=0, bracket=0)
-                    clear(pair, 3)
-                    model.clock, model.cleared = 3, True
-                    self.deliver(pair, model, FN, 4, 4, "down")
-                    self.deliver(pair, model, FN, 5, 4, "up")
-                    expected = "Focusing" if model.available else "Lens not supported"
-                    label = "SNAP TEST 2.0 m" if usable else "SNAP 2.0 m"
-                    for view in (b.display(), s.display(b.trace.now)):
-                        self.assertEqual((view.label, view.status, view.confirmed), (label, expected, False))
+                    self.check_fn1_mount("L", table, usable, has_bin)
+
+    def test_fn1_after_file_selection(self):
+        tables = file_tables(LENSES[0])
+        for name, inputs in FILES.items():
+            key = inputs["identity"].hex()
+            usable = None if name in REJECTED_FILES else () if name in BIN_FILES else (2000,)
+            for table in (tables[name], tables[name][::-1]):
+                with self.subTest(case=name, first=table[0].source):
+                    self.check_fn1_mount(key, table, usable, True)
+
+    def check_fn1_mount(self, key, table, usable, has_bin):
+        b, s = pair = Body(assigned=True), SnapFocusSession("S-AF", assigned=True)
+        b.live_strip = s.live_strip = True
+        model = Oracle("off", True, 0, strip_mode=True)
+        b.attach(key, table, input_sequence=1)
+        s.observe_lens(key, table, input_sequence=1)
+        model.mount(1, DISTANCES if has_bin else (), sd=usable)
+        compare(pair, model, KEYS)
+        levels = (0, 0, 0)
+        for a in pair:
+            self.assertEqual(a.source, model.source)
+            sample = SafetySnapshot(a._mount_session, levels, levels, 0, True, True, True)
+            a.observe_safety(sample, sequence=2)
+        model.observation(2, touch=0, bracket=0)
+        clear(pair, 3)
+        model.clock, model.cleared = 3, True
+        self.deliver(pair, model, FN, 4, 4, "down")
+        self.deliver(pair, model, FN, 5, 4, "up")
+        expected = "Focusing" if model.available else "Lens not supported"
+        label = "SNAP TEST 2.0 m" if usable else "SNAP 2.0 m"
+        for view in (b.display(), s.display(b.trace.now)):
+            self.assertEqual((view.label, view.status, view.confirmed), (label, expected, False))
 
     def test_cold_restore_and_grey_assignment(self):
         for mm, assigned, source in product(DISTANCES, (False, True), ("BIN", "SD")):

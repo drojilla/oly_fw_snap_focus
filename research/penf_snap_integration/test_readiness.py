@@ -12,6 +12,7 @@ import sys
 import unittest
 
 from body import Body, DistanceStore, SUPPORTED
+from calibration_loading.file_cases import FILES, REJECTED_FILES
 from controls import KEYS
 from protocol import MODE_INDICATIONS, Op, State
 from readiness.adapter_inputs import check_adapters, exercise_inputs, sd_tables
@@ -36,7 +37,8 @@ def observe_safety(adapter, e, stamp):
     adapter.observe_safety(snapshot, sequence=stamp, message=e.value)
 
 MOUNTS = {"partial": "synthetic-partial", "unknown": "unidentified",
-          "gap": "synthetic-gap", "single": "synthetic-single"}
+          "gap": "synthetic-gap", "single": "synthetic-single",
+          **{name: inputs["identity"].hex() for name, inputs in FILES.items()}}
 GESTURES = {"left": KEYS["LEFT_KEY"], "right": KEYS["RIGHT_KEY"],
             "cycle": KEYS["CUSTOM2_KEY"], "strip": KEYS["CUSTOM2_KEY"]}
 PROFILE = Calibration(SUPPORTED, 2000, 100, 0)
@@ -381,7 +383,8 @@ class Readiness(unittest.TestCase):
 
     def test_bad_sd_disables_every_distance_including_usable_rows(self):
         for group, words, mm in protection_histories():
-            if group == "sd-qualification" and words[0] in ("wrong-id-sd", "bad-pulse-sd", "duplicate-sd"):
+            if group == "sd-qualification" and words[0] in (
+                    "wrong-id-sd", "bad-pulse-sd", "duplicate-sd", *REJECTED_FILES):
                 with self.subTest(path=words, mm=mm):
                     self.assertEqual(replay(words, mm=mm), "unsupported")
 
@@ -485,7 +488,7 @@ class Readiness(unittest.TestCase):
                 for want, actual in compare_steps(driver, base, events):
                     self.assertEqual(actual, (want, want))
                     steps += 1
-        self.assertEqual((paths, steps), (95, 1656))
+        self.assertEqual((paths, steps), (242, 3959))
         print(f"GNU body passed {paths} recovery, editor and SD histories and {steps} host inputs.", flush=True)
 
 

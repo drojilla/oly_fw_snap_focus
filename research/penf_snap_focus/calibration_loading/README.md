@@ -295,10 +295,14 @@ no production verifier, key provisioning or freshness mechanism here.
 Without a trusted version policy, older signed files can be replayed.
 Do not enable loading until these issues are resolved.
 
-**D.** Decode the whole file into private scratch. Any bad field,
-untrusted signature, trailing bytes, unknown version, unsafe interval,
-duplicate or unsorted SD identity rejects the whole SD selection.
-An absent match leaves unrelated records valid. A BIN match is allowed.
+**D.** Decode the whole file into private scratch. Check framing, CRC
+and trust before relying on any identity in the file. A missing file
+or an authenticated inventory without the mounted identity permits
+BIN. Even a damaged row for another identity cannot veto BIN in that
+case. If the inventory cannot be verified, the host cannot establish
+absence and blocks both sources for this mount. If the identity occurs
+anywhere in the verified inventory, a bad field in any record rejects
+the whole SD selection and blocks BIN for that identity.
 Discard previous eligibility *before* attempting a load. No fallback to
 a previous card, nearest lens, nominal 2 m or partially parsed record.
 An accepted file still starts disarmed. Display Unavailable on any
@@ -344,21 +348,28 @@ A damaged SD profile disables Snap for that lens until fixed or removed.
 The host rejects a wrong row identity, an unknown or duplicate distance,
 an invalid row structure or a pulse or deviation outside the unsigned
 16-bit field. Even a bad row below the minimum blocks the whole record
-and BIN fallback. Unrelated lens identities remain eligible. The file
-checks still reject repeated identities, invalid framing and failed trust
-before the host receives a profile.
+and BIN fallback. A rejection applies to the exact host key.
 
-The [host selector](calibration_file.py) validates every row before
-publishing a result. `sd_profile` uses the 16-byte identity in hex as
-a synthetic host key and marks the result SD. No mapping from real
+The [host selector](calibration_file.py) distinguishes absence
+(`None`), rejection (`REJECTED`) and a tuple of seven slots. Pass
+`data=None` only for a missing file. Empty bytes are a framing error.
+`sd_profile` maps a rejection to an empty `LensProfile` with the
+non-selectable source `REJECTED_SD`. Include every non-`None` profile
+in the mount. Filtering by row count would discard the veto. The
+source check rejects this marker before either candidate can win.
+An accepted record carries source `SD`, including a valid empty one.
+The host key is the 16-byte identity in hex. A non-binary identity
+stops loading before a key can be formed. No mapping from real
 lens descriptors to those bytes has been established. The
 [mount lookup](../snap_focus_calibration.py) resolves the source for
 each identity. The [tests](test_evidence.py) exercise both input orders.
 With a synthetic 1 m minimum, zero rows or only 0.3 and 0.5 m leave the
 seven-row BIN mask at `0x7f`. Adding 1 m selects SD with mask `0x04`.
 Duplicating 0.3 m even alongside a usable 2 m row yields `(None, {})`
-and mask `0x00`. The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-forty-one)
-checks the selected source through the virtual controls.
+and mask `0x00`. The [file cases](file_cases.py) also cover a damaged
+record before or after a match, closed intervals sharing one endpoint,
+and corruption below the minimum. The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-forty-three)
+checks each rejection and the six controls through both virtual adapters.
 
 Show **SNAP TEST** on both status displays and **TEST** on the AF/MF
 row and Fn2 strip while SD is in use. Without a usable profile, Fn1

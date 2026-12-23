@@ -13,9 +13,13 @@ import unittest
 
 if __package__:
     from .contract_oracle import Contract, DISTANCES, FN, KEYS, LIMIT, SETUP
+    from .lab_paths import add_inputs
 else:  # verify.py discovers tests directly in this directory.
     from contract_oracle import Contract, DISTANCES, FN, KEYS, LIMIT, SETUP
+    from lab_paths import add_inputs
 
+add_inputs()
+from calibration_loading.file_cases import BIN_FILES, FILES, REJECTED_FILES
 
 EDGES = ("down", "repeat", "long", "up")
 STATES = ("off", "pending", "ready")
@@ -576,13 +580,13 @@ def editor_histories():
                                       *press("UP", 18), *press("RIGHT", 22), *press("OK", 26)]
 
 
-DAMAGED_SD = ("wrong-id-sd", "bad-pulse-sd", "duplicate-sd")
+DAMAGED_SD = ("wrong-id-sd", "bad-pulse-sd", "duplicate-sd", *REJECTED_FILES)
 
 
 def sd_histories():
     """Keep AEL held across the mount, then test AFL ownership after Fn1."""
     for state, lens in product(STATES, ("empty-sd", "filtered-sd", "empty-only", "filtered-only",
-                                        "single-sd", *DAMAGED_SD)):
+                                        "single-sd", *DAMAGED_SD, *BIN_FILES, "file-single")):
         dismiss = [] if state == "off" else press("FN1", 14)
         yield (state, True, False), "sd-qualification", [
             ("AEL", "down", 5, 5), lens, ("AEL", "up", 6, 5), ("sample", 12, 0, 0),
@@ -854,8 +858,9 @@ class Driver:
             return observe(b), observe(s)
         elif event in self.sd_tables:
             table = self.sd_tables[event]
-            self.mount = b.attach(self.lens, table)
-            s.observe_lens(self.lens, table, remount=True)
+            lens = FILES[event]["identity"].hex() if event in FILES else self.lens
+            self.mount = b.attach(lens, table)
+            s.observe_lens(lens, table, remount=True)
         elif event in (*LENS_CHANGES, "gap"):
             lens = {"remount": self.lens, "partial": "synthetic-partial",
                     "gap": "synthetic-gap", "unknown": "unidentified", "loss": None}[event]
@@ -945,8 +950,10 @@ def expected(c, event):
         consumed = c.safety(*event[1:])
     elif event == "sd":
         c.lens_change(True, sd=(1000, 2000, 5000, None))
-    elif event in ("empty-sd", "filtered-sd", "single-sd"):
-        c.lens_change(True, sd=(2000,) if event == "single-sd" else ())
+    elif event in ("empty-sd", "filtered-sd", *BIN_FILES):
+        c.lens_change(True)
+    elif event in ("single-sd", "file-single"):
+        c.lens_change(True, sd=(2000,))
     elif event in ("empty-only", "filtered-only"):
         c.lens_change(True, ())
     elif event in DAMAGED_SD:
@@ -1167,8 +1174,8 @@ class Differential(unittest.TestCase):
                           coverage["work-recovery"], coverage["lens-notice"]), (24, 5, 4, 1))
         self.assertEqual(coverage["safety-order"], 6)
         self.assertEqual(coverage["idle-remount"], 4)
-        self.assertEqual(coverage["sd-qualification"], 24)
-        self.assertEqual((sum(coverage.values()), steps), (76818, 326224))
+        self.assertEqual(coverage["sd-qualification"], 171)
+        self.assertEqual((sum(coverage.values()), steps), (76965, 328527))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

@@ -11,9 +11,29 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round forty-three
+
+The [current replay](coverage.json) covers 5,484 histories and 58,212
+events per path. Each host receives 553,884 follow-up inputs. All five
+paths agree. GNU executed 8,894 distinct state and event pairs.
+
+The [file fixtures](../../penf_snap_focus/calibration_loading/file_cases.py)
+add 343 attempts across seven distances. All 301 attempts on rejected
+inputs end in Unsupported despite seven BIN rows. Each of five BIN
+controls yields seven Ready results. The single-row SD control reaches
+Ready only at 2 m. Two further histories begin with that confirmed SD
+request. On remount, overlapping windows leave the lens unsupported.
+Removing the file permits a new BIN request. A stale callback cannot
+confirm either attempt.
+
+Only the host parses file bytes. The [generator](histories.py) supplies
+independent expected masks and SD flags to the reference and GNU
+controller. A separate [input replay](../CONTRACT-ORACLE.md#round-forty-three)
+checks 242 histories and 3,959 inputs on the GNU body and logical session.
+
 ## Round forty-one
 
-The [current replay](coverage.json) covers 5,139 histories and 55,085
+The previous replay covered 5,139 histories and 55,085
 events per path. All five paths agree. Each host receives 519,039
 follow-up inputs. GNU executed 8,892 distinct state and event pairs.
 

@@ -1,11 +1,29 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **76,818 histories and 326,224 steps per adapter**. The oracle derives
+in **76,965 histories and 328,527 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round forty-three
+
+The [synthetic file cases](../penf_snap_focus/calibration_loading/file_cases.py)
+specify 43 refusals, five BIN results and one SD result independently
+of the parser. The [driver](readiness/adapter_inputs.py) passes the
+bytes and an explicit trust decision to `sd_profile` and offers the
+result with a complete BIN table for the same key. The oracle gets
+the expected distances or a rejection, never the parser output.
+
+Starting from Off, Pending and Ready adds 147 histories and 2,303 steps
+per adapter. Hold AEL over the mount, release it, supply a clean sample
+and clearance, dismiss any interruption, press Fn1 and test AFL.
+The [button checks](test_button_ownership.py) check each displayed
+label and notice in both table orders. The [lock checks](test_lock_sequences.py)
+exercise hold, toggle, AFL and split assignments on all 57 SD cases.
+The [readiness replay](readiness/PLAN.md#round-forty-three) checks all
+seven distances and remounts after a confirmed SD request.
 
 ## Round forty-one
 
@@ -592,7 +610,7 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 254 tests, including all 21 oracle tests, and skips the GNU
+discovers 255 tests, including all 21 oracle tests, and skips the GNU
 readiness comparison offline. The model checks 661 scenarios, 9,002 events,
 146 frames and 292 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.

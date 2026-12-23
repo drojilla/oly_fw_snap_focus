@@ -359,7 +359,7 @@
     "integration_sha256": "2612cba588fcbf1004924de0dbededee4fbee01cc2f8b59b9229c7ff30e18def",
     "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
     "sources": {
-      "research/penf_snap_focus/calibration_loading/calibration_file.py": "4aef21420270a69b916d798cc9acbca816890984304f78ac57038d4cce614b88",
+      "research/penf_snap_focus/calibration_loading/calibration_file.py": "3b8678c258780536d5b8008f4dc3b16c0805a11a010e0e8f5a8818ef5d74c4c1",
       "research/penf_snap_focus/calibration_loading/evidence.json": "fba9d31dca6272c34694cbb7d6c5d37ca38f2743b9c5739f520601d66720f329",
       "research/penf_snap_focus/snap_focus_notices.py": "93b1e8886d49bfe682c86cf300a93a92b3db61ca7e31f24e6f868379d6e2e8ec",
       "research/penf_snap_focus/snap_focus_ui.py": "11be7def3cd80789d540cf9c0a524432657f83e2f9ad70f2d6d5ae9540cc8760",

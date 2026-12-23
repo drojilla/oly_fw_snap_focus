@@ -1,14 +1,14 @@
 """Input-free checks of the proposed file policy and saved 3101 observations."""
 
 from hashlib import sha256
+from itertools import combinations
 import json
 from pathlib import Path
-from struct import pack
 import sys
 import unittest
-from zlib import crc32
 
-from calibration_file import MAX_BYTES, PRESETS_MM, RECORD, sd_profile, select
+from calibration_file import MAX_BYTES, PRESETS_MM, RECORD, REJECTED, sd_profile, select
+from file_cases import BIN_FILES, FILES, IDS, PAIRS, REJECTED_FILES, case, fixture, record
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -16,21 +16,6 @@ from snap_focus_calibration import Calibration, LensProfile, mount_profile, pres
 
 DIGEST = "fba9d31dca6272c34694cbb7d6c5d37ca38f2743b9c5739f520601d66720f329"
 EMPTY = frozenset()
-IDS = tuple(i.to_bytes(16, "big") for i in range(1, 6))
-PAIRS = ((300, 1), (100, 0), (200, 2), (400, 3), (500, 4), (600, 5), (700, 6))
-
-
-def record(identity, pairs=PAIRS):
-    return identity + b"".join(pack("<HH", *pair) for pair in pairs)
-
-
-def fixture(*rows, magic=b"SNAP", version=3, model=122, build=3101, count=None, size=None):
-    raw = b"".join(rows)
-    header = pack("<4sBBHHH", magic, version, len(rows) if count is None else count,
-                  model, build, 80 + len(raw) if size is None else size)
-    body = header + raw
-    # Deliberately fake. This fixture does not implement a signature.
-    return body + pack("<I", crc32(body)) + bytes(64)
 
 
 def candidate(data, identity=IDS[0], builtins=EMPTY):
@@ -52,16 +37,49 @@ class FileTests(unittest.TestCase):
     def test_framing_and_corruption(self):
         data = fixture(*(record(i) for i in IDS[:4]))
         for end in range(len(data)):
-            self.assertIsNone(candidate(data[:end]))
+            self.assertIs(candidate(data[:end]), REJECTED)
         for pos in range(len(data) - 64):
             changed = bytearray(data)
             changed[pos] ^= 1
-            self.assertIsNone(candidate(bytes(changed)))
-        for bad in (None, bytearray(data), data + b"x", fixture(), fixture(*map(record, IDS))):
-            self.assertIsNone(candidate(bad))
+            self.assertIs(candidate(bytes(changed)), REJECTED)
+        for bad in (bytearray(data), data + b"x", fixture(), fixture(*map(record, IDS))):
+            self.assertIs(candidate(bad), REJECTED)
         for fields in (dict(version=1), dict(version=2), dict(version=4), dict(magic=b"snap"),
                        dict(model=121), dict(build=3100), dict(count=2), dict(size=125)):
-            self.assertIsNone(candidate(fixture(record(IDS[0]), **fields)))
+            self.assertIs(candidate(fixture(record(IDS[0]), **fields)), REJECTED)
+
+    def test_file_outcomes_survive_mount_in_either_order(self):
+        other = IDS[-1].hex()
+        second = LensProfile(other, (Calibration(other, 2000, 20, 0),))
+        for reason, inputs in FILES.items():
+            with self.subTest(reason=reason):
+                key = inputs["identity"].hex()
+                builtin = LensProfile(key, (Calibration(key, 2000, 10, 0),))
+                slots = select(**inputs)
+                sd = sd_profile(**inputs, minimum_mm=1000)
+                if reason in REJECTED_FILES:
+                    self.assertIs(slots, REJECTED)
+                    self.assertEqual(sd.lens_id, key)
+                    expected = None, {}
+                elif reason in BIN_FILES:
+                    if reason in ("file-empty-record", "file-filtered-record"):
+                        self.assertEqual(len(slots), 7)
+                        self.assertEqual(sd.source, "SD")
+                    else:
+                        self.assertIsNone(slots)
+                        self.assertIsNone(sd)
+                    expected = "BIN", {2000: builtin.rows[0]}
+                else:
+                    expected = "SD", {2000: Calibration(key, 2000, 300, 0)}
+                table = (builtin, second) if sd is None else (builtin, second, sd)
+                for order in (table, table[::-1]):
+                    self.assertEqual(mount_profile(key, order), expected)
+                    self.assertEqual(mount_profile(other, order), ("BIN", {2000: second.rows[0]}))
+
+    def test_unkeyable_identity_stops_before_mount(self):
+        for invalid in (None, IDS[0].hex(), bytearray(IDS[0])):
+            with self.assertRaises(ValueError):
+                sd_profile(fixture(record(IDS[0])), invalid, firmware_ids=EMPTY, verify=lambda *_: True)
 
     def test_absence_survives_selection_and_mount(self):
         # A synthetic 45 mm-like fixture without 0.3 m. No physical ID or minimum.
@@ -83,21 +101,21 @@ class FileTests(unittest.TestCase):
                          (None, (1, 1), None) + PAIRS[3:])
         for bad in ((0, 1), (2, 0), (65535, 65535)):
             rows = record(IDS[1], partial[:2] + (bad,) + partial[3:])
-            self.assertIsNone(candidate(fixture(record(IDS[0]), rows)))
+            self.assertIs(candidate(fixture(record(IDS[0]), rows)), REJECTED)
 
     def test_sd_overrides_bin_but_duplicate_sd_identities_fail(self):
         a, b = map(record, IDS[:2])
         for rows in ((a, a), (b, a), (record(bytes(16)), a), (a, record(b"\xff" * 16))):
-            self.assertIsNone(candidate(fixture(*rows)))
+            self.assertIs(candidate(fixture(*rows)), REJECTED)
         data = fixture(a, b)
         for identity in IDS[:2]:
             self.assertEqual(candidate(data, identity, frozenset([IDS[0]])), PAIRS)
             self.assertEqual(candidate(data, identity, frozenset(IDS[:2])), PAIRS)
         self.assertEqual(candidate(data, IDS[1], frozenset([IDS[2]])), PAIRS)
         for invalid in (None, b"", IDS[0][1:], b"\0" * 16, b"\xff" * 16):
-            self.assertIsNone(candidate(data, invalid))
-            self.assertIsNone(candidate(data, IDS[0], frozenset([invalid])))
-        self.assertIsNone(candidate(data, IDS[0], None))
+            self.assertIs(candidate(data, invalid), REJECTED)
+            self.assertIs(candidate(data, IDS[0], frozenset([invalid])), REJECTED)
+        self.assertIs(candidate(data, IDS[0], None), REJECTED)
 
     def test_qualified_sd_replaces_only_one_whole_profile(self):
         first, other = (key.hex() for key in IDS[:2])
@@ -105,7 +123,8 @@ class FileTests(unittest.TestCase):
                     LensProfile(other, (Calibration(other, 300, 2, 0),)))
         data = fixture(record(IDS[0], ((0, 0), *PAIRS[1:])))
         ids = frozenset(IDS[:2])
-        self.assertIsNone(sd_profile(data, IDS[0], firmware_ids=ids))
+        unverified = sd_profile(data, IDS[0], firmware_ids=ids)
+        self.assertEqual(mount_profile(first, (*builtins, unverified)), (None, {}))
         sd = sd_profile(data, IDS[0], firmware_ids=ids, verify=lambda *_: True)
         for table in ((*builtins, sd), (sd, *builtins)):
             source, rows = mount_profile(first, table)
@@ -165,19 +184,44 @@ class FileTests(unittest.TestCase):
     def test_all_seven_windows_and_every_record(self):
         for bad_pair in ((0, 1), (65535, 1), (200, 0), (203, 1), (101, 1), (500, 65535)):
             bad = record(IDS[1], (bad_pair,) + PAIRS[1:])
-            self.assertIsNone(candidate(fixture(record(IDS[0]), bad)))
+            self.assertIs(candidate(fixture(record(IDS[0]), bad)), REJECTED)
         edge = ((65535, 0), (1, 0)) + PAIRS[2:]
         self.assertEqual(candidate(fixture(record(IDS[0], edge))), edge)
 
+    def test_sparse_files_check_windows_before_minimum_filtering(self):
+        key = IDS[1].hex()
+        builtin = LensProfile(key, (Calibration(key, 2000, 9, 0),))
+
+        def mount(pairs):
+            sd = sd_profile(**case(fixture(record(IDS[1], pairs))), minimum_mm=1000)
+            return mount_profile(key, (builtin, sd))
+
+        for i in range(7):
+            for bad in ((0, 1), (1, 2), (65535, 1)):
+                pairs = [(0, 0)] * 7
+                pairs[i] = bad
+                self.assertEqual(mount(pairs), (None, {}), pairs)
+        for i, j in combinations(range(7), 2):
+            for left, right in (((100, 1), (102, 1)), ((102, 1), (100, 1)),
+                                ((1, 1), (2, 0)), ((65535, 0), (65534, 1))):
+                pairs = [(0, 0)] * 7
+                pairs[i], pairs[j] = left, right
+                self.assertEqual(mount(pairs), (None, {}), pairs)
+        for mask in range(128):
+            pairs = [p if mask & (1 << i) else (0, 0) for i, p in enumerate(PAIRS)]
+            source, rows = mount(pairs)
+            usable = mask & 0x7c
+            self.assertEqual((source, preset_mask(rows)), ("SD", usable) if usable else ("BIN", 8), mask)
+
     def test_no_trust_by_default(self):
         data = fixture(record(IDS[0]))
-        self.assertIsNone(select(data, IDS[0], firmware_ids=EMPTY))
+        self.assertIs(select(data, IDS[0], firmware_ids=EMPTY), REJECTED)
 
         def failure(*_):
             raise RuntimeError("No trust service")
 
         for check in (failure, lambda *_: 1, lambda *_: False):
-            self.assertIsNone(select(data, IDS[0], firmware_ids=EMPTY, verify=check))
+            self.assertIs(select(data, IDS[0], firmware_ids=EMPTY, verify=check), REJECTED)
         calls = []
 
         def accept(body, signature):

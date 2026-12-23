@@ -3,6 +3,7 @@
 from itertools import permutations, product
 from random import Random
 
+from calibration_loading.file_cases import BIN_FILES, REJECTED_FILES
 from protocol import Event, Op
 from readiness.oracle import navigation
 
@@ -41,7 +42,9 @@ MOUNTS = {"attach": 127, "sd": 108, "partial": 108, "unknown": 0, "gap": 5, "sin
 # None denotes a damaged SD record. Zero denotes a valid, empty selection.
 SD_MASKS = {"empty-sd": (127, 0), "filtered-sd": (127, 0),
             "empty-only": (0, 0), "filtered-only": (0, 0), "single-sd": (127, 8),
-            "wrong-id-sd": (127, None), "bad-pulse-sd": (127, None), "duplicate-sd": (127, None)}
+            "wrong-id-sd": (127, None), "bad-pulse-sd": (127, None), "duplicate-sd": (127, None),
+            **dict.fromkeys(REJECTED_FILES, (127, None)), **dict.fromkeys(BIN_FILES, (127, 0)),
+            "file-single": (127, 8)}
 STEPS = ("left", "right", "cycle")
 
 
@@ -55,8 +58,9 @@ SAFETY = {
 def protection_histories():
     for lens, mm in product(SD_MASKS, PULSES):
         yield "sd-qualification", (lens, "off", "clear", "start") + PATH, mm
-    for lens in ("empty-sd", "filtered-sd", "duplicate-sd"):
-        yield "sd-remount", (("sd", "off", "clear", "start") + PATH +
+    for first, lens in (("sd", "empty-sd"), ("sd", "filtered-sd"), ("sd", "duplicate-sd"),
+                        ("file-single", "file-overlap"), ("file-single", "file-absent")):
+        yield "sd-remount", ((first, "off", "clear", "start") + PATH +
                              (lens, "disable", "off", "clear", "start", "previous") + PATH), 2000
     for result in (("nack",), ("deadline",), ("ack", "stop", "query", "over", "callback")):
         yield "error-remount", SETUP + result + ("attach",), 2000
