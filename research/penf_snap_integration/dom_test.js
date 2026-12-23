@@ -144,6 +144,17 @@ lens.value='Uncalibrated';
 lens.onchange();
 find('toggle').click();
 assert.equal(state.value,'Lens not supported');
+for (const fixture of ['Empty SD', 'Filtered SD']) {
+  lens.value=fixture;
+  lens.onchange();
+  assert.equal(state.value,'Off');
+  find('toggle').click();
+  assert.equal(out.textContent,'SNAP 2.0 mFocusing');
+  assert.equal(find('menuSource').textContent,'');
+  assert(pickerSource.hidden);
+  assert(buttons.every(button=>button.attributes['aria-disabled']==='false'));
+  find('toggle').click();
+}
 lens.value='Synthetic partial';
 lens.onchange();
 assert.equal(state.value,'Off');

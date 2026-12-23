@@ -89,11 +89,16 @@ Switch back to the 17 mm and check that 3 m returns. Starting Snap at
 This time the 17 mm keeps 1 m.
 
 Select **M.Zuiko Digital 17 mm f/1.8 · SD test profile** to try all seven
-simulated rows. The matching SD profile takes priority over BIN for
-that lens only.
+simulated rows. A matching SD profile with at least one usable distance
+replaces the entire built-in table for that lens.
 **SNAP TEST** marks the status and **TEST** marks both distance controls.
-Missing SD rows stay grey. On an unsupported mounted lens, pressing
-Fn1 to enable Snap shows **Lens not supported** and leaves Snap off.
+Missing SD rows stay grey.
+
+With Snap off, choose **17 mm · empty SD** or **17 mm · SD below minimum**.
+Neither card record has a usable distance. Press Fn1 to see **SNAP** with
+all seven built-in distances and no TEST marks. If neither source has a
+usable distance for the mounted lens, Fn1 shows **Lens not supported**
+and leaves Snap off.
 Press **Fn1** to dismiss this notice. Fitting a supported lens also
 clears it. Snap stays off until you start it again.
 

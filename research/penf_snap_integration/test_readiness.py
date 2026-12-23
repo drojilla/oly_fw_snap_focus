@@ -1,7 +1,6 @@
 """Differential replay. Run directly with --native for the pinned GNU comparison."""
 
 from collections import Counter
-from dataclasses import replace
 from functools import lru_cache
 from itertools import chain
 from hashlib import sha256
@@ -15,18 +14,17 @@ import unittest
 from body import Body, DistanceStore, SUPPORTED
 from controls import KEYS
 from protocol import MODE_INDICATIONS, Op, State
-from readiness.adapter_inputs import check_adapters, exercise_inputs
+from readiness.adapter_inputs import check_adapters, exercise_inputs, sd_tables
 from readiness.histories import PATH, QUEUED, SETUP, events, histories, lens_histories, protection_histories
 from readiness.oracle import Oracle
 from reference import Reference
-from snap_focus_calibration import Calibration, preset_mask, rows_for
+from snap_focus_calibration import Calibration, mount_profile, preset_mask
 from snap_focus_controller import SnapFocusController
 from snap_focus_session import SnapFocusSession
 from workflow import PROFILES, synthetic_lenses
 
 TABLE = synthetic_lenses()
-SD = (*TABLE, replace(TABLE[1], lens_id=SUPPORTED, source="SD",
-                      rows=tuple(replace(row, lens_id=SUPPORTED) for row in TABLE[1].rows)))
+SD_TABLES = sd_tables(TABLE)
 
 
 def observe_safety(adapter, e, stamp):
@@ -56,7 +54,7 @@ class Direct:
         self.c = session.controller if session else SnapFocusController()
         self.targets, self.stops, self.queries, self.copies = {}, {}, {}, {}
 
-    def send(self, e, *, input_id=None, lens_id=SUPPORTED, start_key=KEY):
+    def send(self, e, *, input_id=None, lens_id=SUPPORTED, table=TABLE, start_key=KEY):
         c, s, op, seq, now = self.c, self.session, e.op, e.seq, e.now
         stamp = seq if input_id is None else input_id
         attempt = e.session, e.attempt
@@ -64,14 +62,12 @@ class Direct:
         target, query = self.targets.get(attempt), self.queries.get(key)
         if op in (Op.ATTACH, Op.LOST):
             lens = lens_id if op == Op.ATTACH else None
-            table = SD if getattr(e, "sd", 0) else TABLE
-            self.rows = rows_for(lens, table)
+            source, self.rows = mount_profile(lens, table)
             if s:
                 extra = {} if self.historical else {"profiles": table}
                 s.observe_lens(lens, input_sequence=stamp, remount=True, **extra)
             else:
-                extra = {} if self.historical else {"available": preset_mask(self.rows),
-                                                   "source": "SD" if e.sd else "BIN"}
+                extra = {} if self.historical else {"available": preset_mask(self.rows), "source": source}
                 c.observe_lens(lens, str(seq) if lens else None, **extra)
         elif op.name == "SAFETY":
             if s:
@@ -157,11 +153,11 @@ class Direct:
         return status, status == "ready"
 
 
-def body_step(body, e, *, input_id=None, lens_id=SUPPORTED, start_raw=RAW):
+def body_step(body, e, *, input_id=None, lens_id=SUPPORTED, table=TABLE, start_raw=RAW):
     stamp = e.seq if input_id is None else input_id
     if e.op == Op.ATTACH:
         # Preserve the frozen 2 m replay. The current paired inputs also cycle presets.
-        rows = (PROFILE,) if input_id is None else SD if e.sd else TABLE
+        rows = (PROFILE,) if input_id is None else table
         body.attach(lens_id, rows, input_sequence=stamp)
     elif e.op == Op.LOST:
         body.attach(None, input_sequence=stamp)
@@ -220,6 +216,7 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
         # Reserve a second fresh input ID for each physical key release.
         down += 2
         lens_id = MOUNTS.get(words[i], SUPPORTED)
+        table = SD_TABLES.get(words[i], TABLE)
         raw, key = GESTURES.get(words[i], (RAW, KEY))
         if words[i] == "setup":
             body.open_setup()
@@ -231,9 +228,9 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
             body.open_distance_menu()
             session.session.open_distance_menu()
             editor_tap(body, session.session, "OK_KEY", down, e.now)
-        results = {"controller": controller.send(e, lens_id=lens_id),
-                   "session": session.send(e, input_id=down, lens_id=lens_id, start_key=key),
-                   "body": body_step(body, e, input_id=down, lens_id=lens_id, start_raw=raw),
+        results = {"controller": controller.send(e, lens_id=lens_id, table=table),
+                   "session": session.send(e, input_id=down, lens_id=lens_id, table=table, start_key=key),
+                   "body": body_step(body, e, input_id=down, lens_id=lens_id, table=table, start_raw=raw),
                    "reference": (ref.update(e), ref.status == "ready")}
         if native:
             state = native(state, e)
@@ -263,12 +260,19 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
             check_adapters(body, session.session)
             if e.op == Op.ATTACH:
                 assert not body.picker and not session.session.picker
-                assert body.trace.oracle.available == ref.available == controller.c.available
-                assert oracle.sd == ref.sd == (body.source == "SD") == (controller.c.source == "SD")
+                assert body.trace.oracle.available == ref.available == controller.c.available == session.c.available
+                source = ("SD" if oracle.sd else "BIN") if oracle.available else None
+                assert body.source == controller.c.source == session.c.source == ref.engine.source == source
+                assert oracle.sd == ref.sd == body.trace.oracle.sd
                 if native:
                     assert (state.available, state.sd) == (ref.available, oracle.sd)
             if e.op == Op.START:
                 assert body.distance == controller.mm
+                if oracle.status == "pending":
+                    assert body.trace.oracle.target.position == ref.target.position == e.target
+                    assert controller.c._target.position == session.c._target.position == e.target
+                    if native:
+                        assert state.target == e.target
                 if words[i] == "setup":
                     submitted = body.trace.history[-1][0]
                     assert (submitted.op, submitted.value, submitted.mm) == (e.op, e.value, e.mm)
@@ -460,17 +464,17 @@ class Readiness(unittest.TestCase):
 
         # Replay actual host inputs too. A malformed sample must reach
         # the controller before C4 discards the active request.
-        from test_contract_oracle import Driver, compare_steps, editor_histories, recovery_histories
+        from test_contract_oracle import Driver, compare_steps, editor_histories, recovery_histories, sd_histories
         driver = Driver(native=True)
         paths = steps = 0
-        for base, group, events in chain(recovery_histories(), editor_histories()):
+        for base, group, events in chain(recovery_histories(), editor_histories(), sd_histories()):
             with self.subTest(group=group, base=base, path=events):
                 paths += 1
                 for want, actual in compare_steps(driver, base, events):
                     self.assertEqual(actual, (want, want))
                     steps += 1
-        self.assertEqual((paths, steps), (67, 1230))
-        print(f"GNU body passed {paths} recovery and editor histories and {steps} host inputs.", flush=True)
+        self.assertEqual((paths, steps), (82, 1465))
+        print(f"GNU body passed {paths} recovery, editor and SD histories and {steps} host inputs.", flush=True)
 
 
 REPORT = Path(__file__).with_name("readiness") / "coverage.json"

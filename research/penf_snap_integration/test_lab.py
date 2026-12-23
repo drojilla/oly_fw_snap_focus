@@ -162,6 +162,17 @@ assert(!strip.hidden && choices.every(c => c.attributes['aria-disabled'] && !c.a
 byId('fn1').click();
 byId('fn1').click();
 assert.equal(byId('status').textContent,'Lens not supported');
+for (const value of ['17empty', '17filtered']) {
+  byId('lens').onchange({target:{value}});
+  assert.equal(state,'Off');
+  byId('fn1').click();
+  byId('fn2').click();
+  assert.deepEqual([state, selected, stripOpen, lens.source], ['Focusing', 2, true, 'BIN']);
+  assert.equal(byId('snap').textContent,'SNAP');
+  assert(byId('menuSource').hidden && byId('stripSource').hidden);
+  assert([...choices, ...menuEntries].every(row => !row.attributes['aria-disabled']));
+  byId('fn1').click();
+}
 byId('lens').onchange({target:{value:'17'}});
 assert.equal(state, 'Off');
 assert.equal(byId('status').textContent, '');

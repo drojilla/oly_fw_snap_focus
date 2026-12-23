@@ -42,14 +42,14 @@ class Oracle:
             if self.status not in INACTIVE or (self.status != "off" and (pending or message)):
                 self.status = self.blocked or "unavailable"
 
-    def mount(self, sequence, allowed, source="BIN"):
+    def mount(self, sequence, builtin, *, sd=()):
         self.interrupt(sequence, sleep=False)
         self.mounted = True
         self.blocked = "unavailable"
-        if self.saved and self.saved[0] in allowed:
+        self.available = sd or builtin
+        self.source = "SD" if sd else "BIN" if builtin else None
+        if self.saved and self.saved[0] in self.available:
             self.distance, self.saved = self.saved[0], ()
-        self.available = allowed
-        self.source = source if allowed else None
 
     def navigate(self, key, delta):
         kind, mm = self.picker

@@ -114,6 +114,36 @@ class FileTests(unittest.TestCase):
         self.assertEqual(mount_profile(first, (*builtins, sd, sd)), (None, {}))
         self.assertEqual(mount_profile(first, builtins), ("BIN", {300: builtins[0].rows[0]}))
 
+    def test_sd_must_supply_a_usable_row_to_replace_bin(self):
+        key = IDS[0].hex()
+        builtin = LensProfile(key, tuple(Calibration(key, mm, i, 0)
+                                         for i, mm in enumerate(PRESETS_MM, 1)))
+        expected = "BIN", {row.preset_mm: row for row in builtin.rows}
+        duplicate = builtin.rows[3]
+        rejected = (duplicate, duplicate, Calibration(key, 500, -1, 0), Calibration("other", None, 1, 0))
+        sd = LensProfile(key, rejected, source="SD")
+        self.assertEqual(mount_profile(key, (builtin, sd)), expected)
+        self.assertEqual(mount_profile(key, (LensProfile(key, ()), sd)), (None, {}))
+        # An ambiguous identity or malformed metadata still fails closed.
+        for bad in (LensProfile(key, (), source="other"), LensProfile(key, (), False, "SD")):
+            self.assertEqual(mount_profile(key, (builtin, bad)), (None, {}))
+
+        for count in (0, 2, 3):
+            pairs = PAIRS[:count] + ((0, 0),) * (7 - count)
+            data = fixture(record(IDS[0], pairs), record(IDS[1]))
+            sd = sd_profile(data, IDS[0], firmware_ids=frozenset([IDS[0]]),
+                            verify=lambda *_: True, minimum_mm=1000)
+            self.assertEqual(len(sd.rows), count)
+            self.assertEqual(candidate(data, IDS[1]), PAIRS)
+            for table in ((builtin, sd), (sd, builtin)):
+                if count == 3:
+                    self.assertEqual(mount_profile(key, table), ("SD", {1000: sd.rows[2]}))
+                else:
+                    self.assertEqual(mount_profile(key, table), expected)
+                    self.assertEqual(mount_profile(key, (sd,)), (None, {}))
+                    self.assertEqual(mount_profile(key, (*table, builtin)), (None, {}))
+                self.assertEqual(mount_profile(key, (*table, sd)), (None, {}))
+
     def test_all_seven_windows_and_every_record(self):
         for bad_pair in ((0, 1), (65535, 1), (200, 0), (203, 1), (101, 1), (500, 65535)):
             bad = record(IDS[1], (bad_pair,) + PAIRS[1:])

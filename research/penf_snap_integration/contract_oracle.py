@@ -82,6 +82,7 @@ class Contract:
                 self.select(True)
 
     def safety(self, sequence, levels, message, phase=None, generation=None):
+        self.ael_calls = ()  # A sample cannot repeat the previous edge's lock service.
         ordered = (valid(sequence) and sequence > self.clock and phase is None and
                    (generation is None or valid(generation) and generation == sequence))
         work = message not in (0, 1, 69)
@@ -113,14 +114,14 @@ class Contract:
         self.preset, self.assigned = DISTANCES.index(2000), False
         self.return_to_photo()
 
-    def lens_change(self, mounted, available=DISTANCES):
+    def lens_change(self, mounted, available=DISTANCES, *, sd=()):
         """Only an interrupted live selection leaves a new ordinary notice."""
         self.close()
         self.reason = None
-        self.source = "BIN" if mounted and available else None
+        self.available = (sd or available) if mounted else ()
+        self.source = ("SD" if sd else "BIN") if self.available else None
         self.notice = self.fault or self.state != "off"
         self.levels = 12
-        self.available = available if mounted else ()
         if self.saved is not None and DISTANCES[self.saved] in self.available:
             self.preset, self.saved = self.saved, None
         self.state, self.cleared, self.mounted = "off", False, mounted
@@ -188,6 +189,7 @@ class Contract:
     def stock_focus(self, key):
         self.warnings.add(key)
         self.needs_witness = True
+        self.reason = None  # A competing focus job supersedes a visible refusal.
         self.withdraw(anomaly=False)
 
     def bind(self, action, key="GRIP"):

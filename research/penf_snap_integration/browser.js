@@ -89,6 +89,15 @@
     }
     find('run').click();
     check(!saved && find('replay').hidden && !find('manual').hidden, 'Sandbox mode');
+    for (const fixture of ['Empty SD', 'Filtered SD']) {
+      lens.value = fixture;
+      lens.onchange();
+      find('toggle').click();
+      check(out.textContent === 'SNAP 2.0 mFocusing' && onscreen(out), 'BIN after SD filtering');
+      check(!find('menuSource').textContent && pickerSource.hidden, 'No SD mark');
+      check(buttons.every(b => b.getAttribute('aria-disabled') === 'false'), 'All BIN rows');
+      find('toggle').click();
+    }
     find('toggle').click();
     check(state.value === 'Focusing', 'Fn1');
     const toggleStyle = getComputedStyle(find('toggle'));

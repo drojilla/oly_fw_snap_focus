@@ -8,9 +8,10 @@ from controls import KEYS, MOVIE_PRESS, MOVIE_RELEASE
 from lock_checks import fixtures
 from lock_oracle import Oracle
 from protocol import Op
-from readiness.adapter_inputs import check_adapters
+from readiness.adapter_inputs import check_adapters, sd_tables
 from test_button_ownership import clear, compare, mutations, seeds, send
 from snap_focus_locks import Binding, CONTROLS, Decision, MOVIE, SOURCES
+from workflow import SUPPORTED, drained_off, synthetic_lenses
 
 BINDINGS = {
     "hold": Binding(7, profile=1),
@@ -71,6 +72,25 @@ class LockSequences(unittest.TestCase):
                     releases += 1
         self.deliver(pair, model, key, route, seq, gen, phase)
         return faults, releases
+
+    def test_lock_services_follow_fn1_after_sd_filtering(self):
+        tables = sd_tables(synthetic_lenses())
+        for lens in ("empty-sd", "filtered-sd", "single-sd", "empty-only", "filtered-only"):
+            b, s = pair = next(fixtures(False))[1]
+            b.assigned = s.assigned = True
+            b.attach(SUPPORTED, tables[lens], input_sequence=3)
+            s.observe_lens(SUPPORTED, tables[lens], input_sequence=3, remount=True)
+            drained_off(*pair)
+            clear(pair, 4)
+            for seq, phase in ((5, "down"), (6, "up")):
+                self.assertTrue(send(pair, "CUSTOM_KEY", seq, 5, phase, profiles=None))
+            status = "unsupported" if lens in ("empty-only", "filtered-only") else "pending"
+            for route in ("hold", "toggle", "afl", "split"):
+                with self.subTest(lens=lens, route=route):
+                    branch, model = deepcopy(pair), Oracle(status, True, 6)
+                    compare(branch, model)
+                    for seq, phase in ((7, "down"), (8, "up")):
+                        self.deliver(branch, model, KEY, route, seq, 7, phase)
 
     def test_idle_coverage_gap_preserves_stock_focus_work_across_release(self):
         from snap_focus_controller import SafetySnapshot

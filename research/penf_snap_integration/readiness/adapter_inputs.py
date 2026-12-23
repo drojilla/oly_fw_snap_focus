@@ -1,10 +1,23 @@
 """Paired raw and logical UI inputs appended to generated host histories."""
 
+from dataclasses import replace
 from itertools import product
 
 from controls import (CHANGES, EVENTS, KEYS, LENS_NOTICES, MF_SWITCH, MOVIE_PRESS,
                       PLAY_PRESS, SLEEP_REQUEST)
 from readiness.oracle import navigation
+
+
+def sd_tables(table):
+    """Mount candidates for one exact identity, before host filtering."""
+    builtin, partial = table[:2]
+    sd = replace(partial, source="SD", lens_id=builtin.lens_id,
+                 rows=tuple(replace(row, lens_id=builtin.lens_id) for row in partial.rows))
+    empty = replace(sd, rows=())
+    filtered = replace(sd, rows=tuple(row for row in sd.rows if row.preset_mm in (300, 500)))
+    single = replace(sd, rows=(*filtered.rows, next(row for row in sd.rows if row.preset_mm == 2000)))
+    return {"sd": (*table, sd), "empty-sd": (builtin, empty), "filtered-sd": (filtered, builtin),
+            "empty-only": (empty,), "filtered-only": (filtered,), "single-sd": (builtin, single)}
 
 
 def check_adapters(body, session):

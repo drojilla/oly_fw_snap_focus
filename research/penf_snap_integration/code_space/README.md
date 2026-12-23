@@ -426,7 +426,7 @@ copies and review the dependent evidence before updating the hashes.
 
 | Input | SHA-256 |
 | --- | --- |
-| Integration report | `d81834a8fabc5355d02896507c9d209a89ee4340e9ee1c279cd5781de60ede20` |
+| Integration report | `48854cfcb27e02615d1e2c34dbf6121880305a0cf04647b8d1e4400bcce66ffc` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

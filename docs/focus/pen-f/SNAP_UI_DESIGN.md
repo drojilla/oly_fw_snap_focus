@@ -110,12 +110,14 @@ Confirming the displayed 2 m in either editor preserves the original
 record, including after moving the cursor away and back. Never substitute
 a nearby distance.
 
-Only a recognised profile with an eligible row permits activation.
-Fn1 on an unrecognised mounted lens shows **Lens not supported**.
-Mounting a supported lens clears that notice and leaves Snap off.
-[A qualified SD record](../../../research/penf_snap_focus/calibration_loading/README.md#3-hybrid-staging-and-promotion)
-replaces BIN for its own identity, including missing rows. Show
-**SNAP TEST** on LCD and EVF and **TEST** in AF/MF and the strip.
+Select a [profile for the mounted lens](../../../research/penf_snap_focus/calibration_loading/README.md#3-hybrid-staging-and-promotion)
+after filtering its rows. A validated SD record with at least one usable
+row replaces the entire BIN profile for that identity. Leave its gaps
+grey. Show **SNAP TEST** on LCD and EVF and **TEST** in AF/MF and the strip.
+An empty SD record or one with every row filtered out leaves the built-in
+profile in use. Show **SNAP** and clear both TEST marks. If neither source
+offers a usable row, Fn1 shows **Lens not supported**. Mounting a supported
+lens clears that notice and leaves Snap off.
 Re-evaluate on every source change. All Snap messages are English,
 independent of the stock language. All 34 [surveyed font indexes](../../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22)
 cover the characters of the tag with a space. Physical rendering

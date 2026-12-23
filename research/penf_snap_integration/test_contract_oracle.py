@@ -567,9 +567,19 @@ def editor_histories():
                                       *press("UP", 18), *press("RIGHT", 22), *press("OK", 26)]
 
 
+def sd_histories():
+    """Keep AEL held across the mount, then test AFL ownership after Fn1."""
+    for state, lens in product(STATES, ("empty-sd", "filtered-sd", "empty-only", "filtered-only", "single-sd")):
+        dismiss = [] if state == "off" else press("FN1", 14)
+        yield (state, True, False), "sd-qualification", [
+            ("AEL", "down", 5, 5), lens, ("AEL", "up", 6, 5), ("sample", 12, 0, 0),
+            "clear", *dismiss, *press("FN1", 18), *press("AFL", 22)]
+
+
 def histories():
     yield from recovery_histories()
     yield from editor_histories()
+    yield from sd_histories()
     rng = Random(SEED)
     symbols = tuple(product(KEYS, EDGES))
     starts = list(product(STATES, (False, True), (False, True)))
@@ -727,12 +737,14 @@ class Driver:
             from controls import CHANGES, KEYS as codes, MOVIE_PRESS
             from lock_checks import cases
             from protocol import Op
+            from readiness.adapter_inputs import sd_tables
             from snap_focus_locks import Binding
             from workflow import PROFILES, synthetic_lenses
         finally:
             sys.path.remove(str(here))
         self.Body, self.Session, self.op = Body, SnapFocusSession, Op
         self.table = synthetic_lenses()
+        self.sd_tables = sd_tables(self.table)
         self.lens = PROFILES[0].lens_id
         self.codes = {k: codes[name] for k, name in zip(
             ("HALF", "FULL", *SETUP[:6], *FN),
@@ -827,13 +839,10 @@ class Driver:
                 return adapter.observe_safety(sample, sequence=stamp, generation=generation,
                                               edge=phase, message=message)
             return observe(b), observe(s)
-        elif event == "sd":
-            from dataclasses import replace
-            profile = replace(self.table[1], source="SD", lens_id=self.lens, rows=tuple(
-                replace(row, lens_id=self.lens) for row in self.table[1].rows))
-            table = (*self.table, profile)
+        elif event in self.sd_tables:
+            table = self.sd_tables[event]
             self.mount = b.attach(self.lens, table)
-            s.observe_lens(self.lens, table)
+            s.observe_lens(self.lens, table, remount=True)
         elif event in (*LENS_CHANGES, "gap"):
             lens = {"remount": self.lens, "partial": "synthetic-partial",
                     "gap": "synthetic-gap", "unknown": "unidentified", "loss": None}[event]
@@ -922,8 +931,11 @@ def expected(c, event):
     elif isinstance(event, tuple) and event[0] == "sample":
         consumed = c.safety(*event[1:])
     elif event == "sd":
-        c.lens_change(True, (1000, 2000, 5000, None))
-        c.source = "SD"
+        c.lens_change(True, sd=(1000, 2000, 5000, None))
+    elif event in ("empty-sd", "filtered-sd", "single-sd"):
+        c.lens_change(True, sd=(2000,) if event == "single-sd" else ())
+    elif event in ("empty-only", "filtered-only"):
+        c.lens_change(True, ())
     elif event in (*LENS_CHANGES, "gap"):
         available = {"remount": DISTANCES, "partial": (1000, 2000, 5000, None),
                      "gap": (300, 1000), "unknown": (), "loss": ()}
@@ -1114,7 +1126,8 @@ class Differential(unittest.TestCase):
         self.assertEqual((coverage["unchanged-grey"], coverage["idle-recovery"],
                           coverage["work-recovery"], coverage["lens-notice"]), (24, 5, 4, 1))
         self.assertEqual(coverage["safety-order"], 6)
-        self.assertEqual((sum(coverage.values()), steps), (76790, 325798))
+        self.assertEqual(coverage["sd-qualification"], 15)
+        self.assertEqual((sum(coverage.values()), steps), (76805, 326033))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

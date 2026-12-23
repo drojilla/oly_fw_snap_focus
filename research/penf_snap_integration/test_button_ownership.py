@@ -12,6 +12,7 @@ from lock_checks import fixtures
 from protocol import Op
 from readiness.adapter_inputs import check_adapters
 from workflow import drained_off, LENSES, PROFILES, PULSES, SUPPORTED, synthetic_lenses
+from snap_focus_calibration import LensProfile
 from snap_focus_locks import Binding, Decision
 from snap_focus_controller import SafetySnapshot
 from snap_focus_session import SnapFocusSession
@@ -418,6 +419,36 @@ class ButtonHistories(unittest.TestCase):
                 self.assertEqual((b.status, b.assigned, b.store.record), (expected, True, b""))
                 self.assertFalse(b.trace.oracle.attempt or s.controller._target)
 
+    def test_fn1_uses_bin_only_when_no_sd_rows_survive(self):
+        builtin = LensProfile("L", tuple(replace(row, lens_id="L") for row in PROFILES))
+        short = builtin.rows[:2]
+        for rows, usable in (((), ()), (short, ()), ((*short, builtin.rows[3]), (2000,))):
+            for has_bin in (True, False):
+                with self.subTest(rows=len(rows), builtin=has_bin):
+                    sd = LensProfile("L", rows, 1000 if rows else None, source="SD")
+                    table = (builtin, sd) if has_bin else (sd,)
+                    b, s = pair = Body(assigned=True), SnapFocusSession("S-AF", assigned=True)
+                    b.live_strip = s.live_strip = True
+                    model = Oracle("off", True, 0, strip_mode=True)
+                    b.attach("L", table, input_sequence=1)
+                    s.observe_lens("L", table, input_sequence=1)
+                    model.mount(1, DISTANCES if has_bin else (), sd=usable)
+                    compare(pair, model, KEYS)
+                    levels = (0, 0, 0)
+                    for a in pair:
+                        self.assertEqual(a.source, model.source)
+                        sample = SafetySnapshot(a._mount_session, levels, levels, 0, True, True, True)
+                        a.observe_safety(sample, sequence=2)
+                    model.observation(2, touch=0, bracket=0)
+                    clear(pair, 3)
+                    model.clock, model.cleared = 3, True
+                    self.deliver(pair, model, FN, 4, 4, "down")
+                    self.deliver(pair, model, FN, 5, 4, "up")
+                    expected = "Focusing" if usable or has_bin else "Lens not supported"
+                    label = "SNAP TEST 2.0 m" if usable else "SNAP 2.0 m"
+                    for view in (b.display(), s.display(b.trace.now)):
+                        self.assertEqual((view.label, view.status, view.confirmed), (label, expected, False))
+
     def test_cold_restore_and_grey_assignment(self):
         for mm, assigned, source in product(DISTANCES, (False, True), ("BIN", "SD")):
             with self.subTest(mm=mm, assigned=assigned, source=source):
@@ -433,7 +464,11 @@ class ButtonHistories(unittest.TestCase):
                 model = Oracle("off", assigned, 0, cleared=False, saved=(mm,))
                 b.attach(SUPPORTED, table, input_sequence=1)
                 s.observe_lens(SUPPORTED, table, input_sequence=1)
-                model.mount(1, tuple(d for d in DISTANCES if d != mm), source)
+                allowed = tuple(d for d in DISTANCES if d != mm)
+                if source == "SD":
+                    model.mount(1, (), sd=allowed)
+                else:
+                    model.mount(1, allowed)
                 compare(pair, model, KEYS)
 
                 def tap(key):

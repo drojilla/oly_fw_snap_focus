@@ -359,12 +359,14 @@ An adapter must supply a verified identity and travel range. Their
 [physical mapping for the 17 mm](../penf_snap_focus/PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
 remains open. The lab injects symbolic identities only.
 
-At each mount [rows_for](../penf_snap_focus/snap_focus_calibration.py)
-chooses one qualified SD profile ahead of BIN for the exact identity.
-Neither another lens nor the lower-priority source may supply a missing row.
-Ambiguity within the selected source fails closed. It drops mismatched, invalid,
-duplicate and below-minimum rows. Infinity needs its own row. An
-unidentified or ambiguous lens gets none. The [partial fixture](workflow.py)
+At each mount [mount_profile](../penf_snap_focus/snap_focus_calibration.py)
+checks SD first for the exact identity. It drops mismatched, invalid,
+duplicate and below-minimum rows. Infinity needs its own row. An empty
+result leaves BIN eligible under the same checks. Even one usable SD row
+selects SD alone. No other source may fill a gap. Ambiguous candidates
+within a source under review, an invalid minimum or an unknown source
+fail closed. If neither profile supplies a row, the source is absent and
+the mask is zero. The [partial fixture](workflow.py)
 is synthetic only. Its minimum of 1 m excludes 0.3 and 0.5 m, and it
 lacks 3 m. Its separate pulses exercise replacement of a valid row.
 

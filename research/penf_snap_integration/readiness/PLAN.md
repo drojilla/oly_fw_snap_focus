@@ -11,9 +11,32 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round thirty-nine
+
+The [current replay](coverage.json) covers 5,114 histories and 54,854
+events per path. All five paths agree. Each host also receives 516,514
+follow-up inputs. GNU executed 8,878 distinct state and event pairs.
+
+The [generator](histories.py) specifies BIN and SD masks independently
+of the [host fixtures](adapter_inputs.py). The direct controller and
+both hosts receive the result of the mount lookup. The reference and
+isolated GNU controller receive the expected mask and source in ATTACH.
+The [driver](../test_readiness.py) compares the selected source and mask
+on attachment and the requested pulse on every successful start.
+
+The 35 new selection histories try all seven distances. Empty SD and
+SD with only two rows below the 1 m minimum each yield seven Ready
+results through BIN. Without BIN those 14 attempts stay unsupported.
+One remaining SD row at 2 m yields one Ready and six Unavailable
+results. Two further histories remount the same lens after SD reaches
+Ready. A stale callback cannot confirm the subsequent BIN request.
+The raw GNU body and logical session also match the input oracle
+across 82 [recovery, editor and SD histories](../CONTRACT-ORACLE.md#round-thirty-nine)
+and 1,465 steps. See the [integration record](../PLAN.md#round-thirty-nine-digest-changes).
+
 ## Round thirty-eight
 
-The [current replay](coverage.json) covers 5,077 histories and 54,499
+The previous replay covered 5,077 histories and 54,499
 events per path. The four Python paths and isolated GNU controller
 agree throughout. The hosts also receive 512,777 follow-up inputs each.
 GNU executed 8,838 distinct state and event pairs in the readiness run.

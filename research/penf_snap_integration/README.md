@@ -119,10 +119,12 @@ allows fresh manual clearance unless a focus conflict remains.
 Round thirty-eight preserves a deferred 3 m record when the user confirms
 the usable 2 m fallback. Enabling a grey row reports **Unavailable** before
 checking touch shutter and focus bracketing.
-The current Git blob is `bf247b8d586a7a3a73de1333517ef57eb7a1d45d`.
+Round thirty-nine adds empty and fully filtered SD records to both
+prototypes. A usable built-in table keeps all its rows and the plain
+**SNAP** label. The current Git blob is `8522fa4aa5603605021c15813d3adc388676c0bf`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`451592a2a0ff67303705511077c6c46d51c1a1acf360d7b787230d1370fe3308`.
+`ff75bc4fac3cf141b64c5d50f5e371404cb1a8665e07fa74337178095e760bed`.
 No Git object lookup or network access is required.
 
 Check the 62 embedded frames with
@@ -152,11 +154,11 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 251 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 253 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,077 histories and 54,499 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,114 histories and 54,854 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and

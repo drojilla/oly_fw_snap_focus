@@ -54,13 +54,17 @@ preview. The next Fn1 press starts a fresh attempt. This simulates a
 new sample, verified drain and manual clearance. If focus work was
 already pending, the model also requires confirmation that it ended.
 
-**Check the profile.** Fn1 shows **Lens not supported** if the mounted
-lens has no recognised profile. Switching to a supported lens clears
-that notice and leaves Snap off. A qualified card profile replaces the
-built-in table for that lens alone. **SNAP TEST** on LCD and EVF and
-**TEST** in AF/MF and the strip identify the SD source. A missing SD
-distance stays grey. Setup, AF/MF, Fn2 and restart never adopt or save
-a grey distance. Changing the setup distance to a grey entry stops
+**Check the profile.** A validated card profile with at least one usable
+distance replaces the entire built-in table for that lens. **SNAP TEST**
+on LCD and EVF and **TEST** in AF/MF and the strip identify the SD source.
+Missing card distances stay grey. If the card record is empty or all its
+distances are filtered out, Snap uses the built-in profile and shows
+**SNAP** without TEST. If neither source has a usable distance, Fn1 shows
+**Lens not supported**. Switching to a supported lens clears that notice
+and leaves Snap off.
+
+Setup, AF/MF, Fn2 and restart never adopt or save a grey distance.
+Changing the setup distance to a grey entry stops
 Snap with **Unavailable** and discards the entire draft. To return Fn1
 and Fn2 to stock, leave the distance alone. The assignment and the
 preview's scale setting still apply without a supported lens. Trying to
@@ -76,7 +80,10 @@ requires a new check and a fresh request.
 
 **Try the SD profile.** In the [standalone mockup](../../docs/focus/pen-f/prototype/snap-flow.html)
 choose **M.Zuiko Digital 17 mm f/1.8 · SD test profile** and press Fn1.
-Look for **SNAP TEST** and seven simulated positions. No card is read.
+Look for **SNAP TEST** and seven simulated positions. Turn Snap off,
+choose **17 mm · empty SD** or **17 mm · SD below minimum** and press
+Fn1 again. All seven built-in positions are available under **SNAP**.
+No card is read.
 
 **Try the lens selector.** The first-generation 17 mm f/1.8 has seven
 [simulated rows](nominal-presets.json). No distance has passed optical

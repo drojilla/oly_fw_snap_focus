@@ -54,21 +54,32 @@ def mount_profile(identity, profiles):
         profiles = (LensProfile(NOMINAL_ID, profiles),)
     matches = [p for p in profiles if isinstance(p, LensProfile)
                and type(p.lens_id) is str and p.lens_id == identity]
-    # Only independently qualified SD profiles reach this model. Never
-    # fill gaps from another source, even for an identical model ID.
     if any(type(p.source) is not str or p.source not in ("BIN", "SD") for p in matches):
         return None, {}
-    matches = [p for p in matches if p.source == "SD"] or matches
-    if len(matches) != 1:
-        return None, {}
-    profile, = matches
+    # File trust is checked separately. Only a nonempty snapshot wins,
+    # and it supplies the entire table for this mount.
+    for source in ("SD", "BIN"):
+        candidates = [p for p in matches if p.source == source]
+        if not candidates:
+            continue
+        if len(candidates) != 1:
+            return None, {}
+        profile, = candidates
+        minimum = profile.minimum_mm
+        if minimum is not None and (type(minimum) is not int or minimum <= 0):
+            return None, {}
+        rows = _usable_rows(profile)
+        if rows:
+            return source, rows
+    return None, {}
+
+
+def _usable_rows(profile):
     minimum = profile.minimum_mm
-    if minimum is not None and (type(minimum) is not int or minimum <= 0):
-        return None, {}
     rows, seen = {}, set()
     for row in profile.rows:
         if (not isinstance(row, Calibration) or type(row.lens_id) is not str
-                or row.lens_id != identity or not valid_preset(row.preset_mm)):
+                or row.lens_id != profile.lens_id or not valid_preset(row.preset_mm)):
             continue
         mm = row.preset_mm
         if mm in seen:
@@ -80,7 +91,7 @@ def mount_profile(identity, profiles):
         if all(type(n) is int and 0 <= n <= 65535
                for n in (row.nominal_pulse, row.observed_deviation)):
             rows[mm] = row
-    return profile.source, rows
+    return rows
 
 
 def preset_mask(rows):

@@ -271,8 +271,9 @@ Validate every record before returning a selection.
 
 Match slots to presets by index before dropping absent pairs. Pass only
 present rows to [the mounted profile](../snap_focus_calibration.py).
-Seven absent slots give mask `0x00` and seven grey choices, even with a
-trusted identity. The synthetic 45 mm example omits 0.3 m and yields
+Seven absent slots give the SD candidate mask `0x00`. The
+[mount lookup](#3-hybrid-staging-and-promotion) then checks BIN for
+the same identity. The synthetic 45 mm example omits 0.3 m and yields
 `0x7e`. Its eligibility is illustrative. No 45 mm limit has been measured.
 These are acceptance windows for independent D1/AD evidence. They supply
 neither motion parameters nor proof of focus. Retain all
@@ -328,20 +329,31 @@ offline work must cover filesystem error behavior as well as payloads.
 
 ## 3. Hybrid staging and promotion
 
-**D. Precedence.** A qualified SD record wins over BIN for its exact
-lens identity. Use the complete SD record, including absent slots.
-Never fill gaps with BIN values. Keep other BIN entries and unrelated
-SD records eligible. A repeated identity *within* the SD file, invalid
-framing or failure of trust still rejects the complete file.
+**D. Precedence.** After file and identity validation, filter the matching
+SD record for the current mount. It qualifies only if at least one usable
+row remains. Select one whole profile for that exact identity.
+
+| Usable SD rows | Usable BIN rows | Result after a clean sample, clearance and Fn1 |
+| --- | --- | --- |
+| One or more | Any | SD alone. Show **SNAP TEST**. Missing SD positions stay grey. |
+| None | One or more | BIN alone. Show **SNAP** without a TEST mark. |
+| None | None | All seven positions stay grey. Fn1 shows **Lens not supported**. |
+
+An empty record and one whose rows all fall below the verified minimum
+both leave BIN eligible. Never fill gaps in a selected SD profile with
+BIN rows. Keep unrelated identities eligible. A repeated identity within
+the SD file, invalid framing or failure of trust still rejects the file.
 
 The [host selector](calibration_file.py) validates every row before
 publishing a result. `sd_profile` uses the 16-byte identity in hex as
 a synthetic host key and marks the result SD. No mapping from real
 lens descriptors to those bytes has been established. The
 [mount lookup](../snap_focus_calibration.py) resolves the source for
-each identity. A matching SD table replaces BIN in either input order.
-The [tests](test_evidence.py) check missing rows, unrelated identities,
-source collisions and rejection of duplicate SD records.
+each identity. The [tests](test_evidence.py) exercise both input orders.
+With a synthetic 1 m minimum, zero rows or only 0.3 and 0.5 m leave the
+seven-row BIN mask at `0x7f`. Adding 1 m selects SD with mask `0x04`.
+The [Fn1 comparison](../../penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-nine)
+checks the selected source through the virtual controls.
 
 Show **SNAP TEST** on both status displays and **TEST** on the AF/MF
 row and Fn2 strip while SD is in use. Without a usable profile, Fn1

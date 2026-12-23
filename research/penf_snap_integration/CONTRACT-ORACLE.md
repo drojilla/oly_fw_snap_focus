@@ -1,11 +1,31 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **76,790 histories and 325,798 steps per adapter**. The oracle derives
+in **76,805 histories and 326,033 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round thirty-nine
+
+The [SD histories](test_contract_oracle.py) add 15 histories and 235
+steps per adapter. Hold AEL across a remount from Off, Pending or Ready.
+Release it, supply a clean sample and clearance, dismiss any interruption
+and try Fn1 followed by AFL. The fixtures cover empty and fully filtered
+SD records with and without BIN, plus a single usable SD row. The
+oracle selects the entire SD set only when it has a usable row.
+
+The new paths exposed two errors in the oracle. The safety sample
+repeated the AEL release call in the expected output. That call belongs
+only to the release. When Fn1 reports **Lens not supported** and stock
+then takes focus, the outstanding work takes priority and the notice
+becomes **Unavailable**. The oracle now clears the earlier reason.
+Both adapters already followed those rules. The [button tests](test_button_ownership.py)
+also compare six mounts of lens `L` through Fn1 and the [lock tests](test_lock_sequences.py)
+check hold, toggle, AFL and split bindings on all five fixtures. The
+[GNU comparison](readiness/PLAN.md#round-thirty-nine) replays the
+15 histories on the raw body with the isolated controller.
 
 ## Round thirty-eight
 
@@ -533,12 +553,12 @@ of a release without a down remain open.
 ## Offline verification
 
 At `b20ca0d`, CI stopped because the [integration report](integration-evidence.json)
-omitted `contract_oracle.py`. The [verifier](verify.py) now finds 31 sources.
+omitted `contract_oracle.py`. The [verifier](verify.py) now tracks 32 integration inputs.
 The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 251 tests, including all 21 oracle tests, and skips the GNU
+discovers 253 tests, including all 21 oracle tests, and skips the GNU
 readiness comparison offline. The model checks 661 scenarios, 9,002 events,
 146 frames and 292 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.
