@@ -30,11 +30,22 @@ The [ELF check](../../research/penf_snap_integration/code_space/README.md#gnu-bi
 used `bbc70228f777bf7e73a73adf63f85f3ab6476cc4562bae67240e03b13d7fc5b1`.
 
 Run from the repository root with a writable local toolchain directory.
+Use a separate build directory to preserve the verified research engine.
 
 ```bash
 python3 -B -S tests/test_build_mn103_emulator.py -v
-python3 -B tools/build_mn103_emulator.py --jobs 2 --archive /path/to/binutils-gdb-87ffb882.tar.gz
+build=toolchains/mn103-gnu-rebuild
+python3 -B tools/build_mn103_emulator.py --build-dir "$build" --jobs 2 \
+  --archive /path/to/binutils-gdb-87ffb882.tar.gz
 ```
+
+Keep the same `--build-dir` on subsequent runs. Omitting it selects
+`toolchains/mn103-gnu-build`, the directory used by native checks.
+The builder checks the destination executable before preparation and
+again just before installation. If its SHA-256 matches the verified
+engine below, the build stops unless you explicitly pass
+`--overwrite-verified`. Git cannot restore that executable. Keep the
+verified copy for evidence comparisons.
 
 Fresh extraction uses a temporary directory and Python's data filter.
 The builder checks the pristine Git tree, including file names, contents,
@@ -61,14 +72,18 @@ It sorts the unique names and generates the registry in GNU
 `sim/common/local.mk` format. This configuration yields `sim_install_engine`,
 `sim_install_profile` and `sim_install_trace`. A changed registry forces
 a rebuild of `modules.o`, `libsim.a` and the harness. No manual edit is needed.
-The builder checks the module hash before writing and again after linking.
+The harness makefile disables the implicit `stamp-modules` scan for
+`mn10300/modules.c` during linking. The builder checks the registry
+hash before writing and again after linking into a temporary directory
+inside the chosen build tree. A mismatch discards the staged executable
+and preserves the installed engine and manifest, even with the override.
 The [offline regression test](../../tests/test_build_mn103_emulator.py)
-uses recorded symbols and needs no GNU installation.
+uses recorded symbols and temporary stand-ins for the engine and build tools.
 
 Check the manifest and both files from the repository root.
 
 ```sh
-build=toolchains/mn103-gnu-build
+build=toolchains/mn103-gnu-rebuild
 cat "$build/penf-build.json"
 shasum -a 256 "$build/sim/mn10300/modules.c" "$build/penf-mn103"
 ```

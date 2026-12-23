@@ -1,6 +1,9 @@
-"""Offline checks for GNU source provenance and the MN10300 module list."""
+"""Offline checks for GNU source provenance, module generation and engine installation."""
 
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
+import os
 from pathlib import Path
 import sys
 import tarfile
@@ -28,6 +31,11 @@ INSTALLERS_NM = """\
 
 
 class ModuleTests(unittest.TestCase):
+    def test_engine_pin_matches_research_record(self):
+        record = builder.ROOT / "research/penf_snap_focus/penf-build-verified.json"
+        self.assertEqual(builder.ENGINE_SHA256, json.loads(record.read_text())["sha256"][
+            "toolchains/mn103-gnu-build/penf-mn103"])
+
     def test_recorded_symbols_reproduce_pinned_modules(self):
         record = builder.ROOT / "research/penf_snap_focus/penf-build-verified.json"
         expected = json.loads(record.read_text())["sha256"][
@@ -52,6 +60,100 @@ class ModuleTests(unittest.TestCase):
                 with self.subTest(symbols=symbols), self.assertRaisesRegex(ValueError, "definitions"):
                     builder.regenerate_modules(path, symbols)
                 self.assertEqual(path.read_text(), "previous\n")
+
+
+class InstallationTests(unittest.TestCase):
+    """Run the CLI with temporary files and stand-ins for preparation, make and nm."""
+
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        src = root / "source"
+        (src / "sim/mn10300").mkdir(parents=True)
+        for name in ("interp.c", "mn10300.igen"):
+            (src / "sim/mn10300" / name).write_text("fixture")
+        (src / ".penf-source.json").write_text(json.dumps(
+            dict(revision=builder.REVISION, archive_sha256=builder.ARCHIVE_SHA256)))
+        self.build = root / "alternate/build"
+        self.modules = self.build / "sim/mn10300/modules.c"
+        self.modules.parent.mkdir(parents=True)
+        self.engine = self.build / "penf-mn103"
+        self.engine.write_bytes(b"verified")
+        self.manifest = self.build / "penf-build.json"
+        self.manifest.write_bytes(b"previous")
+        self.enterContext(patch.object(builder, "SRC", src))
+        self.enterContext(patch.object(builder, "BUILD", root / "default"))
+        self.enterContext(patch.object(builder, "ENGINE_SHA256", builder.sha(self.engine)))
+        self.prepare = self.enterContext(patch.object(builder.subprocess, "run"))
+        self.enterContext(patch.object(builder.subprocess, "check_output", return_value=INSTALLERS_NM))
+        self.make = self.enterContext(patch.object(builder, "run", side_effect=self.fake_build))
+
+    def fake_build(self, args, log, cwd=None):
+        self.assertEqual(log.parent, self.build)
+        if log.name == "archives.log":
+            (cwd / "penf-archives.txt").write_text("mn10300/libsim.a\n")
+        elif log.name == "harness-build.log":
+            makefile = (cwd / "penf-harness.mk").read_text()
+            self.assertIn("mn10300/modules.c: ;", makefile)
+            self.assertIn(f"{args[-2]}: mn10300/penf_runner.o", makefile)
+            self.assertEqual(builder.sha(self.modules), builder.MODULES_SHA256)
+            self.staged = (cwd / args[-2]).resolve()
+            self.assertNotEqual(self.staged, self.engine.resolve())
+            self.staged.write_bytes(b"new")
+
+    def cli(self, *options, error=None):
+        argv = ["builder", "--build-dir", str(self.build), *options]
+        with patch.object(sys, "argv", argv), redirect_stderr(StringIO()) as err, redirect_stdout(StringIO()):
+            if error is None:
+                builder.main()
+            else:
+                with self.assertRaises(SystemExit) as exc:
+                    builder.main()
+                self.assertEqual(exc.exception.code, 2)
+                self.assertIn(error, err.getvalue())
+
+    def test_verified_engine_stops_before_preparation_and_requires_full_option(self):
+        self.cli(error="--overwrite-verified")
+        self.cli("--overwrite", error="unrecognized")
+        self.prepare.assert_not_called()
+        self.make.assert_not_called()
+        self.assertEqual(self.engine.read_bytes(), b"verified")
+        self.assertEqual(self.manifest.read_bytes(), b"previous")
+
+    def test_override_and_subsequent_unpinned_rebuild_record_actual_paths(self):
+        self.cli("--overwrite-verified")
+        self.assertEqual(self.engine.read_bytes(), b"new")
+        self.cli()
+        self.assertFalse(self.staged.exists())
+        self.assertFalse(builder.BUILD.exists())
+        hashes = json.loads(self.manifest.read_text())["sha256"]
+        for path in (self.engine, self.modules):
+            self.assertEqual(hashes[os.path.relpath(path, builder.ROOT)], builder.sha(path))
+
+    def test_module_change_during_link_preserves_engine_even_with_override(self):
+        def change_registry(args, log, cwd=None):
+            self.fake_build(args, log, cwd)
+            if log.name == "harness-build.log":
+                self.modules.write_text("empty registry\n")
+
+        self.make.side_effect = change_registry
+        self.cli("--overwrite-verified", error="modules.c changed")
+        self.assertFalse(self.staged.exists())
+        self.assertEqual(self.engine.read_bytes(), b"verified")
+        self.assertEqual(self.manifest.read_bytes(), b"previous")
+
+    def test_verified_engine_appearing_during_link_blocks_installation(self):
+        self.engine.write_bytes(b"unverified")
+
+        def restore_verified(args, log, cwd=None):
+            self.fake_build(args, log, cwd)
+            if log.name == "harness-build.log":
+                self.engine.write_bytes(b"verified")
+
+        self.make.side_effect = restore_verified
+        self.cli(error="--overwrite-verified")
+        self.assertFalse(self.staged.exists())
+        self.assertEqual(self.engine.read_bytes(), b"verified")
+        self.assertEqual(self.manifest.read_bytes(), b"previous")
 
 
 class SourceTests(unittest.TestCase):

@@ -26,6 +26,7 @@ REVISION = '87ffb882e0f4d73401a0746177ffabb8e8bbe4ac'
 GIT_TREE = '059d50a3cc76bd13dc10f21023863674e6da515c'
 ARCHIVE_SHA256 = 'a5e7cd02f844bb2873c25e0ac8e9a5b50a72c3e8e6570a6b7821d2e4c21178ad'
 MODULES_SHA256 = '027e6d534c7051610cb19059a26daa5102ed2cd3c0baf75eb3a139aadf84ad9d'
+ENGINE_SHA256 = '12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267'
 CONFIGURE = ['--target=mn10300-elf', '--disable-gdb', '--disable-gdbserver',
              '--disable-binutils', '--disable-gas', '--disable-ld', '--disable-gprof',
              '--disable-gprofng', '--disable-nls', '--disable-werror',
@@ -96,10 +97,10 @@ def verified_source(source):
             and all(c in '0123456789abcdef' for c in digest))
 
 
-def run(args, log, cwd=BUILD):
+def run(args, log, cwd=None):
     print('Running:', ' '.join(map(str, args)), flush=True)
     with log.open('w') as out:
-        proc = subprocess.run(args, cwd=cwd, stdout=out, stderr=subprocess.STDOUT)
+        proc = subprocess.run(args, cwd=cwd or log.parent, stdout=out, stderr=subprocess.STDOUT)
     if proc.returncode:
         print('\n'.join(log.read_text(errors='replace').splitlines()[-35:]))
         raise SystemExit(f'Build failed; see {log}')
@@ -132,24 +133,34 @@ def regenerate_modules(path, symbols):
     return names, changed
 
 
-def build_harness(source):
+def check_destination(engine, overwrite_verified):
+    if not overwrite_verified and engine.is_file() and sha(engine) == ENGINE_SHA256:
+        raise ValueError(f'Refusing to replace the verified engine at {engine}. '
+                         'Choose another --build-dir or explicitly pass --overwrite-verified.')
+
+
+def link_harness(build, target):
     """Rebuild the module registry and link using the configured simulator flags."""
-    sim = BUILD / 'sim'
+    sim = build / 'sim'
+    runner = os.path.relpath(ROOT / 'tools/mn103_runner.c', sim).replace(' ', r'\ ')
     makefile = sim / 'penf-harness.mk'
-    makefile.write_text('''PENF_LIBS = mn10300/libsim.a $(SIM_COMMON_LIBS)
+    makefile.write_text(f'''PENF_LIBS = mn10300/libsim.a $(SIM_COMMON_LIBS)
 
 .PHONY: penf-archives
 penf-archives:
 \t@printf '%s\\n' $(filter %.a %.la,$(PENF_LIBS)) > penf-archives.txt
 
-mn10300/penf_runner.o: ../../../tools/mn103_runner.c
-\t$(COMPILE) -c -o $@ $<
+# Keep the registry from nm. Suppress the implicit stamp-modules source scan.
+mn10300/modules.c: ;
 
-../penf-mn103: mn10300/penf_runner.o $(PENF_LIBS)
+mn10300/penf_runner.o: {runner}
+\t$(COMPILE) -c -o $@ "$<"
+
+{target}: mn10300/penf_runner.o $(PENF_LIBS)
 \t$(LINK) mn10300/penf_runner.o $(PENF_LIBS) $(LIBS)
 ''')
     make = ['make', '-f', 'Makefile', '-f', makefile.name]
-    run([*make, 'penf-archives'], BUILD / 'archives.log', sim)
+    run([*make, 'penf-archives'], build / 'archives.log', sim)
     archives = []
     for line in (sim / 'penf-archives.txt').read_text().splitlines():
         path = Path(line)
@@ -163,47 +174,71 @@ mn10300/penf_runner.o: ../../../tools/mn103_runner.c
     if changed:
         # Force modules.o, libsim.a and the final link even on coarse timestamps.
         make.extend(['-W', 'mn10300/modules.c'])
-    run([*make, '../penf-mn103', 'V=1'], BUILD / 'harness-build.log', sim)
-    if sha(modules) != MODULES_SHA256:
-        raise ValueError('MN10300 modules.c changed during the harness build')
-    files = ['tools/build_mn103_emulator.py', 'tools/mn103_runner.c',
-             'tools/prepare_mn103_sim.py', 'tools/mn103_strict.patch',
-             'toolchains/mn103-gnu-src/sim/mn10300/interp.c',
-             'toolchains/mn103-gnu-src/sim/mn10300/mn10300.igen',
-             'toolchains/mn103-gnu-build/sim/mn10300/modules.c',
-             'toolchains/mn103-gnu-build/penf-mn103']
-    record = {
-        'upstream': source, 'configure': CONFIGURE,
-        'local_build_adjustment': 'Regenerated modules.c from defined sim_install_* symbols '
-                                  'in the linked archives before linking the harness.',
-        'module_archives': archives, 'module_installers': names,
-        'sha256': {p: sha(ROOT / p) for p in files},
-    }
-    (BUILD / 'penf-build.json').write_text(json.dumps(record, indent=2) + '\n')
-    print('Built:', BUILD / 'penf-mn103')
+    run([*make, target, 'V=1'], build / 'harness-build.log', sim)
+    return archives, names
+
+
+def build_harness(source, build=None, *, overwrite_verified=False):
+    """Keep the installed executable and manifest intact until verification passes."""
+    if build is None:
+        build = BUILD
+    engine = build / 'penf-mn103'
+    modules = build / 'sim/mn10300/modules.c'
+    with TemporaryDirectory(dir=build, prefix='penf-link-') as tmp:
+        staged = Path(tmp) / engine.name
+        archives, names = link_harness(build, os.path.relpath(staged, build / 'sim'))
+        if sha(modules) != MODULES_SHA256:
+            raise ValueError('MN10300 modules.c changed during the harness build')
+        files = [ROOT / 'tools/build_mn103_emulator.py', ROOT / 'tools/mn103_runner.c',
+                 ROOT / 'tools/prepare_mn103_sim.py', ROOT / 'tools/mn103_strict.patch',
+                 SRC / 'sim/mn10300/interp.c', SRC / 'sim/mn10300/mn10300.igen']
+        hashes = {os.path.relpath(path, ROOT): sha(path) for path in files}
+        hashes[os.path.relpath(modules, ROOT)] = MODULES_SHA256
+        hashes[os.path.relpath(engine, ROOT)] = sha(staged)
+        record = {
+            'upstream': source, 'configure': CONFIGURE,
+            'local_build_adjustment': 'Regenerated modules.c from defined sim_install_* symbols '
+                                      'in the linked archives before linking the harness.',
+            'module_archives': archives, 'module_installers': names, 'sha256': hashes,
+        }
+        manifest = Path(tmp) / 'penf-build.json'
+        manifest.write_text(json.dumps(record, indent=2) + '\n')
+        check_destination(engine, overwrite_verified)
+        staged.replace(engine)
+        manifest.replace(build / manifest.name)
+    print('Built:', engine)
+
+
+def build_emulator(args):
+    build = args.build_dir.absolute()
+    check_destination(build / 'penf-mn103', args.overwrite_verified)
+    if not (SRC / '.penf-source.json').is_file():
+        if not args.archive:
+            raise ValueError('A fresh build requires --archive for the pinned upstream revision')
+        extract_source(args.archive, SRC)
+    source = json.loads((SRC / '.penf-source.json').read_text())
+    if not verified_source(source):
+        raise ValueError('Unexpected source provenance')
+    subprocess.run([sys.executable, str(ROOT / 'tools/prepare_mn103_sim.py')], check=True)
+    build.mkdir(parents=True, exist_ok=True)
+    if not (build / 'Makefile').is_file():
+        run([str(SRC / 'configure'), *CONFIGURE], build / 'configure.log')
+    run(['make', f'-j{args.jobs}', 'all-sim', 'MAKEINFO=true'], build / 'build.log')
+    build_harness(source, build, overwrite_verified=args.overwrite_verified)
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
+    p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     p.add_argument('--archive', type=Path)
     p.add_argument('--jobs', type=int, default=2)
-    args = p.parse_args()
-    if not (SRC / '.penf-source.json').is_file():
-        if not args.archive:
-            p.error('A fresh build requires --archive for the pinned upstream revision')
-        try:
-            extract_source(args.archive, SRC)
-        except (ValueError, tarfile.TarError, OSError) as exc:
-            p.error(str(exc))
-    source = json.loads((SRC / '.penf-source.json').read_text())
-    if not verified_source(source):
-        p.error('Unexpected source provenance')
-    subprocess.run([sys.executable, str(ROOT / 'tools/prepare_mn103_sim.py')], check=True)
-    BUILD.mkdir(parents=True, exist_ok=True)
-    if not (BUILD / 'Makefile').is_file():
-        run([str(SRC / 'configure'), *CONFIGURE], BUILD / 'configure.log')
-    run(['make', f'-j{args.jobs}', 'all-sim', 'MAKEINFO=true'], BUILD / 'build.log')
-    build_harness(source)
+    p.add_argument('--build-dir', type=Path, default=BUILD,
+                   help='Build and install directory (default: %(default)s)')
+    p.add_argument('--overwrite-verified', action='store_true',
+                   help='Allow replacement of the SHA-256 pinned research executable')
+    try:
+        build_emulator(p.parse_args())
+    except (ValueError, tarfile.TarError, OSError) as exc:
+        p.error(str(exc))
 
 
 if __name__ == '__main__':
