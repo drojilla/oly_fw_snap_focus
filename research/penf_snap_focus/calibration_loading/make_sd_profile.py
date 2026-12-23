@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from calibration_loading import calibration_file as wire
 from calibration_loading.file_cases import IDS as TEST_IDS
-from snap_focus_calibration import Calibration, LensProfile, MIN_TOLERANCE, mount_profile, preset_mask
+from snap_focus_calibration import Calibration, LensProfile, effective_tolerance, mount_profile, preset_mask
 
 SLOTS = {str(mm) if mm is not None else "inf": mm for mm in wire.PRESETS_MM}
 
@@ -93,8 +93,8 @@ def validate_row(row):
     label = f"{row.lens_id} preset {row.preset_mm if row.preset_mm is not None else 'inf'}"
     if type(pulse) is not int or not 1 <= pulse <= 65535:
         raise ValueError(f"{label} requires an integer pulse in 1..65535")
-    if type(tolerance) is not int or not MIN_TOLERANCE <= tolerance <= 65535:
-        raise ValueError(f"{label} requires an integer tolerance in {MIN_TOLERANCE}..65535")
+    if type(tolerance) is not int or not 0 <= tolerance <= 65535:
+        raise ValueError(f"{label} requires an integer tolerance in 0..65535")
     if pulse < tolerance or pulse + tolerance > 65535:
         raise ValueError(f"{label} pulse window exceeds 0..65535 and would veto BIN")
 
@@ -161,9 +161,14 @@ def describe(profiles):
         print(f"{profile.lens_id} {source} mask=0x{preset_mask(rows):02x}")
         for slot, mm in SLOTS.items():
             row = rows.get(mm)
-            value = (f"pulse={row.nominal_pulse} tolerance={row.observed_deviation}"
-                     if row else "unavailable")
-            print(f"  {slot} {value}")
+            if row is None:
+                print(f"  {slot} unavailable")
+                continue
+            stored = row.observed_deviation
+            # Preview the mounted row without a tighter caller limit.
+            effective = effective_tolerance(65535, stored)
+            print(f"  {slot} pulse={row.nominal_pulse} stored_tolerance={stored} "
+                  f"effective_tolerance={effective}")
 
 
 def main():

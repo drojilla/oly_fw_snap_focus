@@ -12,8 +12,10 @@ from zlib import crc32
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from analyze_focus_measurements import summarize
 from calibration_loading import file_cases as cases, lens_table as table, make_sd_profile as sd
 from snap_focus_calibration import LensProfile, mount_profile, preset_mask
+from snap_focus_model import prepare_a3
 
 KEYS = [i.hex() for i in cases.IDS]
 FAR = cases.absent[:5] + ((410, 6), (414, 5))
@@ -54,7 +56,7 @@ class Profiles(unittest.TestCase):
         self.assertEqual(data, golden(4))
 
     def test_every_nonempty_mask_and_bin_precedence(self):
-        pairs = (cases.PAIRS[0], (298, 2), *cases.PAIRS[2:])
+        pairs = cases.PAIRS
         _, (full,) = generate(lens(pairs=pairs))
         builtin = LensProfile(full.lens_id, full.rows)
         for mask in range(1, 128):
@@ -92,7 +94,7 @@ class Profiles(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "fallback"):
             generate(lens(0), lens(pairs=cases.absent))
         for pulse, tolerance in ((0, 0), (0, 1), (-1, 1), (65536, 1), (65535, 1), (1, 2),
-                                 (100, 0), (100, -1), (100, 65536), (100, 65535),
+                                 (100, False), (100, -1), (100, 65536), (100, 65535),
                                  (True, 1), (100, True), (100.0, 1), (100, "1"), (None, 1)):
             candidate = lens()
             candidate["presets"]["inf"].update(pulse=pulse, tolerance=tolerance)
@@ -100,7 +102,7 @@ class Profiles(unittest.TestCase):
                 generate(lens(0), candidate)
 
     def test_inclusive_edges_and_overlap(self):
-        pairs = ((1, 1), (65534, 1), (298, 2), (298, 2), *FAR[4:])
+        pairs = ((1, 1), (65534, 1), (298, 2), (298, 2), (1, 0), (65535, 0), (32768, 32767))
         data, _ = generate(lens(pairs=pairs))
         self.assertEqual(data, cases.fixture(cases.record(cases.IDS[1], pairs)))
 
@@ -118,11 +120,19 @@ class Profiles(unittest.TestCase):
                 self.assertEqual(generate(mixed)[0], golden(1))
 
     def test_all_sd_records_checked_including_unselected_damage(self):
+        # A missing mount key or a lens minimum can block selection even when
+        # all records are valid on their own. The generator checks each key.
+        valid = {"file-missing-id", "file-filtered-record", "file-single", "file-touching", "file-overlap"}
         for name, case in cases.FILES.items():
-            if name == "file-overlap" or "inventory" in name or "mount" in name:
+            if "inventory" in name or "mount" in name:
                 continue
-            with self.subTest(name=name), self.assertRaises(ValueError):
-                sd.read_sd(case["data"], synthetic=True)
+            with self.subTest(name=name):
+                if name in valid:
+                    profiles = sd.read_sd(case["data"], synthetic=True)
+                    self.assertEqual(sd.encode(profiles, synthetic=True)[0], case["data"])
+                else:
+                    with self.assertRaises(ValueError):
+                        sd.read_sd(case["data"], synthetic=True)
 
     def test_round_trip_is_mandatory(self):
         _, (different,) = generate(lens(pairs=(cases.PAIRS[0], *FAR[1:])))
@@ -160,10 +170,36 @@ class Commands(unittest.TestCase):
         self.assertFalse(self.card.exists())
         log = self.run_cli(sd, self.source, self.card, "--synthetic")
         for text in ("SYNTHETIC TEST ONLY", KEYS[1], "SD mask=0x60", "300 unavailable",
-                     "5000 pulse=410 tolerance=6", "inf pulse=414 tolerance=5", "BIN", "SNAP TEST"):
+                     "5000 pulse=410 stored_tolerance=6 effective_tolerance=6",
+                     "inf pulse=414 stored_tolerance=5 effective_tolerance=5", "BIN", "SNAP TEST"):
             self.assertIn(text, log)
         self.run_cli(sd, self.source, self.card, "--synthetic", error="File exists")
         self.assertEqual(self.card.read_bytes(), golden(1))
+
+    def test_identical_samples_preserve_zero_through_sd_and_mount(self):
+        group = dict(lens_id=KEYS[1], preset_mm=2000, distance_mm="2000")
+        shots = [dict(approach=side, relative_detail=1, pulse=1200, trace_issue=None, optical="pass")
+                 for side in ("near", "far") for _ in range(2)]
+        # The analyzer calls qualify() with both approaches before emitting a candidate.
+        report = summarize(group, shots, repeats=2, limit=0)
+        self.assertEqual(report["blockers"], [])
+        row = report["candidate"]
+        self.assertEqual(row, dict(nominal_pulse=1200, observed_deviation=0))
+        summary = lens(pairs=cases.absent)
+        summary["presets"]["2000"] = dict(source="synthetic", pulse=row["nominal_pulse"],
+                                          tolerance=row["observed_deviation"])
+        self.source.write_text(json.dumps(dict(lenses=[summary])))
+        log = self.run_cli(sd, self.source, self.card, "--synthetic")
+        self.assertIn("2000 pulse=1200 stored_tolerance=0 effective_tolerance=1", log)
+        data = self.card.read_bytes()
+        slots = sd.wire.select(data, cases.IDS[1], firmware_ids=frozenset())
+        self.assertEqual(slots, (None, None, None, (1200, 0), None, None, None))
+        profile = sd.wire.sd_profile(data, cases.IDS[1], firmware_ids=frozenset())
+        source, rows = mount_profile(KEYS[1], (profile,))
+        self.assertEqual((source, preset_mask(rows), rows[2000].observed_deviation), ("SD", 0x08, 0))
+        _, target = prepare_a3(KEYS[1], "fixture", 1, 2000, rows[2000],
+                               tolerance=4, now=0, deadline=10, submitted_sequence=1)
+        self.assertEqual((target.position, target.tolerance), (1200, 1))
 
     def test_data_paths_only(self):
         bad = self.root / "invalid.bin"

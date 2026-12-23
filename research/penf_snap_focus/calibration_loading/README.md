@@ -28,8 +28,9 @@ boot, update, HSL or camera calibration changes.
 2. Run [the analyzer and preset audit](../OPTICAL-ANALYSIS.md#compare-two-sessions)
    on the reviewed observations. Check independent position evidence,
    held-out shots and optical agreement. For each accepted preset transcribe
-   the baseline nominal pulse and reviewed **effective tolerance** in pulses.
-   Keep the original deviation and source report. Mark everything else
+   the baseline candidate's `nominal_pulse` as `pulse` and its
+   `observed_deviation` as `tolerance`, including zero. Keep the requested
+   limit and the source report for review. Mark everything else
    `null`, including distances excluded by the verified lens minimum.
 3. Give [make_sd_profile.py](make_sd_profile.py) a private JSON summary
    like the synthetic example below. Use one to four lenses, each with a
@@ -63,11 +64,19 @@ For observed data use a new output name such as `photos/FOCUS.DAT` and
 omit `--synthetic`. The flag marks the entire run as a test, including
 mixed files with `synthetic` or `non-observed` rows. Keep test files off
 cards. Wire v4 has no provenance field. Archive the JSON with the file.
-Each lens must supply at least one usable row. The generator requires
-integer tolerance of at least one pulse even though the reader accepts
-legacy zero deviations. It checks every interval and remounts every
-identity before writing. Bit 0 means 300 mm and bit 6 means infinity.
-The preview assumes a stable mount and no additional minimum filter.
+Each lens must supply at least one usable row. Both writer and reader
+require an integer pulse in 1..65535 and an integer stored tolerance in
+0..65535. Both ends of the stored interval must fit in 0..65535.
+Only `null` encodes the absent pair `(0, 0)`. The generator checks
+every interval and remounts every identity before writing. Bit 0 means
+300 mm and bit 6 means infinity.
+
+The preview shows the stored deviation and the [effective tolerance](../../penf_snap_integration/ROUND-47.md#effective-pulse-limit)
+for a stable mount with no additional minimum distance or tighter request.
+Four identical synthetic samples at 1200 pulses give
+`2000 pulse=1200 stored_tolerance=0 effective_tolerance=1` for the 2 m slot.
+The model applies `max(1, min(requested, stored))` when using a mounted
+row. The file and the mounted row preserve the measured zero.
 
 4. Only after separate approval and qualification of the loader, copy the
    reviewed file on the computer to `SNAP/FOCUS.DAT` under the card root.
