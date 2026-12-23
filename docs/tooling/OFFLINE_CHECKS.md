@@ -17,7 +17,8 @@ discovers 313 tests across 22 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips the nested suites. The nine CI steps below cover
 90 tests in `test_evidence.py` files, six diagnostic queue tests,
-20 profile and table tests and three lens layout tests (119 tests counting each suite once).
+20 profile and table tests and nine lens layout and native size tests
+(125 tests counting each suite once).
 The `physical` step runs seven
 [printable chart tests](../../research/penf_snap_focus/physical/test_focus_chart.py)
 without a printer or camera.
@@ -32,7 +33,7 @@ without a printer or camera.
 | `afl_assignments` | 14 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [English notices across 34 stock menu IDs](../../research/penf_snap_integration/afl_assignments/NOTICE.md#stock-inventory) |
 | `calibration_loading` | 38 | [Per-lens calibration loading, absent rows and damaged profiles](../../research/penf_snap_focus/calibration_loading/README.md) and [profile and table tests](../../research/penf_snap_focus/calibration_loading/test_profiles.py) |
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
-| `code_space` | 15 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [linked BIN and SD fixtures](../../research/penf_snap_integration/code_space/README.md#detached-links-on-gnu-mn10300), [distance labels, English notices and TEST coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) and [lens layouts](../../research/penf_snap_integration/code_space/test_lens_layouts.py) |
+| `code_space` | 21 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [linked BIN and SD fixtures](../../research/penf_snap_integration/code_space/README.md#detached-links-on-gnu-mn10300), [distance labels, English notices and TEST coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) and [lens layouts and saved GNU object sizes](../../research/penf_snap_integration/code_space/test_lens_layouts.py) |
 
 The [menu checks](../../research/penf_snap_focus/MENU-STUDY.md#reproduce-the-overlay-checks)
 include an input-free test that rejects a changed overlay transcript.

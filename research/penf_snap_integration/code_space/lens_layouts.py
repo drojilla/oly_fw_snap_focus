@@ -29,6 +29,30 @@ def groups(plan, design, data):
     return parts
 
 
+def implemented(parts):
+    """Keep only emitted code, literals and the synthetic table, even for four records."""
+    names = set(link.components()) | {"calibration"}
+    return {key: {name: data for name, data in items.items() if name in names}
+            for key, items in parts.items()}
+
+
+def measured(bounds, parts):
+    """SD option A subset. Empty reservations cannot establish a release margin."""
+    known = implemented(parts)
+    rows = link.measure(bounds, link.assemble(bounds, known))
+    for key, items in known.items():
+        row = rows[key]
+        text = len(items.get("controller", b""))
+        raw = sum(map(len, items.values()))
+        reserved = sum((len(data) + 3) & ~3 for name, data in parts[key].items()
+                       if name not in items)
+        row.update(text=text, rodata=raw - text, data=0, bss=0, padding=row["bytes"] - raw,
+                   reserved=reserved, slack_before_reservations=row.pop("slack"))
+    return dict(sections=rows, bytes=sum(row["bytes"] for row in rows.values()),
+                slack_before_reservations=sum(row["slack_before_reservations"] for row in rows.values()),
+                reserved=sum(row["reserved"] for row in rows.values()), release_slack=None)
+
+
 def layout(bounds, parts, hybrid, *, native):
     linked = link.assemble(bounds, parts)
     sections = {key: dict(bytes=len(data), slack=bounds[key]["interior"] - len(data),
@@ -58,7 +82,10 @@ def report(*, native):
     for count, data in tables():
         row = dict(table_bytes=len(data), table_sha256=digest(data))
         for design in ("first", "hybrid"):
-            row[design] = layout(bounds, groups(plan, design, data), design == "hybrid", native=native)
+            parts = groups(plan, design, data)
+            row[design] = layout(bounds, parts, design == "hybrid", native=native)
+            if design == "hybrid":
+                row["measured_sd_a"] = measured(bounds, parts)
         layouts[str(count)] = row
     sources = [HERE / name for name in ("lens_layouts.py", "link_layout.py", "binutils_check.py")]
     sources += [FOCUS / "calibration_loading" / name for name in ("file_cases.py", "make_sd_profile.py")]

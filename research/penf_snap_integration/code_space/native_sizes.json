@@ -1,0 +1,130 @@
+{
+  "assembler_flags": [
+    "--fatal-warnings"
+  ],
+  "controller_stack": {
+    "branch_targets": 115,
+    "call_frame": 4,
+    "callees": [],
+    "instructions": 764,
+    "local_bytes": 0,
+    "stack_mapping": 8,
+    "stock_high_water": null
+  },
+  "layouts_sha256": "eddc06e71c55929e458bddc6a3a0097fbd11372d87ab13c0da87d2b057f0bed6",
+  "linked_sha256": "0bb010c2dac1c8b0010be5c562fa1ede04b294482379e7cfa4311b3085b73973",
+  "linker_flags": [
+    "--no-relax",
+    "--no-undefined",
+    "--fatal-warnings"
+  ],
+  "physical_tests": 0,
+  "release_qualified": false,
+  "sd_option_a": {
+    "1": {
+      "measured_bytes": 2396,
+      "reserved_link": "matched"
+    },
+    "2": {
+      "measured_bytes": 2440,
+      "reserved_link": "matched"
+    },
+    "3": {
+      "measured_bytes": 2484,
+      "reserved_link": "matched"
+    },
+    "4": {
+      "measured_bytes": 2528,
+      "reserved_link": "section 1 overflow"
+    }
+  },
+  "source_sha256": "a48ce3dfd1df2093cf02872047524bf80cf3f0a6c91642ffa219753e5970a3eb",
+  "study_sha256": "37f4cb473ff9f5bc6c0b111b8935eec5aa0e0a370802ecd0ef1b596c94be9a8d",
+  "tools": {
+    "binutils/nm-new": "40c93221d7e3f8d027d1c33d54e98e7dcc687b11b54cf7a98763c3d1bc1b3e7c",
+    "binutils/objcopy": "bd90984ff6202b7c89bc3cb8b839c7020e67b9f18fcacf5f604219a0717fd544",
+    "binutils/objdump": "d484706475c1293874fde767b0cd5fa9a7bc2e1e5847f2ce324a2f34541dd289",
+    "binutils/size": "a1bfc3cb112deabe38165e5380dfcdffaad018cf148740d28a7fdf43613d840d",
+    "gas/as-new": "cca47f2f685bec52fae993756a6d07c3c63355aa7f177994428e2dd150f3c576",
+    "ld/ld-new": "d700295eaa21165083ff55b5267171ef8252b797aedc24d93913ba56106315cc"
+  },
+  "units": {
+    "calibration_1": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 60,
+      "sha256": "2f862596b46d35a44b6431012ba224303ef1d36c62b06fa6ad79c957e718d9aa",
+      "text": 0
+    },
+    "calibration_2": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 104,
+      "sha256": "8b837da052c54421ceb34f08f8e4cd2e83f0540273c2b591ca0247d930534b88",
+      "text": 0
+    },
+    "calibration_3": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 148,
+      "sha256": "13863398083a73153bcd6667acf4a6afef1383273951d02a03b8938acda3128a",
+      "text": 0
+    },
+    "calibration_4": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 192,
+      "sha256": "a1a9868c7c018fd524293136c52918415e2695c09cef51a599b5b6f1bcf3c09e",
+      "text": 0
+    },
+    "controller": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 0,
+      "sha256": "3d865fd05d22474c03adaaf9b8b0d58d44764d56a1070a7c43cf840bf1cee15b",
+      "text": 1825
+    },
+    "experimental": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 34,
+      "sha256": "612719f9654307521cdb249fa8460298cf8746726937d7901567bc88e91decff",
+      "text": 0
+    },
+    "heading": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 10,
+      "sha256": "4b56f3c78ced7f058f569e2006e70ef0fff8d8b7f9af74ce31be473f39c2185a",
+      "text": 0
+    },
+    "labels": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 116,
+      "sha256": "c72dd974d9a2cb53530e23e05251f9aa9db1363cd26412e80a3435e7dcc61290",
+      "text": 0
+    },
+    "messages": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 244,
+      "sha256": "b4915019bb999747daf197bd6c2ea65439259d39486f1e9c6eb807561acc86fa",
+      "text": 0
+    },
+    "offsets": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 16,
+      "sha256": "f3c2fccf9a5a3ed26c0558d079f2471b6655ae48987e244d5aa2cc9569d7e007",
+      "text": 0
+    },
+    "other_states": {
+      "bss": 0,
+      "data": 0,
+      "rodata": 84,
+      "sha256": "f740aa8d08ebd1fca03f1b5d7c7b4e130a40ea7cf80e65441e069006df5ab56d",
+      "text": 0
+    }
+  }
+}

@@ -1,9 +1,10 @@
 # Snap code space on stock PEN-F 3101
 
-**The planned [two-record BIN with SD option A](#one-to-four-built-in-lenses)
-leaves 48 bytes in section 1, 16 in section 5 and 332 overall** in the
-small estimate. The single-record baseline leaves 1,380 bytes with BIN
-alone or 376 with SD. Both large estimates exceed total supply.
+**The [two-record BIN with SD option A](#one-to-four-built-in-lenses)
+has no measured release margin yet.** The [GNU object study](../ROUND-57.md)
+accounts for 2,440 aligned bytes. Another 4,460 bytes remain estimates.
+Including those reservations leaves 48 bytes in section 1, 16 in section 5
+and 332 overall. Both large estimates exceed total supply.
 
 **Zero bytes are qualified for use.** The isolated controller handles
 supplied observations. Acquiring coherent settings and proving that
@@ -397,7 +398,9 @@ in section 1 with [synthetic profiles](lens_layouts.py). Both small layouts
 share one v4 header and CRC. Each additional built-in lens costs 44 bytes.
 The number of lenses **on the card** does not change these figures.
 The [captured evidence](lens_layouts.json) gives bytes, signed margins
-and SHA-256 per section. The following pairs show **used / left** bytes.
+and SHA-256 per section. The following pairs show **used / left** bytes
+for the small estimates, including placeholders. Fits means arithmetic
+fit in every section.
 
 | BIN records | Table | BIN section 1 | BIN total | Fits | SD option A section 1 | SD option A total | Fits |
 | ---: | ---: | ---: | ---: | :---: | ---: | ---: | :---: |
@@ -406,8 +409,30 @@ and SHA-256 per section. The following pairs show **used / left** bytes.
 | 3 | 148 | 1,104 / 288 | 5,940 / 1,292 | Yes | 1,388 / 4 | 6,944 / 288 | Yes |
 | 4 | 192 | 1,148 / 244 | 5,984 / 1,248 | Yes | 1,432 / −40 | 6,988 / 244 | No |
 
+**Measured SD option A subset.** [Round 57](../ROUND-57.md) also links
+the [individual GNU objects](native_sizes.json) with all reservations
+removed. In section 1 only the synthetic table has bytes. The third and
+fourth columns below are the capacity remaining for missing pieces.
+The last two columns subtract the same aligned estimates as above.
+
+| BIN records | Measured total | Section 1 before reservations | Total before reservations | Section 1 after estimates | Total after estimates |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2,396 | 1,332 | 4,836 | 92 | 376 |
+| 2 | 2,440 | 1,288 | 4,792 | 48 | 332 |
+| 3 | 2,484 | 1,244 | 4,748 | 4 | 288 |
+| 4 | 2,528 | 1,200 | 4,704 | −40 | 244 |
+
+The `measured_sd_a` rows separate code, read-only data, writable sections,
+alignment and reserved space. All four subset links succeed. The only
+executable object is the 1,825-byte inline controller. Its three alignment
+bytes leave 60 bytes in section 8. The 504 bytes of literals and offsets
+take 508 bytes in section 5. All measured objects have empty `.data`
+and `.bss`. The [state, event and adapter RAM](#other-read-only-data-writable-state-and-stack)
+still require separate storage. The [stack check](../ROUND-57.md#stack-and-volatile-ram)
+finds no nested calls in the controller. No task has a qualified stack budget.
+
 Sections 2 through 8 retain the [single-record sizes and margins](#first-version-and-later-sd-step)
-in every row. GNU as, ld and objcopy matched the seven fitting links.
+in every row of the first table. GNU as, ld and objcopy matched the seven fitting links.
 Each returned Pending in 140 GNU simulator instructions. The controller
 uses the original synthetic event. It does not parse the profile or
 execute the zero-filled adapters. GNU ld rejected section 1 for four
@@ -430,6 +455,7 @@ residency and ownership remain open.
 ```sh
 space=research/penf_snap_integration/code_space
 python3 -B -S "$space/test_lens_layouts.py" -v
+python3 -B -S "$space/native_sizes.py" --build toolchains/mn103-binutils-build --compare
 python3 -B -S "$space/lens_layouts.py" --compare
 python3 -B -S "$space/binutils_check.py" --build toolchains/mn103-binutils-build
 ```
