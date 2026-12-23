@@ -32,6 +32,16 @@ MOVIE_EXPOSURE = ("ael", "toggle", "other", "denied")
 class ContractRules(unittest.TestCase):
     """Literal examples, independent of both the generator and the adapters."""
 
+    def test_idle_warning_with_no_supported_rows(self):
+        for level, reason in ((1, "touch_shutter"), (6, "focus_bracketing")):
+            c = Contract()
+            c.lens_change(True, ())
+            c.safety(1, level, 0)
+            # Start at the refusal left by a direct, non-Fn1 request.
+            c.reason, c.notice = reason, True
+            c.safety(2, 0, 0)
+            self.assertEqual((c.reason, c.notice, c.cleared), ("unsupported", True, False))
+
     def test_c1_input_clock(self):
         c = Contract()
         self.assertFalse(c.edge("HALF", "down", 1, 1))
@@ -553,6 +563,10 @@ def recovery_histories():
             ("sample", stamp, 0, 0), ("sample", 5, 0, 0), "clear", *press("FN1", 14)]
 
     base = "off", True, False
+    for lens, level, sample in product(("unknown", "gap"), (1, 6), (0, 3)):
+        yield base, "notice-mount", [
+            lens, ("sample", 5, level, 0), *press("FN1", 6),
+            ("sample", 10, sample, 0), "clear", *press("FN1", 14)]
     # Missing input order latches C4. A numbered coverage gap only
     # invalidates clearance. Escaped bracket work also needs a witness.
     for stamp, message in product((None, 5), (0, 2)):
@@ -1186,7 +1200,8 @@ class Differential(unittest.TestCase):
         self.assertEqual(coverage["idle-remount"], 4)
         self.assertEqual(coverage["sd-qualification"], 249)
         self.assertEqual(coverage["notice-update"], 285)
-        self.assertEqual((sum(coverage.values()), steps), (77328, 332504))
+        self.assertEqual(coverage["notice-mount"], 8)
+        self.assertEqual((sum(coverage.values()), steps), (77336, 332600))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

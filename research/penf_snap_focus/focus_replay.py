@@ -88,12 +88,12 @@ def replay_comparison(comparison, groups, sessions):
         presets = {}
         for row in series["presets"]:
             if (len(row["baseline_groups"]) != 1 or len(row["repeat_groups"]) != 1
-                    or row["tolerance"] is None):
+                    or row["effective_tolerance"] is None):
                 continue
             candidate = groups[row["baseline_groups"][0]]["candidate"]
             if candidate is not None:
                 preset = row["preset_mm"]
-                presets[preset] = (Calibration(series["lens_id"], preset, **candidate), row["tolerance"])
+                presets[preset] = (Calibration(series["lens_id"], preset, **candidate), row["effective_tolerance"])
         if not presets:
             continue
         states = replay_session(session, series["lens_id"], repeat, presets)

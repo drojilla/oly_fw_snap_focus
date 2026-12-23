@@ -116,7 +116,7 @@ class SnapFocusSession(LockInputs):
             self.close_editors()
             self.locks.notice.cancel()
             if self.notice in SETTING_NOTICES:
-                self.notice = c.refusal(fn1=True)
+                self.notice = c.refusal(check_support=True)
             elif self.active or (c.levels == UNKNOWN_LEVELS and self.notice in REFUSALS):
                 reason = c._inactive
                 self.disable()
@@ -280,12 +280,21 @@ class SnapFocusSession(LockInputs):
             self.disable()
             return None
 
-        # A failed selection invalidates the previous request, including ready.
+        request = self._start(fn1=event == FN1_PRESS, now=now, deadline=deadline,
+                              sequence=sequence if controller_sequence is ... else controller_sequence,
+                              calibration=calibration, tolerance=tolerance)
+        # Only a successfully replaced live request keeps the strip open.
+        if request and isinstance(owned, DistancePicker) and owned.kind == "strip":
+            self.picker = owned
+        return request
+
+    def _start(self, *, fn1, now, deadline, sequence, calibration, tolerance):
+        """Apply a selection after input routing and editor validation."""
         self.disable()
         if self.session is None or self.mode is None or self.manual is not False:
-            self.notice = self.controller.refusal(fn1=event == FN1_PRESS) or "unavailable"
+            self.notice = self.controller.refusal(check_support=fn1) or "unavailable"
             return None
-        if self.distance not in self.profiles and event != FN1_PRESS:
+        if self.distance not in self.profiles and not fn1:
             self.notice = "unavailable"
             return None
         profile = self.profiles.get(self.distance)
@@ -298,8 +307,8 @@ class SnapFocusSession(LockInputs):
             tolerance = profile.observed_deviation
         try:
             request = self.controller.begin(
-                self.distance, profile, tolerance=tolerance, now=now, fn1=event == FN1_PRESS,
-                deadline=deadline, sequence=sequence if controller_sequence is ... else controller_sequence,
+                self.distance, profile, tolerance=tolerance, now=now, fn1=fn1,
+                deadline=deadline, sequence=sequence,
             )
         except ValueError:
             reason = self.controller.state(now)
@@ -307,9 +316,6 @@ class SnapFocusSession(LockInputs):
             return None
         self.locks.start()
         self._previous, self.mode = self.mode, "MF"
-        # Only a successfully replaced live request keeps the strip open.
-        if isinstance(owned, DistancePicker) and owned.kind == "strip":
-            self.picker = owned
         return request
 
     def display(self, now, *, ui_ms=..., warning=False, focus_neutral=True):

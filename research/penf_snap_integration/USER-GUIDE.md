@@ -48,10 +48,13 @@ these settings. If both are on, Fn1 shows
 **Turn off touch shutter** first. After turning it off, check for
 **Turn off focus bracketing**. If Fn1 refused to start or Snap stopped
 because of either setting, the warning updates as you change them.
-Once both are off and no other interference remains, it clears by
-itself. Snap stays **Off**. After the fresh MF switch check, **Fn1 ·
-Snap on/off** starts a new attempt in one press. It never resumes
-the old one. Changing either during Snap or receiving
+If the lens has no usable distances, you will see **Lens not supported**.
+Otherwise, once both settings are off and no other interference remains,
+the warning clears by itself. Snap stays **Off** even if your selected
+distance is grey or the MF clutch is engaged. Pressing **Fn1** in
+either case shows **Unavailable**. Choose a usable distance and release
+the clutch. After a fresh MF switch check, **Fn1 · Snap on/off** starts
+a new attempt from **Off**. Changing either setting during Snap or receiving
 a touch shooting message removes Ready. Pending bracket lens work
 also prevents confirmation, even after the setting is off.
 

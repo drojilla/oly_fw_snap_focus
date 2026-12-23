@@ -362,6 +362,45 @@ for (const [control,message] of [[touch,'Turn off touch shutter'], [touchAF,'Tur
   assert.equal(state.value,message==='Unavailable'?'Unavailable':'Off');
   if(message==='Unavailable') find('toggle').click();
 }
+for(const [control,warning] of [[touch,'Turn off touch shutter'],[bracket,'Turn off focus bracketing']]){
+  for(const [mount,mm,position] of [['Synthetic partial',3000,'Released'],['Attached',2000,'Engaged']]){
+    lens.value='Attached';
+    lens.onchange();
+    choose(millimeters.indexOf(mm));
+    lens.value=mount;
+    lens.onchange();
+    clutch.value=position;
+    clutch.onchange();
+    control.checked=true;
+    control.onchange();
+    find('toggle').click();
+    assert.equal(state.value,warning);
+    control.checked=false;
+    control.onchange();
+    assert.equal(state.value,'Off');
+    assert(out.hidden && find('scale').hidden);
+    assert.equal(millimeters[distance],mm);
+    find('toggle').click();
+    assert.equal(state.value,'Unavailable');
+  }
+  clutch.value='Released';
+  lens.value='Uncalibrated';
+  lens.onchange();
+  control.checked=true;
+  control.onchange();
+  find('toggle').click();
+  assert.equal(state.value,'Lens not supported');
+  // Reproduce the warning left by a direct, non-Fn1 request.
+  state.value=warning;
+  render();
+  control.checked=false;
+  control.onchange();
+  assert.equal(state.value,'Lens not supported');
+  assert.equal(out.textContent,'SNAP 2.0 mLens not supported');
+  assert(!snapActive());
+}
+lens.value='Synthetic partial';
+lens.onchange();
 for(const other of [bracket,touchAF,pendingLens,missingSafety]){
   touch.checked=true;
   touch.onchange();

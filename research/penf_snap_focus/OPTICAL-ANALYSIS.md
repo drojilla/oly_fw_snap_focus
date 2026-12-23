@@ -91,12 +91,14 @@ measuring the shift but cannot recenter the comparison.
 | `directions.near.median_shift` and `directions.far.median_shift` | Repeat median minus baseline median for that direction |
 | `signed_error_range` | Minimum and maximum repeat pulse minus the fixed baseline nominal, by direction |
 | `max_absolute_error` | Largest absolute difference across all repeat shots |
-| `outside_tolerance` | Repeat exposure IDs beyond the supplied tolerance, by direction |
-| `within_tolerance` | True only if every repeat shot is within the preset's inclusive tolerance |
+| `tolerance` | Requested pulse limit for this preset |
+| `effective_tolerance` | Smaller of the requested limit and the qualified baseline row's observed deviation |
+| `outside_tolerance` | Repeat exposure IDs beyond the effective limit, by direction |
+| `within_tolerance` | True only if every repeat shot is within the inclusive effective limit |
 
 Use `--pulse-tolerance` once per preset under review. Values are unsigned
 16-bit pulse counts. Zero requires an exact match. An omitted tolerance
-leaves the verdict and outlier lists null. The independent within-group
+leaves the effective limit, verdict and outlier lists null. The independent within-group
 criterion `--max-pulse-deviation` never supplies a tolerance. A blocked
 comparison has a null verdict and no error statistics. All results are
 measurements for review and cannot enable a preset or establish optical safety.
@@ -118,9 +120,10 @@ python3 -B research/penf_snap_focus/analyze_focus_measurements.py photos/series.
 ```
 
 Each `session_comparison.series` entry gains a `preset_audit`. The
-[audit](focus_audit.py) uses one qualified baseline group and an explicit
-tolerance for each window. Its inclusive limits are the original nominal
-pulse plus or minus that tolerance, clipped to 0 through 65535.
+[audit](focus_audit.py) checks for overlap across the full requested
+windows, including limits wider than the controller accepts. Its inclusive
+limits are the qualified baseline nominal pulse plus or minus the requested
+tolerance, clipped to 0 through 65535.
 `baseline_outside` lists baseline shots that the supplied tolerance would
 exclude. Repeat observations never change a window.
 
@@ -232,10 +235,12 @@ With a timed log, [two-session comparison](#compare-two-sessions) also
 produces `controller_replay` for presets with an explicit tolerance, a
 unique qualified baseline and one repeat group. The [replay](focus_replay.py)
 uses the original calibration and processes repeat events in observer order.
-It caps the supplied tolerance at the baseline row's observed deviation.
-The separate repeatability statistics still test the supplied window.
-A shot inside that window may therefore fail the stricter controller check.
-It can explain individual failures even when a repeat group cannot qualify.
+Replay and repeatability statistics share the same effective tolerance.
+For example, a baseline of 100 pulses with an observed deviation of 1
+and a requested tolerance of 4 admits 99 through 101. A repeat at 103
+appears in `outside_tolerance` and yields `out_of_tolerance` in replay.
+The controller can still explain individual failures when a repeat group
+cannot qualify and the group verdict is null.
 Missing or contradictory trace evidence cannot produce `ready`. Each
 state describes the controller model at the shutter event. Review optical
 results independently. The model cannot authenticate the input, prove a

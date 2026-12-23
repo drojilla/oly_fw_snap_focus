@@ -43,7 +43,10 @@ class Oracle:
             self.cleared = False
             self.picker = self.draft = None
             if self.status in ("touch_shutter", "focus_bracketing"):
-                self.status = self.blocked or "off"
+                if self.settings is not None and self.mounted and not self.available:
+                    self.status = "unsupported"
+                else:
+                    self.status = self.blocked or "off"
             elif self.status not in INACTIVE or (self.status != "off" and self.settings is None):
                 self.status = self.blocked or "unavailable"
 

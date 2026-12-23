@@ -102,11 +102,8 @@ class Contract:
             elif active:
                 self.select(True)
             elif self.reason in ("touch_shutter", "focus_bracketing"):
-                # The last restriction can disappear without a button edge.
-                if levels in (0, 3):
-                    self.reason, self.notice = None, False
-                else:
-                    self.reason = "focus_bracketing" if levels in (6, 9) else "touch_shutter"
+                self.reason = self.live_reason()
+                self.notice = self.reason is not None
         return False
 
     def return_to_photo(self):
@@ -180,17 +177,21 @@ class Contract:
             self.close()
             self.state, self.notice = "off", True
 
+    def live_reason(self):
+        """A usable sample can report the mount or a setting without a selection."""
+        if not self.available:
+            return "unsupported"
+        if self.levels in (1, 2, 4, 5, 7, 8, 10, 11):
+            return "touch_shutter"
+        if self.levels in (6, 9):
+            return "focus_bracketing"
+
     def select(self, enabled):
         self.notice = enabled and (not self.cleared or DISTANCES[self.preset] not in self.available
                                    or self.levels not in (0, 3))
         self.reason = None
         if enabled and self.mounted and self.levels != 12 and not self.needs_witness:
-            if not self.available:
-                self.reason = "unsupported"
-            elif self.levels in (1, 2, 4, 5, 7, 8, 10, 11):
-                self.reason = "touch_shutter"
-            elif self.levels in (6, 9):
-                self.reason = "focus_bracketing"
+            self.reason = self.live_reason()
         self.state = "pending" if enabled and not self.notice else "off"
 
     def stock_focus(self, key):

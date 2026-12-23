@@ -282,8 +282,13 @@ def flag_overlaps(intervals):
 def compare_preset(preset, groups, baseline, repeat, tolerance):
     """Keep the original calibration fixed when reviewing independent repeat shots."""
     blockers = []
+    # Individual timed shots can still be replayed if the repeat group fails
+    # qualification. Only a unique baseline may supply the row ceiling.
+    candidate = groups[baseline[0]]["candidate"] if len(baseline) == 1 else None
+    effective = (min(tolerance, candidate["observed_deviation"])
+                 if tolerance is not None and candidate is not None else None)
     result = dict(preset_mm=preset, baseline_groups=baseline, repeat_groups=repeat,
-                  tolerance=tolerance, within_tolerance=None, blockers=blockers)
+                  tolerance=tolerance, effective_tolerance=effective, within_tolerance=None, blockers=blockers)
     for role, indices in (("baseline", baseline), ("repeat", repeat)):
         if not indices:
             blockers.append(f"missing_{role}")
@@ -295,7 +300,7 @@ def compare_preset(preset, groups, baseline, repeat, tolerance):
         return result
 
     original, later = groups[baseline[0]], groups[repeat[0]]
-    nominal = original["candidate"]["nominal_pulse"]
+    nominal = candidate["nominal_pulse"]
     directions = {}
     for direction in ("near", "far"):
         shots = [s for s in later["shots"] if s["approach"] == direction]
@@ -304,13 +309,13 @@ def compare_preset(preset, groups, baseline, repeat, tolerance):
             median_shift=(later["directions"][direction]["median_pulse"]
                           - original["directions"][direction]["median_pulse"]),
             signed_error_range=[min(errors), max(errors)],
-            outside_tolerance=None if tolerance is None else [
-                s["shot"] for s, error in zip(shots, errors) if abs(error) > tolerance],
+            outside_tolerance=None if effective is None else [
+                s["shot"] for s, error in zip(shots, errors) if abs(error) > effective],
         )
     worst = max(abs(s["pulse"] - nominal) for s in later["shots"])
     result.update(baseline_pulse=nominal, nominal_shift=later["candidate"]["nominal_pulse"] - nominal,
                   directions=directions, max_absolute_error=worst,
-                  within_tolerance=None if tolerance is None else worst <= tolerance)
+                  within_tolerance=None if effective is None else worst <= effective)
     return result
 
 
@@ -463,7 +468,7 @@ def main():
     parser.add_argument("--compare-sessions", nargs=2, metavar=("BASELINE", "REPEAT"),
                         help="Measure the repeat shots against the baseline session's candidates")
     parser.add_argument("--pulse-tolerance", nargs=2, action="append", metavar=("PRESET_MM", "PULSES"),
-                        help="Optional comparison tolerance for one preset. Use inf for infinity.")
+                        help="Comparison limit capped by the baseline row deviation. Use inf for infinity.")
     parser.add_argument("--audit-presets", action="store_true",
                         help="Check pulse windows, optical disagreements and log coverage across presets")
     args = parser.parse_args()

@@ -132,10 +132,10 @@ for the affected lens.
 [Round forty-four](PLAN.md#round-forty-four-digest-changes) models the
 separate case of an ignored SD file with and without a built-in table.
 The pages simulate the outcome without reading a file.
-The current Git blob is `b551724be70c8457b07bb919442e4f7542ea6348`.
+The current Git blob is `cf136dc6a1b7d049ec3511275d23abfc8dd5fd6d`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`6d9c2d46a4abd7a1df08d35650388c7987f7f6b25c7db25b1de7b8bd846d047c`.
+`3b564d97cc0ff26ca5cab0b97996cb999da73b4108e77d7748470564620987e5`.
 No Git object lookup or network access is required.
 
 Check the 64 embedded frames with
@@ -143,8 +143,10 @@ Check the 64 embedded frames with
 Append `--update` only when intentionally regenerating the fixture.
 In both pages, Fn1 dismisses an ordinary notice without starting a
 request. [Setting warnings](CONTROLLER.md#touch-shutter-and-focus-bracketing)
-clear on a fresh reading when the last conflict ends. An input fault needs a fresh check. The generator replaces
-the replay and adds the lock controls.
+clear on a fresh reading when the last conflict ends. An unsupported
+lens still shows its warning. A grey selection on a supported lens
+is checked on the next Fn1 press. An input fault needs a fresh check.
+The generator replaces the replay and adds the lock controls.
 Firmware rendering and physical lens behavior remain unverified.
 
 If the default page is absent, `verify.py` checks the controller, routing,
@@ -167,11 +169,11 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 257 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 260 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,898 histories and 62,462 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,914 histories and 62,542 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
@@ -182,8 +184,9 @@ harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
-The [current manifest](integration-r45.json) records the exact source
-revisions by hash. The [earlier report](integration-evidence.json) is
+The [current manifest](integration-r46.json) records the exact source
+revisions by hash. [Round 46](ROUND-46.md) describes the notice and
+tolerance checks. The [earlier report](integration-evidence.json) is
 retained for comparison. Keep Python assertions enabled.
 
 Use [`--report` with an unused path](PLAN.md#reproduce-the-current-report)

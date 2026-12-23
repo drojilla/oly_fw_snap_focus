@@ -56,7 +56,7 @@ class Reference:
             if event.value or before != self.engine.levels or self.engine.levels == UNKNOWN_LEVELS:
                 self.clear = False
                 if self.status in SETTING_NOTICES:
-                    self.reset(self.engine.refusal(fn1=True))
+                    self.reset(self.engine.refusal(check_support=True))
                 elif self.target or (self.engine.levels == UNKNOWN_LEVELS and self.status in REFUSALS):
                     reason = self.engine._inactive
                     self.reset(reason if reason in REFUSALS else "unavailable")
@@ -179,7 +179,7 @@ class Reference:
         self.reset("unavailable")
         if e.value > 1 or self.focus_pending or self.engine.mode_pending or not self.session:
             return
-        reason = self.engine.refusal(fn1=e.value == 1)
+        reason = self.engine.refusal(check_support=e.value == 1)
         if reason:
             self.status = reason
             return

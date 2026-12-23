@@ -349,6 +349,17 @@ def paths():
 
 
 class ButtonHistories(unittest.TestCase):
+    def test_idle_notice_uses_mount_support_without_selecting_a_preset(self):
+        for available, expected in (((), "unsupported"), ((300, 1000), "off")):
+            for touch, bracket in ((1, 0), (0, 1)):
+                model = Oracle("off", True, 0)
+                model.mount(1, available)
+                model.observation(2, touch=touch, bracket=bracket)
+                model.request()
+                self.assertEqual(model.status, "touch_shutter" if touch else "focus_bracketing")
+                model.observation(3, touch=0, bracket=0)
+                self.assertEqual((model.status, model.cleared), (expected, False))
+
     def deliver(self, pair, model, name, seq, gen, phase, anomaly=False):
         expected = model.deliver(name, seq, gen, phase)
         actual = send(pair, name, seq, gen, phase, delta=1, focus_neutral=True)

@@ -160,6 +160,31 @@ class MeasurementTests(unittest.TestCase):
         inline = self.report(session_pair=("one", "two"), preset_audit=True)
         self.assertNotIn("exposure_coverage", inline["session_comparison"])
 
+    def test_repeat_and_replay_use_the_narrower_pulse_window(self):
+        self.rows[-1]["pulse"] = 101
+        for i, original in enumerate(self.rows.copy()):
+            image = f"repeat-{i}.pgm"
+            chart(self.root / image, 96, i)
+            self.rows.append(dict(original, session="two", image=image, pulse=103 if i == 5 else 101))
+        events = self.event_series()
+        for row in events:
+            row["tick"] = int(row["sequence"]) // 10
+            if row["event"] == "submit":
+                row["deadline_tick"] = row["tick"] + 7
+        for requested, effective, missed in ((4, 1, ["5"]), (0, 0, list("012345"))):
+            with self.subTest(requested=requested):
+                report = self.report(events=events, session_pair=("one", "two"), tolerances={2000: requested})
+                series, = report["session_comparison"]["series"]
+                row = series["presets"][PRESETS_MM.index(2000)]
+                baseline = report["groups"][row["baseline_groups"][0]]
+                self.assertEqual(baseline["candidate"], dict(nominal_pulse=100, observed_deviation=1))
+                self.assertIs(row["within_tolerance"], False)
+                self.assertEqual((row["tolerance"], row["effective_tolerance"]), (requested, effective))
+                self.assertEqual([shot for direction in ("near", "far")
+                                  for shot in row["directions"][direction]["outside_tolerance"]], missed)
+                for shot in row["controller_replay"]:
+                    self.assertEqual(shot["state"], "out_of_tolerance" if shot["shot"] in missed else "ready")
+
     def test_timed_repeat_keeps_the_frame_but_rejects_late_or_conflicting_feedback(self):
         for i, original in enumerate(self.rows.copy()):
             image = f"repeat-{i}.pgm"

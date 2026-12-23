@@ -726,10 +726,9 @@ for (const id of ["touch", "touchAF", "bracket", "pendingLens", "missingSafety"]
     if (state === "Unavailable" && settingWarnings.includes(notice)) {
       const remaining = interference();
       if (remaining) return unavailable(remaining);
-      if (!lens.presets.has(selected)) return unavailable("Distance unavailable");
       state = "Off";
       notice = "";
-      log("Both settings are off. Press Fn1 to start Snap.");
+      log("Both settings are off. Fn1 checks the selected distance.");
       return render();
     }
     if (active() || (state !== "Off" && byId(id).checked && ["pendingLens", "missingSafety"].includes(id))) {

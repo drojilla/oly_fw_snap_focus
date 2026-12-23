@@ -60,6 +60,11 @@ SAFETY = {
 
 def protection_histories():
     for setting in ("touch", "af_frame", "bracket", "both"):
+        for sample in ("off", "master"):
+            # A direct non-Fn1 START reaches the ABI even on an empty mount.
+            # The setup editor would reject the grey row before that point.
+            yield "notice-unsupported", ("unknown", setting, "direct", sample), 2000
+            yield "notice-grey", ("gap", setting, "start", sample, "clear", "start"), 2000
         for prefix in (("attach", setting, "start"), SETUP + (setting,), SETUP + PATH + (setting,)):
             for sample in ("off", "master", "config"):
                 yield "notice-clear", prefix + (sample, "clear", "start") + PATH, 2000
@@ -190,7 +195,7 @@ def events(words, mm=2000):
             op, args = Op.SAFETY, dict(levels=levels, value=message)
         elif word in ("strip", "picker"):
             op, args = Op.TICK, {}
-        elif word in ("start", "setup"):
+        elif word in ("start", "setup", "direct"):
             distance = 0xffffffff if mm is None else mm
             previous = retired = owner, attempt, query
             deadline = now + 100
@@ -198,7 +203,9 @@ def events(words, mm=2000):
                                  (PULSES[mm] + offset, 0 if lens in SD_FILES else 1))
             op, args = Op.START, dict(mm=distance, value=1, calibration_session=mount, calibration_mm=distance,
                                      target=target, tolerance=tolerance, deadline=deadline)
-            if word == "setup":
+            if word == "direct":
+                args.update(value=0, calibration_session=0, target=0, tolerance=0)
+            elif word == "setup":
                 args["value"] = 0
                 if not mask & (1 << tuple(PULSES).index(mm)):
                     args.update(value=2, calibration_session=0, target=0)

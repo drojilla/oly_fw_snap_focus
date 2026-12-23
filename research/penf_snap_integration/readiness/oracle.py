@@ -68,6 +68,8 @@ class Oracle:
                 if self.start:
                     return self.cancel(self.reason() or "unavailable")
                 if self.status in ("touch_shutter", "focus_bracketing"):
+                    if not self.available:
+                        return self.cancel("unsupported")
                     return self.cancel(self.reason() or "off")
         if e.op.name == "FOCUS_CLEAR" and fresh and self.levels != 12:
             self.conflict = False

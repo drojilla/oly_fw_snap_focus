@@ -182,7 +182,7 @@ class SnapFocusController:
             elif self._inactive in SETTING_NOTICES:
                 # Only a setting notice follows the live levels. Clearance
                 # remains revoked even when the last warning disappears.
-                self._inactive = self.refusal(fn1=True) or "off"
+                self._inactive = self.refusal(check_support=True) or "off"
 
     def mode_indication(self, reason):
         """Withdraw immediately, before stock publishes any destination mode."""
@@ -235,16 +235,17 @@ class SnapFocusController:
             boundary = self._target.submitted_sequence
         return sequence >= boundary
 
-    def refusal(self, *, fn1):
+    def refusal(self, *, check_support):
+        """Check live causes only. Preset and switch checks belong to a request."""
         if self.focus_pending or self.mode_pending or self._lens_session is None:
             return "unavailable"
-        if not self.available and fn1 and self.levels != UNKNOWN_LEVELS:
+        if check_support and not self.available and self.levels != UNKNOWN_LEVELS:
             return "unsupported"
         return refusal(self.levels)
 
     def begin(self, distance_mm, calibration, *, tolerance, now, deadline, sequence, fn1=False):
         """Invalidate the prior selection and prepare a new A3 command."""
-        reason = self.refusal(fn1=fn1)
+        reason = self.refusal(check_support=fn1)
         if reason:
             self.disable(unavailable=True)
             self._inactive = reason

@@ -37,7 +37,7 @@ class RepeatabilityTests(unittest.TestCase):
         return compare_sessions(groups, ("one", "two"), tolerances or {})["series"]
 
     def test_repeat_cannot_recenter_the_baseline_or_hide_a_single_miss(self):
-        base = self.series("one")
+        base = self.series("one", (100, 100, 100, 101))
         repeat = self.series("two", (99, 100, 100, 102))
         series, = self.compare([repeat, base], {2000: 1})
         row = series["presets"][PRESETS_MM.index(2000)]
@@ -50,6 +50,14 @@ class RepeatabilityTests(unittest.TestCase):
         self.assertFalse(row["within_tolerance"])
         self.assertEqual(row["max_absolute_error"], 2)
         self.assertEqual(series["presets"][-1]["blockers"], ["missing_baseline", "missing_repeat"])
+
+    def test_exact_baseline_cannot_be_widened_by_the_caller(self):
+        groups = [self.series("one"), self.series("two", (100, 100, 100, 101))]
+        series, = self.compare(groups, {2000: 4})
+        row = series["presets"][PRESETS_MM.index(2000)]
+        self.assertEqual(row["effective_tolerance"], 0)
+        self.assertEqual(row["directions"]["far"]["outside_tolerance"], ["3"])
+        self.assertFalse(row["within_tolerance"])
 
     def test_zero_tolerance_differs_from_missing_and_does_not_transfer_to_infinity(self):
         groups = [self.series(session, preset_mm=None, distance_mm="inf") for session in ("one", "two")]

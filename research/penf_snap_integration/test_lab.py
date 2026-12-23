@@ -310,6 +310,33 @@ for(const [id, text] of [['touch','Turn off touch shutter'], ['touchAF','Turn of
   assert.equal(state,text==='Unavailable'?'Unavailable':'Off');
   if (text==='Unavailable') byId('fn1').click();
 }
+for (const [id,warning] of [['touch','Turn off touch shutter'],['bracket','Turn off focus bracketing']]) {
+  byId('lens').onchange({target:{value:'17'}});
+  menuEntries[4].click();
+  byId('lens').onchange({target:{value:'partial'}});
+  byId(id).checked=true;
+  byId(id).onchange();
+  byId('fn1').click();
+  assert.equal(byId('status').textContent,warning);
+  byId(id).checked=false;
+  byId(id).onchange();
+  assert.deepEqual([state, notice, selected, pending], ['Off', '', 3, null]);
+  assert.equal(byId('fn1Action').textContent,'Snap on/off');
+  byId('fn1').click();
+  assert.equal(byId('range').textContent,'Unavailable · No calibration at 3 m');
+  byId('lens').onchange({target:{value:'14'}});
+  byId(id).checked=true;
+  byId(id).onchange();
+  byId('fn1').click();
+  assert.equal(byId('status').textContent,'Lens not supported');
+  // Model the initial non-Fn1 refusal on the same empty mount.
+  unavailable(warning);
+  byId(id).checked=false;
+  byId(id).onchange();
+  assert.equal(byId('status').textContent,'Lens not supported');
+  assert(!active() && !pending && byId('zone').hidden);
+}
+byId('lens').onchange({target:{value:'17'}});
 for (const other of ['bracket','touchAF','missingSafety','pendingLens']) {
   byId('fn1').click();
   for (const id of ['touch',other,'touch']) {
@@ -370,6 +397,19 @@ for (const released of [false, true]) {
   find('toggle').click();
   assert.equal(state.value, released ? 'Focusing' : 'Unavailable');
   assert.equal(request, before + 1);
+}
+for (const control of [touch, bracket]) {
+  find('restart').click();
+  lens.value='Removed';
+  lens.onchange();
+  control.checked=true;
+  control.onchange();
+  find('toggle').click();
+  assert.equal(state.value,'Unavailable');
+  control.checked=false;
+  control.onchange();
+  assert.equal(state.value,'Unavailable');
+  assert.equal(find('toggle').textContent,'Fn1 · Dismiss notice');
 }
 """
         code = "\n".join([(verify.HERE / "dom.js").read_text(), script, checks])

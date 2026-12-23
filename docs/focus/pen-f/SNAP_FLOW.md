@@ -54,9 +54,13 @@ leaves both settings alone. Try enabling either in the mockup. Fn1 shows
 **Turn off touch shutter** first if both are on. With focus bracketing
 alone it shows **Turn off focus bracketing**. After a refusal or
 withdrawal, turning off touch shutter reveals the bracketing warning
-if it still applies. When the last conflict clears, the warning
-disappears automatically. Snap stays **Off** and Fn1 reads **Snap on/off**.
-With a fresh safety and MF switch check, press Fn1 once to start.
+if it still applies. With both settings off, a mounted lens with no
+usable distances shows **Lens not supported**. If the lens supports
+any distance, the setting warning clears to **Off** and Fn1 reads
+**Snap on/off**. This also happens when the selected distance is grey.
+The next Fn1 press checks that distance and the MF switch. A grey
+distance then shows **Unavailable**. A usable distance can start a
+new request after a fresh safety and MF switch check.
 A setting change cannot dismiss a lens, grey distance, touch message
 or input fault notice. A change during focusing,
 a touch shooting message or pending bracket lens work removes Ready and

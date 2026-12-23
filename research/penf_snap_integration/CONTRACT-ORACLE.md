@@ -1,11 +1,27 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **77,328 histories and 332,504 steps per adapter**. The oracle derives
+in **77,336 histories and 332,600 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round forty-six
+
+Eight histories add 96 steps per adapter. Mount a lens with no usable
+rows or a partial profile missing the selected 2 m row. Press Fn1 with
+touch shutter or focus bracketing on. Deliver a coherent level of 0 or 3,
+clear the MF switch and press Fn1 again. With no usable rows the first
+press shows **Lens not supported** through the sample and the second
+press dismisses it. With a partial profile the setting warning clears
+to **Off**. The second press reports **Unavailable** for 2 m.
+
+The [readiness replay](readiness/coverage.json) also tests the direct
+START path with value 0. This can leave a setting warning on a mounted
+lens with no usable rows. A coherent clear then shows **Lens not
+supported**. The setup editor separately rejects a grey row with value 2.
+Neither path grants manual clearance.
 
 ## Round forty-five
 
@@ -636,7 +652,7 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 257 tests, including all 21 oracle tests, and skips the GNU
+discovers 260 tests, including all 22 oracle tests, and skips the GNU
 readiness comparison offline. The model checks 671 scenarios, 9,122 events,
 148 frames and 296 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.

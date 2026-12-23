@@ -230,10 +230,15 @@ allow it. A full press in this design never enables Snap.
 
 - After withdrawal or a refused Fn1 press, recheck both settings.
   If 427 moves from 1 to 2 the touch warning stays. With 427 off
-  and 864 on, show **Turn off focus bracketing**. With both off
-  and no remaining interference, show **Off** and **Snap on/off**.
-  Never resume the withdrawn request. Once the MF switch is freshly
-  cleared, one new Fn1 press starts Snap. A held press cannot restart it.
+  and 864 on, show **Turn off focus bracketing**. On a coherent
+  reading, a mounted lens with no usable rows takes priority and
+  shows **Lens not supported**. With the lens removed, Fn1 shows
+  **Unavailable** and clearing either setting leaves it visible.
+  On a supported lens with both settings
+  off, clear the setting warning to **Off** and **Snap on/off**.
+  Keep the selected distance even if it is grey. The next Fn1 press
+  checks the distance and MF switch. Only an eligible distance and
+  fresh clearance allow a new request. A held press cannot restart it.
 - A setting change cannot dismiss a lens, uncalibrated distance,
   touch message (57–59) or input fault notice. Keep the existing
   recovery rules, including a separate check for **Missing input ID**.

@@ -113,7 +113,9 @@ class Direct:
             # isolated ABI independently receive the expected row window.
             args = dict(now=now, deadline=e.deadline, sequence=seq,
                         tolerance=e.tolerance if self.historical else 5)
-            if s:
+            if s and start_key is None:
+                result = s._start(fn1=False, calibration=self.profile, **args)
+            elif s:
                 if input_id is not None:
                     args.update(sequence=stamp, generation=stamp, controller_sequence=seq)
                 result = s.key_event(start_key, calibration=self.profile, **args)
@@ -182,6 +184,8 @@ def body_step(body, e, *, input_id=None, lens_id=SUPPORTED, table=TABLE, start_r
         observe_safety(body, e, stamp)
     elif e.op == Op.SWITCH:
         body.manual(e.session, bool(e.value), sequence=stamp, controller_sequence=e.seq)
+    elif e.op == Op.START and start_raw is None:
+        body.start()
     elif e.op == Op.START:
         body.route(start_raw, sequence=stamp, generation=stamp)
         if input_id is None:  # Frozen historical adapter
@@ -235,7 +239,9 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
         lens_id = MOUNTS.get(words[i], SUPPORTED)
         table = SD_TABLES.get(words[i], TABLE)
         raw, key = GESTURES.get(words[i], (RAW, KEY))
-        if words[i] == "setup":
+        if words[i] == "direct":
+            raw = key = None  # ABI injection has no press or release.
+        elif words[i] == "setup":
             body.open_setup()
             session.session.open_setup()
             editor_tap(body, session.session, "RIGHT_KEY", down, e.now)
@@ -290,20 +296,23 @@ def replay(words, native=None, digest=None, inputs=None, mm=2000):
                         assert (target.position, target.tolerance) == (e.target, e.tolerance)
                     if native:
                         assert (state.target, state.tolerance) == (e.target, e.tolerance)
-                if words[i] == "setup":
+                if words[i] in ("setup", "direct"):
                     submitted = body.trace.history[-1][0]
                     assert (submitted.op, submitted.value, submitted.mm) == (e.op, e.value, e.mm)
+                    if words[i] == "direct":
+                        assert submitted == e
                     assert store.record == saved
                 if words[i] in GESTURES:
                     assert body.trace.history[-1][0].mm == e.mm
                     assert body.trace.oracle.attempt == e.seq
                     assert bool(body.picker) == (words[i] != "cycle")
-                claimed = body.route(raw + 0x10000, sequence=down + 1, generation=down)
-                session.session.key_event(key + 1, now=e.now, deadline=e.deadline,
-                                          sequence=down + 1, generation=down)
-                if claimed != session.session.last_consumed:
-                    raise AssertionError("Selection release ownership differs")
-                check_adapters(body, session.session)
+                if raw is not None:
+                    claimed = body.route(raw + 0x10000, sequence=down + 1, generation=down)
+                    session.session.key_event(key + 1, now=e.now, deadline=e.deadline,
+                                              sequence=down + 1, generation=down)
+                    if claimed != session.session.last_consumed:
+                        raise AssertionError("Selection release ownership differs")
+                    check_adapters(body, session.session)
         except AssertionError as error:
             error.add_note(f"Readiness prefix: {words[:i+1]}")
             raise
@@ -348,6 +357,18 @@ class Readiness(unittest.TestCase):
 
     def test_manual_takeover_requires_fresh_clearance(self):
         self.assertEqual(replay(SETUP + ("manual", "disable", "start") + PATH), "unavailable")
+
+    def test_idle_notice_checks_the_mount_before_the_selected_distance(self):
+        for group, words, mm in protection_histories():
+            if group in ("notice-unsupported", "notice-grey"):
+                with self.subTest(path=words):
+                    warning = "focus_bracketing" if words[1] == "bracket" else "touch_shutter"
+                    self.assertEqual(replay(words[:3], mm=mm), warning)
+                    if group == "notice-unsupported":
+                        self.assertEqual(replay(words, mm=mm), "unsupported")
+                    else:
+                        self.assertEqual(replay(words[:4], mm=mm), "off")
+                        self.assertEqual(replay(words, mm=mm), "unavailable")
 
     def test_fn2_preserves_unavailable_until_fn1(self):
         # Fn2 changes only the host preference. The next ABI event must be
@@ -514,7 +535,7 @@ class Readiness(unittest.TestCase):
                 for want, actual in compare_steps(driver, base, events):
                     self.assertEqual(actual, (want, want))
                     steps += 1
-        self.assertEqual((paths, steps), (605, 7936))
+        self.assertEqual((paths, steps), (613, 8032))
         print(f"GNU body passed {paths} recovery, editor and SD histories and {steps} host inputs.", flush=True)
 
 

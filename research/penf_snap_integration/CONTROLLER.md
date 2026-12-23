@@ -12,7 +12,7 @@ order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
 The output is 2,510 bytes regardless of the event. The
-[manifest](integration-r45.json) pins its SHA-256. No cross-assembler
+[manifest](integration-r46.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
@@ -210,13 +210,15 @@ sample has arrived yet. `monitored` at state offset 104 records whether
 monitoring was observed. It never grants permission to start.
 
 Only the two settings refusals follow a new coherent reading while
-idle. This covers withdrawal and a refused Fn1 start. Recompute the
-reason with touch first, including 427 = 2. Levels 0 and 3 remove
-the last setting notice and leave Off. Do not retain the old attempt,
-replay a held Fn1 or infer MF clearance from the settings. A new
-switch clearance and one new Fn1 press are enough in the absence
-of other conflicts. A later reading cannot auto-dismiss an unrelated
-Unavailable, unsupported lens, input fault or shooting message.
+idle. Check the mounted lens first. A zero availability mask yields
+**Lens not supported**, including after a direct START with value 0
+reported a setting conflict. On a supported lens, touch takes priority
+over bracketing, including 427 = 2. Levels 0 and 3 clear the warning
+to Off even if the selected distance is grey or the clutch is engaged.
+This transition never submits a request, repeats a held Fn1 or grants
+MF clearance. The next Fn1 checks the selected row and fresh clearance.
+A later reading cannot auto-dismiss an unrelated Unavailable, unsupported
+lens, input fault or shooting message.
 
 Ordered escaped work, an undrained sample and messages 57–59 or 69
 invalidate the levels and clearance silently while Off with no attempt
