@@ -411,6 +411,9 @@ controls. Only firsthand observations can fill the physical rows.
   The owner also reports an M.Zuiko Digital 25 mm f/1.8 (row L2) with no
   manual/auto clutch ring and lens firmware 1.2. Its MF takeover must be
   observed on its own, without assuming the 17 mm clutch.
+  The owner also reports a Panasonic Lumix G 14 mm f/2.5 (row L3) with
+  no manual/auto clutch ring and lens firmware 1.1. It is the II version,
+  model H-H014A, as the owner read from the lens.
 - Which measured distances, near-side starts and distant subject are available?
 - Which temporary settings, assignments, shot counts and viewing conditions
   would the owner accept for each separate comparison?
