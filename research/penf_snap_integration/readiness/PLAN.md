@@ -11,6 +11,23 @@ budget. These are synthetic inputs. Stock scheduling, callback identity,
 lens travel, stopping, position freshness and optical accuracy remain
 unverified. There were no physical tests.
 
+## Round forty-five
+
+The [current replay](coverage.json) checks 5,898 histories, 62,462
+events per path and 595,698 additional inputs per host. The five
+implementations match at every step. GNU used 9,309 distinct calls.
+The GNU body also matched 605 histories and 7,936 host inputs.
+
+The 176 new histories start with a refused Fn1, a pending request
+or Ready. In 36 the final setting clears by a sample, a master-only
+level or a configuration change. Another 48 change or retain the
+blocking setting before clearing both. Twelve omit fresh MF clearance
+and cannot start. In 72, pending work, missing coverage or a shooting
+message takes priority. Eight preserve lens or grey distance refusals.
+The [owner's decision](../PLAN.md#round-forty-five-digest-changes)
+affects the notice only. All starts still require fresh position evidence
+before Ready.
+
 ## Round forty-four
 
 The [replay](coverage.json) covers 5,722 histories and 60,382 events per

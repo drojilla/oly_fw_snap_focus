@@ -14,7 +14,7 @@ from calibration_loading.file_cases import (BIN_FILES, FILES, IDS, PAIRS, REJECT
                                             case, fixture, record)
 from snap_focus_calibration import Calibration, LensProfile, mount_profile, preset_mask, rows_for
 
-DIGEST = "76f98b0f2ff58c6895e95a9f23704d0ef3f8c913c331f056a6f4e9327e1c87b2"
+DIGEST = "f903abbc9996d38cdcd29c594afbf4a8564397c9153ad1916cd0d15c1352244d"
 EMPTY = frozenset()
 
 
@@ -264,11 +264,11 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.data["free_bytes_proven"], 0)
         budget = self.data["budget"]
         self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
-        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r44.json"
+        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r45.json"
         controller = json.loads(integration.read_bytes())["offline"]["controller"]
         self.assertEqual((budget["controller"], budget["controller_sha256"]),
                          (controller["size"], controller["sha256"]))
-        self.assertEqual(budget["controller"] - budget["largest_interior"], 630)
+        self.assertEqual(budget["controller"] - budget["largest_interior"], 622)
         for i in range(2):
             self.assertEqual(budget["subtotal"][i], budget["controller"]
                              + budget["reader_estimate"][i] + budget["parser_estimate"][i])

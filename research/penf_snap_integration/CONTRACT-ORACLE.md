@@ -1,11 +1,21 @@
 # PEN-F 3101 input contract oracle
 
 Both host adapters match the [independent oracle](contract_oracle.py)
-in **77,043 histories and 329,749 steps per adapter**. The oracle derives
+in **77,328 histories and 332,504 steps per adapter**. The oracle derives
 its expectations from [C1–C5 and B4](CONTROLLER.md#shared-input-clock)
 and [R1–R4](CONTROLLER.md#per-key-state-machine).
 It imports no project code. Only the test driver translates symbolic
 inputs into adapter calls.
+
+## Round forty-five
+
+The 285 new histories add 2,755 steps per adapter. Start in Off,
+Pending or Ready. Trigger one of five touch and bracketing combinations,
+then supply each of 13 levels or six messages. After a refused Fn1,
+the original press spans the update and the following Off sample.
+The release keeps its owner. Only a fresh down can start another
+request. Intervening work or invalid coverage replaces a settings
+warning with Unavailable and keeps the separate recovery steps.
 
 ## Round forty-four
 
@@ -626,9 +636,9 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 255 tests, including all 21 oracle tests, and skips the GNU
-readiness comparison offline. The model checks 661 scenarios, 9,002 events,
-146 frames and 292 LCD/EVF views. The standalone `contract_oracle` command
+discovers 257 tests, including all 21 oracle tests, and skips the GNU
+readiness comparison offline. The model checks 671 scenarios, 9,122 events,
+148 frames and 296 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.
 
 To inspect the changes to both reports or repeat just the oracle tests, run

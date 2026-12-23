@@ -294,15 +294,35 @@ for(const [id, text] of [['touch','Turn off touch shutter'], ['touchAF','Turn of
   assert.equal(byId('status').textContent,text);
   assert(byId(id).checked && !active());
   byId(id).checked=false;
+  byId(id).onchange();
+  assert.equal(state,text==='Unavailable'?'Unavailable':'Off');
+  if (text==='Unavailable') byId('fn1').click();
+  assert.equal(byId('fn1Action').textContent,'Snap on/off');
   byId('fn1').click();
-  byId('fn1').click();
+  assert.equal(state,'Focusing');
   pending();
   byId(id).checked=true;
   byId(id).onchange();
   assert(!active() && byId('zone').hidden && byId('scale').hidden);
   assert.equal(byId('status').textContent,text);
   byId(id).checked=false;
+  byId(id).onchange();
+  assert.equal(state,text==='Unavailable'?'Unavailable':'Off');
+  if (text==='Unavailable') byId('fn1').click();
+}
+for (const other of ['bracket','touchAF','missingSafety','pendingLens']) {
   byId('fn1').click();
+  for (const id of ['touch',other,'touch']) {
+    byId(id).checked=!byId(id).checked;
+    byId(id).onchange();
+  }
+  const sticky=['missingSafety','pendingLens'].includes(other);
+  assert.equal(byId('status').textContent,sticky?'Unavailable':
+    other==='bracket'?'Turn off focus bracketing':'Turn off touch shutter');
+  byId(other).checked=false;
+  byId(other).onchange();
+  assert.equal(state,sticky?'Unavailable':'Off');
+  if (sticky) byId('fn1').click();
 }
 for (const id of ['touchEvent', 'touchIcon', 'touchEnd']) {
   byId(id).click();
@@ -316,6 +336,8 @@ for (const id of ['touchEvent', 'touchIcon', 'touchEnd']) {
     assert(!active() && !pending && byId('zone').hidden && byId('scale').hidden);
     assert.equal(byId('status').textContent, 'Unavailable');
     byId('missingSafety').checked=false;
+    byId('missingSafety').onchange();
+    assert.equal(state,'Unavailable');
     byId('fn1').click();
   }
 }

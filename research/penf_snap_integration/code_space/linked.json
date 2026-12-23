@@ -34,12 +34,12 @@
           "slack": 288
         },
         "8": {
-          "bytes": 1808,
-          "sha256": "79d407e981b83f3a5c878dfa420c3c83a364873f56337a8683ba64a444c1da4a",
-          "slack": 80
+          "bytes": 1816,
+          "sha256": "25b7f7325f7ecf35b21d962cfbefe4c61efeac246f6c25c0e2a73b99835f1dbb",
+          "slack": 72
         }
       },
-      "steps": 151
+      "steps": 135
     },
     "hybrid": {
       "sections": {
@@ -74,21 +74,21 @@
           "slack": 80
         },
         "8": {
-          "bytes": 1808,
-          "sha256": "79d407e981b83f3a5c878dfa420c3c83a364873f56337a8683ba64a444c1da4a",
-          "slack": 80
+          "bytes": 1816,
+          "sha256": "25b7f7325f7ecf35b21d962cfbefe4c61efeac246f6c25c0e2a73b99835f1dbb",
+          "slack": 72
         }
       },
-      "steps": 151
+      "steps": 135
     }
   },
   "physical_tests": 0,
   "qualified": false,
-  "source_sha256": "b19d4cc97eb431746ee9cc6e7ad7233e60459af63be7d209a43af176e70341b4",
-  "study_sha256": "e81e5c6322f35fc08072f14deee39daa7588ba98abea40cf5741cce6001232ae",
+  "source_sha256": "d30d8d94268638a066318e18b9433b0ac8cad1dc542390c628911838be2e9e1c",
+  "study_sha256": "141ff4fe942534a2177051b40a75e303e5e2448bad01580688e18f16fd112499",
   "table": {
-    "code_bytes": 1694,
+    "code_bytes": 1700,
     "ro_bytes": 88,
-    "steps": 162
+    "steps": 146
   }
 }

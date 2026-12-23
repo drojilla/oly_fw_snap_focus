@@ -362,6 +362,7 @@
       Changing lenses while Snap is inactive also clears a grey preset notice.
       A missing input ID requires a fresh check after pending work ends.</p>
     <p><b>Turn off touch shutter and focus bracketing before enabling Snap.</b>
+      Their warnings clear automatically. Once Snap is off, press Fn1 once to start again.
       Snap never changes these settings. A touch shooting message cancels confirmation. With the strip closed, camera arrows keep AF target selection.
       Keyboard ← and → simulate the rear dial. Front dial behaviour with the strip open is unverified.</p>
   </div>
@@ -502,6 +503,7 @@ const clampIndex = (index, list) => Math.max(0, Math.min(index, list.length - 1)
 let state = "Off";
 let lens = lenses[byId("lens").value];
 let notice = "";
+const settingWarnings = ["Turn off touch shutter", "Turn off focus bracketing"];
 let inputFault = false;
 const active = () => state === "Ready" || state === "Focusing";
 let stripOpen = false;
@@ -615,7 +617,7 @@ function render() {
   byId("snap").hidden = !showLabel;
   byId("target").hidden = on;
   byId("distance").textContent = showLabel ? metres(distance) : "";
-  const refusal = ["Turn off touch shutter", "Turn off focus bracketing", "Lens not supported"].includes(notice);
+  const refusal = settingWarnings.includes(notice) || notice === "Lens not supported";
   byId("status").textContent = state === "Unavailable" && refusal ? notice : showLabel ? state : "";
   byId("aperture").textContent = "F" + (aperture < 10 ? aperture.toFixed(1) : aperture);
   byId("ev").textContent = ev;
@@ -666,6 +668,7 @@ function unavailable(reason) {
   state = "Unavailable";
   notice = inputFault ? "Missing input ID" : reason;
   log(inputFault ? "Missing input ID. Check the sample and MF switch after pending work ends." :
+    settingWarnings.includes(reason) ? reason + ". The warning clears when both settings are off." :
     `${reason}. Snap inactive. Press Fn1 to dismiss.`);
   render();
 }
@@ -720,6 +723,15 @@ function interference() {
 for (const id of ["touch", "touchAF", "bracket", "pendingLens", "missingSafety"]) {
   byId(id).onchange = () => {
     if (inputFault) return render();
+    if (state === "Unavailable" && settingWarnings.includes(notice)) {
+      const remaining = interference();
+      if (remaining) return unavailable(remaining);
+      if (!lens.presets.has(selected)) return unavailable("Distance unavailable");
+      state = "Off";
+      notice = "";
+      log("Both settings are off. Press Fn1 to start Snap.");
+      return render();
+    }
     if (active() || (state !== "Off" && byId(id).checked && ["pendingLens", "missingSafety"].includes(id))) {
       unavailable(interference() || "Settings changed");
     }

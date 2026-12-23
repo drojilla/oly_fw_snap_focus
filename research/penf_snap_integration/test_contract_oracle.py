@@ -532,6 +532,16 @@ def lens_histories(base):
 
 def recovery_histories():
     """Idle observations, competing work and the settings available on any mount."""
+    for state, initial in product(STATES, (1, 2, 6, 7, 8)):
+        # A refusal can clear before Fn1 up. Its owner still consumes that
+        # release. Pending and Ready instead withdraw on the first sample.
+        down = [("FN1", "down", 6, 6)] if state == "off" else []
+        up = [("FN1", "up", 12, 6)] if down else []
+        for levels, message in ([(n, 0) for n in range(13)] +
+                                [(0, n) for n in (1, 2, 57, 58, 59, 69)]):
+            yield (state, True, False), "notice-update", [
+                ("sample", 5, initial, 0), *down, ("sample", 7, levels, message),
+                ("sample", 8, 0, 0), "reconcile", *up, "clear", *press("FN1", 14)]
     for state, assigned, lens, enable in product(STATES, (False, True), ("loss", "unknown"), (False, True)):
         toggle = press("RIGHT", 14) if enable else []
         yield (state, assigned, False), "unchanged-grey", [
@@ -1175,7 +1185,8 @@ class Differential(unittest.TestCase):
         self.assertEqual(coverage["safety-order"], 6)
         self.assertEqual(coverage["idle-remount"], 4)
         self.assertEqual(coverage["sd-qualification"], 249)
-        self.assertEqual((sum(coverage.values()), steps), (77043, 329749))
+        self.assertEqual(coverage["notice-update"], 285)
+        self.assertEqual((sum(coverage.values()), steps), (77328, 332504))
         for fault, _ in injections("UP", 0):
             self.assertEqual(coverage[fault], 12 * 15 * 4, fault)
             self.assertEqual(coverage["long-" + fault], 32, fault)

@@ -19,16 +19,30 @@ Python 3.12, a C/C++ build environment, GNU make and the GNU simulator's host
 build dependencies are required. IDA and Wine are not needed. The builder
 performs no downloads and installs nothing outside `toolchains/`.
 
-Obtain the [pinned upstream archive](https://gnu.googlesource.com/binutils-gdb/+archive/87ffb882e0f4d73401a0746177ffabb8e8bbe4ac.tar.gz).
-Required SHA-256:
+Supply a local [binutils-gdb archive](https://gnu.googlesource.com/binutils-gdb/+archive/87ffb882e0f4d73401a0746177ffabb8e8bbe4ac.tar.gz)
+for revision `87ffb882e0f4d73401a0746177ffabb8e8bbe4ac`, with the source
+files at its root. The [verified Git tree](../../research/penf_snap_focus/penf-build-verified.json)
+is `059d50a3cc76bd13dc10f21023863674e6da515c`. Googlesource repacks
+can have different SHA-256 values. The original archive had
 `a5e7cd02f844bb2873c25e0ac8e9a5b50a72c3e8e6570a6b7821d2e4c21178ad`.
-Then run from the repository root:
+The [ELF check](../../research/penf_snap_integration/code_space/README.md#gnu-binutils-elf-check)
+used `bbc70228f777bf7e73a73adf63f85f3ab6476cc4562bae67240e03b13d7fc5b1`.
+
+Run from the repository root with a writable local toolchain directory.
 
 ```bash
+python3 -B -S tests/test_build_mn103_emulator.py -v
 python3 tools/build_mn103_emulator.py --archive /path/to/binutils-gdb-87ffb882.tar.gz
 ```
 
-The first run verifies and extracts the archive. The preparation tool saves
+Fresh extraction uses a temporary directory and Python's data filter.
+The builder checks the pristine Git tree, including file names, contents,
+executable bits and symlink targets, before publishing any source for
+preparation. A mismatch stops the build. The local provenance marker
+records the revision, tree and actual archive SHA-256. Existing prepared
+trees retain their original marker. A legacy marker without a tree must
+match the original revision and archive SHA-256. Reuse assumes a trusted
+local checkout because preparation changes the tree. The preparation tool saves
 verified pristine MN103 sources inside the extracted tree and applies the
 [reproducible patch](../../tools/mn103_strict.patch). Repeated preparation accepts
 only the pinned original or known patched content. Subsequent builds may omit

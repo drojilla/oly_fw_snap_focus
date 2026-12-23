@@ -9,7 +9,8 @@ from snap_focus_model import (PositionCopy, PositionQuery, Selection, check_d1_q
 
 # Ordered lab observations only. No setting setters or stock addresses.
 UNKNOWN_LEVELS = 12
-REFUSALS = ("unavailable", "unsupported", "touch_shutter", "focus_bracketing")
+SETTING_NOTICES = ("touch_shutter", "focus_bracketing")
+REFUSALS = ("unavailable", "unsupported", *SETTING_NOTICES)
 
 
 @dataclass(frozen=True)
@@ -178,6 +179,10 @@ class SnapFocusController:
             if active or (message == 69 and self._inactive in REFUSALS):
                 self.disable(unavailable=True)
                 self._inactive = refusal(self.levels) or "unavailable"
+            elif self._inactive in SETTING_NOTICES:
+                # Only a setting notice follows the live levels. Clearance
+                # remains revoked even when the last warning disappears.
+                self._inactive = self.refusal(fn1=True) or "off"
 
     def mode_indication(self, reason):
         """Withdraw immediately, before stock publishes any destination mode."""

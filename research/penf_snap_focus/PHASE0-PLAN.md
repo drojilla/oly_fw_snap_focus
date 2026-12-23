@@ -76,10 +76,21 @@ mkdir -p photos
 cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
 ```
 
-Print A4 portrait at 100%, with scaling disabled. Check the horizontal
-0–100 marks on each print and the ruler's vertical −50 to +50 span with
-a metric rule. Require 100 mm in each case and clean, unclipped detail.
-Reprint failures. Use the [tripod setup](physical/TEST-PLAN.md#at-the-tripod)
+The default lens is `--lens 17`. The [other sets](physical/TEST-PLAN.md#lens-limits-for-printing)
+are for separately approved later work. Use **matte inkjet photo paper
+of at least 150 g/m²** for the 0.3 and 0.5 m sheets. Avoid gloss. Select
+matte photo paper and highest quality in the driver. Print A4 portrait
+at 100%, with automatic scaling disabled. Check 0–100 horizontally and
+the end ticks beside the star vertically (−50 to +50 on the ruler).
+Require 100 mm on both axes with a metric rule. Reprint clipped or
+streaked pages. Mount dry sheets flat on rigid boards.
+
+At 17 mm each pixel covers about **0.056, 0.095, 0.193, 0.389, 0.586
+and 0.978 mm** at 0.3, 0.5, 1, 2, 3 and 5 m respectively. Infinity has
+no finite scale. See the [PEN-F sensor reference and calculation](physical/TEST-PLAN.md#print-detail-at-17-mm).
+Good plain paper generally suffices from 1 m if the reference resolves
+clean edges. Match the paper setting to the sheet in use.
+Use the [tripod setup](physical/TEST-PLAN.md#at-the-tripod)
 with steady diffuse light, flat backing, stock MF, f/1.8 and self-timer.
 Keep the sliding ring position, exposure, ISO, framing and processing
 fixed within a series. Keep touch and bracketing off.
@@ -94,8 +105,8 @@ positive end farther away. Tilt only the ruler.
 | --- | --- |
 | M1 · 1 m | `focus-1000.svg` at 1000 mm. Establish a readable baseline first. |
 | M2 · 2 m | `focus-2000.svg` at 2000 mm. Remeasure and refocus independently. |
-| M3 · 3 m | `focus-3000.svg` at 3000 mm. Verify fine detail resolves in the reference. |
-| M4 · 5 m | `focus-5000.svg` at 5000 mm. Leave pending if the chart is too small to judge. |
+| M3 · 3 m | Centre `focus-3000.svg` at 3000 mm. Add targets at 2, 2.5, 3.5, 4 and 5 m. |
+| M4 · 5 m | Centre `focus-5000.svg` at 5000 mm. Add targets at 3, 4, 6, 8 and 10 m. |
 | M5 · 0.5 m | `focus-500.svg` at 500 mm. Hold for separate safe manual travel and near-side evidence. |
 | M6 · 0.3 m | `focus-300.svg` at 300 mm. Recheck both directions and the minimum independently. |
 | M7 · INF (∞) | Use a stable, very distant detailed subject. Record estimated range, visibility and chosen detail. `focus-inf.svg` labels the series only. Neither 5 m nor a nearby sheet substitutes for infinity. |
@@ -106,6 +117,16 @@ established for each. The 17 mm minimum is unverified. Use the
 for these two targets. Never force travel. At infinity keep a missing or
 uncertain far-side start pending even if every near shot is sharp.
 
+**M3 and M4.** Use the [staggered targets](physical/TEST-PLAN.md#depth-targets-at-3-and-5-m)
+in a single frame, recording each axial distance. Keep their edges
+visible near the centre. Compare each with itself in the independent
+reference. At 17 mm f/1.8 and a 15 µm circle of confusion the calculated
+bands span 2.35–4.16 m and 3.41–9.36 m. Even at one pixel of blur
+they span 2.82–3.20 m and 4.53–5.58 m. The ruler covers only ±85 mm.
+Record tied planes as an interval. Spacing near the target is 0.5 or
+1 m and actual resolution may be worse. Leave the peak pending if
+both sides cannot be distinguished. Never infer a millimetre correction.
+
 1. Magnify fine detail, find best focus manually and take a separate
    reference. Inspect it at 100%. Stop if shake, clipping or insufficient
    detail prevents comparison.
@@ -115,7 +136,9 @@ uncertain far-side start pending even if every near shot is sharp.
    three fresh `near` and three fresh `far` approaches. A burst counts as
    one approach. Keep every attempt.
 3. [Review](physical/READING-RESULTS.md) the same star, edges, bars or
-   distant feature at the same scale. Record the sharpest ruler interval
+   distant feature at the same scale. For M3 and M4 record the
+   [depth comparison](physical/READING-RESULTS.md#compare-staggered-targets)
+   separately. At close range record the sharpest ruler interval
    in signed paper mm where resolved. Approximate axial depth is that
    reading divided by √2. Keep the original measured distance.
 4. Enter one row per test exposure in the [template](optical-observations.csv).

@@ -134,7 +134,7 @@ assert.equal(state.value,'Off');
 assert.equal(find('condition').textContent,'Photo mode · Lens available');
 assert.equal(millimeters[distance],5000);
 assert(out.hidden && find('scale').hidden);
-assert.equal(find('toggle').textContent,'Fn1 · Enable Snap');
+assert.equal(find('toggle').textContent,'Fn1 · Snap on/off');
 for (const status of ['Focusing','Ready','Focus error','Timed out','Out of tolerance']) {
   find('toggle').click();
   if (status==='Timed out') find('expire').click();
@@ -347,7 +347,9 @@ for (const [control,message] of [[touch,'Turn off touch shutter'], [touchAF,'Tur
   assert(control.checked);
   control.checked=false;
   control.onchange();
-  find('toggle').click();
+  assert.equal(state.value,message==='Unavailable'?'Unavailable':'Off');
+  if(message==='Unavailable') find('toggle').click();
+  assert.equal(find('toggle').textContent,binding+' · Snap on/off');
   find('toggle').click();
   assert.equal(state.value,'Focusing');
   find('hold').click();
@@ -357,7 +359,23 @@ for (const [control,message] of [[touch,'Turn off touch shutter'], [touchAF,'Tur
   assert.equal(state.value,message);
   control.checked=false;
   control.onchange();
+  assert.equal(state.value,message==='Unavailable'?'Unavailable':'Off');
+  if(message==='Unavailable') find('toggle').click();
+}
+for(const other of [bracket,touchAF,pendingLens,missingSafety]){
+  touch.checked=true;
+  touch.onchange();
   find('toggle').click();
+  other.checked=true;
+  other.onchange();
+  touch.checked=false;
+  touch.onchange();
+  const sticky=other===pendingLens || other===missingSafety;
+  assert.equal(state.value,sticky?'Unavailable':other===bracket?'Turn off focus bracketing':'Turn off touch shutter');
+  other.checked=false;
+  other.onchange();
+  assert.equal(state.value,sticky?'Unavailable':'Off');
+  if(sticky) find('toggle').click();
 }
 find('toggle').click();
 find('touchEvent').click();

@@ -59,6 +59,17 @@ SAFETY = {
 
 
 def protection_histories():
+    for setting in ("touch", "af_frame", "bracket", "both"):
+        for prefix in (("attach", setting, "start"), SETUP + (setting,), SETUP + PATH + (setting,)):
+            for sample in ("off", "master", "config"):
+                yield "notice-clear", prefix + (sample, "clear", "start") + PATH, 2000
+            yield "notice-no-clearance", prefix + ("off", "start"), 2000
+            for other in ("touch", "af_frame", "bracket", "both"):
+                yield "notice-change", prefix + (other, "off", "clear", "start") + PATH, 2000
+            for hazard in ("pending_lens", "touch57", "touch58", "touch59", "status69", "undrained"):
+                yield "notice-hazard", prefix + (hazard, "off", "focus_clear", "clear"), 2000
+        yield "notice-sticky", ("unknown", setting, "start", "off", "clear"), 2000
+        yield "notice-sticky", ("gap", setting, "setup", "off", "clear"), 2000
     for lens, mm in product(WINDOW_MOUNTS, WINDOWS):
         for pulse in (100, 101, 104, 107, 108, 110, 112, 113):
             yield "row-window", (lens, "off", "clear", "start", *PATH[:3], f"pulse-{pulse}", "callback"), mm

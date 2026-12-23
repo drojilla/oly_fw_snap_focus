@@ -1,6 +1,6 @@
 # Snap Focus UI for the Olympus PEN-F
 
-**Design decisions · 2026-12-22 · E122 stock 3.1 build 3101 · First-generation M.Zuiko Digital 17 mm f/1.8**
+**Design decisions · 2026-12-23 · E122 stock 3.1 build 3101 · First-generation M.Zuiko Digital 17 mm f/1.8**
 
 [Try the interactive mockup](prototype/snap-flow.html) or [follow a shot](SNAP_FLOW.md).
 The controls and layout below are requirements for a proposed still-photo
@@ -54,7 +54,7 @@ below. One press performs one action. A held key retains its
 
 | Control in mode A | Strip closed | Strip open |
 | --- | --- | --- |
-| Fn1 · Snap | Toggle on or off. With an ordinary Unavailable notice, dismiss only. | Close and switch off or dismiss the notice |
+| Fn1 · Snap | Toggle on or off. Touch shutter and focus bracketing warnings clear when the last conflict ends. Dismiss other ordinary notices first. | Close and switch off or dismiss the visible notice |
 | Fn2 · Snap distance | Open only while Snap is on. Keep Unavailable visible. | The mockup lets Fn2 close the strip without dismissing a notice. Repeat-press routing is unverified. |
 | Front dial | Stock aperture | Unverified. The mockup keeps aperture control. |
 | Rear dial | Stock exposure compensation | Change distance |
@@ -228,6 +228,15 @@ allow it. A full press in this design never enables Snap.
 
 ## 6. Edge cases
 
+- After withdrawal or a refused Fn1 press, recheck both settings.
+  If 427 moves from 1 to 2 the touch warning stays. With 427 off
+  and 864 on, show **Turn off focus bracketing**. With both off
+  and no remaining interference, show **Off** and **Snap on/off**.
+  Never resume the withdrawn request. Once the MF switch is freshly
+  cleared, one new Fn1 press starts Snap. A held press cannot restart it.
+- A setting change cannot dismiss a lens, uncalibrated distance,
+  touch message (57–59) or input fault notice. Keep the existing
+  recovery rules, including a separate check for **Missing input ID**.
 - Unsupported lens, missing calibration, uncertain clutch or lens loss
   prevent Ready. Reject stale results after a change. Never show a zone
   for a timeout, error or out-of-tolerance result.
@@ -282,8 +291,11 @@ The [pinned prototype](prototype/index.html) and the SVGs below preserve
 earlier concepts, including the retired selector, submenu and scale.
 The [integration replay](../../../research/penf_snap_integration/README.md#lcd-and-evf)
 uses the pinned page for controller tests. The [standalone mockup](prototype/snap-flow.html)
-illustrates the 2026-12-22 design independently. In both pages, **Fn1**
-dismisses an ordinary **Unavailable** notice without starting a new request.
+illustrates the design independently. Both pages apply the 2026-12-23
+decision. Enable touch shutter and focus bracketing, press **Fn1**,
+then switch off touch shutter. The bracketing warning replaces it.
+Switch off bracketing and check for **Off**. Press **Fn1** once to
+see **Focusing**. Other ordinary notices still take a separate dismissal.
 
 ![Historical sixth focus choice](assets/focus-mode.svg)
 ![Earlier button layout](assets/snap-buttons.svg)

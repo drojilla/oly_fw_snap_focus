@@ -589,6 +589,21 @@ class ButtonHistories(unittest.TestCase):
             self.deliver(pair, model, "CUSTOM2_KEY", 14, 12, "up")
             self.deliver(pair, model, FN, 15, 15, "down")
             self.deliver(pair, model, FN, 16, 15, "up")
+            if not (pending or message):
+                # The idle fixture has just refused Fn1. Other fixtures
+                # dismissed the warning while the setting was still on.
+                for a in pair:
+                    off = (0, 0, 0)
+                    sample = SafetySnapshot(a._mount_session, off, off, 0, True, True, True)
+                    self.assertFalse(a.observe_safety(sample, sequence=17))
+                model.observation(17, touch=0, bracket=0)
+                compare(pair, model, KEYS)
+                self.assertEqual(model.status, "off")
+                clear(pair, 18)
+                model.clock, model.cleared = 18, True
+                self.deliver(pair, model, FN, 19, 19, "down")
+                self.assertEqual(model.status, "pending")
+                self.deliver(pair, model, FN, 20, 19, "up")
             histories += 1
         self.assertEqual(histories, 54)
 

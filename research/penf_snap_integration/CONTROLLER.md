@@ -11,8 +11,8 @@ No firmware region is mapped during controller execution.
 order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
-The output is 2,518 bytes regardless of the event. The
-[manifest](integration-r44.json) pins its SHA-256. No cross-assembler
+The output is 2,510 bytes regardless of the event. The
+[manifest](integration-r45.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
@@ -208,6 +208,15 @@ clearance before selection. Transport fixtures provide a drained sample
 of 0. Mount, mode transition or coverage loss invalidates it even if no
 sample has arrived yet. `monitored` at state offset 104 records whether
 monitoring was observed. It never grants permission to start.
+
+Only the two settings refusals follow a new coherent reading while
+idle. This covers withdrawal and a refused Fn1 start. Recompute the
+reason with touch first, including 427 = 2. Levels 0 and 3 remove
+the last setting notice and leave Off. Do not retain the old attempt,
+replay a held Fn1 or infer MF clearance from the settings. A new
+switch clearance and one new Fn1 press are enough in the absence
+of other conflicts. A later reading cannot auto-dismiss an unrelated
+Unavailable, unsupported lens, input fault or shooting message.
 
 Ordered escaped work, an undrained sample and messages 57–59 or 69
 invalidate the levels and clearance silently while Off with no attempt
@@ -962,9 +971,10 @@ must precede the stop, the stop must precede activation and the live copy
 must precede the successful callback. A matching position from a query
 that started without a post-ACK stop remains pending.
 
-The 661 scenarios contain 9,002 events. The 72 safety histories cover
+The 671 scenarios contain 9,122 events. The 82 safety histories cover
 all 12 combinations of 427, 605 and 864, missing evidence, grey
-confirmations, touch messages and unordered notifications. Five idle
+confirmations, touch messages and unordered notifications. Ten check
+the remaining setting, automatic return to Off and fresh start. Five idle
 gaps recover without FOCUS_CLEAR. Four explicit work notices still
 block a new attempt after a gap until reconciliation. The 28 availability cases
 cross all seven distances with an invalid mask, a missing bit, a single

@@ -46,9 +46,18 @@ off. Leave touch AF off too. Both touch modes trigger the same refusal
 because release with touch AF remains unverified. Snap never changes
 these settings. If both are on, Fn1 shows
 **Turn off touch shutter** first. After turning it off, check for
-**Turn off focus bracketing**. Changing either during Snap or receiving
+**Turn off focus bracketing**. If Fn1 refused to start or Snap stopped
+because of either setting, the warning updates as you change them.
+Once both are off and no other interference remains, it clears by
+itself. Snap stays **Off**. After the fresh MF switch check, **Fn1 ·
+Snap on/off** starts a new attempt in one press. It never resumes
+the old one. Changing either during Snap or receiving
 a touch shooting message removes Ready. Pending bracket lens work
 also prevents confirmation, even after the setting is off.
+
+Turning a setting off cannot clear a lens, grey distance or touch
+message notice. Dismiss that notice with Fn1 before trying again.
+Input faults still require the separate recovery below.
 
 With Snap off, toggle **Missing safety sample** on and off in the
 preview. The next Fn1 press starts a fresh attempt. This simulates a

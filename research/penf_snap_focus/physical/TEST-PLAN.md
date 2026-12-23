@@ -23,7 +23,11 @@ The [third-party reports](../EXTERNAL-EVIDENCE.md) narrow some questions but lea
 ```sh
 python3 -B -S research/penf_snap_focus/physical/test_focus_chart.py -v
 python3 -B -S research/penf_snap_focus/physical/focus_chart.py
+for lens in 25 45 14; do
+  python3 -B -S research/penf_snap_focus/physical/focus_chart.py --lens "$lens"
+done
 shasum -a 256 generated/penf-focus/*.svg
+shasum -a 256 generated/penf-focus/*mm/*.svg
 mkdir -p photos
 cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
 ```
@@ -32,15 +36,66 @@ cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
    are `focus-300.svg`, `focus-500.svg`, `focus-1000.svg`, `focus-2000.svg`,
    `focus-3000.svg`, `focus-5000.svg`, `focus-inf.svg` and `focus-ruler.svg`.
    Append `--page 1000` to the generator for just the first target.
+   The default `--lens 17` preserves these paths. The other sets go in
+   `25mm/`, `45mm/` and `14mm/` below that directory. Use the printed
+   paths from the current run to avoid mixing in older sheets.
    These new SVGs are separate from the local planning PDF in [SF-012](../SF-012.md).
-4. Print A4 portrait, one page per sheet, **actual size / 100%**.
-   Disable fit, shrink, borderless enlargement and headers/footers.
-   Measure between the 0 and 100 ticks on every sheet. Also measure
-   −50 to +50 vertically on the ruler before cutting. Both must be
-   100 mm. If clipped, scaled or streaked, correct the print and recheck.
+4. For at least the 0.3 and 0.5 m targets use **matte inkjet photo
+   paper of 150 g/m² or heavier**. Avoid glossy stock and its reflections.
+   Set the driver to matte photo paper and highest quality. Print A4
+   portrait, one page per sheet, **actual size / 100%**. Disable fit,
+   shrink, borderless enlargement and headers/footers. Check 0 to 100
+   horizontally and the two vertical end ticks beside the star on
+   every target. On the ruler use −50 to +50 vertically before cutting.
+   Require **100 mm on both axes**. Reprint clipped, scaled or streaked
+   sheets. Let the ink dry and mount each print flat on a rigid board.
 5. Keep the empty templates unchanged. If `photos/series.csv` already
    contains data, preserve it and use new filenames for a new experiment.
    Keep the notes, images, CSVs and reports private in ignored `photos/`.
+
+### Lens limits for printing
+
+The M.Zuiko Digital 17 mm, 25 mm and 45 mm f/1.8 and the Lumix G
+14 mm f/2.5 all have **minimum pending** in this offline set.
+No exact-variant manufacturer specification was available locally.
+The [17 mm descriptor](../PERSISTENCE-AND-PRESETS.md#what-the-17-mm-reports)
+has no verified value or unit. The [45 mm example](../calibration_loading/test_evidence.py)
+is synthetic. The [later lens plan](../PHASE0-PLAN.md#l--other-lenses)
+requires independent identification. Print all seven sheets and the
+ruler while a minimum is pending. A printed distance grants no travel
+or calibration clearance. For a documented minimum, retain finite
+distances at or above it, infinity and the ruler. A single-page request
+cannot override that cutoff. Only the original 17 mm is in phase 0.
+
+### Print detail at 17 mm
+
+Use the Olympus *PEN-F Instruction Manual*, **Specifications**, image
+pickup device (17.3 × 13.0 mm) and full-size 4:3 image (5184 × 3888).
+The [3101 processing fixture](../../../docs/color/pen-f/CREATIVE_PROCESSING_JOBS.md)
+also records this raster. The sensor dimensions are nominal planning
+inputs from the manual, unverified against a local copy. Assume square
+pixels and full width. Pitch `p = 17.3 / 5184 ≈ 0.00334 mm`.
+With the thin-lens approximation, one pixel spans about
+`p × (s − f) / f` on a flat subject at distance `s`, with `f = 17 mm`.
+Use sensor-plane distance as a proxy for principal-plane distance only
+for sizing. Close focus and internal lens movement can change scale.
+
+| Distance | Approximate subject mm per pixel |
+| --- | ---: |
+| 0.3 m | 0.056 |
+| 0.5 m | 0.095 |
+| 1 m | 0.193 |
+| 2 m | 0.389 |
+| 3 m | 0.586 |
+| 5 m | 0.978 |
+| Infinity | No finite scale |
+
+For comparison a 300 dpi print grid has 0.085 mm spacing. At 1 m
+one image pixel spans about 2.3 such steps, versus only 0.65 at 0.3 m.
+Good plain paper generally suffices from about 1 m at 17 mm if edges
+stay clean. Match the driver to the stock. Ink spread, texture and
+contrast matter more than the nominal dot count. Inspect a magnified
+reference and switch to matte photo paper if edges bleed.
 
 ### At the tripod
 
@@ -78,7 +133,8 @@ cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
    the ring. Six consecutive shots without refocusing give only one approach.
 7. Use the [review guide](READING-RESULTS.md) before moving anything.
    If the reference and six frames are comparable, repeat at **2 m**,
-   then 3 and 5 m. The minimum focus distance reported through the
+   then [3 and 5 m with staggered targets](#depth-targets-at-3-and-5-m).
+   The minimum focus distance reported through the
    17 mm f/1.8 is unverified. Keep 0.5 and 0.3 m pending until safe
    travel and a near-side approach are established for each. See the
    [close-distance study](../PERSISTENCE-AND-PRESETS.md#optical-work-required).
@@ -96,6 +152,32 @@ cp -n research/penf_snap_focus/optical-observations.csv photos/series.csv
    photographs via the removed card and a card reader. Keep originals.
    On unexpected motion, errors or a frozen display, stop, note what
    happened and seek support if normal controls do not recover.
+
+### Depth targets at 3 and 5 m
+
+Keep the main sheet centred at the measured distance. Place additional
+high-contrast targets parallel to the sensor at the depths below. Measure
+axial distances from the sensor plane, keeping targets close to the axis
+and staggered sideways just enough to see each edge. Record the layout,
+alignment and distance uncertainty. Use larger patterns farther away
+so the compared features subtend similar angles. If space is tight,
+use fixed, measured textured objects. Keep the scene unchanged for the
+reference and all six approaches. Focus only on the main target.
+
+| Centre | Suggested planes in m, near to far | Depth of field at 15 µm | At one pixel of blur |
+| --- | --- | --- | --- |
+| 3 m | 2, 2.5, **3**, 3.5, 4, 5 | 2.35–4.16 m | 2.82–3.20 m |
+| 5 m | 3, 4, **5**, 6, 8, 10 | 3.41–9.36 m | 4.53–5.58 m |
+
+For a 17 mm thin lens at `N = 1.8` use a conventional planning circle
+of confusion `c = 0.015 mm`. In mm the near and far limits are
+`s f² / (f² ± N c (s − f))`, plus for near. Substitute the pixel pitch
+above for a stricter illustrative limit. Even then the entire 45° strip
+(`±120 / √2 ≈ ±85 mm`) lies inside the band. It cannot locate the peak
+here. The outer targets help reveal gross shifts. Around the centre
+the proposed sampling is only 0.5 m or 1 m, and several planes may tie.
+Neither blur criterion guarantees that resolution. [Record intervals](READING-RESULTS.md#compare-staggered-targets)
+and keep an unbracketed result pending.
 
 ### Log and review
 

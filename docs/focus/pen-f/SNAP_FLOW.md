@@ -52,7 +52,13 @@ for the rear dial, so they change compensation with the strip closed.
 The [model](../../../research/penf_snap_focus/TOUCH-MECHANISM.md)
 leaves both settings alone. Try enabling either in the mockup. Fn1 shows
 **Turn off touch shutter** first if both are on. With focus bracketing
-alone it shows **Turn off focus bracketing**. A change during focusing,
+alone it shows **Turn off focus bracketing**. After a refusal or
+withdrawal, turning off touch shutter reveals the bracketing warning
+if it still applies. When the last conflict clears, the warning
+disappears automatically. Snap stays **Off** and Fn1 reads **Snap on/off**.
+With a fresh safety and MF switch check, press Fn1 once to start.
+A setting change cannot dismiss a lens, grey distance, touch message
+or input fault notice. A change during focusing,
 a touch shooting message or pending bracket lens work removes Ready and
 the green zone. **Touch AF (427 = 2)** also blocks Snap because release
 in this mode remains unverified. With Snap off and no notice, a touch

@@ -514,7 +514,7 @@ class Readiness(unittest.TestCase):
                 for want, actual in compare_steps(driver, base, events):
                     self.assertEqual(actual, (want, want))
                     steps += 1
-        self.assertEqual((paths, steps), (320, 5181))
+        self.assertEqual((paths, steps), (605, 7936))
         print(f"GNU body passed {paths} recovery, editor and SD histories and {steps} host inputs.", flush=True)
 
 

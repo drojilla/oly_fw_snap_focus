@@ -44,6 +44,34 @@ optical question. The camera has no demonstrated Snap confirmation here.
    limit this check, especially at longer distances. A strip reading
    never changes `distance_mm` or supplies motor pulses.
 
+### Compare staggered targets
+
+For 3 and 5 m, use the [measured depth series](TEST-PLAN.md#depth-targets-at-3-and-5-m)
+in place of the strip. At 17 mm f/1.8 a 15 µm blur criterion gives
+2.35–4.16 m and 3.41–9.36 m respectively. Even a nominal one-pixel
+criterion gives 2.82–3.20 m and 4.53–5.58 m. A ruler spanning just
+±85 mm cannot locate the focus peak there.
+
+1. List the measured depths in order and mark the intended plane.
+   Compare the same edge on each target at 100% in the test and
+   reference images. Record sharper, similar, softer or unreadable.
+   Different sizes, contrast and field position can bias a comparison
+   between targets. Keep the analyzer rectangle on the central sheet.
+2. Look for an asymmetric change across the series. If the centre
+   softens while nearer detail improves and farther detail degrades,
+   record evidence of a near shift. Reverse the signs for a far shift.
+   Confirm it across independent approaches. Uniform softness calls
+   for a shake and exposure check.
+3. Keep all equally sharp planes. For example, a tie at 4, 5 and 6 m
+   with weaker neighbours at 3 and 8 m is a sampled 4–6 m plateau,
+   with the transitions unresolved between samples. Record both
+   neighbours and alignment uncertainty. Spacing near 3 m is 0.5 m,
+   near 5 m it is 1 m. These are sampling intervals, never guaranteed
+   precision. A tie may support repeatable detail at the centre while
+   leaving peak position unknown. If either side is missing or a shift
+   cannot be assessed, mark the comparison pending. Keep the measured
+   centre distance in the CSV and the depth notes beside the shot ID.
+
 ### Make a human decision before inspecting pulses
 
 | `optical` | Decision |

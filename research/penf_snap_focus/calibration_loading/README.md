@@ -434,8 +434,8 @@ a camera test, motion, firmware generation or installation.
 uses 64-byte margins and inward 16-byte alignment. We rerun its section
 calculation with HSL ranges and measure the [current isolated controller](../../penf_snap_integration/CONTROLLER.md)
 in memory. The older 1,819-byte figure is obsolete for this tree.
-The controller is 2,518 bytes. Section 8's studied interior
-`0x6115b060..0x6115b7c0` is 1,888 bytes, already **630 bytes short**.
+The controller is 2,510 bytes. Section 8's studied interior
+`0x6115b060..0x6115b7c0` is 1,888 bytes, already **622 bytes short**.
 These intervals are not approved placements.
 
 **D.** Two planning scenarios use the [local emitter](../../penf_snap_integration/mn103.py)
@@ -450,7 +450,7 @@ prologues, exits and a small CRC routine in the parser.
 | Fixed path, gating, request, completion, invalidation | 12–24 | 10–20 | 6–12 | 60–120 | 272–744 |
 | Framing, CRC, identity, conflicts, interval validation | 22–36 | 12–24 | 4–8 | 130–270 | 452–1,082 |
 
-Allow **724–1,826 additional code bytes**, or **3,242–4,344** with the
+Allow **724–1,826 additional code bytes**, or **3,234–4,336** with the
 controller, before task integration,
 UI, adapters, linkage and literals. A packed built-in table adds 44 bytes
 per identity before its envelope, 176 for four. The staging buffer alone
@@ -459,7 +459,7 @@ private validated state, allocations and stack. The controller's 108-byte
 state and 80-byte event are separate. These estimates are neither hard
 bounds nor proof that RAM is available. With the compact controller,
 [SD option A](../../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step)
-leaves 468 bytes overall and at least 32 per occupied section in the
+leaves 460 bytes overall and at least 32 per occupied section in the
 small estimate. No space is qualified. Check joint residency,
 relocations, DMA, aliases, load order and competing HSL use under
 [the placement policy](../../../docs/safety/CODE_SPACE.md) before considering

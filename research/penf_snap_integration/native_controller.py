@@ -49,7 +49,13 @@ def safety(p):
     p.label("change")
     p.set("s.levels", "e.levels")
     p.set("s.clear", 0)
-    p.branch("s.attempt", "==", 0, "done")
+    p.branch("s.attempt", "!=", 0, "reason")
+    # Idle settings notices follow a coherent sample. Preserve all other
+    # refusals. Neither Off nor a new reason grants switch clearance.
+    p.branch("s.status", "<", Status.TOUCH_SHUTTER, "done")
+    p.branch("s.available", "==", 0, "unsupported")
+    p.branch("s.levels", "==", 0, "off")
+    p.branch("s.levels", "==", 3, "off")
     p.jump("reason")
     p.label("hazard")
     p.set("s.monitored", 1)
@@ -213,9 +219,13 @@ def request(p):
     p.branch("s.available", "==", 0, "unsupported")
     p.label("reason")
     # levels = 427 + 3 * 605 + 6 * 864. Touch wins when both are On.
-    for level in (1, 2, 4, 5, 7, 8, 10, 11):
-        p.branch("s.levels", "==", level, "touch_shutter")
-    p.branch("s.levels", ">=", 6, "focus_bracketing")
+    # Both entry paths have already excluded unknown levels (>= 12).
+    for level in (0, 3):
+        p.branch("s.levels", "==", level, "eligible")
+    for level in (6, 9):
+        p.branch("s.levels", "==", level, "focus_bracketing")
+    p.jump("touch_shutter")
+    p.label("eligible")
     p.branch("s.clear", "!=", 1, "unavailable")
     p.branch("e.calibration_session", "!=", "s.session", "unavailable")
     p.branch("e.calibration_mm", "!=", "e.mm", "unavailable")

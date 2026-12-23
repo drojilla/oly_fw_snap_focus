@@ -645,6 +645,26 @@ def mixed_checks(native):
 
 
 def safety_checks(native):
+    for level, active in product((1, 2, 6, 7, 8), (False, True)):
+        tr = mounted(native)
+        if active:
+            tr.begin()
+            ready_path(tr, 100)
+        tr.send(Op.SAFETY, levels=level)
+        if not active:
+            tr.begin(value=1)
+        tr.finish("focus_bracketing" if level == 6 else "touch_shutter")
+        # A competing setting remains. The final clear cannot restore Ready.
+        other = 2 if level == 6 else 9
+        tr.send(Op.SAFETY, levels=other, value=1)
+        tr.finish("touch_shutter" if other == 2 else "focus_bracketing")
+        tr.send(Op.SAFETY, levels=3)
+        tr.finish("off")
+        assert not tr.oracle.clear
+        tr.send(Op.SWITCH)
+        tr.begin(value=1)
+        yield tr.finish("pending")
+
     for problem in ("pre-mount", "missing", "foreign", "mode", "late"):
         tr = Trace(native=native)
         if problem == "pre-mount":

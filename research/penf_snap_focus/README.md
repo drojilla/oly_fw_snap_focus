@@ -13,7 +13,7 @@ checks lock handling and recovery in the simulation.
 - [Check rejected dials, AFL before the first selection, zero-ID callbacks and stock retries after withdrawal](../penf_snap_integration/PLAN.md#round-twenty-digest-changes)
 - [Compare the shared input clock and ownership of setup dials on both adapters](../penf_snap_integration/PLAN.md#round-twenty-one-digest-changes)
 - [Reproduce the C1–C5 input contract checks, including 112,048 injected anomalies](../penf_snap_integration/PLAN.md#round-twenty-three-digest-changes)
-- Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 75,708 synthetic histories and 311,516 steps each.
+- Both host adapters match the [C1–C5 oracle](../penf_snap_integration/CONTRACT-ORACLE.md) in 77,328 synthetic histories and 332,504 steps each.
 - [Stock focus coexistence](../penf_snap_integration/coexistence_stock/README.md) · [Lock assignments and release behaviour](../penf_snap_integration/afl_assignments/README.md)
 - [Touch shutter, AF target placement and Snap in MF](TOUCH-STUDY.md)
 - [Lock ownership, uncertain exposure and recovery after a missed release](../penf_snap_integration/CONTROLLER.md#per-key-state-machine)
@@ -29,6 +29,7 @@ checks lock handling and recovery in the simulation.
 - [Snap on stock 3101, component scope and physical acceptance](../penf_snap_integration/variants/README.md)
 - [Stock 3101 code space, controller sizing and English text budget](../penf_snap_integration/code_space/README.md)
 - [Physical test plan](physical/TEST-PLAN.md) · [Printable A4 charts](physical/focus_chart.py) · [Reading the results](physical/READING-RESULTS.md)
+- [Phase 0 observation plan and separate owner approvals](PHASE0-PLAN.md)
 - [Third-party camera reports and stock 3101 cross-checks](EXTERNAL-EVIDENCE.md)
 
 ## Reproduce the published checks
@@ -42,20 +43,20 @@ sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py
 ```
 
-The focus runner covers 279 main tests, including nine rendering tests.
+The focus runner covers 309 main tests, including nine rendering tests.
 Without Pillow, 37 image tests are skipped. Six separate suites add 56
 checks of saved evidence for [deferred switches](deferred_switches/README.md) (11),
 Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
 and lock assignments, sleep, two keys and language resources (14).
-The [integration lab](../penf_snap_integration/README.md#checks) discovers 217 unit tests
+The [integration lab](../penf_snap_integration/README.md#checks) discovers 257 unit tests
 and uses Node.js to check the [LCD/EVF preview](../penf_snap_integration/README.md#lcd-and-evf).
 Only the GNU readiness comparison is skipped in the input-free run.
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check.
 Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md),
 including four [variant tests](../penf_snap_integration/variants/test_evidence.py),
-nine [calibration loading tests](calibration_loading/test_evidence.py),
-nine [code space tests](../penf_snap_integration/code_space/test_evidence.py) and
-five [printable chart tests](physical/test_focus_chart.py).
+seventeen [calibration loading tests](calibration_loading/test_evidence.py),
+eleven [code space tests](../penf_snap_integration/code_space/test_evidence.py) and
+seven [printable chart tests](physical/test_focus_chart.py).
 
 ## Reproduce the native results
 

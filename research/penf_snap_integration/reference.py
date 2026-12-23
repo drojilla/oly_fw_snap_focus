@@ -9,7 +9,8 @@ from protocol import INFINITY, MODE_INDICATIONS, Op
 
 add_inputs()
 from snap_focus_calibration import Calibration, NOMINAL_ID, PRESETS_MM
-from snap_focus_controller import REFUSALS, UNKNOWN_LEVELS, SnapFocusController, accepts_switch
+from snap_focus_controller import (REFUSALS, SETTING_NOTICES, UNKNOWN_LEVELS,
+                                   SnapFocusController, accepts_switch)
 
 LENS = NOMINAL_ID
 
@@ -54,7 +55,9 @@ class Reference:
             self.focus_pending = self.engine.focus_pending
             if event.value or before != self.engine.levels or self.engine.levels == UNKNOWN_LEVELS:
                 self.clear = False
-                if self.target or (self.engine.levels == UNKNOWN_LEVELS and self.status in REFUSALS):
+                if self.status in SETTING_NOTICES:
+                    self.reset(self.engine.refusal(fn1=True))
+                elif self.target or (self.engine.levels == UNKNOWN_LEVELS and self.status in REFUSALS):
                     reason = self.engine._inactive
                     self.reset(reason if reason in REFUSALS else "unavailable")
             else:

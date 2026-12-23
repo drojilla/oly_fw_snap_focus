@@ -75,7 +75,7 @@ python3 -B research/penf_snap_integration/preview.py --controller-only "$out/sna
 python3 -B research/penf_snap_integration/preview.py --native "$out/snap-stock.html"
 ```
 
-The fourteen scenarios contain 146 frames. Four workflows cover all seven
+The fourteen scenarios contain 148 frames. Four workflows cover all seven
 distances, missing stops and stale D1 copies, switch uncertainty, lens
 replacement, a bank override, editing, a simulated restart and a stale A3
 reply. A fifth shows exposure hold, both blocked-button notices in
@@ -83,8 +83,8 @@ English, fallback icons, expiry and loss
 of focus ownership. The lens scenario adds ten frames for an active
 swap, a jump from 2 m to 5 m, a turn at the minimum distance, a rejected
 AF/MF edit, lens notice recovery and a return to stock shortcuts with
-no lens. Eleven frames show a per-lens SD
-override, TEST labels, touch and bracketing refusals, outstanding lens
+no lens. Thirteen frames show a per-lens SD
+override, TEST labels, touch and bracketing refusals, automatic clearing, outstanding lens
 work, idle coverage recovery and an isolated touch release.
 Seven scenarios show every indication at each preset.
 
@@ -132,22 +132,23 @@ for the affected lens.
 [Round forty-four](PLAN.md#round-forty-four-digest-changes) models the
 separate case of an ignored SD file with and without a built-in table.
 The pages simulate the outcome without reading a file.
-The current Git blob is `940b8bbb7f10a714bf776f33a21456c05d3dd3fa`.
+The current Git blob is `b551724be70c8457b07bb919442e4f7542ea6348`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`f718cb2ec4da0e81e545a18bd0dd07ab7532e81d48e86fb5ccee441ec2ad1c02`.
+`6d9c2d46a4abd7a1df08d35650388c7987f7f6b25c7db25b1de7b8bd846d047c`.
 No Git object lookup or network access is required.
 
-Check the 62 embedded frames with
+Check the 64 embedded frames with
 `python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus`.
 Append `--update` only when intentionally regenerating the fixture.
 In both pages, Fn1 dismisses an ordinary notice without starting a
-request. An input fault needs a fresh check. The generator replaces
+request. [Setting warnings](CONTROLLER.md#touch-shutter-and-focus-bracketing)
+clear on a fresh reading when the last conflict ends. An input fault needs a fresh check. The generator replaces
 the replay and adds the lock controls.
 Firmware rendering and physical lens behavior remain unverified.
 
 If the default page is absent, `verify.py` checks the controller, routing,
-console, all 146 frame records and their hashes. The report marks rendering
+console, all 148 frame records and their hashes. The report marks rendering
 as skipped with the reason and omits the page hash and view count.
 An explicit `--browser` requires the page and fails if it is missing.
 A missing explicit source, a wrong hash or a rendering error also fails
@@ -170,7 +171,7 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
-| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,722 histories and 60,382 steps per entry point |
+| `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,898 histories and 62,462 steps per entry point |
 | `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
@@ -181,7 +182,7 @@ harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
-The [current manifest](integration-r44.json) records the exact source
+The [current manifest](integration-r45.json) records the exact source
 revisions by hash. The [earlier report](integration-evidence.json) is
 retained for comparison. Keep Python assertions enabled.
 
@@ -192,7 +193,7 @@ fails the run and leaves the baseline intact. Add `--browser PATH` with
 a local Chromium executable that supports 320, 420 and 820 pixel viewports
 using a temporary profile. Desktop Chrome can impose a wider minimum.
 The default Node test uses a small DOM and checks rendering logic only.
-Chrome Headless Shell checked all 292
+Chrome Headless Shell checked all 296
 LCD/EVF views at each width, including bounds, horizontal overflow, mode,
 bank, status, scale placement, navigation and sandbox separation.
 
@@ -221,7 +222,7 @@ python3 -B tools/run_checks.py --native
   A3 and D1 observations. The stock code can report a matching old buffer
   even with a zero return status.
 - [SF-014](CONTROLLER.md) documents the isolated function, adapter and
-  661 differential scenarios with 9,002 events. A separate
+  671 differential scenarios with 9,122 events. A separate
   [739-case comparison](CONTROLLER.md#interruption-ordering)
   varies interruption order and checks recovery after an unsequenced switch.
   [Remount and mode indications](CONTROLLER.md#remount-and-mode-indications)

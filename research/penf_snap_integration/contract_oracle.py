@@ -101,6 +101,12 @@ class Contract:
                 self.reason = None
             elif active:
                 self.select(True)
+            elif self.reason in ("touch_shutter", "focus_bracketing"):
+                # The last restriction can disappear without a button edge.
+                if levels in (0, 3):
+                    self.reason, self.notice = None, False
+                else:
+                    self.reason = "focus_bracketing" if levels in (6, 9) else "touch_shutter"
         return False
 
     def return_to_photo(self):

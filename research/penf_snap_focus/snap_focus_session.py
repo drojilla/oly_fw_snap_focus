@@ -1,7 +1,7 @@
 """Opt-in interaction model for PEN-F 3101. No input, display or lens I/O."""
 
 from snap_focus_calibration import mount_profile, preset_mask
-from snap_focus_controller import REFUSALS, UNKNOWN_LEVELS, SnapFocusController
+from snap_focus_controller import REFUSALS, SETTING_NOTICES, UNKNOWN_LEVELS, SnapFocusController
 from snap_focus_locks import OK, DistancePicker, LockInputs
 from snap_focus_model import LensSessions
 from snap_focus_ui import display_snap, restore_distance
@@ -115,7 +115,9 @@ class SnapFocusSession(LockInputs):
             self._manual_sequence = self.key_clock
             self.close_editors()
             self.locks.notice.cancel()
-            if self.active or (c.levels == UNKNOWN_LEVELS and self.notice in REFUSALS):
+            if self.notice in SETTING_NOTICES:
+                self.notice = c.refusal(fn1=True)
+            elif self.active or (c.levels == UNKNOWN_LEVELS and self.notice in REFUSALS):
                 reason = c._inactive
                 self.disable()
                 self.notice = reason if reason in REFUSALS else "unavailable"

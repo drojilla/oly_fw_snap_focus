@@ -1,6 +1,7 @@
 """Print local A4 focus targets for the PEN-F E122 3101 optical baseline."""
 
 import argparse
+from dataclasses import dataclass
 from math import cos, sin, tau
 from pathlib import Path
 import sys
@@ -18,6 +19,25 @@ SVG_NS = "http://www.w3.org/2000/svg"
 MID = 148.5
 
 
+@dataclass(frozen=True)
+class Lens:
+    name: str
+    minimum_mm: int | None = None  # Require an exact variant and a citation in TEST-PLAN.md.
+
+    def pages(self):
+        return [key for key, mm in PAGES.items()
+                if mm is None or self.minimum_mm is None or mm >= self.minimum_mm] + ["ruler"]
+
+
+DEFAULT = "17"
+LENSES = {
+    DEFAULT: Lens("M.Zuiko Digital 17 mm F1.8"),
+    "25": Lens("M.Zuiko Digital 25 mm F1.8"),
+    "45": Lens("M.Zuiko Digital 45 mm F1.8"),
+    "14": Lens("Lumix G 14 mm F2.5"),
+}
+
+
 def line(parent, x1, y1, x2, y2, width=0.3, **attributes):
     ET.SubElement(parent, "line", x1=str(x1), y1=str(y1), x2=str(x2), y2=str(y2),
                   stroke="black", **{"stroke-width": str(width)}, **attributes)
@@ -30,15 +50,18 @@ def label(parent, x, y, text, size=3.5, anchor="start", bold=False):
     }).text = text
 
 
-def sheet(title, index):
+def sheet(title, key, lens):
     # One viewBox unit is one printed millimetre at actual size.
     page = ET.Element("svg", xmlns=SVG_NS, width="210mm", height="297mm",
                       viewBox="0 0 210 297", **{"font-family": "Arial, sans-serif"})
     ET.SubElement(page, "title").text = title
     ET.SubElement(page, "rect", width="210", height="297", fill="white")
     label(page, 14, 16, "OLYMPUS PEN-F    /    E122    /    3101", bold=True)
-    label(page, 196, 16, f"17 mm   F1.8        {index:02}  /  {len(PAGES) + 1:02}", anchor="end")
+    pages = lens.pages()
+    label(page, 196, 16, f"{lens.name}      {pages.index(key) + 1:02}  /  {len(pages):02}", anchor="end")
     line(page, 14, 20, 196, 20, 0.6)
+    if lens.minimum_mm is None:
+        label(page, 196, 26, "Minimum focus distance pending", 3, "end")
     return page
 
 
@@ -75,16 +98,25 @@ def draw_star(page):
         line(page, x, MID, x + 16, MID, 0.6)
 
 
-def target(key):
+def target(key, lens):
     mm = PAGES[key]
     name = display_snap(mm, "pending").label
-    page = sheet(name, list(PAGES).index(key) + 1)
+    page = sheet(name, key, lens)
     label(page, 14, 37, name, 12, bold=True)
     label(page, 196, 37, "Infinity" if mm is None else f"{mm} mm", 6, "end", True)
-    note = ("Use a distant subject. This card at a finite distance cannot represent infinity."
-            if mm is None else "Measure from the sensor plane. Align the ruler zero with the centre cross.")
+    if mm is None:
+        note = "Use a distant subject. This card at a finite distance cannot represent infinity."
+    elif mm >= 3000:
+        note = "Measure from the sensor plane. Use staggered depth targets for the far series."
+    else:
+        note = "Measure from the sensor plane. Align the ruler zero with the centre cross."
     label(page, 14, 46, note, 4)
     draw_star(page)
+    vertical = ET.SubElement(page, "g", id="vertical-scale")
+    line(vertical, 16, MID - 50, 16, MID + 50)
+    for y in (MID - 50, MID + 50):
+        line(vertical, 14, y, 19, y)
+    label(vertical, 20, MID - 49, "100 mm", 3)
     edges = ET.SubElement(page, "g", id="slanted-edges")
     for x in (34, 176):
         for y in (75, 222):
@@ -104,8 +136,8 @@ def target(key):
     return page
 
 
-def ruler():
-    page = sheet("45° depth ruler", len(PAGES) + 1)
+def ruler(lens):
+    page = sheet("45° depth ruler", "ruler", lens)
     label(page, 14, 37, "45°", 12, bold=True)
     label(page, 14, 47, "Depth ruler", 6, bold=True)
     for y, heading, lines in (
@@ -157,11 +189,18 @@ def ruler():
     return page
 
 
-def generate(directory, selection=None):
+def generate(directory, selection=None, *, lens=DEFAULT):
+    profile = LENSES[lens]
+    keys = profile.pages()
+    if selection is not None:
+        if selection not in keys:
+            raise ValueError(f"{selection} mm is below the minimum for {profile.name}")
+        keys = [selection]
+    if lens != DEFAULT:
+        directory = directory / f"{lens}mm"
     directory.mkdir(parents=True, exist_ok=True)
-    keys = [selection] if selection else [*PAGES, "ruler"]
     for key in keys:
-        page = ruler() if key == "ruler" else target(key)
+        page = ruler(profile) if key == "ruler" else target(key, profile)
         path = directory / f"focus-{key}.svg"
         ET.indent(page)
         ET.ElementTree(page).write(path, encoding="utf-8", xml_declaration=True)
@@ -170,6 +209,11 @@ def generate(directory, selection=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lens", choices=LENSES, default=DEFAULT, help="Focal length in mm (default 17)")
     parser.add_argument("--page", choices=[*PAGES, "ruler"], help="Write just this page (default all)")
-    for output in generate(OUTPUT, parser.parse_args().page):
-        print(output)
+    args = parser.parse_args()
+    try:
+        for output in generate(OUTPUT, args.page, lens=args.lens):
+            print(output)
+    except ValueError as exc:
+        parser.error(str(exc))

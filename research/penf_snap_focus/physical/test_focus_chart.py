@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
 
 if __package__:
@@ -37,6 +38,37 @@ class ChartTests(unittest.TestCase):
             self.assertEqual(len(edges), 4)
             self.assertTrue(all(e.get("transform").startswith("rotate(5 ") for e in edges))
         self.assertIn("distant subject", "".join(self.pages["focus-inf.svg"].itertext()))
+        for key in ("3000", "5000"):
+            self.assertIn("staggered depth targets", "".join(self.pages[f"focus-{key}.svg"].itertext()))
+
+    def test_pending_minimum_and_separate_sets(self):
+        names = {"17": "M.Zuiko Digital 17 mm F1.8", "25": "M.Zuiko Digital 25 mm F1.8",
+                 "45": "M.Zuiko Digital 45 mm F1.8", "14": "Lumix G 14 mm F2.5"}
+        self.assertEqual(names.keys(), focus_chart.LENSES.keys())
+        sets = {}
+        for lens, name in names.items():
+            paths = list(focus_chart.generate(self.directory, lens=lens))
+            self.assertEqual({p.name for p in paths}, self.pages.keys())
+            for index, path in enumerate(paths, 1):
+                labels = list(ET.parse(path).getroot().itertext())
+                self.assertIn(f"{name}      {index:02}  /  08", labels)
+                self.assertIn("Minimum focus distance pending", labels)
+                self.assertNotIn(path, sets)
+                sets[path] = lens
+        self.assertEqual(sets[self.directory / "focus-ruler.svg"], "17")
+
+    def test_documented_minimum_would_filter_and_renumber(self):
+        # A synthetic boundary exercises filtering without asserting a real lens specification.
+        with patch.dict(focus_chart.LENSES, {"fixture": focus_chart.Lens("Fixture", 500)}):
+            paths = list(focus_chart.generate(self.directory, lens="fixture"))
+            self.assertEqual([p.stem[6:] for p in paths], ["500", "1000", "2000", "3000", "5000", "inf", "ruler"])
+            for index, path in enumerate(paths, 1):
+                labels = list(ET.parse(path).getroot().itertext())
+                self.assertIn(f"Fixture      {index:02}  /  07", labels)
+                self.assertNotIn("Minimum focus distance pending", labels)
+            with self.assertRaisesRegex(ValueError, "below the minimum"):
+                list(focus_chart.generate(self.directory, "300", lens="fixture"))
+            self.assertFalse((paths[0].parent / "focus-300.svg").exists())
 
     def test_a4_and_print_scale(self):
         for name, page in self.pages.items():
@@ -53,6 +85,11 @@ class ChartTests(unittest.TestCase):
                 self.assertEqual([float(t.get("x1")) - float(base.get("x1")) for t in ticks],
                                  list(range(101)))
                 self.assertTrue(all(t.get("x1") == t.get("x2") for t in ticks))
+                if name != "focus-ruler.svg":
+                    scale = page.find(".//*[@id='vertical-scale']")
+                    bar, top, bottom = scale.findall(SVG + "line")
+                    self.assertEqual(bar.get("x1"), bar.get("x2"))
+                    self.assertEqual(float(bottom.get("y1")) - float(top.get("y1")), 100)
 
     def test_signed_ruler(self):
         page = self.pages["focus-ruler.svg"]

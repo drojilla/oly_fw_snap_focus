@@ -28,24 +28,30 @@ class Oracle:
     mounted: bool = True
     source: str | None = "BIN"
     blocked: str | None = None
+    settings: tuple | None = (0, 0)
     picker: tuple | None = None
     saved: tuple = ()  # Empty or the one deferred distance, including infinity.
 
     def observation(self, seq, *, touch, bracket, message=0, pending=False):
         assert self.clock < seq < 2**32
         self.clock = seq
-        self.blocked = ("unavailable" if pending or message else "touch_shutter" if touch in (1, 2)
+        previous = self.settings
+        self.settings = None if pending or message not in (0, 1) else (touch, bracket)
+        self.blocked = ("unavailable" if self.settings is None else "touch_shutter" if touch in (1, 2)
                         else "focus_bracketing" if bracket else None)
-        if self.blocked or touch:
+        if self.settings != previous or pending or message:
             self.cleared = False
             self.picker = self.draft = None
-            if self.status not in INACTIVE or (self.status != "off" and (pending or message)):
+            if self.status in ("touch_shutter", "focus_bracketing"):
+                self.status = self.blocked or "off"
+            elif self.status not in INACTIVE or (self.status != "off" and self.settings is None):
                 self.status = self.blocked or "unavailable"
 
     def mount(self, sequence, builtin, *, sd=()):
         self.interrupt(sequence, sleep=False)
         self.mounted = True
         self.blocked = "unavailable"
+        self.settings = None
         self.available = () if sd is None else sd or builtin
         self.source = ("SD" if sd else "BIN") if self.available else None
         if self.saved and self.saved[0] in self.available:

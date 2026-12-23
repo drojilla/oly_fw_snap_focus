@@ -67,6 +67,8 @@ class Oracle:
                 self.levels, self.clear = e.levels, False
                 if self.start:
                     return self.cancel(self.reason() or "unavailable")
+                if self.status in ("touch_shutter", "focus_bracketing"):
+                    return self.cancel(self.reason() or "off")
         if e.op.name == "FOCUS_CLEAR" and fresh and self.levels != 12:
             self.conflict = False
         if e.op in (Op.MODE_DIAL, Op.BANK, Op.MYSET, Op.MOVIE, Op.PLAYBACK, Op.SLEEP):
