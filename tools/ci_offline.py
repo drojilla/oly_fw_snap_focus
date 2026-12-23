@@ -34,6 +34,7 @@ def exclusions():
                   "code_space/probe.py", "check_focus_rendering.py", "menu_trace/probe.py"):
         print(f"SKIP {probe} --compare (stock 3101 and GNU MN10300 required)")
     print("SKIP code_space/link_layout.py --compare (GNU MN10300 simulator required)")
+    print("SKIP code_space/lens_layouts.py --compare (GNU MN10300 simulator required)")
     print("SKIP menu_trace/overlay.py --gnu and --compare (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --native (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --controller-only (GNU MN10300 required even without stock)")
@@ -80,6 +81,7 @@ def storage():
 
 def calibration_loading():
     python("-S", FOCUS / "calibration_loading/test_evidence.py", "-v")
+    python("-S", FOCUS / "calibration_loading/test_profiles.py", "-v")
 
 
 def clutch_source():
@@ -100,6 +102,7 @@ def variants():
 
 def code_space():
     python("-S", LAB / "code_space/test_evidence.py", "-v")
+    python("-S", LAB / "code_space/test_lens_layouts.py", "-v")
 
 
 def rendering():

@@ -1,0 +1,264 @@
+"""Offline-only checks of reviewed summaries, SD files and BIN definitions."""
+
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from zlib import crc32
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from calibration_loading import file_cases as cases, lens_table as table, make_sd_profile as sd
+from snap_focus_calibration import LensProfile, mount_profile, preset_mask
+
+KEYS = [i.hex() for i in cases.IDS]
+FAR = cases.absent[:5] + ((410, 6), (414, 5))
+
+
+def lens(index=1, pairs=FAR, source="synthetic"):
+    presets = {slot: (None if pair == (0, 0) else
+                      dict(source=source, pulse=pair[0], tolerance=pair[1]))
+               for slot, pair in zip(sd.SLOTS, pairs, strict=True)}
+    return dict(identity=KEYS[index], presets=presets)
+
+
+def generate(*lenses, synthetic=True):
+    profiles = sd.measurements(dict(lenses=list(lenses)), synthetic=synthetic)
+    return sd.encode(profiles, synthetic=synthetic)
+
+
+def golden(count):
+    return bytes.fromhex((HERE / f"synthetic-{count}.hex").read_text())
+
+
+class Profiles(unittest.TestCase):
+    def test_one_golden_and_existing_overlap_fixture(self):
+        data, (profile,) = generate(lens())
+        self.assertEqual(data, golden(1))
+        self.assertEqual(data, cases.FAR_FILES["file-overlap"]["data"])
+        self.assertEqual(profile, sd.wire.sd_profile(data, cases.IDS[1], firmware_ids=frozenset()))
+        self.assertEqual([(r.preset_mm, r.nominal_pulse, r.observed_deviation) for r in profile.rows],
+                         [(5000, 410, 6), (None, 414, 5)])
+
+    def test_four_golden_and_all_sizes(self):
+        for count in range(1, 5):
+            data, profiles = generate(*(lens(i) for i in reversed(range(count))))
+            self.assertEqual(len(data), 16 + 44 * count)
+            self.assertEqual(data, cases.fixture(*(cases.record(i, FAR) for i in cases.IDS[:count])))
+            self.assertEqual(int.from_bytes(data[-4:], "little"), crc32(data[:-4]))
+            self.assertEqual([p.lens_id for p in profiles], KEYS[:count])
+        self.assertEqual(data, golden(4))
+
+    def test_every_nonempty_mask_and_bin_precedence(self):
+        pairs = (cases.PAIRS[0], (298, 2), *cases.PAIRS[2:])
+        _, (full,) = generate(lens(pairs=pairs))
+        builtin = LensProfile(full.lens_id, full.rows)
+        for mask in range(1, 128):
+            selected = tuple(pair if mask & (1 << i) else sd.wire.ABSENT for i, pair in enumerate(pairs))
+            data, (profile,) = generate(lens(pairs=selected))
+            self.assertEqual(data, cases.fixture(cases.record(cases.IDS[1], selected)))
+            source, rows = mount_profile(full.lens_id, (builtin, profile))
+            self.assertEqual((source, preset_mask(rows)), ("SD", mask))
+            self.assertEqual(tuple(rows.values()), profile.rows)
+
+    def test_count_identity_and_duplicates(self):
+        for batch in ([], [lens(i) for i in range(5)], [lens(), lens()]):
+            with self.subTest(batch=len(batch)), self.assertRaises(ValueError):
+                generate(*batch)
+        for bad in (None, 1, "", KEYS[0][1:], KEYS[0] + "0", "0" * 32, "F" * 32,
+                    "g" * 32, "00 " * 16, "0x" + KEYS[0], "synthetic-17mm-f1.8"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                generate(dict(lens(), identity=bad))
+
+    def test_strict_json_and_slots(self):
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            json.loads('{"inf": null, "inf": null}', object_pairs_hook=sd.unique_keys)
+        for bad in ({}, [], None, dict(lens(), build=3100), dict(lens(), presets={}),
+                    dict(lens(), presets={**lens()["presets"], "infinity": None})):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                generate(bad)
+        for item in ({}, 0, False, [], {"pulse": 410, "tolerance": 6},
+                     dict(lens()["presets"]["inf"], source="unknown")):
+            candidate = lens()
+            candidate["presets"]["inf"] = item
+            with self.subTest(item=item), self.assertRaises(ValueError):
+                generate(candidate)
+
+    def test_all_unaccepted_and_malformed_rows(self):
+        with self.assertRaisesRegex(ValueError, "fallback"):
+            generate(lens(0), lens(pairs=cases.absent))
+        for pulse, tolerance in ((0, 0), (0, 1), (-1, 1), (65536, 1), (65535, 1), (1, 2),
+                                 (100, 0), (100, -1), (100, 65536), (100, 65535),
+                                 (True, 1), (100, True), (100.0, 1), (100, "1"), (None, 1)):
+            candidate = lens()
+            candidate["presets"]["inf"].update(pulse=pulse, tolerance=tolerance)
+            with self.subTest(pulse=pulse, tolerance=tolerance), self.assertRaises(ValueError):
+                generate(lens(0), candidate)
+
+    def test_inclusive_edges_and_overlap(self):
+        pairs = ((1, 1), (65534, 1), (298, 2), (298, 2), *FAR[4:])
+        data, _ = generate(lens(pairs=pairs))
+        self.assertEqual(data, cases.fixture(cases.record(cases.IDS[1], pairs)))
+
+    def test_provenance(self):
+        with self.assertRaisesRegex(ValueError, "--synthetic"):
+            generate(lens(source="observed"), synthetic=False)
+        # Simulate an operator key without introducing a real or guessed identity.
+        with patch.object(sd, "TEST_IDS", ()):
+            self.assertEqual(generate(lens(source="observed"), synthetic=False)[0], golden(1))
+            for source in ("synthetic", "non-observed"):
+                mixed = lens(source="observed")
+                mixed["presets"]["inf"]["source"] = source
+                with self.assertRaisesRegex(ValueError, "--synthetic"):
+                    generate(mixed, synthetic=False)
+                self.assertEqual(generate(mixed)[0], golden(1))
+
+    def test_all_sd_records_checked_including_unselected_damage(self):
+        for name, case in cases.FILES.items():
+            if name == "file-overlap" or "inventory" in name or "mount" in name:
+                continue
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                sd.read_sd(case["data"], synthetic=True)
+
+    def test_round_trip_is_mandatory(self):
+        _, (different,) = generate(lens(pairs=(cases.PAIRS[0], *FAR[1:])))
+        for result in (None, LensProfile(KEYS[1], (), source="REJECTED_SD"), different):
+            with patch.object(sd.wire, "sd_profile", return_value=result), self.assertRaises(ValueError):
+                generate(lens())
+
+
+class Commands(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.source = self.root / "summary.json"
+        self.source.write_text(json.dumps(dict(lenses=[lens()])))
+        self.card = self.root / "FOCUS.DAT"
+        self.preview = self.root / "one.json"
+
+    def run_cli(self, module, *args, error=None):
+        output = StringIO()
+        with (patch.object(sys, "argv", [module.__name__, *map(str, args)]),
+              redirect_stdout(output), redirect_stderr(output)):
+            if error is None:
+                module.main()
+            else:
+                with self.assertRaises(SystemExit) as exc:
+                    module.main()
+                self.assertEqual(exc.exception.code, 2)
+                self.assertIn(error, output.getvalue())
+        return output.getvalue()
+
+    def test_generator_output_and_no_overwrite(self):
+        self.run_cli(sd, self.source, self.card, error="--synthetic")
+        self.run_cli(sd, self.source, self.card, "--syn", error="unrecognized")
+        self.assertFalse(self.card.exists())
+        log = self.run_cli(sd, self.source, self.card, "--synthetic")
+        for text in ("SYNTHETIC TEST ONLY", KEYS[1], "SD mask=0x60", "300 unavailable",
+                     "5000 pulse=410 tolerance=6", "inf pulse=414 tolerance=5", "BIN", "SNAP TEST"):
+            self.assertIn(text, log)
+        self.run_cli(sd, self.source, self.card, "--synthetic", error="File exists")
+        self.assertEqual(self.card.read_bytes(), golden(1))
+
+    def test_data_paths_only(self):
+        bad = self.root / "invalid.bin"
+        self.run_cli(sd, self.source, bad, "--synthetic", error=".dat")
+        self.run_cli(table, "list", "--table", bad, error=".json")
+        self.run_cli(table, "add", KEYS[1], "--profile", bad, "--synthetic", "--output",
+                     self.preview, error=".dat")
+        self.card.write_bytes(golden(1))
+        self.run_cli(table, "add", KEYS[1], "--profile", self.card, "--synthetic",
+                     "--output", bad, error=".json")
+        self.assertFalse(bad.exists())
+        self.assertFalse(self.preview.exists())
+        self.card.write_bytes(golden(4) + b"x")
+        self.run_cli(table, "add", KEYS[1], "--profile", self.card, "--synthetic",
+                     "--output", self.preview, error="exceeds 192")
+        self.assertFalse(self.preview.exists())
+
+    def test_model_listing_and_preview_compatibility(self):
+        log = self.run_cli(table, "list")
+        self.assertIn("synthetic-17mm-f1.8 BIN mask=0x7f", log)
+        self.card.write_bytes(golden(4))
+        self.run_cli(table, "add", KEYS[1], "--profile", self.card, "--synthetic", "--output", self.preview)
+        log = self.run_cli(table, "list", "--table", self.preview)
+        self.assertIn("SYNTHETIC TEST ONLY", log)
+        self.assertIn(f"{KEYS[1]} BIN mask=0x60", log)
+        self.assertIn("section 1 left=376", log)
+        from workflow import read_profiles
+        self.assertEqual(tuple(table.load_table(self.preview)[0]), read_profiles(self.preview.read_bytes()))
+
+    def test_add_replace_remove_and_space(self):
+        self.card.write_bytes(golden(4))
+        def update(action, index, current, name, *options, error=None):
+            path = self.root / name
+            args = ["--table", current] if current else []
+            if action != "remove":
+                args.extend(["--profile", self.card, "--synthetic"])
+            self.run_cli(table, action, KEYS[index], *args, *options, "--output", path, error=error)
+            self.assertEqual(path.exists(), error is None)
+            return path
+
+        one = update("add", 1, None, "one.json")
+        update("add", 1, one, "duplicate.json", error="already exists")
+        update("replace", 0, one, "missing.json", error="missing from this table")
+        update("remove", 0, one, "missing.json", error="missing from this table")
+        update("add", 4, one, "missing.json", error="missing from the SD")
+        update("remove", 1, one, "empty.json", error="1 to 4")
+        two = update("add", 0, one, "two.json")
+        three = update("add", 2, two, "three.json", "--sd")
+        update("add", 3, three, "overflow.json", "--sd", error="section 1 by 40")
+        four = update("add", 3, three, "four.json")
+        profiles, synthetic = table.load_table(four)
+        self.assertTrue(synthetic)
+        self.assertEqual(sd.encode(profiles, synthetic=True)[0], golden(4))
+        self.card.write_bytes(generate(lens(4))[0])
+        update("add", 4, four, "five.json", error="1 to 4")
+        self.card.write_bytes(generate(lens(1, (*FAR[:-1], (0, 0))))[0])
+        changed = update("replace", 1, four, "changed.json")
+        self.assertEqual(len(table.load_table(changed)[0][1].rows), 1)
+        reduced = update("remove", 1, changed, "reduced.json", "--sd")
+        self.assertEqual(table.load_table(reduced)[0], [profiles[0], *profiles[2:]])
+
+    def test_import_and_table_validation(self):
+        args = ("add", KEYS[1], "--profile", self.card, "--output", self.preview)
+        self.card.write_bytes(golden(1))
+        self.run_cli(table, *args, error="--synthetic")
+        self.run_cli(table, *args, "--observed", error="--synthetic")
+        self.card.write_bytes(cases.FILES["file-crc"]["data"])
+        self.run_cli(table, *args, "--synthetic", error="CRC-32")
+        self.card.write_bytes(cases.fixture(cases.record(cases.IDS[1], FAR),
+                                            cases.record(cases.IDS[2], cases.damaged)))
+        self.run_cli(table, *args, "--synthetic", error="veto BIN")
+        self.assertFalse(self.preview.exists())
+        self.card.write_bytes(golden(1))
+        self.run_cli(table, *args, "--synthetic")
+        doc = json.loads(self.preview.read_bytes())
+        doc["lenses"][0]["rows"][0]["tolerance"] = 1
+        self.preview.write_text(json.dumps(doc))
+        self.run_cli(table, "list", "--table", self.preview, error="CRC-32")
+
+    def test_stale_space_evidence_blocks_output(self):
+        self.card.write_bytes(golden(1))
+        with patch.object(table, "LAYOUT_HASH", ""):
+            self.run_cli(table, "add", KEYS[1], "--profile", self.card, "--synthetic",
+                         "--output", self.preview, error="layout evidence")
+        self.assertFalse(self.preview.exists())
+
+    def test_synthetic_status_survives_replacement(self):
+        self.card.write_bytes(golden(1))
+        self.run_cli(table, "add", KEYS[1], "--profile", self.card, "--synthetic", "--output", self.preview)
+        next_table = self.root / "next.json"
+        with patch.object(sd, "TEST_IDS", ()):
+            self.run_cli(table, "replace", KEYS[1], "--table", self.preview, "--profile",
+                         self.card, "--observed", "--output", next_table)
+        self.assertTrue(table.load_table(next_table)[1])
+
+
+if __name__ == "__main__":
+    unittest.main()

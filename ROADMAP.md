@@ -75,6 +75,11 @@ Reserve the remaining BIN profile space for wide and normal primes,
 including a 12 mm, newer 17 mm and 25 mm versions and f/2.8 primes in
 that range. The owner has yet to set their order.
 
+## Phase 2
+
+- [ ] Lens profile guide and tool. List BIN lenses, build your own BIN with your lenses and use SD to try a lens. The [data-only preview](research/penf_snap_focus/calibration_loading/README.md#bin-table-preview) covers listing and editing table definitions. Firmware generation remains future work.
+- [ ] Only when the project is complete, publish interactive user guides in English, Spanish and Japanese with an in-page language selector and English as the default.
+
 ## Later features
 
 Full Press Snap and automatic depth-of-field priority are later milestones. No E-P5 support in initial scope.

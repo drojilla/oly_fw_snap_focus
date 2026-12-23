@@ -7,6 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from link_layout import HERE, assemble, compact, digest, measure, parts, study, verify
+import lens_layouts
 from penf_emulator import WRAPPER
 
 
@@ -47,7 +48,7 @@ def inputs(groups, bounds, table):
     return "\n".join(source) + "\n", "\n".join(script + ["}"]) + "\n"
 
 
-def check(tools, groups, bounds, expected, table=False):
+def check(tools, groups, bounds, expected, table=False, *, overflow=None):
     source, script = inputs(groups, bounds, table)
     with TemporaryDirectory(dir=HERE.parent / "generated") as folder:
         root = Path(folder)
@@ -55,8 +56,14 @@ def check(tools, groups, bounds, expected, table=False):
         (root / "layout.ld").write_text(script)
         subprocess.run([tools["as"], "--fatal-warnings", "-o", "sections.o", "sections.s"],
                        cwd=root, check=True, timeout=15)
-        subprocess.run([tools["ld"], "--no-relax", "-T", "layout.ld", "-o", "study.elf",
-                        "sections.o"], cwd=root, check=True, timeout=15)
+        link = subprocess.run([tools["ld"], "--no-relax", "-T", "layout.ld", "-o", "study.elf",
+                               "sections.o"], cwd=root, check=overflow is None, timeout=15,
+                              stderr=subprocess.PIPE if overflow else None, text=True)
+        if overflow:
+            if link.returncode != 1 or not link.stderr.strip().endswith(overflow):
+                raise ValueError(f"Expected GNU ld to reject {overflow}, got {link.stderr}")
+            print(f"GNU ld rejected {overflow} as expected")
+            return
         target = expected["code" if table else "8"][0]
         frame = compact.SAVE_A2 if table else bytes((0, 4))
         caller = b"\xdd" + (target - WRAPPER).to_bytes(4, "little", signed=True) + frame
@@ -97,6 +104,17 @@ def main():
     check(tools, {"code": {"controller": code}, "rows": {"presets": compact.ROWS}},
           {"code": {"start": hex(compact.native.CODE)}, "rows": {"start": hex(compact.TABLE)}},
           {"code": (compact.native.CODE, code), "rows": (compact.TABLE, compact.ROWS)}, table=True)
+    for count, data in lens_layouts.tables():
+        for design in ("first", "hybrid"):
+            print(f"{design}, {count} synthetic lens records")
+            groups = lens_layouts.groups(plan, design, data)
+            expected = assemble(bounds, groups)
+            overflow = None
+            if count == 4 and design == "hybrid":
+                overflow = "Section 1 overflow"
+            else:
+                measure(bounds, expected)
+            check(tools, groups, bounds, expected, overflow=overflow)
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 # Loading Snap calibration on PEN-F E122 3.1 build 3101
 
-**Keep the first release limited to a validated, built-in M.Zuiko 17 mm
-f/1.8 table. For later lenses, investigate the hybrid option first.**
+**Start calibration with the first-generation M.Zuiko 17 mm f/1.8.**
+The planned BIN holds the 17 mm, 25 mm f/1.8 and Lumix G 14 mm f/2.5 II
+only after each passes on camera. Keep just the 17 mm if space is tight.
 Use a read-only SD file for explicitly experimental testing, including a replacement for a known identity.
 Promote validated records together at the next planned release. This avoids
 rebuilding for each adjustment and removes the card dependency for established
@@ -13,6 +14,89 @@ No calibration, loader, storage allocation or camera operation is qualified.
 [SF-009](../SF-009.md) still lacks measured positions. This study runs stock
 instructions offline and tests a host format. It supplies no installation,
 boot, update, HSL or camera calibration changes.
+
+## Prepare an SD profile offline
+
+1. Follow the [measurement plan](../physical/TEST-PLAN.md). Measure from
+   the sensor plane, review optical references and check both approaches.
+   Manual photographs alone cannot establish pulses.
+2. Run [the analyzer and preset audit](../OPTICAL-ANALYSIS.md#compare-two-sessions)
+   on the reviewed observations. Check independent position evidence,
+   held-out shots and optical agreement. For each accepted preset transcribe
+   the baseline nominal pulse and reviewed **effective tolerance** in pulses.
+   Keep the original deviation and source report. Mark everything else
+   `null`, including distances excluded by the verified lens minimum.
+3. Give [make_sd_profile.py](make_sd_profile.py) a private JSON summary
+   like the synthetic example below. Use one to four lenses, each with a
+   verified 32-digit hexadecimal identity and exactly seven keys in mm
+   including `inf`. Real accepted rows require `"source": "observed"`.
+   The script checks the declaration. It cannot verify the measurements
+   or derive an identity from a lens name. No real token is known yet.
+
+```json
+{
+  "lenses": [{
+    "identity": "00000000000000000000000000000002",
+    "presets": {
+      "300": null, "500": null, "1000": null, "2000": null, "3000": null,
+      "5000": {"source": "synthetic", "pulse": 410, "tolerance": 6},
+      "inf": {"source": "synthetic", "pulse": 414, "tolerance": 5}
+    }
+  }]
+}
+```
+
+Save this [test case](file_cases.py) as `photos/example.json` and run from
+the repository root. The test should show mask `0x60` and two rows.
+
+```sh
+cal=research/penf_snap_focus/calibration_loading
+python3 -B -S "$cal/make_sd_profile.py" photos/example.json photos/example.dat --synthetic
+```
+
+For observed data use a new output name such as `photos/FOCUS.DAT` and
+omit `--synthetic`. The flag marks the entire run as a test, including
+mixed files with `synthetic` or `non-observed` rows. Keep test files off
+cards. Wire v4 has no provenance field. Archive the JSON with the file.
+Each lens must supply at least one usable row. The generator requires
+integer tolerance of at least one pulse even though the reader accepts
+legacy zero deviations. It checks every interval and remounts every
+identity before writing. Bit 0 means 300 mm and bit 6 means infinity.
+The preview assumes a stable mount and no additional minimum filter.
+
+4. Only after separate approval and qualification of the loader, copy the
+   reviewed file on the computer to `SNAP/FOCUS.DAT` under the card root.
+   **SNAP TEST** marks experimental SD selection. Usable SD replaces the
+   entire matching BIN profile. Grey slots stay unavailable. A missing,
+   ignored or empty SD profile permits BIN fallback. A malformed matching
+   row blocks both. See [the full policy](#3-hybrid-staging-and-promotion).
+
+## BIN table preview
+
+[lens_table.py](lens_table.py) lists the model's [symbolic test fixture](../../penf_snap_integration/nominal-presets.json).
+It has no verified 16-byte identity. Start an editable JSON definition
+with the first addition. Use the example above for this offline exercise.
+
+```sh
+cal=research/penf_snap_focus/calibration_loading
+id=00000000000000000000000000000002
+python3 -B -S "$cal/lens_table.py" list
+python3 -B -S "$cal/lens_table.py" add "$id" --profile photos/example.dat \
+  --synthetic --sd --output photos/one.json
+python3 -B -S "$cal/lens_table.py" list --table photos/one.json --sd
+```
+
+Use `add` for a new identity or `replace` for an existing one, supplying
+`--table current.json` and a fresh `--output next.json`. Both import
+one complete record by identity after checking **all** records and the
+CRC. Declare the input with `--observed` or `--synthetic`. Test status
+persists across edits. Use `remove ID --table current.json --output next.json`
+to drop a record. Retain one to four lenses. Each preview carries the
+CRC-32 of its canonical v4 data. Listing revalidates it.
+
+The default [space check](../../penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
+uses BIN alone. Add `--sd` to require option A as well. This checks only
+the small estimate. Neither tool reads or writes firmware images.
 
 ## Decision
 

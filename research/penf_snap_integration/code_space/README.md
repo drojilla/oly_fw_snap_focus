@@ -389,6 +389,45 @@ card and never occupied code space. The maximum file shrinks from
 has its smallest margin in section 4 at 32 bytes. The [negative control](test_evidence.py) restores the former
 SD groups in memory and rejects the resulting 400-byte overflow in section 8.
 
+### One to four built-in lenses
+
+The [round 52 study](../ROUND-52.md) replaces the single zero reservation
+in section 1 with [synthetic profiles](lens_layouts.py). Both small layouts
+share one v4 header and CRC. Each additional built-in lens costs 44 bytes.
+The number of lenses **on the card** does not change these figures.
+The [captured evidence](lens_layouts.json) gives bytes, signed margins
+and SHA-256 per section. The following pairs show **used / left** bytes.
+
+| BIN records | Table | BIN section 1 | BIN total | Fits | SD option A section 1 | SD option A total | Fits |
+| ---: | ---: | ---: | ---: | :---: | ---: | ---: | :---: |
+| 1 | 60 | 1,016 / 376 | 5,852 / 1,380 | Yes | 1,300 / 92 | 6,856 / 376 | Yes |
+| 2 | 104 | 1,060 / 332 | 5,896 / 1,336 | Yes | 1,344 / 48 | 6,900 / 332 | Yes |
+| 3 | 148 | 1,104 / 288 | 5,940 / 1,292 | Yes | 1,388 / 4 | 6,944 / 288 | Yes |
+| 4 | 192 | 1,148 / 244 | 5,984 / 1,248 | Yes | 1,432 / −40 | 6,988 / 244 | No |
+
+Sections 2 through 8 retain the [single-record sizes and margins](#first-version-and-later-sd-step)
+in every row. GNU as, ld and objcopy matched the seven fitting links.
+Each returned Pending in 140 GNU simulator instructions. The controller
+uses the original synthetic event. It does not parse the profile or
+execute the zero-filled adapters. GNU ld rejected section 1 for four
+records with SD. Its figures above are the pre-link extents. We did
+not map that layout in the simulator. The remaining aggregate space
+cannot cover an overflow in that section.
+
+The owner's plan covers the first-generation 17 mm f/1.8, 25 mm f/1.8
+and Lumix G 14 mm f/2.5 II, each after independent camera calibration.
+With SD this leaves just four bytes in section 1. Keep the 17 mm alone
+if implementation costs require it. The large estimates already exceed
+supply at one record. Simultaneous residency and ownership remain open.
+**Zero bytes are qualified.**
+
+```sh
+space=research/penf_snap_integration/code_space
+python3 -B -S "$space/test_lens_layouts.py" -v
+python3 -B -S "$space/lens_layouts.py" --compare
+python3 -B -S "$space/binutils_check.py" --build toolchains/mn103-binutils-build
+```
+
 ### Detached links on GNU MN10300
 
 The [link probe](link_layout.py) verifies the study hash, source hashes,

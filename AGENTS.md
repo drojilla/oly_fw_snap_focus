@@ -8,4 +8,4 @@ Before working on the PEN-F diagnostic `lens focus` command or A3 distance encod
 
 ## Language
 
-Communicate with the user in Spanish (Castilian). Write all repository content in English, including documentation, research notes, code, comments, tests, diagnostics and commit messages.
+Communicate with the user in Spanish (Castilian). Write all repository content in English, including documentation, research notes, code, comments, tests, diagnostics and commit messages. Once the project is complete, non-technical user guides will also be available in Spanish and Japanese. This is the only language exception.

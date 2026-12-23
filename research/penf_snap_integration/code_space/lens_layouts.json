@@ -1,0 +1,375 @@
+{
+  "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
+  "layouts": {
+    "1": {
+      "first": {
+        "arithmetic_fit": true,
+        "bytes": 5852,
+        "sections": {
+          "1": {
+            "bytes": 1016,
+            "sha256": "68384e0e9258ebdcc2c62342bafe6a037a133c95fae99c87299426a6331b4bab",
+            "slack": 376
+          },
+          "2": {
+            "bytes": 796,
+            "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+            "slack": 52
+          },
+          "3": {
+            "bytes": 1052,
+            "sha256": "faf6ccbaedea62389370eae0b18dd4c39d91a6a1fda69ac38752c24e18b5af9c",
+            "slack": 244
+          },
+          "4": {
+            "bytes": 240,
+            "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+            "slack": 32
+          },
+          "5": {
+            "bytes": 920,
+            "sha256": "ca4e66cf49190b8ee8b18cbf299b69e356a34bd0b0e640f9e9e85e421f5608ac",
+            "slack": 328
+          },
+          "6": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "slack": 288
+          },
+          "8": {
+            "bytes": 1828,
+            "sha256": "ef00fe03e02c6cbce2bf27d07ff33a8fc95e0c5cbfe7ab1c0c7fc93bb66df82c",
+            "slack": 60
+          }
+        },
+        "slack": 1380,
+        "steps": 140
+      },
+      "hybrid": {
+        "arithmetic_fit": true,
+        "bytes": 6856,
+        "sections": {
+          "1": {
+            "bytes": 1300,
+            "sha256": "75ec25c348c331150b4cb39f57d96a3e0eff475f0df8c28405e4a4c76446faa2",
+            "slack": 92
+          },
+          "2": {
+            "bytes": 796,
+            "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+            "slack": 52
+          },
+          "3": {
+            "bytes": 1252,
+            "sha256": "c8480951197fbce4ebab9923b03fecb68cd29cc03a8aec33566ca90b604f19b0",
+            "slack": 44
+          },
+          "4": {
+            "bytes": 240,
+            "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+            "slack": 32
+          },
+          "5": {
+            "bytes": 1232,
+            "sha256": "d25dfac464577a4b3454bd2a3e6173cc2e136c5f71267536b55b6ea8673305ba",
+            "slack": 16
+          },
+          "6": {
+            "bytes": 208,
+            "sha256": "46f531b7ea0428fbf2c3ca2b60e8dc33d6bbfa000e0fd1b489c5e39140a47006",
+            "slack": 80
+          },
+          "8": {
+            "bytes": 1828,
+            "sha256": "ef00fe03e02c6cbce2bf27d07ff33a8fc95e0c5cbfe7ab1c0c7fc93bb66df82c",
+            "slack": 60
+          }
+        },
+        "slack": 376,
+        "steps": 140
+      },
+      "table_bytes": 60,
+      "table_sha256": "2f862596b46d35a44b6431012ba224303ef1d36c62b06fa6ad79c957e718d9aa"
+    },
+    "2": {
+      "first": {
+        "arithmetic_fit": true,
+        "bytes": 5896,
+        "sections": {
+          "1": {
+            "bytes": 1060,
+            "sha256": "ce660f598409a3ce4632cdedd62cbc770d7c511b5e5ad0f08d422598fe0e34ec",
+            "slack": 332
+          },
+          "2": {
+            "bytes": 796,
+            "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+            "slack": 52
+          },
+          "3": {
+            "bytes": 1052,
+            "sha256": "faf6ccbaedea62389370eae0b18dd4c39d91a6a1fda69ac38752c24e18b5af9c",
+            "slack": 244
+          },
+          "4": {
+            "bytes": 240,
+            "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+            "slack": 32
+          },
+          "5": {
+            "bytes": 920,
+            "sha256": "ca4e66cf49190b8ee8b18cbf299b69e356a34bd0b0e640f9e9e85e421f5608ac",
+            "slack": 328
+          },
+          "6": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "slack": 288
+          },
+          "8": {
+            "bytes": 1828,
+            "sha256": "ef00fe03e02c6cbce2bf27d07ff33a8fc95e0c5cbfe7ab1c0c7fc93bb66df82c",
+            "slack": 60
+          }
+        },
+        "slack": 1336,
+        "steps": 140
+      },
+      "hybrid": {
+        "arithmetic_fit": true,
+        "bytes": 6900,
+        "sections": {
+          "1": {
+            "bytes": 1344,
+            "sha256": "65136135064b748856b1d42f2b2fa896b92a1d6f48512b8e2a06c5b75539133e",
+            "slack": 48
+          },
+          "2": {
+            "bytes": 796,
+            "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+            "slack": 52
+          },
+          "3": {
+            "bytes": 1252,
+            "sha256": "c8480951197fbce4ebab9923b03fecb68cd29cc03a8aec33566ca90b604f19b0",
+            "slack": 44
+          },
+          "4": {
+            "bytes": 240,
+            "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+            "slack": 32
+          },
+          "5": {
+            "bytes": 1232,
+            "sha256": "d25dfac464577a4b3454bd2a3e6173cc2e136c5f71267536b55b6ea8673305ba",
+            "slack": 16
+          },
+          "6": {
+            "bytes": 208,
+            "sha256": "46f531b7ea0428fbf2c3ca2b60e8dc33d6bbfa000e0fd1b489c5e39140a47006",
+            "slack": 80
+          },
+          "8": {
+            "bytes": 1828,
+            "sha256": "ef00fe03e02c6cbce2bf27d07ff33a8fc95e0c5cbfe7ab1c0c7fc93bb66df82c",
+            "slack": 60
+          }
+        },
+        "slack": 332,
+        "steps": 140
+      },
+      "table_bytes": 104,
+      "table_sha256": "8b837da052c54421ceb34f08f8e4cd2e83f0540273c2b591ca0247d930534b88"
+    },
+    "3": {
+      "first": {
+        "arithmetic_fit": true,
+        "bytes": 5940,
+        "sections": {
+          "1": {
+            "bytes": 1104,
+            "sha256": "b95fa48e32c1c294bcd24cb404446381339c56ef7ef8afd5ca3d5b471cff5fb1",
+            "slack": 288
+          },
+          "2": {
+            "bytes": 796,
+            "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+            "slack": 52
+          },
+          "3": {
+            "bytes": 1052,
+            "sha256": "faf6ccbaedea62389370eae0b18dd4c39d91a6a1fda69ac38752c24e18b5af9c",
+            "slack": 244
+          },
+          "4": {
+            "bytes": 240,
+            "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+            "slack": 32
+          },
+          "5": {
+            "bytes": 920,
+            "sha256": "ca4e66cf49190b8ee8b18cbf299b69e356a34bd0b0e640f9e9e85e421f5608ac",
+            "slack": 328
+          },
+          "6": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "slack": 288
+          },
+          "8": {
+            "bytes": 1828,
+            "sha256": "ef00fe03e02c6cbce2bf27d07ff33a8fc95e0c5cbfe7ab1c0c7fc93bb66df82c",
+            "slack": 60
+          }
+        },
+        "slack": 1292,
+        "steps": 140
+      },
+      "hybrid": {
+        "arithmetic_fit": true,
+        "bytes": 6944,
+        "sections": {
+          "1": {
+            "bytes": 1388,
+            "sha256": "0cbab8aa09633d9362f5974c5a98c6c7e8326c579554c80f876315085483ff77",
+            "slack": 4
+          },
+          "2": {
+            "bytes": 796,
+            "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+            "slack": 52
+          },
+          "3": {
+            "bytes": 1252,
+            "sha256": "c8480951197fbce4ebab9923b03fecb68cd29cc03a8aec33566ca90b604f19b0",
+            "slack": 44
+          },
+          "4": {
+            "bytes": 240,
+            "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+            "slack": 32
+          },
+          "5": {
+            "bytes": 1232,
+            "sha256": "d25dfac464577a4b3454bd2a3e6173cc2e136c5f71267536b55b6ea8673305ba",
+            "slack": 16
+          },
+          "6": {
+            "bytes": 208,
+            "sha256": "46f531b7ea0428fbf2c3ca2b60e8dc33d6bbfa000e0fd1b489c5e39140a47006",
+            "slack": 80
+          },
+          "8": {
+            "bytes": 1828,
+            "sha256": "ef00fe03e02c6cbce2bf27d07ff33a8fc95e0c5cbfe7ab1c0c7fc93bb66df82c",
+            "slack": 60
+          }
+        },
+        "slack": 288,
+        "steps": 140
+      },
+      "table_bytes": 148,
+      "table_sha256": "13863398083a73153bcd6667acf4a6afef1383273951d02a03b8938acda3128a"
+    },
+    "4": {
+      "first": {
+        "arithmetic_fit": true,
+        "bytes": 5984,
+        "sections": {
+          "1": {
+            "bytes": 1148,
+            "sha256": "7aab297855e8fd1b4b659d1fc9ea0da0733e1f45fe95d155a12a92a478717d2e",
+            "slack": 244
+          },
+          "2": {
+            "bytes": 796,
+            "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+            "slack": 52
+          },
+          "3": {
+            "bytes": 1052,
+            "sha256": "faf6ccbaedea62389370eae0b18dd4c39d91a6a1fda69ac38752c24e18b5af9c",
+            "slack": 244
+          },
+          "4": {
+            "bytes": 240,
+            "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+            "slack": 32
+          },
+          "5": {
+            "bytes": 920,
+            "sha256": "ca4e66cf49190b8ee8b18cbf299b69e356a34bd0b0e640f9e9e85e421f5608ac",
+            "slack": 328
+          },
+          "6": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "slack": 288
+          },
+          "8": {
+            "bytes": 1828,
+            "sha256": "ef00fe03e02c6cbce2bf27d07ff33a8fc95e0c5cbfe7ab1c0c7fc93bb66df82c",
+            "slack": 60
+          }
+        },
+        "slack": 1248,
+        "steps": 140
+      },
+      "hybrid": {
+        "arithmetic_fit": false,
+        "bytes": 6988,
+        "sections": {
+          "1": {
+            "bytes": 1432,
+            "sha256": "3b720397400c45a6db561142bcd6237ab5adb72427b8855663486582d3510727",
+            "slack": -40
+          },
+          "2": {
+            "bytes": 796,
+            "sha256": "ff8a7cfd199be01b74d6c4c0994cc26bbe4dde81714da2b933d075dcc2088920",
+            "slack": 52
+          },
+          "3": {
+            "bytes": 1252,
+            "sha256": "c8480951197fbce4ebab9923b03fecb68cd29cc03a8aec33566ca90b604f19b0",
+            "slack": 44
+          },
+          "4": {
+            "bytes": 240,
+            "sha256": "2dfba633817046c7f559ed4b93076048435f7e1a90f14eb8035c04b9ebae2537",
+            "slack": 32
+          },
+          "5": {
+            "bytes": 1232,
+            "sha256": "d25dfac464577a4b3454bd2a3e6173cc2e136c5f71267536b55b6ea8673305ba",
+            "slack": 16
+          },
+          "6": {
+            "bytes": 208,
+            "sha256": "46f531b7ea0428fbf2c3ca2b60e8dc33d6bbfa000e0fd1b489c5e39140a47006",
+            "slack": 80
+          },
+          "8": {
+            "bytes": 1828,
+            "sha256": "ef00fe03e02c6cbce2bf27d07ff33a8fc95e0c5cbfe7ab1c0c7fc93bb66df82c",
+            "slack": 60
+          }
+        },
+        "slack": 244
+      },
+      "table_bytes": 192,
+      "table_sha256": "a1a9868c7c018fd524293136c52918415e2695c09cef51a599b5b6f1bcf3c09e"
+    }
+  },
+  "physical_tests": 0,
+  "qualified": false,
+  "sources": {
+    "research/penf_snap_focus/calibration_loading/file_cases.py": "c6dbe5b1e87aba5dd7c826216ab5829416836c5a0fbb4417c80b6fb0c7200139",
+    "research/penf_snap_focus/calibration_loading/make_sd_profile.py": "20a9ee93dde78a4461986824010cbb3fa93bd7a41756b8838b30f5397f337c0e",
+    "research/penf_snap_integration/code_space/binutils_check.py": "c6e6f7b14ac80ab5e83672ae29b6c14e482def9d3f61be0c8d1de1698a86920a",
+    "research/penf_snap_integration/code_space/lens_layouts.py": "4631acd09cdb80412fef8ce2e01ef3fc19b136070273533da5ea7f3360dba665",
+    "research/penf_snap_integration/code_space/link_layout.py": "7276b6f954619aec9c837fb8b044413bd63ca85ae9f9447838bf03e6a95c68c3"
+  },
+  "study_sha256": "75f917b962594710688e706bfdee4345c69257abcef8ffe7b4ae84b9bee9b716",
+  "synthetic": true
+}

@@ -185,7 +185,10 @@ The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
 The [current manifest](integration-r50.json) records the exact source
-revisions by hash. [Round 50](ROUND-50.md) checks distance labels and
+revisions by hash. [Round 52](ROUND-52.md) covers SD profile generation,
+BIN table previews and space for one to four lenses.
+[Round 51](ROUND-51.md) checks distance logs and compares the lock
+oracle with 158 saved cases. [Round 50](ROUND-50.md) checks distance labels and
 photo presses released outside photo. [Round 49](ROUND-49.md) covers lock results, mode
 changes and Fn1 warnings. [Round 48](ROUND-48.md) covers BIN row selection and
 SD rejection. [Round 47](ROUND-47.md) describes the pulse minimum and
