@@ -1,7 +1,9 @@
 """Paired lock histories with independent service and ownership predictions."""
 
 from copy import deepcopy
+from dataclasses import replace
 from itertools import product
+import pickle
 import unittest
 
 from controls import KEYS, MOVIE_PRESS, MOVIE_RELEASE
@@ -26,6 +28,18 @@ BINDINGS = {
 }
 KEYS_BY_ID = {key: name for name, (_, key) in KEYS.items()}
 KEY, FIXED = 0x94, 0xFC
+AWAY = ("video", "mode_pending")
+
+
+def enter(pair, context):
+    body, session = pair
+    if context == "mode_pending":
+        body.observe(Op.MODE_DIAL)
+        session.mode_indication("mode_dial")
+    else:
+        body.enter(context)
+        session.set_photo(context == "photo")
+    check_adapters(*pair)
 
 
 def movie(pair, sequence, phase, binding=None, generation=10):
@@ -42,9 +56,25 @@ def movie(pair, sequence, phase, binding=None, generation=10):
 
 
 class LockSequences(unittest.TestCase):
-    def deliver(self, pair, model, key, route, seq, gen, phase, anomaly=False):
-        expected = model.deliver(key, route, seq, gen, phase)
-        binding = BINDINGS[route]
+    def check_state(self, pair, model):
+        body, session = pair
+        compare(pair, model)
+        self.assertEqual((body.context, session.photo, session.controller.mode_pending),
+                         ("video" if model.context == "video" else "photo",
+                          model.context != "video", model.context != "photo"))
+        self.assertEqual((body.trace.oracle.clear, body.trace.oracle.focus_pending),
+                         (model.cleared, model.focus_pending))
+        for adapter in pair:
+            lock = adapter.locks
+            self.assertEqual((lock.slot, lock.latched, lock.focus_keys),
+                             (model.slot, model.latched, model.warnings))
+            self.assertEqual({k: p.photo for k, p in lock.held.items()},
+                             {k: d.photo for k, d in model.routes.items()})
+
+    def deliver(self, pair, model, key, route, seq, gen, phase, anomaly=False, *,
+                result=0, context="ordinary"):
+        expected = model.deliver(key, route, seq, gen, phase, result=result, context=context)
+        binding = replace(BINDINGS[route], result=result, context=context)
         if key in KEYS_BY_ID:
             owned = send(pair, KEYS_BY_ID[key], seq, gen, phase, binding=binding)
             self.assertEqual(owned, expected[0])
@@ -53,18 +83,18 @@ class LockSequences(unittest.TestCase):
                 decision = adapter.lock_edge(key, binding, sequence=seq, generation=gen, edge=phase)
                 self.assertEqual(decision, expected)
         self.assertEqual(model.fault, anomaly)
-        compare(pair, model)
+        self.check_state(pair, model)
         for adapter in pair:
-            lock = adapter.locks
-            self.assertEqual(lock.last_decision, expected)
-            self.assertEqual((lock.slot, lock.latched, lock.focus_keys),
-                             (model.slot, model.latched, model.warnings))
-        self.assertEqual(model.focus_pending, pair[0].trace.oracle.focus_pending)
+            self.assertEqual(adapter.locks.last_decision, expected)
+        return expected
 
     def inject(self, pair, model, key, route, seq, gen, phase):
         faults = releases = 0
+        # Snapshot this synthetic prefix once. Each mutation gets its own
+        # independent copy, including all references to the live selection.
+        prefix = pickle.dumps((pair, model))
         for bad in mutations(model.clock, seq, gen, phase):
-            branch, prediction = deepcopy((pair, model))
+            branch, prediction = pickle.loads(prefix)
             with self.subTest(route=route, key=key, phase=phase, bad=bad):
                 self.deliver(branch, prediction, key, route, *bad, anomaly=True)
                 faults += 1
@@ -111,6 +141,7 @@ class LockSequences(unittest.TestCase):
                 self.assertFalse(adapter.observe_safety(sample, sequence=7))
             # The gap invalidates exposure knowledge. Stock still owns the up.
             model.clock, model.slot, model.latched = 7, None, None
+            model.cleared = False
             self.deliver(pair, model, KEY, route, 8, 5, "up")
             clear(pair, 9)
             self.assertEqual(body.trace.oracle.clear, not model.focus_pending)
@@ -120,7 +151,41 @@ class LockSequences(unittest.TestCase):
             clear(pair, 10)
             self.assertTrue(body.trace.oracle.clear)
 
+    def check_service_results(self):
+        for initial, base in fixtures(False):
+            for key, route, context, down, up in product(
+                    (KEY, FIXED, 0x34, 0x5C), BINDINGS, ("ordinary", "alternate", "target"),
+                    (0, 1), (0, 1)):
+                with self.subTest(initial=initial, key=key, route=route, context=context, down=down, up=up):
+                    pair = deepcopy(base)
+                    model = Oracle(initial, False, 2 if initial == "off" else 4)
+                    press = self.deliver(pair, model, key, route, 10, 10, "down", result=down, context=context)
+                    release = self.deliver(pair, model, key, route, 11, 10, "up", result=up, context=context)
+                    if initial == "off" and route == "afl" and not down and up:
+                        self.assertEqual(press, Decision(False, ("AFL1",), withdraw=True))
+                        cleanup = context == "ordinary"
+                        self.assertEqual(release, Decision(False, ("AFL0",) if cleanup else (), withdraw=cleanup))
+                        self.assertEqual((model.cleared, model.focus_pending, model.warnings), (False, True, set()))
+
+    def walk(self, base, initial, events):
+        # Return after the first down so a second key can start in photo
+        # while the original press still belongs to the previous context.
+        paths = [{}]
+        for mode in AWAY:
+            paths.extend(({0: mode}, {0: mode, 1: "photo"}))
+        for changes in paths:
+            with self.subTest(changes=changes):
+                pair, model = deepcopy((base, initial))
+                self.check_state(pair, model)
+                for step, event in enumerate(events):
+                    if step in changes:
+                        enter(pair, changes[step])
+                        model.enter(changes[step])
+                        self.check_state(pair, model)
+                    yield self.inject(pair, model, *event)
+
     def test_inject_at_every_lock_step(self):
+        self.check_service_results()
         points = faults = releases = 0
         for initial, assigned, setup, base in seeds():
             keys = [KEY]
@@ -129,36 +194,36 @@ class LockSequences(unittest.TestCase):
             if not assigned:
                 keys.extend((0x5C, 0x60))
             for key, route in product(keys, BINDINGS):
-                pair = deepcopy(base)
                 model = Oracle(initial, assigned, 2 if initial == "off" else 4)
                 if setup:
                     model.draft = (initial != "off", 2000, assigned, 0)
-                compare(pair, model)
-                for seq, phase in enumerate(("down", "repeat", "long", "up"), 10):
-                    with self.subTest(initial=initial, assigned=assigned, setup=setup):
-                        counts = self.inject(pair, model, key, route, seq, 10, phase)
-                        faults += counts[0]
-                        releases += counts[1]
+                events = [(key, route, seq, 10, phase)
+                          for seq, phase in enumerate(("down", "repeat", "long", "up"), 10)]
+                with self.subTest(initial=initial, assigned=assigned, setup=setup, key=key, route=route):
+                    for bad, later in self.walk(base, model, events):
+                        faults += bad
+                        releases += later
                         points += 1
-        self.assertEqual((points, faults, releases), (960, 22320, 16560))
+        self.assertEqual((points, faults, releases), (4800, 111600, 82800))
 
     def test_two_key_interleavings_and_shared_slot(self):
         points = faults = releases = 0
         for initial, pair in fixtures(False):
             for first, second, reverse in product(BINDINGS, BINDINGS, (False, True)):
                 with self.subTest(initial=initial, first=first, second=second, reverse=reverse):
-                    branch = deepcopy(pair)
                     model = Oracle(initial, False, 2 if initial == "off" else 4)
                     keys = [(FIXED, first, 10), (KEY, second, 11)]
+                    events = []
                     for phase, start in (("down", 10), ("repeat", 12), ("up", 14)):
                         if reverse and phase == "up":
                             keys.reverse()
                         for i, (key, route, gen) in enumerate(keys):
-                            counts = self.inject(branch, model, key, route, start + i, gen, phase)
-                            points += 1
-                            faults += counts[0]
-                            releases += counts[1]
-        self.assertEqual((points, faults, releases), (3072, 71680, 94720))
+                            events.append((key, route, start + i, gen, phase))
+                    for bad, later in self.walk(pair, model, events):
+                        points += 1
+                        faults += bad
+                        releases += later
+        self.assertEqual((points, faults, releases), (15360, 358400, 473600))
 
     def test_plain_movie_press_belongs_to_stock_in_photo_and_video(self):
         for video, explicit, extended, shutter in product((False, True), repeat=4):
@@ -580,14 +645,38 @@ class LockSequences(unittest.TestCase):
             self.assertTrue(adapter.locks.conflicting)
         clear(pair, 13)
         self.assertEqual(body.status, "unavailable")
+        for mode, held, assigned, binding in product(AWAY, (False, True), (False, True), (None, Binding("other"))):
+            with self.subTest(mode=mode, held=held, assigned=assigned, binding=binding):
+                branch = deepcopy(pair)
+                for adapter in branch:
+                    adapter.assigned = assigned
+                enter(branch, mode)
+                self.assertFalse(send(branch, "CUSTOM_KEY", 14, 14, binding=binding))
+                if held:
+                    enter(branch, "photo")
+                self.assertFalse(send(branch, "CUSTOM_KEY", 15, 14, "up", binding=binding))
+                if not held:
+                    enter(branch, "photo")
+                drained_off(*branch)
+                for adapter in branch:
+                    self.assertEqual(adapter.locks.focus_keys, {0x5C})
+                    adapter.reconcile_focus()
+                clear(branch, 16)
+                self.assertTrue(branch[1].controller.focus_pending)
+                self.assertEqual(branch[0].status, "unavailable")
+                self.check_photo_recovery(branch, 17)
+        self.check_photo_recovery(pair, 14)
+
+    def check_photo_recovery(self, pair, down):
         for adapter in pair:
             adapter.assigned = False
-        for seq, phase in ((14, "down"), (15, "up")):
-            self.assertFalse(send(pair, "CUSTOM_KEY", seq, 14, phase, binding=Binding(9)))
+        for seq, phase in enumerate(("down", "up"), down):
+            self.assertFalse(send(pair, "CUSTOM_KEY", seq, down, phase, binding=Binding(9)))
         for adapter in pair:
+            self.assertEqual(adapter.locks.focus_keys, set())
             adapter.reconcile_focus()
-        clear(pair, 16)
-        self.assertEqual(body.status, "off")
+        clear(pair, down + 2)
+        self.assertEqual((pair[0].status, pair[0].trace.oracle.clear), ("off", True))
 
     def test_afl_at_deadline_never_confirms_or_shows_a_new_notice(self):
         for initial, base in fixtures(False):

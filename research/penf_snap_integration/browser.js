@@ -107,6 +107,8 @@
     }
     lens.value = 'Attached';
     lens.onchange();
+    check(lens.value === 'Attached' && state.value === 'Off' &&
+          find('condition').textContent === 'Photo mode · Lens available', 'Nominal lens after SD fixtures');
     pendingLens.click();
     find('sampleId').click();
     lens.value = 'Synthetic partial';

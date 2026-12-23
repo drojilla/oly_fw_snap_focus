@@ -54,10 +54,10 @@ and all 22 direct focus test modules without private inputs.
 
 Use `python3 -B tools/ci_offline.py lock_sequences` to repeat the
 [lock tests](../../research/penf_snap_integration/test_lock_sequences.py).
-The [strict input checks](../../research/penf_snap_integration/PLAN.md#round-twenty-three-digest-changes)
+The [strict input checks](../../research/penf_snap_integration/ROUND-49.md#lock-comparisons)
 compare the raw and logical adapters with independent button and lock
-oracles. They inject 112,048 anomalies at 4,824 positions in 944
-conforming histories and check 129,760 releases after withdrawal.
+oracles. They inject 488,048 anomalies at 20,952 positions in 3,952
+conforming histories and check 574,880 releases after withdrawal.
 Additional tests cover the
 [deadline boundary](../../research/penf_snap_integration/CONTROLLER.md#lock-handling-at-the-deadline),
 the 24-key limit and focus recovery. The default workflow runs these

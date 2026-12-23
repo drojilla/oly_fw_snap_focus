@@ -184,8 +184,9 @@ harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
-The [current manifest](integration-r48.json) records the exact source
-revisions by hash. [Round 48](ROUND-48.md) covers BIN row selection and
+The [current manifest](integration-r49.json) records the exact source
+revisions by hash. [Round 49](ROUND-49.md) covers lock results, mode
+changes and Fn1 warnings. [Round 48](ROUND-48.md) covers BIN row selection and
 SD rejection. [Round 47](ROUND-47.md) describes the pulse minimum and
 overlapping presets. The [earlier report](integration-evidence.json) is
 retained for comparison. Keep Python assertions enabled.
@@ -246,8 +247,8 @@ python3 -B tools/run_checks.py --native
   The [lock checks](CONTROLLER.md#lock-comparison-coverage) cover 1,612
   assignment cases. Both virtual adapters also run against an
   [independent oracle](lock_oracle.py) on the host. The
-  [strict input checks](PLAN.md#round-twenty-three-digest-changes) inject
-  112,048 anomalies at 4,824 positions in conforming button and lock
+  [strict input checks](ROUND-49.md#lock-comparisons) inject
+  488,048 anomalies at 20,952 positions in conforming button and lock
   histories. Both adapters discard the draft, release all claims and
   require fresh manual clearance after an invalid edge.
   Two [bank tests](COEXISTENCE.md#bank-witnesses) run the stock RAM

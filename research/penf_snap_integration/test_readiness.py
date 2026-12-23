@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 from body import Body, DistanceStore, SUPPORTED
 from calibration_loading.calibration_file import sd_profile
@@ -438,6 +439,18 @@ class Readiness(unittest.TestCase):
                     self.assertEqual(replay(words, mm=mm), want)
 
     def test_bad_sd_disables_every_distance_including_usable_rows(self):
+        # Load both consumers in one interpreter. The standalone evidence
+        # script adds its parent to sys.path when run from the command line.
+        from calibration_loading import calibration_file
+        from readiness import adapter_inputs
+        with patch.object(sys, "path", sys.path.copy()):
+            from calibration_loading import test_evidence
+        self.assertIs(test_evidence.sd_profile, adapter_inputs.sd_profile)
+        self.assertIs(test_evidence.REJECTED, calibration_file.REJECTED)
+        for name, inputs in REJECTED_FILES.items():
+            with self.subTest(file=name):
+                self.assertIs(test_evidence.select(**inputs), calibration_file.REJECTED)
+
         for group, words, mm in protection_histories():
             if group == "sd-qualification" and words[0] in (
                     "wrong-id-sd", "bad-pulse-sd", "duplicate-sd", *REJECTED_FILES, *SD_ONLY_FILES):

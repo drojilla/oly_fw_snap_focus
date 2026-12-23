@@ -292,7 +292,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.data["free_bytes_proven"], 0)
         budget = self.data["budget"]
         self.assertEqual((budget["record"], budget["max_file"]), (RECORD.size, MAX_BYTES))
-        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r48.json"
+        integration = HERE.parents[1] / "penf_snap_integration" / "integration-r49.json"
         controller = json.loads(integration.read_bytes())["offline"]["controller"]
         self.assertEqual((budget["controller"], budget["controller_sha256"]),
                          (controller["size"], controller["sha256"]))

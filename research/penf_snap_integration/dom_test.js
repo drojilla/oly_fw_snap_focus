@@ -363,7 +363,8 @@ for (const [control,message] of [[touch,'Turn off touch shutter'], [touchAF,'Tur
   if(message==='Unavailable') find('toggle').click();
 }
 for(const [control,warning] of [[touch,'Turn off touch shutter'],[bracket,'Turn off focus bracketing']]){
-  for(const [mount,mm,position] of [['Synthetic partial',3000,'Released'],['Attached',2000,'Engaged']]){
+  for(const [mount,mm,position] of [['Synthetic partial',3000,'Released'],
+                                    ['Attached',2000,'Engaged'],['Attached',2000,'Unknown']]){
     lens.value='Attached';
     lens.onchange();
     choose(millimeters.indexOf(mm));

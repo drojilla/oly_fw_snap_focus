@@ -11,7 +11,7 @@ from afl_assignments import languages
 from probe import HERE, budget, catalogue, supply
 
 
-LINKED = "9a71f11dd3f6e91997fe2b60c3565463145308f90900fe921fbd4594b70d3b3a"
+LINKED = "af6809f79bdab849acfd809b3f53dd43f30f5c751731f805dabe88daa41e4137"
 
 
 class SpaceStudy(unittest.TestCase):
