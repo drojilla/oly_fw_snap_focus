@@ -408,6 +408,9 @@ controls. Only firsthand observations can fill the physical rows.
   body screen shows 3.1, and the owner states that only official firmware
   has ever been installed on this PEN-F. A displayed 3.1 still does not
   prove build 3101; record the screen in the first session.
+  The owner also reports an M.Zuiko Digital 25 mm f/1.8 (row L2) with no
+  manual/auto clutch ring and lens firmware 1.2. Its MF takeover must be
+  observed on its own, without assuming the 17 mm clutch.
 - Which measured distances, near-side starts and distant subject are available?
 - Which temporary settings, assignments, shot counts and viewing conditions
   would the owner accept for each separate comparison?
