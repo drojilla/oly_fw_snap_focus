@@ -192,8 +192,8 @@ include fonts, bitmap letters and a text formatter at `0x60bc1fbf`.
 Qualify a bounded label with separately owned data in main. Check
 alignment, layers, clipping and English glyphs for every menu language. The
 [stock font survey](../afl_assignments/NOTICE.md#what-the-resources-establish)
-found no U+221E in the inspected indexes. Verify an alternative such as
-a reviewed short infinity label before offering that preset. No stock
+found no U+221E in the inspected indexes. The [camera model](../ROUND-50.md#distance-labels)
+uses INF. Verify it on both panels before offering that preset. No stock
 string, bitmap or panel slot has been assigned to Snap.
 
 | Future A scope | Install contents | Matching stock-restore BIN | Bytes per file |

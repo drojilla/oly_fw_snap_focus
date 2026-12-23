@@ -109,7 +109,7 @@ positive end farther away. Tilt only the ruler.
 | M4 · 5 m | Centre `focus-5000.svg` at 5000 mm. Add targets at 3, 4, 6, 8 and 10 m. |
 | M5 · 0.5 m | `focus-500.svg` at 500 mm. Hold for separate safe manual travel and near-side evidence. |
 | M6 · 0.3 m | `focus-300.svg` at 300 mm. Recheck both directions and the minimum independently. |
-| M7 · INF (∞) | Use a stable, very distant detailed subject. Record estimated range, visibility and chosen detail. `focus-inf.svg` labels the series only. Neither 5 m nor a nearby sheet substitutes for infinity. |
+| M7 · INF | Use a stable, very distant detailed subject. Record estimated range, visibility and chosen detail. `focus-inf.svg` labels the series only. Neither 5 m nor a nearby sheet substitutes for infinity. |
 
 Hold M5 and M6 until safe manual travel and both starting sides are
 established for each. The 17 mm minimum is unverified. Use the
@@ -303,7 +303,7 @@ backgrounds where available. Mark missing layouts untested.
 | --- | --- | --- |
 | V1 · Identify the action | Distinguish **AFL blocked** (focus lock only) from **Button blocked** (whole assignment), their fallback icons and no notice. Neither confirms AEL. Identify **Turn off touch shutter**, **Turn off focus bracketing**, **Lens not supported** and **Unavailable**. With both settings On, expect the touch warning first. | English wording, icon choice and warning priority |
 | V2 · Identify the source | Read **SNAP TEST** for the simulated SD profile versus **SNAP** for built-in. Find **TEST** in the strip and AF/MF editor only for the test source. | Whether the experimental profile is conspicuous |
-| V3 · Read the Fn2 strip | Identify the selected value, unit and which entries are unavailable in separate trials. Cover **m 0.3 0.5 1 2 3 5 ∞**, the partially grey synthetic lens and the fully grey 14 mm example. | Spacing, grey contrast and infinity glyph |
+| V3 · Read the Fn2 strip | Identify the selected value, unit and which entries are unavailable in separate trials. Cover **m 0.3 0.5 1 2 3 5 INF**, the partially grey synthetic lens and the fully grey 14 mm example. | Spacing, grey contrast and INF legibility |
 | V4 · Read the left distance bar | Identify the target mark during **Focusing**, the painted theoretical depth-of-field zone only at **Ready**, and its absence after withdrawal. At 2 m the f/8 zone should look wider than at f/1.8. The bar disappears when Off. | Whether the mark, confirmation and aperture effect are distinguishable |
 
 **Proposed score.** Log view ID, source, layout, size, light, timing,

@@ -18,7 +18,8 @@ class SnapFocusUITests(unittest.TestCase):
                 self.assertEqual("SNAP 2.0 m", indicator.label)
                 self.assertEqual(status, indicator.status)
                 self.assertEqual(state == "ready", indicator.confirmed)
-        self.assertEqual("SNAP ∞", display_snap(None, "pending").label)
+        self.assertEqual("SNAP INF", display_snap(None, "pending").label)
+        self.assertEqual("SNAP TEST INF", display_snap(None, "pending", source="SD").label)
         self.assertIsNone(display_snap(2000, "off"))
 
     def test_restored_preference_does_not_activate_snap(self):

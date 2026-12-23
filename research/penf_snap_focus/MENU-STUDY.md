@@ -978,7 +978,7 @@ starts at 2 m and uses the seven nominal distances in the current model.
 
 **I.** For the two-button design, assign **Snap** to Fn1 for on/off.
 Assign **Snap distance** to Fn2 for an immediate dial selection while
-Snap is on. Display **m 0.3 0.5 1 2 3 5 ∞**. Only the toggle offers
+Snap is on. Display **m 0.3 0.5 1 2 3 5 INF**. Only the toggle offers
 Off. Keep both assignments volatile. Grey out any preset without a
 calibration row for this lens or below its minimum focus distance.
 Reject it with **Unavailable** and no movement. Fn1 or an idle lens

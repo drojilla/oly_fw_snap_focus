@@ -132,13 +132,13 @@ for the affected lens.
 [Round forty-four](PLAN.md#round-forty-four-digest-changes) models the
 separate case of an ignored SD file with and without a built-in table.
 The pages simulate the outcome without reading a file.
-The current Git blob is `07aa0f5d79015251d9fed2afc4a8a2b9922435e1`.
+The current Git blob is `cd39d30a5ae2d6ac996cf34016b8982b2a190901`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`53d7638d98026ada8530d73d59e2238d511a3d9be95372103aa22cf4eef6f41b`.
+`8d90df7d8f4b843288bd78a1eb87c49a83195b100ee1cd9bb63b4da00d32f2c4`.
 No Git object lookup or network access is required.
 
-Check the 64 embedded frames with
+Check the 64 embedded frames and the [camera labels](ROUND-50.md#distance-labels) in both pages with
 `python3 -B docs/focus/pen-f/prototype/replay.py research/penf_snap_focus`.
 Append `--update` only when intentionally regenerating the fixture.
 In both pages, Fn1 dismisses an ordinary notice without starting a
@@ -184,8 +184,9 @@ harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
-The [current manifest](integration-r49.json) records the exact source
-revisions by hash. [Round 49](ROUND-49.md) covers lock results, mode
+The [current manifest](integration-r50.json) records the exact source
+revisions by hash. [Round 50](ROUND-50.md) checks distance labels and
+photo presses released outside photo. [Round 49](ROUND-49.md) covers lock results, mode
 changes and Fn1 warnings. [Round 48](ROUND-48.md) covers BIN row selection and
 SD rejection. [Round 47](ROUND-47.md) describes the pulse minimum and
 overlapping presets. The [earlier report](integration-evidence.json) is

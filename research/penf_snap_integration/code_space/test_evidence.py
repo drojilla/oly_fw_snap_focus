@@ -9,9 +9,11 @@ import link_layout
 import probe
 from afl_assignments import languages
 from probe import HERE, budget, catalogue, supply
+from snap_focus_calibration import PRESETS_MM
+from snap_focus_ui import DISTANCE_UNIT, STRIP_LABELS, _STATUS_LABELS, display_snap
 
 
-LINKED = "af6809f79bdab849acfd809b3f53dd43f30f5c751731f805dabe88daa41e4137"
+LINKED = "d6f96ba40368de0b11fd1fb78d8f5724e1702731f06dab666a1df861516f4556"
 
 
 class SpaceStudy(unittest.TestCase):
@@ -128,15 +130,39 @@ class SpaceStudy(unittest.TestCase):
         self.assertEqual(glyphs["new_font_bytes"], 0)
         self.assertEqual(glyphs["missing"], {})
         self.assertEqual(glyphs["sd_missing"], {})
-        self.assertEqual(catalogue.wide(catalogue.DISTANCES), 44)
+        self.assertEqual(glyphs["infinity_missing_modes"], [r["mode"] for r in rows if not r["infinity"]])
+        self.assertEqual(glyphs["infinity_missing_modes"], list(range(34)))
+        self.assertEqual(catalogue.wide(catalogue.DISTANCES), 116)
         self.assertEqual(catalogue.MESSAGES[-3:], ("Lens not supported", "Turn off touch shutter",
                                                    "Turn off focus bracketing"))
         self.assertEqual(catalogue.SD, ("SNAP TEST", "TEST"))
         self.assertEqual(catalogue.costs(), dict(heading=10, messages=244, offsets=16,
                                                  other_states=84, experimental=34))
 
+    def test_display_fragments_are_audited_budgeted_and_linked(self):
+        audit = self.report["glyphs"]
+        fragments = {DISTANCE_UNIT, *STRIP_LABELS}
+        required = set(audit["required"])
+        self.assertEqual(STRIP_LABELS, ("0.3", "0.5", "1", "2", "3", "5", "INF"))
+        for source, heading in (("BIN", catalogue.HEADING), ("SD", catalogue.SD[0])):
+            covered = required if source == "BIN" else required | set(audit["sd_required"])
+            for mm, distance in zip(PRESETS_MM, catalogue.STATUS_DISTANCES, strict=True):
+                for state in (*_STATUS_LABELS, "unknown"):
+                    view = display_snap(mm, state, source=source)
+                    self.assertEqual(view.label, f"{heading} {distance}")
+                    fragments.add(view.label.removeprefix(heading + " "))
+                    self.assertIn(view.status, (*catalogue.MESSAGES, *catalogue.ERRORS))
+                    self.assertFalse(set(map(ord, view.label + view.status)) - covered)
+        self.assertFalse(set(map(ord, "".join(fragments))) - required)
+        self.assertEqual(fragments, set(audit["distance_fragments"]))
+        self.assertCountEqual(fragments, catalogue.DISTANCES)
+        linked = link_layout.components()["labels"]
+        self.assertEqual(linked.decode("utf-16le").split("\0"), [*audit["distance_fragments"], ""])
+        for high in (False, True):
+            self.assertEqual(budget.estimates(high)["ro"]["labels"], len(linked))
+
     def test_budgets_fit_each_fragment_or_fail_closed(self):
-        expected = {"en": (1452, 448)}
+        expected = {"en": (1380, 376)}
         self.assertEqual(len(self.report["observation_windows"]), 30)
         for option, margins in expected.items():
             plan = self.report["estimates"][option]
@@ -145,7 +171,8 @@ class SpaceStudy(unittest.TestCase):
             for phase in ("first", "hybrid"):
                 group = plan[phase]
                 self.assertTrue(group["arithmetic_fit"])
-                self.assertEqual(min(row["slack"] for row in group["sections"].values()), 32)
+                self.assertEqual(min(row["slack"] for row in group["sections"].values()),
+                                 32 if phase == "first" else 16)
                 self.assertFalse(group["qualified"])
                 self.assertEqual(group["bytes"] + group["slack"], 7232)
                 for key, row in group["sections"].items():
@@ -164,8 +191,8 @@ class SpaceStudy(unittest.TestCase):
         first = plan["first"]["sections"]
         hybrid = plan["hybrid"]["sections"]
         keys = ("1", "2", "3", "4", "5", "6", "8")
-        for sections, used in ((first, (1016, 796, 1052, 240, 848, 0, 1828)),
-                               (hybrid, (1300, 796, 1252, 240, 1160, 208, 1828))):
+        for sections, used in ((first, (1016, 796, 1052, 240, 920, 0, 1828)),
+                               (hybrid, (1300, 796, 1252, 240, 1232, 208, 1828))):
             self.assertEqual(set(sections), set(keys))
             self.assertEqual(tuple(sections[k]["bytes"] for k in keys), used)
             self.assertEqual(sections["8"]["items"], ["controller"])
@@ -216,7 +243,7 @@ class SpaceStudy(unittest.TestCase):
             groups["3"][item] = groups["5"].pop(item)
         groups["8"]["parser"] = groups["3"].pop("parser")
         previous = link_layout.assemble(bounds, groups)
-        self.assertEqual(sum(len(data) for _, data in previous.values()), 6784)
+        self.assertEqual(sum(len(data) for _, data in previous.values()), 6856)
         with self.assertRaisesRegex(ValueError, "Section 8 exceeds its interior by 400 bytes"):
             link_layout.measure(bounds, previous)
 

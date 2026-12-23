@@ -276,11 +276,11 @@
       </div>
       <div class="dist"><span id="distance"></span> <span id="status"></span></div>
       <div class="scale" id="scale" hidden>
-        <span class="unit">m</span><div id="zone" hidden></div><div id="mark"></div>
+        <span class="unit" id="scaleUnit"></span><div id="zone" hidden></div><div id="mark"></div>
       </div>
       <div class="afbox" id="target"></div>
       <div class="strip" id="strip" hidden>
-        <b id="stripSource" hidden>TEST</b><span>m</span><span class="arrow">◀</span><span class="arrow">▶</span>
+        <b id="stripSource" hidden>TEST</b><span id="stripUnit"></span><span class="arrow">◀</span><span class="arrow">▶</span>
       </div>
       <div class="bottom"><span>1/500</span><b id="aperture"></b><span><span id="ev"></span> EV</span></div>
       <div class="shot" id="shot" hidden></div>
@@ -470,7 +470,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.</pre>
 // Adapted from section 5 of the owner's 2026-12-22 interface experiments.
 // Source HTML SHA-256 2fb49c827c31d23320afb449c6054a9aacef615c163cd2489ff8113f324c39d5
 // Only this mockup supplies successful results. No optical data is available.
-const distances = [0.3, 0.5, 1, 2, 3, 5, Infinity];
+const cameraLabels={"mm":[300,500,1000,2000,3000,5000,null],"status":["0.3 m","0.5 m","1.0 m","2.0 m","3.0 m","5.0 m","INF"],"strip":["0.3","0.5","1","2","3","5","INF"],"unit":"m"};
+const distances = cameraLabels.mm.map(mm => mm === null ? Infinity : mm / 1000);
 // Illustrative availability only. No minimum focus distance has been measured.
 const apertures17 = [1.8, 2, 2.8, 4, 5.6, 8, 11, 16, 22];
 const syntheticMinimum = 1;
@@ -495,9 +496,10 @@ const lenses = {
   14: { presets: new Set(), apertures: [2.5, 2.8, 4, 5.6, 8, 11, 16, 22] }
 };
 const byId = id => document.getElementById(id);
-const label = value => value === Infinity ? "∞" : String(value);
-const metres = value => value === Infinity ? "∞" : value + " m";
-const limit = value => value === Infinity ? "∞" : metres(value.toFixed(value >= 10 ? 0 : 1));
+byId("stripUnit").textContent = byId("scaleUnit").textContent = cameraLabels.unit;
+const label = value => cameraLabels.strip[distances.indexOf(value)];
+const metres = value => cameraLabels.status[distances.indexOf(value)];
+const limit = value => value === Infinity ? metres(value) : value.toFixed(value >= 10 ? 0 : 1) + " m";
 const clampIndex = (index, list) => Math.max(0, Math.min(index, list.length - 1));
 
 let state = "Off";

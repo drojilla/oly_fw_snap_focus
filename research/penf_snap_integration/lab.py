@@ -9,6 +9,7 @@ from controls import MF_SWITCH
 from evidence import verify_stock
 from preview import render
 from protocol import Op
+from snap_focus_ui import distance_label
 from workflow import drained_off, PROFILES, acknowledge, edge, fixture, query, record
 
 KEYS = dict(fn1="CUSTOM_KEY", fn2="CUSTOM2_KEY", ok="OK_KEY", menu="MENU_KEY",
@@ -94,12 +95,12 @@ class Lab:
         else:
             raise ValueError("Unknown command. Type help for available inputs.")
         if body.picker:
-            prefix += f" · {body.picker.kind} · {distance(body.picker.distance)}"
+            prefix += f" · {body.picker.kind} · {distance_label(body.picker.distance)}"
             if body.picker.distance not in body.profiles:
                 prefix += " (grey)"
         if body.draft:
             d = body.draft
-            values = ("Snap on" if d.enabled else "Snap off", distance(d.distance),
+            values = ("Snap on" if d.enabled else "Snap off", distance_label(d.distance),
                       "Fn keys assigned" if d.assigned else "Fn keys unassigned")
             prefix += " · Editing " + values[d.row]
         row = record(body, prefix)
@@ -110,13 +111,9 @@ class Lab:
         return {"Interactive session": self.frames}
 
 
-def distance(mm):
-    return "∞" if mm is None else f"{mm / 1000:g} m"
-
-
 def describe(row):
     return (f"{row['tick']:4d}  {row['event']:<24}  {row['mode']:<10}  "
-            f"{distance(row['mm']):>6}  {row['status']}")
+            f"{distance_label(row['mm']):>6}  {row['status']}")
 
 
 def main():

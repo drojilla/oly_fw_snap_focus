@@ -24,9 +24,9 @@
           "slack": 32
         },
         "5": {
-          "bytes": 848,
-          "sha256": "834b1972c50675474f9eddbbd7bf7bcf43bdb18196c987e5dae3513fd24d627f",
-          "slack": 400
+          "bytes": 920,
+          "sha256": "ca4e66cf49190b8ee8b18cbf299b69e356a34bd0b0e640f9e9e85e421f5608ac",
+          "slack": 328
         },
         "6": {
           "bytes": 0,
@@ -64,9 +64,9 @@
           "slack": 32
         },
         "5": {
-          "bytes": 1160,
-          "sha256": "38c5478ef88bfaab0357569ff213420445ddcc8142b0d2b8e7eeb0e4d413c9e6",
-          "slack": 88
+          "bytes": 1232,
+          "sha256": "d25dfac464577a4b3454bd2a3e6173cc2e136c5f71267536b55b6ea8673305ba",
+          "slack": 16
         },
         "6": {
           "bytes": 208,
@@ -84,8 +84,8 @@
   },
   "physical_tests": 0,
   "qualified": false,
-  "source_sha256": "1b8b49df3827150698115d17adc5dd2cf5e75e02fa3a36de709d515ae923904f",
-  "study_sha256": "ba5f0b378c25b9a5a809316b0d3c721747102640f3f57fa159589c2020ce40d4",
+  "source_sha256": "7276b6f954619aec9c837fb8b044413bd63ca85ae9f9447838bf03e6a95c68c3",
+  "study_sha256": "75f917b962594710688e706bfdee4345c69257abcef8ffe7b4ae84b9bee9b716",
   "table": {
     "code_bytes": 1712,
     "ro_bytes": 88,

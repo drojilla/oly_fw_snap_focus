@@ -1,8 +1,8 @@
 # Snap code space on stock PEN-F 3101
 
-**The small BIN layout leaves 1,452 bytes across seven candidate
+**The small BIN layout leaves 1,380 bytes across seven candidate
 interiors. The owner selected SD option A on 2026-12-23.** It leaves
-448 bytes overall and at least 32 in every nonempty section. Both
+376 bytes overall and just 16 in section 5. Both
 large estimates exceed total supply.
 
 **Zero bytes are qualified for use.** The isolated controller handles
@@ -13,7 +13,7 @@ No placement, loader or camera trial is authorised.
 This study covers [variant A](../variants/README.md) only, Olympus PEN-F
 E122 stock 3.1 build 3101 without the HSL extension. The original study
 used revision `96d102dc3ad1f031f4fafb31e005f5f7c33f5db5`. The current
-replay pins the [round forty-nine integration report](../ROUND-49.md).
+replay pins the [round fifty integration report](../ROUND-50.md).
 The [evidence](evidence.json)
 separates static measurements, bounded execution on GNU MN10300 and
 planning estimates. No Snap bytes were placed in a firmware image.
@@ -23,7 +23,7 @@ No BIN, device access, physical test or change to stock or HSL was involved. All
 
 [The current ABI](../CONTROLLER.md) has an 80-byte input event and a
 108-byte mutable state. The original function rebuilt in memory matches
-`offline.controller` in [the integration record](../integration-r49.json).
+`offline.controller` in [the integration record](../integration-r50.json).
 Each experiment uses the same event and state layout. The [builder](compact.py)
 replays the original dispatch, request and feedback on a fresh emitter.
 The unchanged encoding and exit path must first reproduce the original
@@ -261,15 +261,35 @@ of them. Both separators occupy one UTF-16 code unit. The 34-byte SD
 estimate still covers the strings and offsets only.
 A working glyph, space on the panel, a live font generation and
 one-second legibility still require physical checks. No extra font
-bytes are budgeted. INF is used for the camera estimate. The desktop
-preview can use the infinity symbol.
+bytes are budgeted.
+
+The [round 50 audit](../ROUND-50.md#distance-labels) found **no U+221E
+in any of the 34 indexes**, including English mode 1. The model
+and both interactive views use **INF**. The [display formatter](../../penf_snap_focus/snap_focus_ui.py)
+supplies the exact labels for the audit, estimates and detached links.
+The [evidence](evidence.json) records the missing modes, the required
+code points and the ordered distance fragments. Every required point
+occurs in every candidate index. This checks index entries only.
+
+| Camera text | Terminated UTF-16LE bytes |
+| --- | ---: |
+| Status distances `0.3 m`, `0.5 m`, `1.0 m`, `2.0 m`, `3.0 m`, `5.0 m` | 72 |
+| Strip values `0.3`, `0.5`, `1`, `2`, `3`, `5` and unit `m` | 36 |
+| Shared `INF` | 8 |
+| Total | 116 |
+
+The estimate stores each distinct distance once in preset order,
+followed by the remaining strip fragments. The display adapter joins
+the heading and distance with U+0020. Assume sequential access to the
+terminated strings and a space supplied by the adapter. No separate
+distance offset table or run-time numeric formatter is priced.
 
 ### Other read-only data, writable state and stack
 
 | Item | Bytes | Basis |
 | --- | ---: | --- |
 | 17 mm immutable profile | 60 RO | [12-byte header, 16-byte identity, seven u16 pulse/tolerance pairs and 4-byte CRC](../../penf_snap_focus/calibration_loading/README.md). No calibration values supplied. |
-| Distance fragments | 44 RO | Eight terminated wide fragments for 0.3, 0.5, 1, 2, 3, 5, INF and m |
+| Distance fragments | 116 RO | Fourteen distinct status and strip strings, including the shared INF and the strip unit |
 | Lock inputs | 72 RO | 18 logical sources × 4 bytes for compact key descriptors |
 | Notice fallback icons | 64 RO | Two proposed 16×16 one-bit shapes, subject to comprehension tests |
 | Controller and one event | 188 RAM | 108 + 80 measured. Event is read-only to the controller but assembled in private RAM. |
@@ -316,18 +336,19 @@ are raw, before alignment. The site windows are separate.
 
 | Design | Small raw | Aligned use | Aligned margin | Large raw | Large margin |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| BIN | 5,766 | 5,780 | +1,452 | 9,217 | −1,985 |
-| BIN and SD | 6,766 | 6,784 | +448 | 11,617 | −4,385 |
+| BIN | 5,838 | 5,852 | +1,380 | 9,289 | −2,057 |
+| BIN and SD | 6,838 | 6,856 | +376 | 11,689 | −4,457 |
 
 **What the shortfall means for v1.** The [round forty-four figure](../PLAN.md#round-forty-four-digest-changes)
 of **4,367 bytes** was the difference between the large BIN plus SD
 scenario (11,599 raw bytes) and all seven candidate interiors (7,232).
 It assumes the higher costs for the 30 observation sites, adapters,
-SD reader, parser and worker. The current inline controller adds 18 raw bytes relative to round 44,
-so that scenario now exceeds supply by 4,385 bytes before alignment.
+SD reader, parser and worker. Relative to round 44, the current inline
+controller adds 18 raw bytes and the status distances add 72.
+That scenario now exceeds supply by 4,457 bytes before alignment.
 It would rule out that implementation at those sizes, even with perfect
 packing. The first 17 mm BIN-only design excludes the SD components.
-Its own large estimate also fails, by 1,985 bytes. The two small
+Its own large estimate also fails, by 2,057 bytes. The two small
 layouts still fit arithmetically, so neither large estimate blocks
 the v1 design study. Real adapter sizes, section ownership and the
 other [open checks](#open-checks) still block placement.
@@ -351,20 +372,21 @@ Unused interiors contribute no occupied bytes.
 | 2 | 848 | Local observers, input, guards, identity | None | 796 / 52 | 796 / 52 | 796 / 52 |
 | 3 | 1,296 | Locks, notice, descriptors, icons, messages and offsets | Replace 260 bytes of messages and offsets with 460 for parser | 1,052 / 244 | 1,052 / 244 | 1,252 / 44 |
 | 4 | 272 | Local observers | None | 240 / 32 | 240 / 32 | 240 / 32 |
-| 5 | 1,248 | Local observers, display, heading, errors and distances | Add path, TEST labels, messages and offsets | 848 / 400 | 932 / 316 | 1,160 / 88 |
+| 5 | 1,248 | Local observers, display, heading, errors and distances | Add path, TEST labels, messages and offsets | 920 / 328 | 932 / 316 | 1,232 / 16 |
 | 6 | 288 | Empty | Add worker and policy | 0 / 288 | 208 / 80 | 208 / 80 |
 | 7 | 0 | Empty load | None | 0 / 0 | 0 / 0 | 0 / 0 |
 | 8 | 1,888 | One inline controller | None | 1,828 / 60 | 2,268 / −380 | 1,828 / 60 |
-| Total | 7,232 | | | 5,780 / 1,452 | 6,796 / 436 | 6,784 / 448 |
+| Total | 7,232 | | | 5,852 / 1,380 | 6,796 / 436 | 6,856 / 376 |
 
 The [round thirty-six](../PLAN.md#round-thirty-six-digest-changes)
 figure of 456 bytes used a 1,786-byte controller, aligned to 1,788.
 The current controller takes 1,825 bytes, aligned to 1,828. Under the owner's
-CRC-only v1 decision, removing the 32-byte key reservation raises the
-section 5 margin from 56 to 88 bytes. The 64-byte trailer was on the
+CRC-only v1 decision, removing the 32-byte key reservation raised the
+SD section 5 margin from 56 to 88 bytes. Counting the complete distance
+labels reduces it to 16. The 64-byte trailer was on the
 card and never occupied code space. The maximum file shrinks from
-256 to 192 bytes within the same 512-byte scratch sector. The smallest
-section margin remains 32 bytes in section 4. The [negative control](test_evidence.py) restores the former
+256 to 192 bytes within the same 512-byte scratch sector. BIN still
+has its smallest margin in section 4 at 32 bytes. The [negative control](test_evidence.py) restores the former
 SD groups in memory and rejects the resulting 400-byte overflow in section 8.
 
 ### Detached links on GNU MN10300
@@ -381,9 +403,9 @@ It never loads stock code into these calls.
 The measured fixtures contain actual controller bytes, terminated
 UTF-16LE literals and 16-bit byte offsets relative to their string pools.
 The other items are zero-filled size reservations. This includes the
-460-byte parser, the reader and all stock adapters. BIN has 2,223 bytes
+460-byte parser, the reader and all stock adapters. BIN has 2,295 bytes
 of code and literals, 3,543 reserved bytes and 14 alignment bytes.
-SD has 2,257, 4,509 and 18 respectively. The [calibration loading
+SD has 2,329, 4,509 and 18 respectively. The [calibration loading
 study](../../penf_snap_focus/calibration_loading/README.md#space-estimate)
 uses the uncompressed controller and a separate cost model.
 
@@ -502,8 +524,9 @@ python3 -B -S research/penf_snap_integration/code_space/binutils_check.py --buil
 On `f3e8fdd` Claude recorded exit 0 for first, hybrid and detached
 table. Hybrid margins were 92/52/44/32/88/80/80 bytes in sections
 1/2/3/4/5/6/8. The [round forty-five check](../PLAN.md#round-forty-five-digest-changes)
-also exited 0 for all three links. The [round 47 check](../ROUND-47.md) leaves 60 bytes
-in section 8 after alignment. This compares ELF sections and
+also exited 0 for all three links. The [round 50 check](../ROUND-50.md#section-margins)
+matched all three links with hybrid margins of 92/52/44/32/16/80/60
+bytes in the same section order. This compares ELF sections and
 the caller against synthetic inputs. It does not qualify stock placement.
 
 | Input | SHA-256 |
@@ -511,7 +534,7 @@ the caller against synthetic inputs. It does not qualify stock placement.
 | GNU as-new | `cca47f2f685bec52fae993756a6d07c3c63355aa7f177994428e2dd150f3c576` |
 | GNU ld-new | `d700295eaa21165083ff55b5267171ef8252b797aedc24d93913ba56106315cc` |
 | GNU objcopy | `bd90984ff6202b7c89bc3cb8b839c7020e67b9f18fcacf5f604219a0717fd544` |
-| Integration report | `48946bac5f4bedfc671c2b5ae2d550e1d2112b5e1b3e5db10360606048dbd87d` |
+| Integration report | `224351628dc117040072749f717d0c18e6fc184062d1d712aef147a255ccfee9` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

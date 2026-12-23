@@ -67,8 +67,12 @@ control from the [stock ISO/WB direct overlay](../../../research/penf_snap_focus
 Show the unit **once on the left**, with no OFF entry.
 
 ```text
-m   0.3   0.5   1   2   3   5   ∞
+m   0.3   0.5   1   2   3   5   INF
 ```
+
+The [font audit](../../../research/penf_snap_integration/ROUND-50.md#distance-labels)
+found no infinity symbol in any of the 34 candidate indexes. Both displays
+use **INF**. Finite status labels include a decimal and unit, as in **2.0 m**.
 
 Each accepted step applies immediately and clears the old confirmation.
 OK adds no commit. MENU closes without undoing a turn. In the
@@ -306,4 +310,4 @@ see **Focusing**. Other ordinary notices still take a separate dismissal.
 ![Earlier button layout](assets/snap-buttons.svg)
 ![Superseded custom Snap submenu](assets/snap-menu.svg)
 ![Earlier EVF concept](assets/snap-evf.svg)
-![Original concept with the historical scale](assets/snap-ui-concept.svg)
+![Original desktop concept with the historical scale and retired infinity symbol](assets/snap-ui-concept.svg)

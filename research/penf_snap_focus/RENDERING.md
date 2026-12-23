@@ -329,7 +329,7 @@ and check viewer 13 separately before assuming coverage.
 | Ready | Show the distance and explicit confirmation only while the current session and request qualify. |
 | Unavailable | Keep or restore the previous focus mode and show the notice even when Snap is inactive. Dismissal leaves Snap off. |
 
-Show the **requested** distance, for example `SNAP 2.0 m` or `SNAP ∞`.
+Show the **requested** distance, for example `SNAP 2.0 m` or `SNAP INF`.
 Keep the existing distinct timeout, transfer and tolerance errors. A matching
 value, a focus icon, a timer, or a successful paint cannot authorize Ready.
 Require a successful A3 acknowledgement, an independent subsequent stop,

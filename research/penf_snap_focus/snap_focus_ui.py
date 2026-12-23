@@ -6,6 +6,10 @@ from snap_focus_calibration import PRESETS_MM
 
 DEFAULT_DISTANCE_MM = 2000
 PREFERENCE_VERSION = 1
+HEADING = "SNAP"
+TEST_MARK = "TEST"
+SD_HEADING = f"{HEADING} {TEST_MARK}"
+DISTANCE_UNIT = "m"
 
 
 @dataclass(frozen=True)
@@ -18,6 +22,19 @@ class SnapDisplay:
 
 def _supported_distance(distance_mm):
     return distance_mm is None or (type(distance_mm) is int and distance_mm in PRESETS_MM)
+
+
+def distance_label(distance_mm, *, strip=False):
+    """The strip has one shared unit. The status line includes its own unit."""
+    if not _supported_distance(distance_mm):
+        raise ValueError("Unknown Snap Focus preset")
+    if distance_mm is None:
+        return "INF"
+    metres = f"{distance_mm / 1000:.1f}"
+    return metres.removesuffix(".0") if strip else f"{metres} {DISTANCE_UNIT}"
+
+
+STRIP_LABELS = tuple(distance_label(mm, strip=True) for mm in PRESETS_MM)
 
 
 def encode_preference(distance_mm):
@@ -53,10 +70,8 @@ def display_snap(distance_mm, controller_state, *, notice=None, source=None):
     """Project a controller state to the shared LCD and EVF indicator."""
     if controller_state == "off":
         return None
-    if not _supported_distance(distance_mm):
-        raise ValueError("Unknown Snap Focus preset")
-    distance = "∞" if distance_mm is None else f"{distance_mm / 1000:.1f} m"
+    distance = distance_label(distance_mm)
     status = _STATUS_LABELS.get(controller_state, "Unavailable")
-    tag = "SNAP TEST" if source == "SD" else "SNAP"
+    tag = SD_HEADING if source == "SD" else HEADING
     return SnapDisplay(f"{tag} {distance}", status, controller_state == "ready",
                        notice if controller_state in ("pending", "ready") else None)

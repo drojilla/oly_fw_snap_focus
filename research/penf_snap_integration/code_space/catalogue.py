@@ -3,15 +3,18 @@
 import json
 
 from afl_assignments import languages
-from snap_focus_ui import _STATUS_LABELS
+from snap_focus_calibration import PRESETS_MM
+from snap_focus_ui import (DISTANCE_UNIT, HEADING, SD_HEADING, STRIP_LABELS, TEST_MARK,
+                           _STATUS_LABELS, distance_label)
 from verify import HERE, compare
 
-HEADING = "SNAP"
-DISTANCES = ("0.3", "0.5", "1", "2", "3", "5", "INF", "m")
+# Store each exact terminated fragment once. Both views use the same INF.
+STATUS_DISTANCES = tuple(distance_label(mm) for mm in PRESETS_MM)
+DISTANCES = tuple(dict.fromkeys((*STATUS_DISTANCES, *STRIP_LABELS, DISTANCE_UNIT)))
 MESSAGES = (*languages.NOTICES["enu"].values(), *(_STATUS_LABELS[key] for key in
             ("pending", "ready", "unavailable", "unsupported", "touch_shutter", "focus_bracketing")))
 ERRORS = tuple(_STATUS_LABELS[key] for key in ("transfer_error", "timeout", "out_of_tolerance"))
-SD = ("SNAP TEST", "TEST")
+SD = (SD_HEADING, TEST_MARK)
 
 
 def wide(strings):
@@ -27,21 +30,31 @@ def glyphs():
     stock = languages.inventory()
     saved = json.loads((HERE / "afl_assignments/evidence.json").read_bytes())["languages"]
     compare(stock, saved, "language and font inventory")
+    required = set(map(ord, "".join((HEADING, *DISTANCES, *MESSAGES, *ERRORS))))
+    sd_required = set(map(ord, "".join(SD)))
     missing = {}
     sd_missing = {}
     modes = []
+    infinity_missing = []
     for row in stock["rows"]:
         mode = row["mode"]
         if languages.notice_language(mode, row["tag"]) != "enu":
             raise ValueError("Unexpected language mapping")
         _, _, index = languages.glyph_index(languages.bank(row["font_bank"]), row["font_id"])
-        for strings, gaps in (((HEADING, *DISTANCES, *MESSAGES, *ERRORS), missing), (SD, sd_missing)):
-            absent = set(map(ord, "".join(strings))) - index
+        compare(0x221E in index, row["infinity"], f"U+221E in mode {mode}")
+        if not row["infinity"]:
+            infinity_missing.append(mode)
+        for points, gaps in ((required, missing), (sd_required, sd_missing)):
+            absent = points - index
             if absent:
                 gaps[str(mode)] = sorted(absent)
         modes.append(mode)
     if missing:
         raise ValueError(f"Uncovered English code points in candidate font indexes {missing}")
+    if sd_missing:
+        raise ValueError(f"Uncovered SD code points in candidate font indexes {sd_missing}")
     return dict(selected={"enu": len(modes)}, notice_modes={"enu": modes},
                 notice_bytes={"enu": wide(languages.NOTICES["enu"].values())},
+                distance_fragments=list(DISTANCES), infinity_missing_modes=infinity_missing,
+                required=sorted(required), sd_required=sorted(sd_required),
                 missing=missing, sd_missing=sd_missing, font_banks=len(modes), new_font_bytes=0)

@@ -52,7 +52,9 @@ for (const name of names) {
 find('run').click();
 assert(!saved && !find('manual').hidden && find('replay').hidden);
 assert.deepEqual(millimeters, [300, 500, 1000, 2000, 3000, 5000, null]);
-assert.deepEqual(buttons.map(b => b.textContent), ['0.3 m','0.5 m','1.0 m','2.0 m','3.0 m','5.0 m','∞']);
+assert.deepEqual(buttons.map(b => b.textContent), ['0.3 m','0.5 m','1.0 m','2.0 m','3.0 m','5.0 m','INF']);
+assert.deepEqual(pickerValues.map(b => b.textContent), ['0.3','0.5','1','2','3','5','INF']);
+assert.deepEqual(find('ticks').children.map(t => t.textContent), cameraLabels.strip);
 assert.equal(millimeters[distance], 2000);
 for (const mm of [3000, 5000, null, 300, 500, 1000, 2000]) {
   find('next').click();
@@ -114,7 +116,7 @@ find('toggle').click();
 assert.equal(out.textContent,'SNAP TEST 5.0 mFocusing');
 buttons[4].click();
 assert.equal(out.textContent,'SNAP TEST 5.0 mUnavailable');
-assert.match(find('condition').textContent,/No calibration at 3 m/);
+assert.match(find('condition').textContent,/No calibration at 3\.0 m/);
 function checkReplayIsolation(notice) {
   const manual = find('condition').textContent;
   assert.match(manual, notice);
@@ -127,7 +129,7 @@ function checkReplayIsolation(notice) {
   find('run').click();
   assert.equal(find('condition').textContent,manual);
 }
-checkReplayIsolation(/No calibration at 3 m/);
+checkReplayIsolation(/No calibration at 3\.0 m/);
 lens.value='Attached';
 lens.onchange();
 assert.equal(state.value,'Off');

@@ -285,10 +285,7 @@ Keep the historical round 23 counts with that round.
 - [x] Compare [lock service results and held keys](research/penf_snap_integration/ROUND-49.md) across photo, video and pending mode changes offline.
 
 <!-- research/penf_snap_integration/PLAN.md -->
-The [full report](integration-r49.json)
-cmp "$out/local-verification.json" research/penf_snap_integration/integration-r49.json
-
 ## Round forty-nine digest changes
 
-The [round 49 comparison](ROUND-49.md) checks 1,536 service pairs and 16 reassignment cases. The button and lock generators inject 488,048 faults and check 574,880 subsequent releases per host. The [integration record](integration-r49.json) changes four source hashes only.
+The [round 49 comparison](ROUND-49.md) checks 1,536 service pairs and 16 reassignment cases. The button and lock generators inject 488,048 faults and check 574,880 subsequent releases per host. The round 49 record changes four source hashes only. Use `verify.BASELINE` for the [current comparison](#reproduce-the-current-report).
 ```

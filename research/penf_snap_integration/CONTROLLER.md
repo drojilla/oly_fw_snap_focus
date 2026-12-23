@@ -12,7 +12,7 @@ order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
 The output is 2,526 bytes regardless of the event. The
-[manifest](integration-r49.json) pins its SHA-256. No cross-assembler
+[manifest](integration-r50.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
@@ -952,8 +952,8 @@ The [host generators](ROUND-49.md#lock-comparisons) inject
 lock histories. They compare both adapters against two independent
 oracles after each step, including 574,880 releases after withdrawal.
 The lock walks cover photo, video, a pending mode change and a return
-to photo with a key held. A separate matrix varies the handler and the
-results on down and up independently.
+to photo with a key held. A [separate matrix](ROUND-50.md#photo-presses) varies the handler,
+the results on down and up independently and the mode at release.
 Opening setup, switching assignments, focus reconciliation and sleep
 have additional targeted tests. No physical input ordering, timing,
 movement or exposure behavior is established.

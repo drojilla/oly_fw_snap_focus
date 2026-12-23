@@ -1,4 +1,4 @@
-"""Generate or verify the embedded synthetic SF-011 session replay."""
+"""Generate or verify camera labels in both pages and the SF-011 replay."""
 import argparse
 import hashlib
 import json
@@ -23,6 +23,7 @@ sys.path.insert(0, str(engine))
 from snap_focus_controller import SafetySnapshot
 from snap_focus_calibration import Calibration, LensProfile, PRESETS_MM
 from snap_focus_session import FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE, SnapFocusSession
+from snap_focus_ui import DISTANCE_UNIT, STRIP_LABELS, distance_label
 
 
 FIXTURE = (LensProfile("fixture", tuple(Calibration("fixture", mm, 100, 0) for mm in PRESETS_MM)),)
@@ -269,16 +270,27 @@ scenarios["SD profile and shooting settings"] = frames
 if sources != hashes():
     raise SystemExit("Engine sources changed during replay")
 
-page = Path(__file__).with_name("index.html")
-html = page.read_text()
-prefix = "const replayData="
-before, marker, tail = html.partition(prefix)
-if not marker or prefix in tail:
-    raise SystemExit("Expected one embedded replay")
-old, rest = tail.split("\n", 1)
-data = json.dumps(dict(sources=sources, scenarios=scenarios), separators=(",", ":")) + ";"
-if args.update:
-    page.write_text(before + marker + data + "\n" + rest)
-elif data != old:
-    raise SystemExit("Source hashes or replay changed. Review before updating.")
+
+def embed(html, name, data):
+    prefix = f"const {name}="
+    before, marker, tail = html.partition(prefix)
+    if not marker or prefix in tail:
+        raise SystemExit(f"Expected one embedded {name}")
+    _, rest = tail.split("\n", 1)
+    payload = json.dumps(data, separators=(",", ":"), allow_nan=False).replace("<", r"\u003c")
+    return before + marker + payload + ";\n" + rest
+
+
+labels = dict(mm=PRESETS_MM, status=[distance_label(mm) for mm in PRESETS_MM],
+              strip=STRIP_LABELS, unit=DISTANCE_UNIT)
+for name in ("index.html", "snap-flow.html"):
+    page = Path(__file__).with_name(name)
+    old = page.read_text()
+    html = embed(old, "cameraLabels", labels)
+    if name == "index.html":
+        html = embed(html, "replayData", dict(sources=sources, scenarios=scenarios))
+    if args.update:
+        page.write_text(html)
+    elif html != old:
+        raise SystemExit(f"Camera labels, sources or replay changed in {name}. Review before updating.")
 print(sum(map(len, scenarios.values())), "synthetic session frames verified")

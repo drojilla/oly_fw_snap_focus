@@ -31,7 +31,7 @@ class ChartTests(unittest.TestCase):
             key = "inf" if mm is None else str(mm)
             page = self.pages[f"focus-{key}.svg"]
             labels = [t.text for t in page.iter(SVG + "text")]
-            self.assertIn("SNAP ∞" if mm is None else f"SNAP {mm / 1000:.1f} m", labels)
+            self.assertIn("SNAP INF" if mm is None else f"SNAP {mm / 1000:.1f} m", labels)
             self.assertIn("Infinity" if mm is None else f"{mm} mm", labels)
             self.assertEqual(len(page.findall(f".//*[@id='siemens-star']/{SVG}path")), 72)
             edges = page.findall(f".//*[@id='slanted-edges']/{SVG}rect")

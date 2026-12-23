@@ -153,13 +153,19 @@ class LockSequences(unittest.TestCase):
 
     def check_service_results(self):
         for initial, base in fixtures(False):
-            for key, route, context, down, up in product(
+            for key, route, context, down, up, release_mode in product(
                     (KEY, FIXED, 0x34, 0x5C), BINDINGS, ("ordinary", "alternate", "target"),
-                    (0, 1), (0, 1)):
-                with self.subTest(initial=initial, key=key, route=route, context=context, down=down, up=up):
+                    (0, 1), (0, 1), ("photo", *AWAY)):
+                with self.subTest(initial=initial, key=key, route=route, context=context,
+                                  down=down, up=up, release_mode=release_mode):
                     pair = deepcopy(base)
                     model = Oracle(initial, False, 2 if initial == "off" else 4)
                     press = self.deliver(pair, model, key, route, 10, 10, "down", result=down, context=context)
+                    if release_mode != "photo":
+                        enter(pair, release_mode)
+                        model.enter(release_mode)
+                        self.check_state(pair, model)
+                        self.assertTrue(model.routes[key].photo)
                     release = self.deliver(pair, model, key, route, 11, 10, "up", result=up, context=context)
                     if initial == "off" and route == "afl" and not down and up:
                         self.assertEqual(press, Decision(False, ("AFL1",), withdraw=True))

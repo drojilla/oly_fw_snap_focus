@@ -471,7 +471,7 @@ private validated state, allocations and stack. The controller's 108-byte
 state and 80-byte event are separate. These estimates are neither hard
 bounds nor proof that RAM is available. With the compact controller,
 [SD option A](../../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step)
-leaves 448 bytes overall and at least 32 per occupied section in the
+leaves 376 bytes overall and at least 16 per occupied section in the
 small estimate. No space is qualified. Check joint residency,
 relocations, DMA, aliases, load order and competing HSL use under
 [the placement policy](../../../docs/safety/CODE_SPACE.md) before considering

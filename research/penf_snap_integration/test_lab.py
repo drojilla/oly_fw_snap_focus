@@ -86,10 +86,11 @@ class Console(unittest.TestCase):
 
     def test_infinity_description(self):
         lab = Lab()
+        self.assertIn("2.0 m", describe(lab.frames[0]))
         for _ in range(3):
             row = lab.step("fn2")
         self.assertIsNone(row["mm"])
-        self.assertIn("∞", describe(row))
+        self.assertIn("INF", describe(row))
 
     def test_lens_swap_closes_strip_and_greys_menu(self):
         lab = Lab()
@@ -133,11 +134,27 @@ const setTimeout = fn => pending = fn;
 const clearTimeout = fn => {if (pending === fn) pending = null};
 """
         checks = """
+assert.deepEqual(choices.map(c => c.textContent), ['0.3','0.5','1','2','3','5','INF']);
+assert.deepEqual(menuEntries.map(c => c.textContent), cameraLabels.strip);
+assert.equal(byId('stripUnit').textContent, 'm');
+for (const [value, heading] of [['17', 'SNAP'], ['17sd', 'SNAP TEST']]) {
+  byId('lens').onchange({target:{value}});
+  for (const [i, expected] of ['0.3 m','0.5 m','1.0 m','2.0 m','3.0 m','5.0 m','INF'].entries()) {
+    menuEntries[i].click();
+    byId('fn1').click();
+    byId('fn2').click();
+    assert.equal(byId('snap').textContent, heading);
+    assert.equal(byId('distance').textContent, expected);
+    assert.equal(choices[i].attributes['aria-current'], true);
+    byId('fn1').click();
+  }
+}
+byId('lens').onchange({target:{value:'partial'}});
 menuEntries[5].click();
 byId('fn1').click();
 assert.deepEqual([state, selected], ['Focusing', 5]);
 menuEntries[4].click();
-assert.equal(byId('range').textContent, 'Unavailable · No calibration at 3 m');
+assert.equal(byId('range').textContent, 'Unavailable · No calibration at 3.0 m');
 byId('lens').onchange({target:{value:'17'}});
 assert.deepEqual([state, selected, notice, pending], ['Off', 5, '', null]);
 assert(byId('snap').hidden && byId('zone').hidden);
@@ -323,7 +340,7 @@ for (const [id,warning] of [['touch','Turn off touch shutter'],['bracket','Turn 
   assert.deepEqual([state, notice, selected, pending], ['Off', '', 3, null]);
   assert.equal(byId('fn1Action').textContent,'Snap on/off');
   byId('fn1').click();
-  assert.equal(byId('range').textContent,'Unavailable · No calibration at 3 m');
+  assert.equal(byId('range').textContent,'Unavailable · No calibration at 3.0 m');
   byId('lens').onchange({target:{value:'14'}});
   byId(id).checked=true;
   byId(id).onchange();

@@ -19,7 +19,7 @@ are proposed. The mockup assumes the two assignments.
 
 - Press **Fn1** to turn Snap on or off. With Snap on, press **Fn2** to
   open the [ISO/WB-style strip](../penf_snap_focus/menu_trace/FN-ENTRY.md#one-strip-with-seven-values).
-  It shows **m 0.3 0.5 1 2 3 5 ∞**. The strip has no OFF entry.
+  It shows **m 0.3 0.5 1 2 3 5 INF**. The strip has no OFF entry.
 - Turn the rear dial or press an arrow. Each change applies immediately.
   The strip skips grey distances and stops at the last usable entry in
   either direction. A turn at the limit keeps the current focus check.

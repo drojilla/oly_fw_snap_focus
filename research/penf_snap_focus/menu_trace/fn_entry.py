@@ -8,6 +8,8 @@ from struct import pack, pack_into, unpack_from
 import overlay as ui
 import probe as p
 from probe import check, field, hits, ordered, ram, read, w, word
+from snap_focus_calibration import PRESETS_MM
+from snap_focus_ui import DEFAULT_DISTANCE_MM, DISTANCE_UNIT, STRIP_LABELS
 
 # Test addresses and tokens belong exclusively to the emulator.
 EVENT, MACHINE, SERVICE = 0x19010000, 0x19011000, 0x19012000
@@ -191,8 +193,8 @@ def open_pair(result, regions, saved, k):
 # Private test property. Ordinals have no meaning in any stock setting.
 STRIP, TABLE, VALUE = 0x7003, 0x19013000, 0x19013100
 WRITE, GET, COUNT, AT, ALLOWED = (TABLE+offset for offset in (512, 544, 576, 608, 640))
-DISTANCES = ("0.3", "0.5", "1", "2", "3", "5", "∞")
-INITIAL = DISTANCES.index("2")
+DISTANCES = STRIP_LABELS
+INITIAL = PRESETS_MM.index(DEFAULT_DISTANCE_MM)
 STRIP_ALLOCATIONS = ((p.CONTROLLER, 180), (p.PARENT, 188), (p.CHILD, 140),
                      (p.FLAGS, 2*len(DISTANCES)), (p.VALUES, 4*len(DISTANCES)))
 
@@ -600,7 +602,7 @@ def inventory():
 def estimate():
     # Alternative cost scenarios in bytes. No placement or overwrite implied.
     shared = dict(conversion=26*2, viewer62=8+len(DISTANCES)*16,
-                  english=len(strings(LABELS+HELP)), distances=len(strings(DISTANCES[:-1]+("INF", "m"))))
+                  english=len(strings(LABELS+HELP)), distances=len(strings((*DISTANCES, DISTANCE_UNIT))))
     marginal = dict(shared, presentation=6*12, maps=(34+33)*2*4,
                     dispatch=2*(12+12+24+12)+8, selector=12, group=24)
     copies = dict(shared, presentation=(36+35+35)*12, maps=(34*27+33*28)*4,

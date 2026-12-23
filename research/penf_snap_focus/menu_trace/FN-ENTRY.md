@@ -326,7 +326,7 @@ fixture. The context method +44 retains supplied data here.
 
 **V, GNU.** An isolated property double supplies +24 count 7, +28
 ordinals 0–6, +36 eligible, +8 current 3 and +0 private write.
-The order in metres is **0.3, 0.5, 1, 2, 3, 5, ∞**. Index 3 means
+The order in metres is **0.3, 0.5, 1, 2, 3, 5, INF**. Index 3 means
 2 m. No Off entry. No opening write.
 Seven sub-dial +1 events (`0x9031`) visit 4,5,6,0,1,2,3.
 Seven main +1 events (`0x9032`) visit 2,1,0,6,5,4,3.
@@ -379,8 +379,9 @@ branches for the new behaviors. Counts come from `estimate()`.
 | **Total** | **1,038** | **21,306** |
 
 Separate lists add 52. Two icons add 24 incremental or 240 copied
-before artwork. INF is a size proxy. U+221E was absent from the
-surveyed indexes. No credit for reusing existing distance strings.
+before artwork. The [camera model](../snap_focus_ui.py) uses INF because
+all 34 surveyed indexes lack U+221E. This incremental estimate counts
+the strip again, without assuming reuse of the UTF-16LE literals.
 No allowance for additional languages, new predicates, viewer
 registration, callbacks, code, alignment, reach or relocation work.
 The single constructor requested 180 + 188 + 140 + 14 + 28 = 550
@@ -388,10 +389,10 @@ RAM bytes before viewer, stack or private state.
 
 **I.** The [space study](../../penf_snap_integration/code_space/README.md#first-version-and-later-sd-step)
 has 7,232 candidate bytes. Map copies alone exceed that by 136.
-With English text, the smaller BIN estimate uses 5,760, leaving 1,472
-across seven fragments (largest 400). The optimistic increment of
-1,038 leaves 434 aggregate. The hybrid has 436 left in aggregate
-and falls short by 602 with the increment. SD option A leaves 80 bytes
+With English text, the smaller BIN estimate uses 5,852, leaving 1,380
+across seven fragments (largest 376). The optimistic increment of
+1,038 leaves 342 aggregate. The hybrid has 376 left in aggregate
+and falls short by 662 with the increment. SD option A leaves 60 bytes
 in section 8 and at most 92 in any one section before that increment.
 A private implementation handling eligibility
 and dispatch in code would remove 536 + 128 from that increment,

@@ -16,7 +16,7 @@ or tested on a camera.
    The mockup starts with both buttons assigned. The distance stays in
    [RAM until power-off](../../../research/penf_snap_focus/PERSISTENCE-AND-PRESETS.md).
 2. **Press Fn1** (key **1**). The camera would use MF. Look for SNAP in
-   the status row and **2 m · Focusing** at the top right. The left bar
+   the status row and **2.0 m** and **Focusing** at the top right. The left bar
    marks the target. Wait for **Ready** before relying on the indication.
 3. **Change aperture** with the front dial (**Q/W** or click an f-number).
    With Ready, the painted zone on the vertical bar widens or narrows
@@ -25,7 +25,7 @@ or tested on a camera.
    stays clear. This layout is required if [live aperture and display support](../../../research/penf_snap_focus/EXTERNAL-EVIDENCE.md#new-pen-f-leads-and-static-results)
    can be verified on both LCD and EVF.
 4. **Press Fn2** (**2**) while Snap is on. The proposed ISO/WB-style strip
-   reads **m 0.3 0.5 1 2 3 5 ∞**. Use the rear dial or arrows to move.
+   reads **m 0.3 0.5 1 2 3 5 INF**. Use the rear dial or arrows to move.
    Each accepted turn applies immediately. Ready and its zone disappear
    while the new distance is checked. From 2 m, turn left once to try
    **1 m**. Wait for Ready. See [grey presets](#grey-presets) before
@@ -138,7 +138,7 @@ The mockups illustrate the result without measuring a lens.
   Select **Synthetic test lens** to grey out **0.3, 0.5 and 3 m** in both
   the AF/MF row and the Fn2 strip. Press Fn1, then Fn2. Turn right
   once from 2 m to reach 5 m. Choose 3 m in AF/MF while **Focusing**
-  to see **No calibration at 3 m**. Switch to the 17 mm. The notice
+  to see **No calibration at 3.0 m**. Switch to the 17 mm. The notice
   clears, Snap stays **Off** and the last accepted distance is still
   5 m. If you keep the synthetic lens mounted, press Fn1 to dismiss,
   release it and press again to retry.

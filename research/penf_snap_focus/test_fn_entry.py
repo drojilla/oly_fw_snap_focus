@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 
 HERE = Path(__file__).resolve().parent
-DIGEST = "0c1030e1ba1fdf77128a24be09ef029e59e0154fbac0fe1a90a8a4aa3e8b4472"
+DIGEST = "b3826b079ebc04c1df4f67dc1a438f6d63ded2a4302b3ee8a25201611e5da03e"
 
 
 class FnEntry(unittest.TestCase):
@@ -90,7 +90,7 @@ class FnEntry(unittest.TestCase):
 
     def test_immediate_turn_and_rejection(self):
         strip = self.report["strip"]
-        self.assertEqual(strip["choices"], ["0.3", "0.5", "1", "2", "3", "5", "∞"])
+        self.assertEqual(strip["choices"], ["0.3", "0.5", "1", "2", "3", "5", "INF"])
         self.assertEqual((strip["initial"], strip["event"]), (3, "0xa308"))
         for dial, direction in (("0x9031", 1), ("0x9032", -1)):
             path = [(3+i*direction) % 7 for i in range(1, 8)]

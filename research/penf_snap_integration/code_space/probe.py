@@ -19,7 +19,7 @@ import compact
 import supply
 
 MANIFEST = "e5d33058884c8bb6e078fb1033256e1f7d8734a267496310f527ba401ccf91ae"
-BASELINE = "48946bac5f4bedfc671c2b5ae2d550e1d2112b5e1b3e5db10360606048dbd87d"
+BASELINE = "224351628dc117040072749f717d0c18e6fc184062d1d712aef147a255ccfee9"
 
 
 def measurements():
@@ -75,11 +75,13 @@ def site_windows(main, rows):
 def sources():
     files = [HERE / name for name in ("probe.py", "compact.py", "budget.py", "catalogue.py", "supply.py")]
     files += [LAB / name for name in ("variants/audit.py", "afl_assignments/languages.py",
+                                      "afl_assignments/evidence.json",
                                       "native_controller.py", "mn103.py", "protocol.py", "traces.py")]
     files += [ROOT / "tools" / f"penf_{name}.py" for name in (
         "emulator", "probe", "boot_emulator", "diagnostic_lifetime_probe", "code_space_audit",
         "code_space_load_probe")]
-    files += [FOCUS / "snap_focus_ui.py", FOCUS / "snap_focus_notices.py", FOCUS / "calibration_loading/calibration_file.py",
+    files += [FOCUS / "snap_focus_calibration.py", FOCUS / "snap_focus_ui.py",
+              FOCUS / "snap_focus_notices.py", FOCUS / "calibration_loading/calibration_file.py",
               FOCUS / "calibration_loading/evidence.json"]
     return verify.fingerprints(files)
 
