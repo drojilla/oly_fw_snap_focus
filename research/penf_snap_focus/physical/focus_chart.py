@@ -34,7 +34,7 @@ LENSES = {
     DEFAULT: Lens("M.Zuiko Digital 17 mm F1.8"),
     "25": Lens("M.Zuiko Digital 25 mm F1.8"),
     "45": Lens("M.Zuiko Digital 45 mm F1.8"),
-    "14": Lens("Lumix G 14 mm F2.5"),
+    "14": Lens("Panasonic Lumix G 14 mm f/2.5 II (H-H014A)"),
 }
 
 

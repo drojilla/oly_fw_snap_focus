@@ -43,7 +43,8 @@ class ChartTests(unittest.TestCase):
 
     def test_pending_minimum_and_separate_sets(self):
         names = {"17": "M.Zuiko Digital 17 mm F1.8", "25": "M.Zuiko Digital 25 mm F1.8",
-                 "45": "M.Zuiko Digital 45 mm F1.8", "14": "Lumix G 14 mm F2.5"}
+                 "45": "M.Zuiko Digital 45 mm F1.8",
+                 "14": "Panasonic Lumix G 14 mm f/2.5 II (H-H014A)"}
         self.assertEqual(names.keys(), focus_chart.LENSES.keys())
         sets = {}
         for lens, name in names.items():

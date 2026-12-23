@@ -118,7 +118,9 @@ class Projection(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js required for the standalone DOM")
     def test_strip_mockup_skips_gaps_and_keeps_stock_controls_after_withdrawal(self):
         page = (verify.ROOT / SOURCE).with_name("snap-flow.html")
-        script = page.read_text().split("<script>")[1].split("</script>")[0]
+        html = page.read_text()
+        self.assertIn('<option value="14">Panasonic Lumix G 14 mm f/2.5 II (H-H014A)</option>', html)
+        script = html.split("<script>")[1].split("</script>")[0]
         setup = """
 const assert = require('node:assert/strict');
 document.getElementById = id => document.querySelector('#' + id);
