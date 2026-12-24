@@ -159,6 +159,19 @@ def check_files(cpu):
             check_mount(cpu, name, case, minimum=minimum)
 
 
+def check_stage(cpu):
+    # The reader points the snapshot destination at a3 + 80 before each read, so
+    # a snapshot whose field checked_read zeroed never hands the stock client a
+    # null buffer. The prior value, including a null, is always overwritten.
+    for prior in (0, 0x1234abcd, UINT_MAX):
+        snapshot = bytearray(b"\xa5" * 96)
+        snapshot[28:32] = pack("<I", prior)
+        expected = bytearray(snapshot)
+        expected[28:32] = pack("<I", CONTEXT + 80)
+        verify.compare(cpu.run("stage", b"", 96, initial=bytes(snapshot)),
+                       (CONTEXT + 80, bytes(expected)), f"stage dest {prior:#x}")
+
+
 def check_rows(cpu):
     # All ordered pairs of slots including duplicates and infinity. A
     # third copy must not reinstate a BIN distance suppressed by a duplicate.
@@ -250,24 +263,24 @@ def check_ui(cpu):
 
     n = locks.Notice()
     state = bytes(20)
-    for op, ms, generation in [(1, 100, -1), (0, 1099, -1), (0, 1100, 0), (0, 1100, 1),
-                                (1, 1200, -1), (1, 1300, -1), (2, 0, -1), (1, UINT_MAX, -1),
-                                (0, 0, -1), (1, 1, -1), (3, 0, -1)]:
+    # Operation 0 paints read-only like the Python model, so repeated paints
+    # between ticks leave the notice untouched. Operation 1 is a key, operation
+    # 2 cancels and operation 3 is a bad UI clock: observe_ui with no tick.
+    for op, ms, generation in [(1, 100, -1), (0, 1099, -1), (0, 1099, -1), (0, 1100, 1),
+                                (0, 50, -1), (1, 1200, -1), (0, 1100, 0), (2, 0, -1),
+                                (1, 1, -1), (0, 1, -1), (3, 0, -1)]:
         if op == 1:
             n.show(ms, 9, "focus")
             painted = n.asset
         elif op == 2:
             n.cancel()
             painted = None
+        elif op == 3:
+            n.advance(None)
+            painted = None
         else:
-            # The native paint and bad clock operations also deliver the UI tick.
-            # Since round 62 the Python paint is read-only, so the reference
-            # delivers the same tick with advance() before it paints.
-            wanted = None if generation == -1 else generation
-            if wanted is None or wanted == n.generation:
-                n.advance(ms if op == 0 else None)
-            painted = n.paint(ms if op == 0 else None, generation=wanted)
-        expected = words(n.generation, n.last, n.until-1000 if n.until else 0,
+            painted = n.paint(ms, generation=None if generation == -1 else generation)
+        expected = words(n.generation, n.last or 0, n.until-1000 if n.until else 0,
                          n.owner or 0, asset_pointer(cpu, n.asset))
         actual = cpu.run("notice", words(op, ms, generation, 9, 0, 1), 20, initial=state)
         verify.compare(actual, (asset_pointer(cpu, painted), expected), f"notice {op} {ms}")
@@ -456,6 +469,7 @@ def replay(count, symbols, regions, table, gnu):
     check_table(cpu, count, table)
     if count == 2:
         check_files(cpu)
+        check_stage(cpu)
         check_rows(cpu)
         check_ui(cpu)
         check_controls(cpu)

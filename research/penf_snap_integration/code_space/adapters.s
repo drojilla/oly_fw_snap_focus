@@ -36,6 +36,17 @@ checked_read:
 .Lloaded:
  ret [d2,d3,a2,a3],20
 
+/* Point the snapshot destination at the caller-owned 512-byte sector that
+   follows the 80-byte header. The reader establishes it on every request, so
+   the null that checked_read leaves in a reused snapshot never reaches the
+   stock client. a0 = snapshot. Returns the staging pointer in d0. */
+.global stage
+stage:
+ mov a0,d0
+ add 80,d0
+ mov d0,(28,a0)
+ ret [d2,d3,a2,a3],20
+
 .section .text.worker_and_policy,"ax"
 /* Recheck private load attempt, lens and card generations at commit.
    Word at +76 attests to quiescence and idle photo worker context. */
@@ -91,8 +102,10 @@ request_snapshot:
  mov d0,(44,a3)
  mov d0,(48,a3)
  mov d0,(76,a3)
+ mov a3,a0
+ call stage,[d2,d3,a2,a3],20
+ mov d0,a1
  mov path,a0
- mov (28,a3),a1
  mov 512,d0
  mov d0,(32,a3)
  mov a3,d1

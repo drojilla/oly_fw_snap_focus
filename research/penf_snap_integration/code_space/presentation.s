@@ -14,12 +14,29 @@ notice:
  bcc .Lcancel
  cmp 0,d2
  bne .Ladvance_ui
+ /* Operation 0 paints read-only: evaluate visibility without advancing or
+    cancelling the UI timer. Since round 62 the Python paint does the same;
+    only a key (operation 1) or an observed tick moves the UI clock. */
  mov (8,a3),d0
  cmp -1,d0
- beq .Ladvance_ui
+ beq .Lvisible
  mov (a2),d1
  cmp d1,d0
  bne .Lnone
+.Lvisible:
+ mov (16,a2),d0
+ cmp 0,d0
+ beq .Lnone
+ mov (4,a2),d1
+ mov (4,a3),d0
+ cmp d1,d0
+ bcs .Lnone
+ mov (8,a2),d1
+ add 1000,d1
+ cmp d1,d0
+ bcc .Lnone
+ mov (16,a2),d0
+ ret [d2,d3,a2,a3],20
 .Ladvance_ui:
  mov (4,a3),d3
  mov (4,a2),d0

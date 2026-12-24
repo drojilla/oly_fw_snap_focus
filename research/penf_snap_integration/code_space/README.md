@@ -1,12 +1,16 @@
 # Snap code space on stock PEN-F 3101
 
 **The [two-record BIN with SD option A](#one-to-four-built-in-lenses)
-fits the partial budget.** [Round 60](../ROUND-60.md) measures 5,216
-aligned bytes. Another 1,608 bytes remain estimates. Section 1 has
-616 bytes left before those estimates and 48 afterwards. Section 5
+fits the partial budget.** [Round 60](../ROUND-60.md) measured 5,216
+aligned bytes; [round 64](../ROUND-64.md) makes the notice paint
+read-only and gives the reader its own staging buffer, raising it to
+5,272 aligned bytes. Another 1,568 bytes remain estimates. Section 1 has
+600 bytes left before those estimates and 48 afterwards. Section 5
 has only 16 after estimates. The release margin is unknown.
 [Round 63](../ROUND-63.md) binds only the stock file client. The other
-22 external names stay unbound and unpriced.
+22 external names stay unbound and unpriced, and round 64's read-only
+paint measures 16 bytes over its round 60 allowance, so the overall
+margin narrows to +392.
 
 **Zero bytes are qualified for use.** The isolated controller handles
 supplied observations. Acquiring coherent settings and proving that
@@ -407,10 +411,15 @@ its full size. The [layout rows](lens_layouts.json) name this comparison
 
 | BIN lenses | Table | Measured use | Still estimated | Measured section 1 margin | Measured total margin | Section 1 with estimates | Total with estimates |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 60 | 5,172 | 1,608 | +660 | +2,060 | +92 | +452 |
-| 2 | 104 | 5,216 | 1,608 | +616 | +2,016 | +48 | +408 |
-| 3 | 148 | 5,260 | 1,608 | +572 | +1,972 | +4 | +364 |
-| 4 | 192 | 5,304 | 1,608 | +528 | +1,928 | −40 | +320 |
+| 1 | 60 | 5,228 | 1,568 | +644 | +2,004 | +92 | +436 |
+| 2 | 104 | 5,272 | 1,568 | +600 | +1,960 | +48 | +392 |
+| 3 | 148 | 5,316 | 1,568 | +556 | +1,916 | +4 | +348 |
+| 4 | 192 | 5,360 | 1,568 | +512 | +1,872 | −40 | +304 |
+
+[Round 64](../ROUND-64.md) adds the read-only notice paint in section 3
+and the reader staging buffer in section 1. Both raise the measured use
+and lower the remaining estimate; the notice paint crosses its section 3
+allowance, so the total with estimates falls 16 bytes from round 60.
 
 The [assembler sources](profiles.s) implement CRC-32, ordered identity
 checks, strict and tolerant row handling and whole-profile selection.

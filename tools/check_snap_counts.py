@@ -69,6 +69,18 @@ def main():
     check(FOCUS / "OFFLINE-PLAN.md", *common, *replay, f"{images} image tests")
 
     space = HERE / "code_space"
+    # The lens, size and symbol figure in OFFLINE_CHECKS.md must match discovery,
+    # and its parenthetical total must equal the per-step table on the same page.
+    loader = unittest.TestLoader()
+    lens_size_symbol = sum(loader.discover(str(space), pattern=pattern).countTestCases()
+                           for pattern in ("test_lens_layouts.py", "test_symbols.py"))
+    if loader.errors:
+        raise SystemExit("\n".join(loader.errors))
+    offline = ROOT / "docs/tooling/OFFLINE_CHECKS.md"
+    table_total = sum(int(n) for n in re.findall(
+        r"^\| `\w+` \| (\d+) \|", offline.read_text(encoding="utf-8"), re.M))
+    check(offline, f"{lens_size_symbol} lens layout, native size and adapter tests",
+          f"{table_total} tests counting each suite once")
     controller = json.loads((space / "evidence.json").read_text())["controller"]
     original = controller["baseline"]["size"]
     inline = controller["variants"]["inline"]["size"]
@@ -90,21 +102,22 @@ def main():
     sweep = adapters["links"]["2"]["cases"]["sweep"]
     calls += sweep["calls"]
     two = json.loads((space / "lens_layouts.json").read_text())["layouts"]["2"]["native_sd_a"]
-    check(status, f"{two['measured']:,} measured bytes", f"{two['estimated']:,} estimated bytes",
-          f"{two['sections']['1']['measured_margin']} bytes free in section 1",
-          f"{two['sections']['1']['margin_with_estimates']} bytes after estimates")
-    check(HERE / "ROUND-60.md", f"{calls:,} simulator calls",
-          f"{sum(sweep['pairs'].values()):,} distinct pairs",
-          f"{two['margin_with_estimates']} bytes overall")
     stock = json.loads((space / "symbols.json").read_text())
     outcomes = stock["counts"]
     unbound = {row["bound_link"]["unbound_sites"] for row in adapters["links"].values()}
     if len(unbound) != 1:
         raise SystemExit("Unbound call sites differ between lens layouts")
-    check(HERE / "ROUND-63.md", f"{outcomes['resolved']} resolved",
-          f"{outcomes['candidate']} candidates", f"{outcomes['not found']} not found",
-          f"{unbound.pop()} unbound call sites", f"{two['measured']:,} measured bytes",
-          f"{two['estimated']:,} estimated bytes", f"{two['margin_with_estimates']} bytes overall",
+    # Round 64 changed the measured and estimated byte totals, the margin and the
+    # replay call count, so its report owns the live adapter figures. The earlier
+    # round reports and the shared status page keep their own historical numbers.
+    check(HERE / "ROUND-64.md", f"{calls:,} simulator calls",
+          f"{sum(sweep['pairs'].values()):,} distinct pairs",
+          f"{outcomes['resolved']} resolved", f"{outcomes['candidate']} candidates",
+          f"{outcomes['not found']} not found", f"{unbound.pop()} unbound call sites",
+          f"{two['measured']:,} measured bytes", f"{two['estimated']:,} estimated bytes",
+          f"{two['margin_with_estimates']} bytes overall",
+          f"{two['sections']['1']['measured_margin']} bytes free in section 1",
+          f"{two['sections']['1']['margin_with_estimates']} bytes after estimates",
           f"{len(stock['strings'])} searched fragments")
     print(f"Published counts match discovery, generated histories, browser checks and {BASELINE.name}.")
 

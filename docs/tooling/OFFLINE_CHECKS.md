@@ -17,8 +17,8 @@ discovers 314 tests across 22 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips the nested suites. The nine CI steps below cover
 90 tests in `test_evidence.py` files, six diagnostic queue tests,
-20 profile and table tests and 15 lens layout, native size and adapter tests
-(131 tests counting each suite once).
+20 profile and table tests and 25 lens layout, native size and adapter tests
+(141 tests counting each suite once).
 The `physical` step runs seven
 [printable chart tests](../../research/penf_snap_focus/physical/test_focus_chart.py)
 without a printer or camera.

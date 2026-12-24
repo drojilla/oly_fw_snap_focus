@@ -1,5 +1,5 @@
 {
-  "adapters_sha256": "8bb1302e0dcb7350697150c99a38a8fa1e9e4b76f4b1f787da4c423204abf576",
+  "adapters_sha256": "7c09c50d784daecb048e016da99c57fdfb488d9412eae7af12b3334515bd581d",
   "counts": {
     "candidate": 13,
     "not found": 9,
@@ -25,7 +25,7 @@
         "arguments": "a0 = NUL-terminated directory and 8.3 name, a1 = destination buffer, d0 = drive number (zero-extended halfword), d1 = pointer to the 32-bit requested count",
         "clobbered": "d0, d1, a0, a1, MDR and the flags",
         "preserved": "d2, d3, a2 and a3 through the matching RET",
-        "result": "d0 = status halfword. Zero writes the reported count back through d1. 0x1301 is returned without a request when bit 0 of the gate result is set",
+        "result": "d0 = status halfword, zero-extended to 32 bits: the normal return applies an unsigned halfword extension before the RET and the gate return loads an immediate below 0x8000, so the upper half is proven zero and the adapter's 32-bit compare of the stored status is exact. Zero writes the reported count back through d1. 0x1301 is returned without a request when bit 0 of the gate result is set",
         "stack": "CALL frame 32 bytes including 16 for saved registers. Deepest direct callee frame 72 bytes at 0x6006d323. Nested kernel depth unknown"
       },
       "entries": [
@@ -61,6 +61,7 @@
           ],
           "role": "combined file client, queue 34 command 0x72",
           "sha256": "2d521cca8b71695e3182845c695bec4c49409ed7705ad454ddeca7b62f1751d3",
+          "short_branches": [],
           "window": [
             "0x60ab6162",
             "0x60ab6207"
@@ -117,6 +118,7 @@
           ],
           "role": "timer cancellation",
           "sha256": "b3cecef793790be670012599b30a51df9f15ead6c470638b177685de611710a8",
+          "short_branches": [],
           "window": [
             "0x60087433",
             "0x600874ca"
@@ -145,6 +147,7 @@
           ],
           "role": "busy marker clear",
           "sha256": "728dd9e3309cd43e425284a748c8c069442cb8b1bc9cfe1cac053f3f00c12772",
+          "short_branches": [],
           "window": [
             "0x6017d43c",
             "0x6017d472"
@@ -184,6 +187,7 @@
           ],
           "role": "cancellation callback path",
           "sha256": "621774154641fec398260bb3ee1c40b827e0f0e8b04440fd49a13ab8d3ec6b7a",
+          "short_branches": [],
           "window": [
             "0x60180410",
             "0x60180505"
@@ -236,6 +240,7 @@
           ],
           "role": "fread-style handle read",
           "sha256": "8907d6562254f73b34c1b643eb80c5553525937c6d897d7682b2814d145a4520",
+          "short_branches": [],
           "window": [
             "0x60599715",
             "0x6059979e"
@@ -266,6 +271,7 @@
           ],
           "role": "fopen-style open",
           "sha256": "67c71382ede080fd24d1a1aef78624596ef48503f5254d3c3fa7a1864743c4e9",
+          "short_branches": [],
           "window": [
             "0x60599595",
             "0x6059959e"
@@ -304,6 +310,7 @@
           ],
           "role": "fclose-style close",
           "sha256": "57cfc94b53fd80f8592cf46d3cbbd14cd992bd3085a1361cfbdbfe1ce8e868af",
+          "short_branches": [],
           "window": [
             "0x6059959e",
             "0x60599615"
@@ -379,6 +386,7 @@
           ],
           "role": "text and symbol formatter",
           "sha256": "3fa4bcfe2105700dcb394dc69fecd5fd2382111cd4b46d152bcdb18352554924",
+          "short_branches": [],
           "window": [
             "0x60bc1fbf",
             "0x60bc2623"
@@ -435,6 +443,7 @@
           ],
           "role": "recurring D1/AD query builder",
           "sha256": "86dcbca2b33c0dac7585e53c40994a7f14ea78ce5d92fcb73e3e2a137987a0ea",
+          "short_branches": [],
           "window": [
             "0x60180505",
             "0x60180591"
@@ -478,6 +487,7 @@
           ],
           "role": "child visibility setter in the GUI method tables",
           "sha256": "cc664366f2c09c63a612624f5c726492542658dae93db922ed277d659a649153",
+          "short_branches": [],
           "window": [
             "0x60bb9af0",
             "0x60bb9bfb"
@@ -535,6 +545,7 @@
           ],
           "role": "file gate",
           "sha256": "dc693ce689c75ce88d7bd7cc986e245ba3d45a620e74a927a8a8d808d1163dc9",
+          "short_branches": [],
           "window": [
             "0x6059a278",
             "0x6059a2f1"
@@ -567,6 +578,7 @@
           ],
           "role": "task classification",
           "sha256": "6c6edaa9761b42db1fa08067ee5fd97fd1293d40d6efa1d0dc11169628dd9ade",
+          "short_branches": [],
           "window": [
             "0x6059c8db",
             "0x6059c903"
@@ -637,6 +649,7 @@
           ],
           "role": "MF tracking stop-check loop",
           "sha256": "96ab48a1ed3928089da61bd2cdd4afcf74d613981c766216d7f378eddb14f572",
+          "short_branches": [],
           "window": [
             "0x6046d52c",
             "0x6046db56"
@@ -681,6 +694,7 @@
           ],
           "role": "second stop-check loop",
           "sha256": "56272a8e2c6c8ba766dba4f5f46606b3231d255b14d1fd104e4e4b1e515f97c9",
+          "short_branches": [],
           "window": [
             "0x6046db56",
             "0x6046e029"
@@ -728,6 +742,7 @@
           ],
           "role": "display output classifier",
           "sha256": "75e941a732528b019e5fe10227cac58f9a39b4599e976171b3f7e013347400e0",
+          "short_branches": [],
           "window": [
             "0x60b9739d",
             "0x60b973bd"
@@ -765,6 +780,7 @@
           ],
           "role": "panel choice",
           "sha256": "18c51de176b485e9294231074fc5c6120ccaa25dd4363319e544d9a027da468a",
+          "short_branches": [],
           "window": [
             "0x60cb83e5",
             "0x60cb88b1"
@@ -818,6 +834,7 @@
           ],
           "role": "interrupt and dispatch state save",
           "sha256": "c657ea25ac788644857162ac2f1192cc6c2bcbde0aa2f81defcb583bd8ca9284",
+          "short_branches": [],
           "window": [
             "0x60086c0b",
             "0x60086c54"
@@ -864,6 +881,7 @@
           ],
           "role": "AEL setter in the shooting receiver table",
           "sha256": "d199c5fdc6821e23618a0f28f348f496e5de5eee36e23674459b9475471e5f17",
+          "short_branches": [],
           "window": [
             "0x60737728",
             "0x60737794"
@@ -891,6 +909,7 @@
           ],
           "role": "AFL setter in the shooting receiver table",
           "sha256": "bb2312a098b14c1f9efe89d706a22ac13bac657c7a1915c470d4d308008391f2",
+          "short_branches": [],
           "window": [
             "0x60737115",
             "0x60737181"
@@ -943,6 +962,7 @@
           ],
           "role": "presence-checked lens descriptor getter",
           "sha256": "35a7803b0ab77b894b574b56a4e5e546d767ee3aa9d83a61021ca18b1e925808",
+          "short_branches": [],
           "window": [
             "0x60160fb1",
             "0x60160fdf"
@@ -1018,6 +1038,7 @@
           ],
           "role": "queue send",
           "sha256": "43a6d887fe6220a0c4fc7ceff2a80c3b45cc6acf3c96620abf52b6161dcad3a6",
+          "short_branches": [],
           "window": [
             "0x60069429",
             "0x60069564"
@@ -1059,6 +1080,7 @@
           ],
           "role": "synchronous queue request",
           "sha256": "738e9fbfeb8f0c9c15bec8cf43abc5a47e11b8763eb4ff6a9fe417ecc658c843",
+          "short_branches": [],
           "window": [
             "0x6006d323",
             "0x6006d4c2"
@@ -1110,6 +1132,7 @@
           ],
           "role": "key assignment to action lookup",
           "sha256": "c8118e234cc87793f0f0503aa9fc66b81d3929286615cf1a2bd344200e8295c4",
+          "short_branches": [],
           "window": [
             "0x60b961b6",
             "0x60b961f0"
@@ -1131,6 +1154,7 @@
           ],
           "role": "current setting getter",
           "sha256": "7a255ed76ec76d354bc6408332a2cbc663fd7cbecc450632c3d8a552654d60f4",
+          "short_branches": [],
           "window": [
             "0x607359ef",
             "0x60735a11"
@@ -1181,6 +1205,7 @@
           ],
           "role": "synchronous lens request with kernel wait",
           "sha256": "9ab4f2a8f2715cb631daefe9515604eb127b1cdd6ffc255e08b5a5a3fd44ad35",
+          "short_branches": [],
           "window": [
             "0x6017bb6f",
             "0x6017bb96"
@@ -1233,6 +1258,7 @@
           ],
           "role": "held-key registry writer",
           "sha256": "a9389a617460bb57e5f2d5a98e1fd9df39560e786d23c2ac8b29c7135f7d842b",
+          "short_branches": [],
           "window": [
             "0x60ba5562",
             "0x60ba5586"
@@ -1263,6 +1289,7 @@
           ],
           "role": "release match",
           "sha256": "8d70d72d5866f4b55d42544a08cccabb87f84dc204319fbda5b7a02c091aa47d",
+          "short_branches": [],
           "window": [
             "0x60ba55e8",
             "0x60ba5626"
@@ -1304,6 +1331,7 @@
           ],
           "role": "AEL level getter in the shooting receiver table",
           "sha256": "5a166c31945f55b4a45029e372c6d494eb1d30babdf601a7cd18a87380cee5a9",
+          "short_branches": [],
           "window": [
             "0x607375fc",
             "0x60737662"
@@ -1358,6 +1386,7 @@
           ],
           "role": "raw input delivery",
           "sha256": "d42ed6ba16bf887b152a38e750968a0bf02de6770dc50dccf928ad5df530cc0d",
+          "short_branches": [],
           "window": [
             "0x600424dc",
             "0x60042546"
@@ -1384,6 +1413,7 @@
           ],
           "role": "application event callback",
           "sha256": "859421314692797ef741b36e98402add574ab37e1c42646a2d2a246970705e9a",
+          "short_branches": [],
           "window": [
             "0x60bb6521",
             "0x60bb668d"
@@ -1456,6 +1486,7 @@
           ],
           "role": "type 3 request queue",
           "sha256": "173ce7e40d56744b2716de1d71a23f6cd6328197e86574605fc6f14f745699cb",
+          "short_branches": [],
           "window": [
             "0x60170610",
             "0x60170baa"
@@ -1494,6 +1525,7 @@
           ],
           "role": "transport submission",
           "sha256": "1c3ce4af1178dec8f231e094c7f953a6d9e822f9c0277661fa6f33573795a719",
+          "short_branches": [],
           "window": [
             "0x60180e67",
             "0x60180ede"
@@ -1538,6 +1570,7 @@
           ],
           "role": "free-running counter read wrapper",
           "sha256": "5cc2351de60c5acd7e89e32274f2d55694db391f7d1fa8921870dea71c81d7f4",
+          "short_branches": [],
           "window": [
             "0x60022ee7",
             "0x60022eef"
@@ -1568,6 +1601,7 @@
           ],
           "role": "counter read, 0x3fffffff minus register 0x98900074",
           "sha256": "af548852a1a551a01aea71514768791ae98ce2a25254817b154741b4a4605757",
+          "short_branches": [],
           "window": [
             "0x60022eef",
             "0x60022f00"
@@ -1620,6 +1654,7 @@
           ],
           "role": "interrupt and dispatch state restore",
           "sha256": "d3651fb630c67645b485f1cd05299eecaa5b5f1c724139446ccc62d09db84428",
+          "short_branches": [],
           "window": [
             "0x60086c54",
             "0x60086c88"
@@ -1657,7 +1692,7 @@
     "file_client_60ab6162": "0x60ab6162"
   },
   "scope": "Olympus PEN-F E122 stock 3.1 build 3101 main block, static analysis only",
-  "source_sha256": "faed0b0480efc2aa536795441d5b335cc8e8b2372257736bfa91f0c880036afc",
+  "source_sha256": "722c3d185788cd023f5b194ec39be4e87a65e5dce68824b8a17fd1169f33c711",
   "strings": {
     "1tick lsb": {
       "first": [

@@ -55,7 +55,7 @@ class LensLayouts(unittest.TestCase):
 class NativeSizes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        pin = "af898367822aefdf0e995558666f0c39406e6e8500d3b5a45f766219e7a14286"
+        pin = "6c8faade0429d67e4383f04f4a10bbf616a3841ac4922ee9d3a51fa1cb8eed31"
         cls.gnu = json.loads(native.checked(native.SAVED, pin))
         cls.rows = json.loads(study.SAVED.read_bytes())["layouts"]
 
@@ -179,18 +179,19 @@ class NativeAdapters(unittest.TestCase):
             (site,) = bound["sites"]["file_client_60ab6162"]
             address = int(site["site"], 16)
             # Section 1 holds the reader after the table, so the site moves 44 bytes per lens.
-            self.assertEqual(address - start, 726 + (int(count) - 2) * 44)
+            self.assertEqual(address - start, 743 + (int(count) - 2) * 44)
             self.assertEqual(bytes.fromhex(site["encoding"]),
                              b"\xdd" + pack("<i", 0x60AB6162 - address) + bytes((0xF0, 0x20)))
             self.assertEqual(set(bound["sites"]), {"file_client_60ab6162"})
 
     def test_replay_matches_round_60_byte_for_byte(self):
-        # Digests of the round 60 cases and mapped regions. Binding a stock name
-        # must not change any replayed routine, mapped byte or decision record.
-        pins = {"1": "64c35548ab9584e90054f2e6cf67898fe16aac292c9806a973002a5f96f8cb72",
-                "2": "8643ab5ae75b96f069728fc96c42e025d393dcd39e414b89f4c74132952ef0e9",
-                "3": "4bce97bfbfadd78c52d62cc517a0555d45f68d580a51a9d33855dfe7d9658a26",
-                "4": "7f1efd058f9f6706aa861def4bb8b52a33893d8d9446b2d8cdc2f12119067040"}
+        # Digests of the round 64 cases and mapped regions. Round 64 split the
+        # read-only notice paint and added the reader staging case; every other
+        # replayed routine, mapped byte and decision record is unchanged.
+        pins = {"1": "2e46681a5021c7209f98649a2cf12d5158eb199731cd026910065bd41ed96d11",
+                "2": "bddcd0b7bb8d32e1ca00fe080c99eb2e84c5ea0b14ec7492349469cf79a770ef",
+                "3": "62a3ebff36d15cfb7373bebf3a719de504276ec68ac3401dc50e6e4d42ebdc40",
+                "4": "e712da0c98d8efee452ae9c30e0f04a845d2a5482f1c9ff20598f9ee2485d1d3"}
         for count, link in self.report["links"].items():
             canonical = json.dumps(dict(cases=link["cases"], mapped=link["mapped"]),
                                    sort_keys=True, separators=(",", ":")).encode()
@@ -217,11 +218,11 @@ class NativeAdapters(unittest.TestCase):
             self.assertFalse(layout["qualified"])
             self.assertTrue(layout["measured_fit"])
             self.assertEqual(layout["arithmetic_fit"], count != "4")
-            self.assertEqual(layout["measured"], 5216 + delta)
-            self.assertEqual(layout["measured_margin"], 2016 - delta)
-            self.assertEqual(layout["estimated"], 1608)
-            self.assertEqual(layout["margin_with_estimates"], 408 - delta)
-            expected = {"1": (616-delta, 568), "2": (464, 412), "3": (312, 192),
+            self.assertEqual(layout["measured"], 5272 + delta)
+            self.assertEqual(layout["measured_margin"], 1960 - delta)
+            self.assertEqual(layout["estimated"], 1568)
+            self.assertEqual(layout["margin_with_estimates"], 392 - delta)
+            expected = {"1": (600-delta, 552), "2": (464, 412), "3": (272, 168),
                         "4": (176, 144), "5": (292, 276), "6": (96, 16), "8": (60, 0)}
             for key, (margin, estimate) in expected.items():
                 row = layout["sections"][key]
@@ -263,7 +264,7 @@ class NativeAdapters(unittest.TestCase):
             calls = link["cases"]
             self.assertLess(calls["max_steps"], 50000)
             self.assertEqual(calls["calls"], sum(calls["entries"].values()))
-            self.assertEqual(calls["calls"], 8153 if count == "2" else 36)
+            self.assertEqual(calls["calls"], 8156 if count == "2" else 36)
             self.assertEqual(calls["entries"]["publish"], 13)
             self.assertEqual(calls["entries"]["bind_table"], 1)
         entries = self.report["links"]["2"]["cases"]["entries"]

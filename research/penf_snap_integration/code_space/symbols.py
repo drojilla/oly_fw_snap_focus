@@ -42,8 +42,12 @@ NAMES = {
             arguments="a0 = NUL-terminated directory and 8.3 name, a1 = destination buffer, "
                       "d0 = drive number (zero-extended halfword), d1 = pointer to the 32-bit "
                       "requested count",
-            result="d0 = status halfword. Zero writes the reported count back through d1. "
-                   "0x1301 is returned without a request when bit 0 of the gate result is set",
+            result="d0 = status halfword, zero-extended to 32 bits: the normal return "
+                   "applies an unsigned halfword extension before the RET and the gate "
+                   "return loads an immediate below 0x8000, so the upper half is proven "
+                   "zero and the adapter's 32-bit compare of the stored status is exact. "
+                   "Zero writes the reported count back through d1. 0x1301 is returned "
+                   "without a request when bit 0 of the gate result is set",
             preserved="d2, d3, a2 and a3 through the matching RET",
             clobbered="d0, d1, a0, a1, MDR and the flags",
             stack="CALL frame 32 bytes including 16 for saved registers. Deepest direct "
@@ -317,19 +321,28 @@ def function(image, entry):
     raise ValueError(f"No return within {LIMIT} bytes of {entry:#x}")
 
 
+# Single-byte opcodes of the d8 short branches (bra and every Bcc). They were
+# missed before, so a tail branch to a resolved entry went uncounted.
+SHORT = frozenset(range(0xC0, 0xCB))
+
+
 def scan(image, wanted):
-    """Raw direct transfers to the wanted entries. Each hit is only a candidate."""
+    """Raw direct transfers to the wanted entries, including d8 short branches.
+    Each hit is only a candidate; the short branches are confirmed in static."""
     hits = {address: [] for address in wanted}
     data, base = image.data, image.base
-    forms = ((rb"[\xcc\xcd\xdc\xdd]", 1), (rb"\xfa\xff|\xfc\xff", 2))
+    forms = ((rb"[\xcc\xcd\xdc\xdd]", 1), (rb"\xfa\xff|\xfc\xff", 2), (rb"[\xc0-\xca]", 1))
     for pattern, skip in forms:
         for match in re.finditer(pattern, data):
             at = match.start()
-            wide = data[at] in (0xDC, 0xDD, 0xFC)
-            size = 4 if wide else 2
+            op = data[at]
+            if op in SHORT:
+                size, kind = 1, "short"
+            else:
+                size = 4 if op in (0xDC, 0xDD, 0xFC) else 2
+                kind = {0xCC: "jmp", 0xDC: "jmp", 0xCD: "call", 0xDD: "call"}.get(op, "calls")
             delta = int.from_bytes(data[at + skip:at + skip + size], "little", signed=True)
             if base + at + delta in hits:
-                kind = {0xCC: "jmp", 0xDC: "jmp", 0xCD: "call", 0xDD: "call"}.get(data[at], "calls")
                 frame = data[at + skip + size:at + skip + size + 2] if kind == "call" else b""
                 hits[base + at + delta].append((base + at, kind, frame.hex()))
     return hits
@@ -353,7 +366,17 @@ def static(image, entry, hits, sample=SAMPLE):
     callees = sorted({args.split(",")[0] for _, _, op, args in rows if op in ("call", "calls")})
     absolute = sorted({value for _, _, _, args in rows
                        for value in re.findall(r"\((0x[0-9a-f]{6,8})\)", args)})
-    sites = hits[entry]
+    sites, short = [], []
+    for site, kind, frame in hits[entry]:
+        if kind == "short":
+            # A raw d8 opcode may fall inside another instruction. Confirm the
+            # decoded branch exactly at the site before it counts as a transfer.
+            text = confirm(image, site, entry)
+            if text is None:
+                continue
+            short.append(dict(site=hex(site), decoded=text))
+            kind = text.split()[0]
+        sites.append((site, kind, frame))
     kinds = Counter(f"{kind} {frame}".strip() for _, kind, frame in sites)
     checked = [site for site, kind, _ in sites if kind == "call"][:sample]
     decoded = Counter(confirm(image, site, entry) for site in checked)
@@ -363,7 +386,7 @@ def static(image, entry, hits, sample=SAMPLE):
                 returns=returns, callees=callees, absolute=absolute,
                 direct=dict(sorted(kinds.items())), first_sites=[hex(s) for s, _, _ in sites[:SAMPLE]],
                 confirmed=dict(sorted((str(k), v) for k, v in decoded.items())),
-                literal_pointers=pointers)
+                short_branches=short, literal_pointers=pointers)
 
 
 def strings(image, needle):

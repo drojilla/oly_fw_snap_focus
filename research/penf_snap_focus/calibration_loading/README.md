@@ -124,7 +124,7 @@ CRC-32 of its canonical v4 data. Listing revalidates it.
 
 The tool checks BIN alone by default. To preview the owner's plan, use
 two records and add `--sd` for option A. The [partial native budget](../../penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
-uses a 104-byte BIN table. The measured objects leave 616 bytes in
+uses a 104-byte BIN table. The measured objects leave 600 bytes in
 section 1, reduced to **48 bytes with estimates**. The SD
 file's profile count is independent. Neither tool reads or writes firmware images.
 
