@@ -34,6 +34,8 @@ still need review.
 
 [Round 64](../penf_snap_integration/ROUND-64.md) makes the notice paint read-only and gives the reader a staging buffer: 5,272 measured bytes, 1,568 estimated, +392 overall. The margin is still not proven and narrowed 16 bytes.
 
+[Round 65](../penf_snap_integration/ROUND-65.md) triages the nine not-found names: 2 are Snap-side (need_withdraw_and_forget, need_observation) and 7 are blocked. No bytes measured; the margin stays +392 (2 lenses) / +436 (1 lens) and is still not proven.
+
 **The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
 Review an isolated, command-free opening and verified closure with the
 Lumix 14 mm II before phases 0 and 1. The [queries](physical/PHASE3-AT-REST-QUERIES.md)

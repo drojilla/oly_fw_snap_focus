@@ -69,6 +69,7 @@ the rendering check. An explicit `--browser` requires a page.
 
 - [Round 63](ROUND-63.md) resolves the stock file client statically and links its call site. The other 22 names stay external.
 - [Round 64](ROUND-64.md) makes the notice paint read-only and stages the reader buffer, turning 56 planned bytes into measured ones. The 22 external adapters stay unpriced; the margin narrows to +392 and is still not proven.
+- [Round 65](ROUND-65.md) triages the nine not-found names into 2 Snap-side (withdraw/observation) and 7 blocked, with what unblocks each. No bytes measured this round; the margin stays +392 and is still not proven.
 - [Round 62](ROUND-62.md) checks that painting leaves the controller clock, notice and editors intact.
 - [Round 61](ROUND-61.md) checks the Fn1 adapter at both ends of the pulse range on GNU MN10300.
 - [Round 60](ROUND-60.md) measures the detached adapters and tests SD selection, BIN fallback, notices and distance labels on GNU MN10300.

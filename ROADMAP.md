@@ -55,6 +55,7 @@ Each built-in (BIN) profile requires its own calibration and acceptance on camer
 - [x] Measure the [detached MN10300 profile and UI routines](research/penf_snap_integration/ROUND-60.md) and compare their decisions with Python.
 - [x] Classify the [round 60 external names](research/penf_snap_integration/ROUND-63.md) against stock 3101: 1 resolved, 13 candidates, 9 not found.
 - [x] Measure the [Snap-side native pieces](research/penf_snap_integration/ROUND-64.md) that need no stock contract (notice read-only paint, reader staging): 5,272 measured bytes, +392 overall, margin still not proven.
+- [x] Triage the [nine not-found names](research/penf_snap_integration/ROUND-65.md): 2 Snap-side (withdraw/observation), 7 blocked. No new bytes; +392 overall, still not proven.
 - [ ] Qualify stock section ownership, remaining adapter sizes, guards, stack and volatile RAM before placement.
 - [ ] Qualify [SD calibration staging](research/penf_snap_focus/calibration_loading/README.md) for later lenses, including identity, CRC, transfer length, card changes and code space.
 - [ ] For v2, restore SD profile signature verification if a suitable stock verifier is found or enough code space becomes available. [Snap v1](research/penf_snap_integration/PLAN.md#round-forty-four-digest-changes) assumes the owner's card and detects accidental corruption only.
