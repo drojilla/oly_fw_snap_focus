@@ -18,6 +18,7 @@ artifact, firmware hook or path to persistent camera settings.
 - [Stock entry points for the adapter names](ROUND-63.md)
 - [Measured Snap-owned fixes and the external-name status](ROUND-64.md)
 - [Triage of the nine not-found adapter names](ROUND-65.md)
+- [Closed state contracts for the two Snap-side not-found pieces](ROUND-66.md)
 - [Guide to MF locks](USER-GUIDE.md) and [LCD/EVF preview](afl_assignments/NOTICE.md#try-the-virtual-label)
 - [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md) · [Lock rules R1–R4](CONTROLLER.md#per-key-state-machine)
 - [Input contract C1–C5](CONTROLLER.md#shared-input-clock) · [Independent button and lock comparisons](PLAN.md#round-twenty-three-digest-changes)
