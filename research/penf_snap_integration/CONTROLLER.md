@@ -55,6 +55,15 @@ boundary. For example, after START at 100, a paint at 110 leaves room
 for an event at 105. An event at 104 after that event withdraws Snap.
 An earlier terminal transfer error retains its priority.
 
+Since round 62, `SnapFocusSession.display()` only reads the state. It
+no longer deactivates the session when the controller reports Unavailable.
+Session event methods such as `observe_movement` call
+`SnapFocusSession.observe_time(now)`. That call withdraws Snap, restores
+the previous focus mode and keeps the Unavailable notice. An adapter that
+feeds controller events directly, such as `complete_a3`, `observe_stop`,
+`activate_query` or `complete_query`, must also call
+`session.observe_time(now)` with the same event time.
+
 The controller retains the highest reviewed sequence in `last_seq`.
 Late positive evidence cannot advance a request. Five independent
 rules cover negative evidence.

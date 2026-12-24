@@ -53,6 +53,7 @@ Each built-in (BIN) profile requires its own calibration and acceptance on camer
 - [x] Compare persistent settings with runtime SD loading. Stock uses Mode key `0x83b4`. The SD path still needs proof of the actual copy length.
 - [x] Study [stock code space](research/penf_snap_integration/code_space/README.md) for Snap without HSL.
 - [x] Measure the [detached MN10300 profile and UI routines](research/penf_snap_integration/ROUND-60.md) and compare their decisions with Python.
+- [x] Classify the [round 60 external names](research/penf_snap_integration/ROUND-63.md) against stock 3101: 1 resolved, 13 candidates, 9 not found.
 - [ ] Qualify stock section ownership, remaining adapter sizes, guards, stack and volatile RAM before placement.
 - [ ] Qualify [SD calibration staging](research/penf_snap_focus/calibration_loading/README.md) for later lenses, including identity, CRC, transfer length, card changes and code space.
 - [ ] For v2, restore SD profile signature verification if a suitable stock verifier is found or enough code space becomes available. [Snap v1](research/penf_snap_integration/PLAN.md#round-forty-four-digest-changes) assumes the owner's card and detects accidental corruption only.

@@ -29,6 +29,8 @@ Section 5 has 16 bytes left after estimates. **No placement is qualified.**
 The card transfer, stock adapters, residency, RAM, stack and restoration
 still need review.
 
+[Round 63](../penf_snap_integration/ROUND-63.md) binds only the stock file client at `0x60ab6162`. Thirteen names have candidate entries and nine have none. The byte figures are unchanged and the margin is not proven.
+
 **The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
 Review an isolated, command-free opening and verified closure with the
 Lumix 14 mm II before phases 0 and 1. The [queries](physical/PHASE3-AT-REST-QUERIES.md)

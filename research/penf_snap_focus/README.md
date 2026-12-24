@@ -40,6 +40,7 @@ checks lock handling and recovery in the simulation.
 
 ## Recent checks
 
+- [Round 63](../penf_snap_integration/ROUND-63.md) classifies the 23 external adapter names: 1 resolved, 13 candidates and 9 not found.
 - [Round 60](../penf_snap_integration/ROUND-60.md) compares the native profile and UI decisions with Python and prices unresolved calls separately.
 - [Round 59](../penf_snap_integration/ROUND-59.md) checks both pages in Chromium and keeps the Ready zone visible at 0.3 m.
 - [Round 58](../penf_snap_integration/ROUND-58.md) checks effective SD and BIN pulse windows and four phase 4 parser arguments.
@@ -77,7 +78,7 @@ including four [variant tests](../penf_snap_integration/variants/test_evidence.p
 18 [calibration loading tests](calibration_loading/test_evidence.py),
 20 [profile and table tests](calibration_loading/test_profiles.py),
 12 [code space tests](../penf_snap_integration/code_space/test_evidence.py),
-15 [lens layout, native size and adapter tests](../penf_snap_integration/code_space/test_lens_layouts.py) and
+17 [lens layout, native size and adapter tests](../penf_snap_integration/code_space/test_lens_layouts.py), 8 [stock symbol tests](../penf_snap_integration/code_space/test_symbols.py) and
 seven [printable chart tests](physical/test_focus_chart.py).
 
 ## Reproduce the native results
