@@ -65,7 +65,7 @@ class ButtonRegressions(unittest.TestCase):
     def test_withdrawal_releases_new_arrows_and_dial_turns(self):
         ready = dict(fixtures(False))["ready"]
         for editor, cause in product(("strip", "menu", "setup"),
-                                     ("display", "lock-clock", "lock-invalid", "movement", "disable")):
+                                     ("tick", "lock-clock", "lock-invalid", "movement", "disable")):
             with self.subTest(editor=editor, cause=cause):
                 b, s = pair = deepcopy(ready)
                 b.assigned = s.assigned = b.live_strip = s.live_strip = True
@@ -79,9 +79,13 @@ class ButtonRegressions(unittest.TestCase):
                         else:
                             adapter.open_setup()
                 self.assertTrue(all(a.picker or a.draft for a in pair))
-                if cause == "display":
-                    b.observe(Op.TICK, now=0)
+                if cause == "tick":
                     self.assertEqual(s.display(False).status, "Unavailable")
+                    self.assertEqual(b.display(0), s.display(0))
+                    check_adapters(*pair)
+                    self.assertTrue(all(a.active and (a.picker or a.draft) for a in pair))
+                    b.observe(Op.TICK, now=0)
+                    s.observe_time(0)
                 elif cause.startswith("lock"):
                     for adapter in pair:
                         adapter.lock_edge(0x94, Binding(9), now=0 if cause == "lock-clock" else True,

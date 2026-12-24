@@ -8,9 +8,9 @@ from protocol import MODE_INDICATIONS, Op
 from traces import Trace
 from reference import LENS as SUPPORTED
 from snap_focus_calibration import mount_profile, preset_mask, valid_preset
-from snap_focus_controller import REFUSALS, UNKNOWN_LEVELS
+from snap_focus_controller import REFUSALS, UNKNOWN_LEVELS, clock_failure
 from snap_focus_locks import MOVIE, DistancePicker, LockInputs, cycle
-from snap_focus_ui import display_snap, encode_preference, restore_distance
+from snap_focus_ui import encode_preference, restore_distance
 
 MODES = ("S-AF", "C-AF", "MF", "S-AF + MF", "C-AF + TR")
 BANKS = ("C1", "C2", "C3", "C4")
@@ -88,9 +88,16 @@ class Body(LockInputs):
                 self.mode = self.previous
             self.previous = None
 
-    def display(self, *, ui_ms=..., warning=False, focus_neutral=True):
-        notice = self._display_notice(ui_ms, warning, focus_neutral)
-        return display_snap(self.distance, self.status, notice=notice, source=self.source)
+    def display(self, now=..., *, ui_ms=..., warning=False, focus_neutral=True):
+        """Project the last event snapshot without submitting a TICK."""
+        status = self.status
+        if now is not ... and status in ("pending", "ready", "out_of_tolerance"):
+            if self.trace.native:
+                state = self.trace.state
+                status = clock_failure(now, state.now, state.deadline) or status
+            else:
+                status = self.trace.oracle.engine.state(now)
+        return self._display(status, ui_ms, warning, focus_neutral)
 
     def _lock_context(self, now):
         if now is not None and self.active:

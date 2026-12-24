@@ -12,9 +12,9 @@ from snap_focus_calibration import PRESETS_MM
 from snap_focus_notices import NOTICES
 from snap_focus_ui import display_snap
 
-REVISION = "blob 238eb707208a18b42443f15c07ec879d94f836e7"
+REVISION = "blob d4d7d335afe16f16059477cb4dc2eb5527ff4d34"
 SOURCE = "docs/focus/pen-f/prototype/index.html"
-UI_HASH = "da5f160c497c27cd820c0bb5fd90bbd26cf05db8e596b9b4cfc56f7328bde163"
+UI_HASH = "8b8f5ea25f1bf1a96571020b6d2998145f78bfe59bf7fe2af765594c3b319c27"
 
 
 class MissingUI(ValueError):
@@ -139,13 +139,16 @@ def render(scenarios, native, *, source=None):
     for old, new in (
         ("</style>", NOTICE_STYLE + "</style>"),
         ('<aside id="shortcuts">', NOTICE_CONTROLS + '\n<aside id="shortcuts">'),
-        ("function render(){", script + "\nfunction render(){\n clearNotice();"),
+        ("function applyConditions(){", script + "\nfunction applyConditions(){\n clearNotice();"),
+        ("presets[distance],status);", "presets[distance],status);\n"
+         "  if(!lockNotice.hidden) out.append(lockNotice);"),
         ("out.hidden=state.value==='Off';", "out.hidden=state.value==='Off';\n"
          " find('blockFocus').disabled=find('blockButton').disabled=!['Ready','Focusing'].includes(state.value);"),
         (" settings.showModal();", " clearNotice();\n settings.showModal();"),
         (" panel.showModal();", " clearNotice();\n panel.showModal();"),
         ("function setView(evf){", "function setView(evf){\n checkNotice(noticeGeneration);"),
-        (" else pause();\n render();", " else pause();\n render();\n showNotice(frame.notice,frame.remaining);"),
+        (" else pause();\n render();", " else pause();\n clearNotice();\n render();\n"
+         " if(frame.notice) showNotice(frame.notice,frame.remaining);"),
         ("PEN-F · Snap Focus preview", "PEN-F · Offline integration"),
         ('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" '
          'content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; '

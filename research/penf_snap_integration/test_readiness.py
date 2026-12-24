@@ -174,6 +174,9 @@ class Direct:
                              stop=self.stops.get(attempt), sequence=seq)
         else:
             c.observe_sequence(seq)
+        # Ticks, ignored stops and copies also carry an event time.
+        if not self.historical:
+            (s or c).observe_time(now)
         if s:
             shown = s.display(now)
             return s.notice or c.state(now), bool(shown and shown.confirmed)

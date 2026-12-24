@@ -114,6 +114,7 @@ class Reference:
             return False
         if self.status not in ("timeout", "transfer_error"):
             self.now = now
+            self.engine.observe_time(now)
         self.status = self.engine.state(now)
         if self.status == "unavailable":
             self.reset("unavailable")

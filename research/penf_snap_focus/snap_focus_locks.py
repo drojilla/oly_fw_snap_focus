@@ -6,6 +6,7 @@ from typing import NamedTuple
 from snap_focus_calibration import PRESETS_MM
 from snap_focus_controller import SafetySnapshot, UNKNOWN_LEVELS, valid_switch_sequence
 from snap_focus_notices import notice_asset
+from snap_focus_ui import display_snap
 
 
 class Notice:
@@ -48,9 +49,12 @@ class Notice:
             self.asset = notice_asset(self.mode, self.tag, kind, fits=self.fits)
 
     def paint(self, ms, *, generation=None):
+        """Evaluate visibility without advancing or cancelling the UI timer."""
         if generation is not None and generation != self.generation:
             return None
-        if self.advance(ms):
+        if ms is ...:
+            ms = self.last
+        if type(ms) is int and self.until is not None and self.last <= ms < self.until:
             return self.asset
         return None
 
@@ -624,9 +628,16 @@ class LockInputs:
         self.locks.last_decision = decision
         return decision
 
-    def _display_notice(self, ms, warning, focus_neutral):
+    def observe_ui(self, ms, *, warning=False, focus_neutral=True):
+        """Deliver a UI tick or an interruption independently of rendering."""
+        self.locks.notice.advance(ms)
         if focus_neutral is not True:
             self.focus_takeover()
         if warning:
             self.locks.notice.cancel()
-        return self.locks.notice.paint(ms)
+
+    def _display(self, status, ms, warning, focus_neutral):
+        if focus_neutral is not True and self.active:
+            status = "unavailable"
+        notice = None if warning else self.locks.notice.paint(ms)
+        return display_snap(self.distance, status, notice=notice, source=self.source)

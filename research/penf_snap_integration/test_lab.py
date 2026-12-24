@@ -184,6 +184,11 @@ for (const [direction, expected] of [['Up',5], ['Down',2], ['Down',1]]) {
   assert.equal(choices[cursor].attributes['aria-disabled'], false);
 }
 const timer = pending;
+for (let i=0; i<3; ++i) {
+  render();
+  assert.equal(pending, timer);
+  assert.deepEqual([state, selected, stripOpen], ['Focusing', 1, true]);
+}
 byId('rearDown').click();
 assert.equal(pending, timer);
 timer();
@@ -433,6 +438,17 @@ for (const control of [touch, bracket]) {
   assert.equal(state.value,'Unavailable');
   assert.equal(find('toggle').textContent,'Fn1 · Dismiss notice');
 }
+// An input pending delivery must not become a state transition on repaint.
+touch.checked = bracket.checked = false;
+lens.value = 'Attached';
+find('restart').click();
+find('toggle').click();
+const before = request;
+clutch.value = 'Engaged';
+render();
+assert.deepEqual([state.value, request], ['Focusing', before]);
+clutch.onchange();
+assert.deepEqual([state.value, request], ['Unavailable', before+1]);
 """
         code = "\n".join([(verify.HERE / "dom.js").read_text(), script, checks])
         subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=20)

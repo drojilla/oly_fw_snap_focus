@@ -53,6 +53,15 @@ def valid_switch_sequence(sequence):
     return type(sequence) is int and 0 < sequence <= 0xFFFFFFFF
 
 
+def clock_failure(now, last_event, deadline):
+    """Project a live request at now without consuming a clock sample."""
+    if not valid_time(now) or now < last_event:
+        return "unavailable"
+    if now >= deadline:
+        return "timeout"
+    return None
+
+
 def accepts_switch(sequence, *, clear, latest, clear_at_selection):
     """A later clear cannot erase a takeover that may have spanned selection."""
     if latest is None or sequence > latest:
@@ -267,27 +276,30 @@ class SnapFocusController:
         self._last_time = now
         return encoded, self._target
 
-    def _check_time(self, now):
-        """A deadline or a backwards adapter clock ends the active request."""
+    def _time_failure(self, now):
         if self._clock_failure is not None:
             return self._clock_failure
         if refusal(self.levels) or self.focus_pending or self.mode_pending:
             return "unavailable"
-        if not valid_time(now):
-            return "unavailable"
-        if now < self._last_time:
-            self._clock_failure = "unavailable"
-        elif now >= self._target.deadline:
-            self._clock_failure = "timeout"
-        self._last_time = now
-        return self._clock_failure
+        return clock_failure(now, self._last_time, self._target.deadline)
+
+    def observe_time(self, now):
+        """Commit a delivery tick, including when its source ID is stale."""
+        if self._target is None:
+            return None
+        failure = self._time_failure(now)
+        if self._clock_failure is None and valid_time(now):
+            self._clock_failure = failure
+            if now >= self._last_time:
+                self._last_time = now
+        return failure
 
     def observe_sequence(self, sequence):
         """Record a reviewed event in the same source domain as submission."""
         return self._order is not None and self._order.advance(sequence)
 
     def _ordered(self, sequence, now):
-        return (self._target is not None and not self._check_time(now)
+        return (self._target is not None and not self.observe_time(now)
                 and self.observe_sequence(sequence))
 
     def observe_a3_retry(self, target, sequence, *, now):
@@ -331,7 +343,7 @@ class SnapFocusController:
             self.disable(unavailable=True)
             return False
         self.observe_sequence(sequence)
-        if self._check_time(now) or target is not self._target or sequence < target.submitted_sequence:
+        if self.observe_time(now) or target is not self._target or sequence < target.submitted_sequence:
             return False
         # Even a superseded movement rules out reusing an older immutable stop.
         if self._last_movement is None or sequence > self._last_movement:
@@ -370,7 +382,7 @@ class SnapFocusController:
 
     def complete_query(self, query, status, observation, *, now, stop=None, sequence=None):
         """Capture one timely terminal D1/AD callback for the current query."""
-        if self._target is None or self._check_time(now):
+        if self._target is None or self.observe_time(now):
             return
         # A missing ID can only close the matching live query. Ordered
         # deliveries still advance the boundary even for a retired query.
@@ -405,7 +417,7 @@ class SnapFocusController:
         may belong to a superseded query. A callback alone is insufficient.
         """
         self.observe_sequence(sequence)
-        if (self._target is None or self._check_time(now)
+        if (self._target is None or self.observe_time(now)
                 or query is None or query is not self._query or self._feedback is None
                 or self._callback_sequence is None or type(sequence) is not int
                 or sequence <= self._callback_sequence):
@@ -419,9 +431,10 @@ class SnapFocusController:
         return True
 
     def state(self, now):
+        """Read at any paint time. Only an event can latch a clock failure."""
         if self._target is None:
             return self._inactive
-        failure = self._check_time(now)
+        failure = self._time_failure(now)
         if failure and (self._transfer is None or self._transfer.succeeded):
             return failure
         return readiness(self._target, self._lens_session, now, self._transfer, self._feedback)

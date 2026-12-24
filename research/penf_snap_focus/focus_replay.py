@@ -17,9 +17,10 @@ def replay_session(session, lens_id, session_id, presets):
     for event in session.timeline:
         kind, seq, now = event["event"], event["sequence"], event["tick"]
         request, source = event.get("request_id"), event.get("query_id")
-        # Latch deadline expiry even when the next event is a late completion.
-        state = controller.state(now)
+        # Every row is a delivery, even a shot or an ignored completion.
+        controller.observe_time(now)
         if kind == "shot":
+            state = controller.state(now)
             matches = request == active and source == query_id and now not in session.afl_ticks
             states[event["shot"]] = state if matches and state != "off" else "unavailable"
         elif kind == "afl_on":

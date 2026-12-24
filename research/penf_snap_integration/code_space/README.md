@@ -24,7 +24,7 @@ No BIN, device access, physical test or change to stock or HSL was involved. All
 
 [The current ABI](../CONTROLLER.md) has an 80-byte input event and a
 108-byte mutable state. The original function rebuilt in memory matches
-`offline.controller` in [the integration record](../integration-r58.json).
+`offline.controller` in [the integration record](../integration-r62.json).
 Each experiment uses the same event and state layout. The [builder](compact.py)
 replays the original dispatch, request and feedback on a fresh emitter.
 The unchanged encoding and exit path must first reproduce the original
@@ -605,7 +605,7 @@ the caller against synthetic inputs. It does not qualify stock placement.
 | GNU as-new | `cca47f2f685bec52fae993756a6d07c3c63355aa7f177994428e2dd150f3c576` |
 | GNU ld-new | `d700295eaa21165083ff55b5267171ef8252b797aedc24d93913ba56106315cc` |
 | GNU objcopy | `bd90984ff6202b7c89bc3cb8b839c7020e67b9f18fcacf5f604219a0717fd544` |
-| Integration report | `002f0908ea519ed3eb1ba30ee85d8bdc6bdae8ef882e8e2ec6fa13d5f3527ab4` |
+| Integration report | `808ee32ee702d2470f741e25607eb76052fae84fc0cadc3be66819e51b435519` |
 | Stock container provenance | `77398610b379f80238117f31a6d5bbf65d608b49ec563666c64d84367e969f2c` |
 | Main 0100 | `a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4` |
 | OSD 0101 | `e06330df45867f192e708254c996f93f622793583dd52a938ac7414e8cbc076e` |

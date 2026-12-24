@@ -4,7 +4,7 @@ from snap_focus_calibration import mount_profile, preset_mask
 from snap_focus_controller import REFUSALS, SETTING_NOTICES, UNKNOWN_LEVELS, SnapFocusController
 from snap_focus_locks import OK, DistancePicker, LockInputs
 from snap_focus_model import LensSessions
-from snap_focus_ui import display_snap, restore_distance
+from snap_focus_ui import restore_distance
 
 
 # Logical UI events. Binding the two custom keys to Snap is a proposal.
@@ -67,7 +67,9 @@ class SnapFocusSession(LockInputs):
         self._previous = None
         self.notice = None
 
-    def _sync_status(self, now):
+    def observe_time(self, now):
+        """Apply an event tick and reconcile the mode before the next paint."""
+        self.controller.observe_time(now)
         status = self.notice or self.controller.state(now)
         if status == "unavailable" and self.active:
             self.disable()
@@ -81,7 +83,7 @@ class SnapFocusSession(LockInputs):
             now = self.controller._last_time
         elif self.active and (type(now) is not int or not 0 <= now <= 0xFFFFFFFF):
             self.focus_takeover()
-        status = self._sync_status(now)
+        status = self.observe_time(now)
         if self.active and (self.mode != "MF" or not self.photo_available):
             self.focus_takeover()
         return status, self.session
@@ -155,7 +157,7 @@ class SnapFocusSession(LockInputs):
         if not self._observation(input_sequence):
             return False
         moved = self.controller.observe_movement(target, sequence, now=now)
-        self._sync_status(now)
+        self.observe_time(now)
         if moved:
             self.locks.notice.cancel()
         return moved
@@ -319,6 +321,5 @@ class SnapFocusSession(LockInputs):
         return request
 
     def display(self, now, *, ui_ms=..., warning=False, focus_neutral=True):
-        notice = self._display_notice(ui_ms, warning, focus_neutral)
-        status = self._sync_status(now)
-        return display_snap(self.distance, status, notice=notice, source=self.source)
+        status = self.notice or self.controller.state(now)
+        return self._display(status, ui_ms, warning, focus_neutral)

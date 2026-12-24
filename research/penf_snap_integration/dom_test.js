@@ -73,6 +73,13 @@ Object.defineProperty(performance, 'now', {value: () => uiMs});
 find('blockFocus').click();
 assert.equal(lockNotice.textContent, 'AFL blocked');
 const old = noticeGeneration;
+const originalTimer = noticeTimer;
+for (let i=0; i<3; ++i) {
+  render();
+  assert.equal(noticeGeneration, old);
+  assert.equal(noticeTimer, originalTimer);
+  assert.equal(out.textContent, 'SNAP 2.0 mFocusingAFL blocked');
+}
 uiMs += 900;
 find('view').click();
 assert.equal(noticeUntil, 1100);

@@ -59,15 +59,16 @@ sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py
 ```
 
-The [focus runner](run_focus_checks.sh) covers [313 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage),
+The [focus runner](run_focus_checks.sh) covers [314 main tests](../../docs/tooling/OFFLINE_CHECKS.md#current-coverage),
 including [nine rendering tests](test_focus_rendering.py).
 Without Pillow, 39 image tests are skipped. Six separate suites add 56
 checks of saved evidence for [deferred switches](deferred_switches/test_evidence.py) (11),
 Fn releases (4), storage (6), MF sources (10), stock coexistence (11)
 and lock assignments, sleep, two keys and language resources (14).
-The [integration runner](../penf_snap_integration/verify.py) discovers [262 unit tests](../penf_snap_integration/README.md#checks)
+The [integration runner](../penf_snap_integration/verify.py) discovers [264 unit tests](../penf_snap_integration/README.md#checks)
 and uses Node.js to check both pages, including the [historical LCD/EVF replay](../penf_snap_integration/README.md#lcd-and-evf).
-Only the GNU readiness comparison is skipped in the input-free run.
+The input-free run skips the GNU readiness comparison and the
+[native Fn1 pulse boundary test](../penf_snap_integration/ROUND-61.md).
 See the [offline checklist](OFFLINE-PLAN.md) for the scope of each check
 and [how to verify the published counts](OFFLINE-PLAN.md#verify-the-published-counts).
 Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md),
@@ -75,7 +76,7 @@ including four [variant tests](../penf_snap_integration/variants/test_evidence.p
 18 [calibration loading tests](calibration_loading/test_evidence.py),
 20 [profile and table tests](calibration_loading/test_profiles.py),
 12 [code space tests](../penf_snap_integration/code_space/test_evidence.py),
-three [lens layout tests](../penf_snap_integration/code_space/test_lens_layouts.py) and
+[three lens layout tests and six native size tests](../penf_snap_integration/code_space/test_lens_layouts.py) and
 seven [printable chart tests](physical/test_focus_chart.py).
 
 ## Reproduce the native results

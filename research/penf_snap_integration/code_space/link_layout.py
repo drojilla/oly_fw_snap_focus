@@ -9,7 +9,7 @@ from probe import HERE, budget, catalogue, checked, compact, digest, measurement
 from penf_emulator import INITIAL_SP, Region, execute
 from protocol import Event, Op, State, Status
 
-STUDY = "37f4cb473ff9f5bc6c0b111b8935eec5aa0e0a370802ecd0ef1b596c94be9a8d"
+STUDY = "7c37abfff050cc69eb345832fd6f932a4d29f8d3ed0cd665cf0b9ae129cba920"
 
 
 def study():

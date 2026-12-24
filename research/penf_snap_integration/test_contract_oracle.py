@@ -893,9 +893,10 @@ class Driver:
         elif event == "tick":
             b.observe(self.op.TICK, seq=1000, now=now)
             s.controller.observe_sequence(1000)
+            s.observe_time(now)
         elif event == "clock-failure":
             b.observe(self.op.TICK, now=0)
-            s.display(0)
+            s.observe_time(0)
         elif event == "clutch":
             self.manual(5, True)
         elif event == "clear":

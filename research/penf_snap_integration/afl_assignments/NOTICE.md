@@ -73,8 +73,10 @@ as the last simulated UI tick, initially zero. Supply elapsed milliseconds
 explicitly to advance time. An explicit `None`, a negative value or an
 invalid type cancels the transient label. A lower valid sample cancels
 the previous label and starts a new clock interval immediately. A blocked
-press at that sample can show a fresh notice for 1,000 ms. A paint from a
-retired generation cannot change the new deadline. The input sequence
+press at that sample can show a fresh notice for 1,000 ms. Use
+`observe_ui(ms)` for a timer event between keys. A [paint](../ROUND-62.md)
+only checks visibility. Even an invalid paint time or a retired generation
+leaves the owner, generation and deadline intact. The input sequence
 and controller deadline use separate clocks.
 
 The [differential replay](../lock_checks.py) compares both displays for

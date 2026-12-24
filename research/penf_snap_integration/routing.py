@@ -99,6 +99,7 @@ def clock_failures(native=False):
         other.key_event(logical, now=10, deadline=110, sequence=10, generation=10, calibration=profile, tolerance=1)
         check(10, True, "MF", "pending")
         body.observe(Op.TICK, now=5)
+        other.observe_time(5)
         check(5, False, mode, "unavailable")
         require(body.route(raw + 0x10000, sequence=11, generation=10), "Fn1 release")
         other.key_event(logical + 1, now=11, deadline=111, sequence=11, generation=10)

@@ -42,15 +42,15 @@ Snap controller with a read-only bank snapshot. The controller never
 addresses the banks. The unchanged snapshot verifies isolation in the
 harness. HSL behavior with Snap running in firmware remains unverified.
 
-All [313 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
+All [314 main focus tests](../penf_snap_focus/README.md#reproduce-the-published-checks)
 and 1,105 main native comparisons passed. The [phase 4 supplement](../penf_snap_focus/phase4-arguments.json)
 checks four more arguments. The switch supplement
 passed 11 tests, 291 native comparisons and 192 additional marked rotations.
 The [upstream checks](../penf_snap_focus/SF-010.md#upstream-checks) include
 63 default tests and 87 with `--native`.
 
-The [runner](verify.py) discovers 262 local tests. Only the GNU readiness
-comparison requires `--native` in this suite. The additional saved-input
+The [runner](verify.py) discovers 264 local tests. The GNU readiness
+comparison and native Fn1 boundary test require `--native`. The saved-input
 comparison covers 140 transport records on both Python and GNU MN10300.
 The isolated controller replay uses synthetic memory only.
 The [integration checks](README.md#checks) link to the current report.
@@ -67,6 +67,8 @@ the rendering check. An explicit `--browser` requires a page.
 
 ## Recent checks
 
+- [Round 62](ROUND-62.md) checks that painting leaves the controller clock, notice and editors intact.
+- [Round 61](ROUND-61.md) checks the Fn1 adapter at both ends of the pulse range on GNU MN10300.
 - [Round 59](ROUND-59.md) checks the agreed design and historical replay separately in Chromium at three widths.
 - [Round 58](ROUND-58.md) checks SD and BIN windows with the one-pulse minimum before filtering and replays four phase 4 tokens.
 - [Round 55](ROUND-55.md) adds a regression for two keys pressed in different modes and records the Lumix procedures for owner review.

@@ -4,7 +4,7 @@ from itertools import combinations, product
 import unittest
 
 from snap_focus_calibration import Calibration, LensProfile, PRESETS_MM
-from snap_focus_locks import DOWN, OK, RIGHT
+from snap_focus_locks import DOWN, OK, RIGHT, Binding
 from snap_focus_session import (
     FN1_PRESS, FN1_RELEASE, FN2_PRESS, FN2_RELEASE, SnapFocusSession,
 )
@@ -95,6 +95,9 @@ class SessionTests(unittest.TestCase):
         _, target = key(session, FN1_PRESS, 10)
         self.assertEqual((session.active, session.mode), (True, "MF"))
         self.assertEqual(session.display(5).status, "Unavailable")
+        self.assertEqual((session.active, session.mode, session.notice), (True, "MF", None))
+        self.assertEqual(session.display(10).status, "Focusing")
+        session.observe_time(5)
         self.assertEqual((session.active, session.mode, session.notice),
                          (False, "C-AF", "unavailable"))
         session.controller.complete_a3(target, 0, 11, now=11)
@@ -104,6 +107,38 @@ class SessionTests(unittest.TestCase):
         self.assertIsNone(key(session, FN1_PRESS, 13))
         self.assertIsNone(session.display(13))
         self.assertFalse(session.active)
+
+    def test_paints_cannot_overtake_a_queued_lock_or_stop(self):
+        session = mounted("C-AF")
+        _, target = session.key_event(FN1_PRESS, sequence=2, generation=2, now=100, deadline=200)
+        controller = session.controller
+        self.assertEqual(session.display(110).status, "Focusing")
+        session.key_event(0x94, binding=Binding(9), sequence=3, generation=3,
+                          now=105, deadline=200, ui_ms=20)
+        self.assertEqual((controller._last_time, session.mode, session.notice), (105, "MF", None))
+        self.assertEqual(session.display(110).notice, "AFL blocked")
+        notice = vars(session.locks.notice).copy()
+        for ms in (1020, 19, None):
+            self.assertIsNone(session.display(110, ui_ms=ms).notice)
+            self.assertEqual(vars(session.locks.notice), notice)
+        self.assertEqual(session.display(110, ui_ms=1019).notice, "AFL blocked")
+        controller.complete_a3(target, 0, 3, now=105)
+        for now, expected in ((110, "Focusing"), (200, "Timed out"), (201, "Timed out"),
+                              (104, "Unavailable"), (None, "Unavailable"), (110, "Focusing")):
+            self.assertEqual(session.display(now).status, expected)
+            self.assertEqual((controller._last_time, controller._clock_failure), (105, None))
+            self.assertIs(controller._target, target)
+        stop = controller.observe_stop(target, 4, now=105)
+        self.assertIsNotNone(stop)
+        query = controller.activate_query(target, 5, now=106)
+        sample = query.response_copied(6, 4, 100)
+        controller.complete_query(query, 0, sample, now=107, sequence=7, stop=stop)
+        self.assertFalse(session.display(200).confirmed)
+        self.assertTrue(session.display(110).confirmed)
+        self.assertEqual(session.display(110).notice, "AFL blocked")
+        session.observe_time(200)
+        self.assertEqual(session.display(110).status, "Timed out")
+        self.assertIsNone(session.locks.notice.owner)
 
     def test_inactive_notice_consumes_one_fn1_press_even_after_recovery(self):
         for clear_first in (True, False):

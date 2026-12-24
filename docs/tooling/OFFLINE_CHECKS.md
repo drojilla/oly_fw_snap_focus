@@ -13,7 +13,7 @@ need no external network, firmware, camera or GNU MN10300 engine.
 ## Current coverage
 
 The [focus runner](../../research/penf_snap_focus/README.md#reproduce-the-published-checks)
-discovers 313 tests across 22 modules with Pillow, including nine rendering
+discovers 314 tests across 22 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips the nested suites. The nine CI steps below cover
 90 tests in `test_evidence.py` files, six diagnostic queue tests,
@@ -77,7 +77,7 @@ The [input sweep](../../research/penf_snap_integration/PLAN.md#round-twenty-four
 adds 101 paired host steps after each readiness history, including both
 dials inside and outside setup and a complete movie press and release.
 
-The integration step requires the pinned UI page and discovers 262 tests.
+The integration step requires the pinned UI page and discovers 264 tests.
 It runs all 22 [contract tests](../../research/penf_snap_integration/CONTRACT-ORACLE.md)
 once, including 77,336 synthetic histories and 332,600 steps per adapter.
 Use `python3 -B tools/ci_offline.py contract_oracle` to run them separately.
@@ -98,7 +98,10 @@ checks lens changes, the Fn2 strip and the AF/MF distance row.
 [Round thirty-four](../../research/penf_snap_integration/CONTRACT-ORACLE.md#round-thirty-four)
 checks editors after a clock failure and navigation across all 128 masks.
 The [readiness comparison](../../research/penf_snap_integration/readiness/PLAN.md)
-checks 5,995 histories on four Python paths. CI skips only its GNU test.
+checks 5,995 histories on four Python paths. The two integration skips
+cover its GNU test and the [native Fn1 pulse limits](../../research/penf_snap_integration/ROUND-61.md).
+Run `python3 -B research/penf_snap_integration/test_records.py --native`
+with the pinned engine to check those limits and [paint timing](../../research/penf_snap_integration/ROUND-62.md).
 Run `python3 -B research/penf_snap_integration/test_readiness.py --native`
 with both pinned inputs to include the fifth path.
 The integration replay covers 685 scenarios and 9,262 events.
@@ -204,7 +207,10 @@ The `exclusions` step names the omitted commands even when private files
 exist locally. In the clean clone, native modes and probe comparisons failed
 on missing inputs. The [linked layout comparison](../../research/penf_snap_integration/code_space/README.md#reproduction),
 `verify.py --controller-only` and `test_records.py --native` require the
-pinned GNU engine even without stock. See the
+pinned GNU engine even without stock. The separate
+[object size comparison](../../research/penf_snap_integration/code_space/native_sizes.py)
+uses `--build toolchains/mn103-binutils-build --compare` and requires
+the pinned GNU MN10300 binutils. See the
 [integration checks](../../research/penf_snap_integration/README.md#checks)
 and [input preparation](../../REPRODUCING.md) for separate native runs.
 

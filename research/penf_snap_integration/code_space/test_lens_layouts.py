@@ -55,7 +55,7 @@ class LensLayouts(unittest.TestCase):
 class NativeSizes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        pin = "4459be8efe66ba3f4e12160d54a1131cfef22e6cdece5dc929c3b3b75285fde7"
+        pin = "746cfba9a3ec23036ed06d80e3f0b32868a8cac5cee9add8975e256038c65947"
         cls.gnu = json.loads(native.checked(native.SAVED, pin))
         cls.rows = json.loads(study.SAVED.read_bytes())["layouts"]
 

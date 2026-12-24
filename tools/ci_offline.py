@@ -36,6 +36,7 @@ def exclusions():
         print(f"SKIP {probe} --compare (stock 3101 and GNU MN10300 required)")
     print("SKIP code_space/link_layout.py --compare (GNU MN10300 simulator required)")
     print("SKIP code_space/lens_layouts.py --compare (GNU MN10300 simulator required)")
+    print("SKIP code_space/native_sizes.py --build ... --compare (GNU MN10300 binutils required)")
     print("SKIP menu_trace/overlay.py --gnu and --compare (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --native (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --controller-only (GNU MN10300 required even without stock)")

@@ -12,7 +12,7 @@ order. [mn103.py](mn103.py) emits the fixed set of arithmetic, comparison,
 branch, load, store and return instructions used by [native_controller.py](native_controller.py).
 It accepts only forward jumps and derives field offsets from those records.
 The output is 2,526 bytes regardless of the event. The
-[manifest](integration-r58.json) pins its SHA-256. No cross-assembler
+[manifest](integration-r62.json) pins its SHA-256. No cross-assembler
 installation or standalone executable is required.
 
 | Register or memory | Contract |
@@ -42,10 +42,18 @@ never recovers the old identity. No sequence wrap is permitted.
 `now` is the current adapter time even when reviewing a delayed event.
 The clock and deadline are unsigned ticks in a common domain. The test
 adapters supply a monotonic clock and an open deadline. Expiry includes
-equality. A backwards reading invalidates the request. An old sequence
+equality. A backwards event time invalidates the request. An old sequence
 or foreign session cannot keep an expired indication visible. A real
 adapter would have to extend a wrapping clock and handle sequence
 exhaustion before submitting any further request.
+
+The [display checks](ROUND-62.md) use the last delivered event time.
+A read before that time shows Unavailable and a read on or past the
+deadline shows Timed out. Neither commits a tick. The next delivered
+event, including an explicit TICK, checks its own time against the same
+boundary. For example, after START at 100, a paint at 110 leaves room
+for an event at 105. An event at 104 after that event withdraws Snap.
+An earlier terminal transfer error retains its priority.
 
 The controller retains the highest reviewed sequence in `last_seq`.
 Late positive evidence cannot advance a request. Five independent

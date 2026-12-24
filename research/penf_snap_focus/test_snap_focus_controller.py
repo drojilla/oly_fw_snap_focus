@@ -689,6 +689,8 @@ class SnapFocusControllerTests(unittest.TestCase):
         self.complete_valid_query(target, query, now=140)
         self.assertEqual("ready", self.controller.state(199))
         self.assertEqual("timeout", self.controller.state(200))
+        self.assertEqual("ready", self.controller.state(150))
+        self.controller.observe_time(200)
         self.complete_valid_query(target, query, now=150)
         self.assertEqual("timeout", self.controller.state(150))
         self.assertIsNone(self.controller.activate_query(target, 16, now=160))
@@ -718,6 +720,8 @@ class SnapFocusControllerTests(unittest.TestCase):
             self.complete_valid_query(target, query, now=base)
             self.assertEqual("ready", self.controller.state(base))
             self.assertEqual("unavailable", self.controller.state(earlier))
+            self.assertEqual("ready", self.controller.state(base))
+            self.controller.observe_time(earlier)
             self.assertIsNone(self.controller.activate_query(target, 15, now=base + 1))
             self.assertEqual("unavailable", self.controller.state(base + 2))
 

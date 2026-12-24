@@ -663,8 +663,8 @@ The [code space study](code_space/README.md#reproduction) records the
 updated report hash. Its measurements are unchanged.
 
 Run `python3 -B tools/ci_offline.py` from the repository root. Integration
-discovers 261 tests, including all 22 oracle tests, and skips the GNU
-readiness comparison offline. The model checks 685 scenarios, 9,262 events,
+discovers 264 tests, including all 22 oracle tests, and skips the GNU
+readiness and Fn1 boundary tests offline. The model checks 685 scenarios, 9,262 events,
 148 frames and 296 LCD/EVF views. The standalone `contract_oracle` command
 remains available for targeted runs. CI runs the suite once in integration.
 

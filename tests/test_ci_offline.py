@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+import shutil
 from tempfile import TemporaryDirectory
 import subprocess
 import sys
@@ -33,6 +34,8 @@ class OfflineChecks(unittest.TestCase):
         for command in ("menu_trace/probe.py --compare", "menu_trace/overlay.py --gnu"):
             self.assertIn(f"SKIP {command}", output.getvalue())
         self.assertIn("SKIP code_space/link_layout.py --compare (GNU MN10300 simulator required)",
+                      output.getvalue().splitlines())
+        self.assertIn("SKIP code_space/native_sizes.py --build ... --compare (GNU MN10300 binutils required)",
                       output.getvalue().splitlines())
 
     def test_workflow_runs_the_same_steps_as_the_default_command(self):
@@ -114,6 +117,7 @@ class OfflineChecks(unittest.TestCase):
                 ci.browser()
             self.assertEqual(verify.call_args_list, checks[:index + 1])
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js required for the standalone script check")
     def test_snap_flow_script_uses_the_standalone_page_and_model_labels(self):
         source = flow.PAGE.read_text(encoding="utf-8")
         page = flow.instrument(source)

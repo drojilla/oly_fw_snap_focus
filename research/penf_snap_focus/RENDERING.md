@@ -311,12 +311,15 @@ bar if feasible. Paint the theoretical zone only during Ready and update
 it on aperture changes. [Live aperture and panel coverage](EXTERNAL-EVIDENCE.md#new-pen-f-leads-and-static-results)
 remain unverified. The [session](snap_focus_session.py) below models
 the label and its lifetime.
-Use a single synchronized `session.display(now)` result in the offline
-model. Here `now` orders controller time. Both `session.display(now)`
-and `body.display()` reuse the last UI tick when `ui_ms` is omitted.
-Pass `ui_ms` in milliseconds to advance notice time. A notice shown at
-20 ms stays visible through 1,019 ms and expires at 1,020 ms. Explicit
-`ui_ms=None` cancels it. A future adapter would need equivalent qualified input and a
+Read `session.display(now)` or `body.display(now)` once per frame.
+The [paint time](../penf_snap_integration/ROUND-62.md) evaluates the controller
+deadline. Omitting `now` on the virtual body uses its last event status.
+Both displays reuse the last UI tick when `ui_ms` is omitted.
+A notice shown at 20 ms remains visible through 1,019 ms. A paint at
+1,020 ms or with `ui_ms=None` hides it for that frame. Deliver UI timer
+events with `observe_ui(ms)`. Expiry, invalid time and warning events
+cancel the notice. Loss of focus continuity also withdraws the selection.
+A future adapter would need equivalent qualified input and a
 separately owned control. The panel matrix includes panel 10 even with
 `tft_display` clear. A control on the candidate panel 13 alone could miss
 ordinary still-photo layouts. Find the equivalent presentation on panel 10

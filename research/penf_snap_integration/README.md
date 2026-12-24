@@ -140,10 +140,10 @@ for the affected lens.
 [Round forty-four](PLAN.md#round-forty-four-digest-changes) models the
 separate case of an ignored SD file with and without a built-in table.
 The pages simulate the outcome without reading a file.
-The current Git blob is `238eb707208a18b42443f15c07ec879d94f836e7`.
+The current Git blob is `d4d7d335afe16f16059477cb4dc2eb5527ff4d34`.
 Both the default page and an override supplied with
 `--source PATH` must have SHA-256
-`da5f160c497c27cd820c0bb5fd90bbd26cf05db8e596b9b4cfc56f7328bde163`.
+`8b8f5ea25f1bf1a96571020b6d2998145f78bfe59bf7fe2af765594c3b319c27`.
 No Git object lookup or network access is required.
 
 Check the 64 embedded frames and the [camera labels](ROUND-50.md#distance-labels) in both pages with
@@ -177,12 +177,12 @@ python3 -B research/penf_snap_integration/test_records.py --native -v
 
 | Command | Additional local inputs | What it checks |
 | --- | --- | --- |
-| 262 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness comparison unless run with `--native`. |
+| 264 unit tests | Repository Python sources, saved focus results and HSL reproduction record | Protocol, state transitions, [readiness](readiness/PLAN.md), [button ownership](test_button_ownership.py), [lock sequences](test_lock_sequences.py), [C1–C5 oracle](CONTRACT-ORACLE.md), notices, persistence, CLI, report safety. Discovery skips the GNU readiness and Fn1 boundary tests unless run with `--native`. |
 | `verify.py` | Node.js for rendering when the pinned UI is available | Unit tests, model outputs, controller encoding, console, frame data, HSL source hashes, saved digests and available UI checks |
 | `--controller-only` | [Pinned GNU engine](../penf_snap_focus/penf-build-verified.json) | Same checks plus isolated MN10300 decisions, virtual ownership and the complete replay without firmware |
 | `verify.py --native` | Same engine and exact decoded stock image | All previous checks, bounded stock probes, integrated workflows, HSL descriptor comparisons, simulated RAM transfers and capture regressions |
 | `test_readiness.py --native` | Same engine and image | Compare all five entry points to the independent oracle over 5,995 histories and 63,286 steps per entry point |
-| `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records on the isolated controller without a stock image |
+| `test_records.py --native` | Pinned engine and saved results | Replay 140 transport records and check the Fn1 pulse boundaries and packed clock state without a stock image |
 
 The full run expects `toolchains/mn103-gnu-build/penf-mn103` and
 `analysis/penf_3.1/00_0100_403a0020.decoded.bin`. The [stock
@@ -192,8 +192,10 @@ harness](../../docs/tooling/EMULATOR.md) for the existing toolchain.
 The [focus research sources](../penf_snap_focus/README.md) and saved
 evidence ship with this checkout. See the
 [engine source inventory](ENGINE-SOURCES.md) for provenance and licensing.
-The [current manifest](integration-r58.json) records the exact source
-revisions by hash. [Round 58](ROUND-58.md) checks effective pulse windows
+The [current manifest](integration-r62.json) records the exact source
+revisions by hash. [Round 62](ROUND-62.md) separates display reads from
+event delivery. [Round 61](ROUND-61.md) verifies the native Fn1 inputs.
+[Round 58](ROUND-58.md) checks effective pulse windows
 and the phase 4 parser arguments. [Round 55](ROUND-55.md) adds a two-key regression
 and separates the physical approval gates. [Round 54](ROUND-54.md)
 covers zero-deviation SD rows and verified engine protection.
