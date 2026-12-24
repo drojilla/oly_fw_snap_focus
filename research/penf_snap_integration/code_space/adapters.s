@@ -72,7 +72,8 @@ publish:
 
 .section .bridge.reader,"ax"
 /* calibration_loading/sd_reader.py request() records the call shape.
-   The count is metadata. Independent evidence is still required. */
+   symbols.json binds the client to its stock entry and frame. The
+   count is metadata. Independent evidence is still required. */
 .global request_snapshot
 request_snapshot:
  mov a1,a3

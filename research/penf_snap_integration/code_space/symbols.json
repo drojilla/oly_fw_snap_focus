@@ -1,0 +1,1803 @@
+{
+  "adapters_sha256": "8bb1302e0dcb7350697150c99a38a8fa1e9e4b76f4b1f787da4c423204abf576",
+  "counts": {
+    "candidate": 13,
+    "not found": 9,
+    "resolved": 1
+  },
+  "cpu_base": "0x60021020",
+  "executed_stock_instructions": 0,
+  "main_sha256": "a2eb1d1f1afe47cce148e9aae0a04dfb82547d9de9437d342e012341140913f4",
+  "method": {
+    "caller_leads": [
+      64,
+      128
+    ],
+    "caller_sample": 4,
+    "window_limit": 4096
+  },
+  "names": {
+    "file_client_60ab6162": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],32"
+      ],
+      "convention": {
+        "arguments": "a0 = NUL-terminated directory and 8.3 name, a1 = destination buffer, d0 = drive number (zero-extended halfword), d1 = pointer to the 32-bit requested count",
+        "clobbered": "d0, d1, a0, a1, MDR and the flags",
+        "preserved": "d2, d3, a2 and a3 through the matching RET",
+        "result": "d0 = status halfword. Zero writes the reported count back through d1. 0x1301 is returned without a request when bit 0 of the gate result is set",
+        "stack": "CALL frame 32 bytes including 16 for saved registers. Deepest direct callee frame 72 bytes at 0x6006d323. Nested kernel depth unknown"
+      },
+      "entries": [
+        {
+          "absolute": [
+            "0x600410de",
+            "0x61606e58"
+          ],
+          "address": "0x60ab6162",
+          "callees": [
+            "0x600233bd",
+            "0x600233fc",
+            "0x6006d323",
+            "0x6059a278",
+            "0x60ab6350",
+            "0x60ab63e4"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],32": 3
+          },
+          "direct": {
+            "call f020": 3
+          },
+          "first_sites": [
+            "0x60b4b2ec",
+            "0x60b52517",
+            "0x60b733a2"
+          ],
+          "instructions": 65,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],32"
+          ],
+          "role": "combined file client, queue 34 command 0x72",
+          "sha256": "2d521cca8b71695e3182845c695bec4c49409ed7705ad454ddeca7b62f1751d3",
+          "window": [
+            "0x60ab6162",
+            "0x60ab6207"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/calibration_loading/README.md",
+        "research/penf_snap_focus/calibration_loading/sd_reader.py"
+      ],
+      "hardware": "Stops at the inter-task request 0x6006d323 (queue 34, command 0x72) to the file task. Card access, transfer, EOF and blocking time are not modeled.",
+      "job": "Request a supplied 8.3 file from the card into a caller buffer.",
+      "open": "Stock callers load d0 from halfword +10044 of a service object. No direct 16-bit store to that offset was found. The adapter's drive zero rests on the file fixture. The reported count is metadata, not a copy witness.",
+      "outcome": "resolved",
+      "strings": [
+        "File:%s"
+      ]
+    },
+    "need_cancel_or_drain": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "evidence": [
+        "research/penf_snap_focus/SF-007.md",
+        "research/penf_snap_focus/SF-008.md"
+      ],
+      "examined": [
+        {
+          "absolute": [
+            "0xa1c3c104"
+          ],
+          "address": "0x60087433",
+          "callees": [
+            "0x600230a7",
+            "0x600241b5",
+            "0x60070bc0",
+            "0x60070cb1",
+            "0x60086c0b",
+            "0x60086c54"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],36": 1
+          },
+          "direct": {
+            "call f024": 1
+          },
+          "first_sites": [
+            "0x60086f16"
+          ],
+          "instructions": 53,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],36"
+          ],
+          "role": "timer cancellation",
+          "sha256": "b3cecef793790be670012599b30a51df9f15ead6c470638b177685de611710a8",
+          "window": [
+            "0x60087433",
+            "0x600874ca"
+          ]
+        },
+        {
+          "absolute": [
+            "0x6184e33c",
+            "0x6184e360",
+            "0x6184e368",
+            "0x6184e36c",
+            "0x6184e36d"
+          ],
+          "address": "0x6017d43c",
+          "callees": [
+            "(a1)",
+            "0x60022ee7"
+          ],
+          "confirmed": {},
+          "direct": {},
+          "first_sites": [],
+          "instructions": 14,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,a2],36"
+          ],
+          "role": "busy marker clear",
+          "sha256": "728dd9e3309cd43e425284a748c8c069442cb8b1bc9cfe1cac053f3f00c12772",
+          "window": [
+            "0x6017d43c",
+            "0x6017d472"
+          ]
+        },
+        {
+          "absolute": [
+            "0x6184e47c",
+            "0x6184e482"
+          ],
+          "address": "0x60180410",
+          "callees": [
+            "0x60157062",
+            "0x60159005",
+            "0x6015c32b",
+            "0x6015c90f",
+            "0x6015cb0e",
+            "0x6015d354",
+            "0x6015e57b",
+            "0x6015e7ef",
+            "0x6015f040",
+            "0x6015f07c",
+            "0x6015fbf3",
+            "0x60160fb1",
+            "0x6016108b",
+            "0x601705db",
+            "0x6017e4dc",
+            "0x60182564"
+          ],
+          "confirmed": {},
+          "direct": {},
+          "first_sites": [],
+          "instructions": 72,
+          "literal_pointers": 1,
+          "returns": [
+            "ret [],4"
+          ],
+          "role": "cancellation callback path",
+          "sha256": "621774154641fec398260bb3ee1c40b827e0f0e8b04440fd49a13ab8d3ec6b7a",
+          "window": [
+            "0x60180410",
+            "0x60180505"
+          ]
+        }
+      ],
+      "job": "Cancel an outstanding lens request or prove the queue has drained.",
+      "outcome": "not found",
+      "searched": [
+        "SF-008: neither a cancellation result nor a repeated handle supplies a terminal callback. Clearing the busy marker leaves a callback pending."
+      ],
+      "strings": []
+    },
+    "need_copy_and_eof": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Run the handle read against a synthetic FAT and show that the returned count equals the bytes written to the buffer, including short reads and EOF. The combined client's count is metadata.",
+      "entries": [
+        {
+          "absolute": [
+            "0x600410de"
+          ],
+          "address": "0x60599715",
+          "callees": [
+            "0x60023459",
+            "0x60023498",
+            "0x6006d323",
+            "0x6059c646",
+            "0x6059c8db",
+            "0x6059ecf9",
+            "0x6059f3c0"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],24": 4
+          },
+          "direct": {
+            "call f018": 33
+          },
+          "first_sites": [
+            "0x602657cb",
+            "0x6026592f",
+            "0x604a0c89",
+            "0x604a285c"
+          ],
+          "instructions": 49,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],24"
+          ],
+          "role": "fread-style handle read",
+          "sha256": "8907d6562254f73b34c1b643eb80c5553525937c6d897d7682b2814d145a4520",
+          "window": [
+            "0x60599715",
+            "0x6059979e"
+          ]
+        },
+        {
+          "absolute": [],
+          "address": "0x60599595",
+          "callees": [
+            "0x6059a415"
+          ],
+          "confirmed": {
+            "call entry,[],4": 4
+          },
+          "direct": {
+            "call 0004": 51
+          },
+          "first_sites": [
+            "0x600781a9",
+            "0x60187e33",
+            "0x6026577c",
+            "0x602658c1"
+          ],
+          "instructions": 3,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [],4"
+          ],
+          "role": "fopen-style open",
+          "sha256": "67c71382ede080fd24d1a1aef78624596ef48503f5254d3c3fa7a1864743c4e9",
+          "window": [
+            "0x60599595",
+            "0x6059959e"
+          ]
+        },
+        {
+          "absolute": [
+            "0x600410de"
+          ],
+          "address": "0x6059959e",
+          "callees": [
+            "0x60023459",
+            "0x60023498",
+            "0x6006d323",
+            "0x6059c646",
+            "0x6059c8db",
+            "0x6059e04d",
+            "0x6059f3c0"
+          ],
+          "confirmed": {
+            "call entry,[d2,a2,a3],16": 4
+          },
+          "direct": {
+            "call b010": 67
+          },
+          "first_sites": [
+            "0x600781cc",
+            "0x60187e4d",
+            "0x60265810",
+            "0x60265959"
+          ],
+          "instructions": 39,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,a2,a3],16"
+          ],
+          "role": "fclose-style close",
+          "sha256": "57cfc94b53fd80f8592cf46d3cbbd14cd992bd3085a1361cfbdbfe1ce8e868af",
+          "window": [
+            "0x6059959e",
+            "0x60599615"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/EXTERNAL-EVIDENCE.md",
+        "research/penf_snap_focus/calibration_loading/README.md"
+      ],
+      "hardware": "Each reaches the inter-task request 0x6006d323 to the file task. Card transfer is not modeled.",
+      "job": "Independently confirm that the file bytes were copied and EOF was reached.",
+      "outcome": "candidate",
+      "strings": [
+        "DFS_E_DETECTED_EOF",
+        "fread_err"
+      ]
+    },
+    "need_draw_view": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Needs a 684-byte drawing context, a placement rectangle and a paint slot. RENDERING.md proves none of them.",
+      "entries": [
+        {
+          "absolute": [
+            "0x6160c0ec",
+            "0x6160c0f0",
+            "0x6160c0f4",
+            "0x6160c170"
+          ],
+          "address": "0x60bc1fbf",
+          "callees": [
+            "(a2)",
+            "(a3)",
+            "0x4700159a",
+            "0x60bc2623",
+            "0x60bc7c1a",
+            "0x60bc82b1",
+            "0x60bc94df",
+            "0x60bc9530",
+            "0x60bc954a",
+            "0x60bc9551",
+            "0x60bc9e72",
+            "0x60bc9f95",
+            "0x60bca1f2",
+            "0x60bca20f",
+            "0x60bca2b4",
+            "0x60bcb01b",
+            "0x60bcb025",
+            "0x60bcb03d",
+            "0x60bcb261",
+            "0x60bcb299",
+            "0x60bcb6d8",
+            "0x60bd1c78"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],252": 4
+          },
+          "direct": {
+            "call f0fc": 11
+          },
+          "first_sites": [
+            "0x60bc1fb7",
+            "0x60bf9def",
+            "0x60bfba2f",
+            "0x60c008b7"
+          ],
+          "instructions": 752,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],252"
+          ],
+          "role": "text and symbol formatter",
+          "sha256": "3fa4bcfe2105700dcb394dc69fecd5fd2382111cd4b46d152bcdb18352554924",
+          "window": [
+            "0x60bc1fbf",
+            "0x60bc2623"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/RENDERING.md",
+        "docs/tooling/pen-f/RESOURCES.md"
+      ],
+      "hardware": "Ends in raster submission. Painting is not modeled.",
+      "job": "Draw the Snap strip and status text on live view.",
+      "outcome": "candidate",
+      "strings": []
+    },
+    "need_fresh_query": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Builds into a fixed static block and is called only by deferred work. Confirm reuse outside that caller, the gate flags and that its reply is fresh after an A3 attempt. SF-007 found no such freshness.",
+      "entries": [
+        {
+          "absolute": [
+            "0x6184e3b8",
+            "0x6184e3bc",
+            "0x6184e3c2",
+            "0x6184e3c4",
+            "0x6184e3c8",
+            "0x6184e3cc",
+            "0x6184e3fc",
+            "0x6184e3fe",
+            "0x6184e47c"
+          ],
+          "address": "0x60180505",
+          "callees": [
+            "(a1)",
+            "0x60160fb1",
+            "0x60170610",
+            "0x60180841"
+          ],
+          "confirmed": {
+            "call entry,[a2],8": 1
+          },
+          "direct": {
+            "call 2008": 1
+          },
+          "first_sites": [
+            "0x60185f75"
+          ],
+          "instructions": 37,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [a2],8"
+          ],
+          "role": "recurring D1/AD query builder",
+          "sha256": "86dcbca2b33c0dac7585e53c40994a7f14ea78ce5d92fcb73e3e2a137987a0ea",
+          "window": [
+            "0x60180505",
+            "0x60180591"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/SF-007.md",
+        "research/penf_snap_focus/check_focus_native.py",
+        "research/penf_snap_focus/LUMIX-STOCK-PATHS.md"
+      ],
+      "hardware": "Enqueues a lens transport request. Packet transfer is not modeled.",
+      "job": "Request a fresh lens position after a reply.",
+      "outcome": "candidate",
+      "strings": [
+        "ASK_LD_PLS"
+      ]
+    },
+    "need_hide_view": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Confirm the child object, its owner and that hiding cannot change stock controls.",
+      "entries": [
+        {
+          "absolute": [],
+          "address": "0x60bb9af0",
+          "callees": [
+            "(a1)",
+            "(a2)",
+            "0x60bcb4e5",
+            "0x60be8d1a"
+          ],
+          "confirmed": {},
+          "direct": {},
+          "first_sites": [],
+          "instructions": 122,
+          "literal_pointers": 286,
+          "returns": [
+            "ret [d2,a2,a3],56"
+          ],
+          "role": "child visibility setter in the GUI method tables",
+          "sha256": "cc664366f2c09c63a612624f5c726492542658dae93db922ed277d659a649153",
+          "window": [
+            "0x60bb9af0",
+            "0x60bb9bfb"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/RENDERING.md",
+        "research/penf_snap_focus/check_focus_rendering.py"
+      ],
+      "hardware": "Calls GUI methods through object tables. The setter was never executed.",
+      "job": "Hide or erase the Snap overlay.",
+      "outcome": "candidate",
+      "strings": []
+    },
+    "need_idle_worker": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "evidence": [
+        "research/penf_snap_focus/calibration_loading/README.md",
+        "research/penf_snap_focus/EXTERNAL-EVIDENCE.md"
+      ],
+      "examined": [
+        {
+          "absolute": [
+            "0x600410de"
+          ],
+          "address": "0x6059a278",
+          "callees": [
+            "0x60023459",
+            "0x60023498",
+            "0x6006d323",
+            "0x6059c646",
+            "0x6059c8db",
+            "0x6059f3c0",
+            "0x6059f903"
+          ],
+          "confirmed": {
+            "call entry,[d2,a2],12": 4
+          },
+          "direct": {
+            "call a00c": 23
+          },
+          "first_sites": [
+            "0x601a8a41",
+            "0x602dc8fe",
+            "0x602f1c7e",
+            "0x602f1cb7"
+          ],
+          "instructions": 41,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,a2],12"
+          ],
+          "role": "file gate",
+          "sha256": "dc693ce689c75ce88d7bd7cc986e245ba3d45a620e74a927a8a8d808d1163dc9",
+          "window": [
+            "0x6059a278",
+            "0x6059a2f1"
+          ]
+        },
+        {
+          "absolute": [
+            "0x60040cf2"
+          ],
+          "address": "0x6059c8db",
+          "callees": [
+            "0x60031be2"
+          ],
+          "confirmed": {
+            "call entry,[],8": 4
+          },
+          "direct": {
+            "call 0008": 34
+          },
+          "first_sites": [
+            "0x60580f98",
+            "0x6058107d",
+            "0x60581726",
+            "0x60588290"
+          ],
+          "instructions": 16,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [],8"
+          ],
+          "role": "task classification",
+          "sha256": "6c6edaa9761b42db1fa08067ee5fd97fd1293d40d6efa1d0dc11169628dd9ade",
+          "window": [
+            "0x6059c8db",
+            "0x6059c903"
+          ]
+        }
+      ],
+      "job": "Prove that the file worker and photo worker are idle before an SD read.",
+      "outcome": "not found",
+      "searched": [
+        "File gate and task classification windows: they test the current task and an unconfirmed input 0x1506, not worker idleness.",
+        "Third-party task and media-state references (EXTERNAL-EVIDENCE N07) are RAM literals without observed values."
+      ],
+      "strings": [
+        "take_idle"
+      ]
+    },
+    "need_independent_stop": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "evidence": [
+        "research/penf_snap_focus/SF-008.md"
+      ],
+      "examined": [
+        {
+          "absolute": [
+            "0x60040f16",
+            "0x618a36a0",
+            "0x618a36a4"
+          ],
+          "address": "0x6046d52c",
+          "callees": [
+            "0x60022ee7",
+            "0x600241b5",
+            "0x6015c8fd",
+            "0x6015f7e7",
+            "0x60433f51",
+            "0x60455bd2",
+            "0x6046a0c4",
+            "0x6046ee97",
+            "0x6046f22a",
+            "0x604701d4",
+            "0x60470378",
+            "0x60478bbe",
+            "0x60484d64",
+            "0x60484d8d",
+            "0x60485a26",
+            "0x60485dca",
+            "0x60486292",
+            "0x60486339"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],232": 4
+          },
+          "direct": {
+            "call f0e8": 6
+          },
+          "first_sites": [
+            "0x6046b3b0",
+            "0x6046b5ed",
+            "0x6046b7cb",
+            "0x6046b95f"
+          ],
+          "instructions": 447,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],232"
+          ],
+          "role": "MF tracking stop-check loop",
+          "sha256": "96ab48a1ed3928089da61bd2cdd4afcf74d613981c766216d7f378eddb14f572",
+          "window": [
+            "0x6046d52c",
+            "0x6046db56"
+          ]
+        },
+        {
+          "absolute": [
+            "0x618a36a0",
+            "0x618a36a4"
+          ],
+          "address": "0x6046db56",
+          "callees": [
+            "0x60022ee7",
+            "0x600241b5",
+            "0x6015c8fd",
+            "0x6015e839",
+            "0x6043483c",
+            "0x60435e14",
+            "0x60436b3c",
+            "0x60455bd2",
+            "0x60483a8b",
+            "0x60484d64",
+            "0x60485a26",
+            "0x60485dca",
+            "0x60486292",
+            "0x60486339"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],44": 2
+          },
+          "direct": {
+            "call f02c": 2
+          },
+          "first_sites": [
+            "0x6046c149",
+            "0x6046c968"
+          ],
+          "instructions": 338,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],44"
+          ],
+          "role": "second stop-check loop",
+          "sha256": "56272a8e2c6c8ba766dba4f5f46606b3231d255b14d1fd104e4e4b1e515f97c9",
+          "window": [
+            "0x6046db56",
+            "0x6046e029"
+          ]
+        }
+      ],
+      "job": "Report that the focus motor has physically stopped.",
+      "outcome": "not found",
+      "searched": [
+        "Both stop-check loops and their debug strings were reviewed. SF-008: neither observation qualifies a stop for an A3 attempt."
+      ],
+      "strings": [
+        "chk_lens_stop"
+      ]
+    },
+    "need_live_panel": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Confirm that one panel number and output state identify live view on every route into it, and a drawing context that is safe to use.",
+      "entries": [
+        {
+          "absolute": [],
+          "address": "0x60b9739d",
+          "callees": [
+            "0x60b9740d",
+            "0x60b9867f"
+          ],
+          "confirmed": {
+            "call entry,[d2],8": 4
+          },
+          "direct": {
+            "call 8008": 69
+          },
+          "first_sites": [
+            "0x60b969e2",
+            "0x60b96b5b",
+            "0x60b96c2c",
+            "0x60b96d3d"
+          ],
+          "instructions": 13,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2],8"
+          ],
+          "role": "display output classifier",
+          "sha256": "75e941a732528b019e5fe10227cac58f9a39b4599e976171b3f7e013347400e0",
+          "window": [
+            "0x60b9739d",
+            "0x60b973bd"
+          ]
+        },
+        {
+          "absolute": [
+            "0x61619ebc"
+          ],
+          "address": "0x60cb83e5",
+          "callees": [
+            "(a1)",
+            "(a2)",
+            "0x606f5d80",
+            "0x607355e9",
+            "0x607369ea",
+            "0x60bd2d43",
+            "0x60bd43cd",
+            "0x60d2f9ad",
+            "0x60d2fba7"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],72": 1
+          },
+          "direct": {
+            "call f048": 1
+          },
+          "first_sites": [
+            "0x60cb7983"
+          ],
+          "instructions": 553,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],72"
+          ],
+          "role": "panel choice",
+          "sha256": "18c51de176b485e9294231074fc5c6120ccaa25dd4363319e544d9a027da468a",
+          "window": [
+            "0x60cb83e5",
+            "0x60cb88b1"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/RENDERING.md",
+        "research/penf_snap_focus/check_focus_rendering.py"
+      ],
+      "hardware": "The classifier asks display services. Eye sensor and output timing are not modeled.",
+      "job": "Check that the live view panel is active and drawable.",
+      "outcome": "candidate",
+      "strings": [
+        "ShowPanel"
+      ]
+    },
+    "need_lock_and_snapshot": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Returns a token, not the adapter's success flag. Confirm cross-core exclusion, nesting and a stock input snapshot. No snapshot service was found.",
+      "entries": [
+        {
+          "absolute": [
+            "0x8ff003fc"
+          ],
+          "address": "0x60086c0b",
+          "callees": [
+            "0x600316cb",
+            "0x60036b54",
+            "0x60039214",
+            "0x6006d56f"
+          ],
+          "confirmed": {
+            "call entry,[d2],8": 4
+          },
+          "direct": {
+            "call 8008": 530
+          },
+          "first_sites": [
+            "0x60022789",
+            "0x60022846",
+            "0x60022a41",
+            "0x60022aa1"
+          ],
+          "instructions": 20,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2],8"
+          ],
+          "role": "interrupt and dispatch state save",
+          "sha256": "c657ea25ac788644857162ac2f1192cc6c2bcbde0aa2f81defcb583bd8ca9284",
+          "window": [
+            "0x60086c0b",
+            "0x60086c54"
+          ]
+        }
+      ],
+      "evidence": [
+        "tools/penf_compact_ownership_probe.py",
+        "research/penf_snap_focus/fn_release/README.md"
+      ],
+      "hardware": "Reads the shared flag word 0x8ff003fc and calls dispatch and interrupt services. Exclusion against the other core is not established.",
+      "job": "Serialize Snap input handling and snapshot its inputs.",
+      "outcome": "candidate",
+      "strings": [
+        "mutex.owner",
+        "OlySemaphoreWait"
+      ]
+    },
+    "need_lock_transition": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Reached only through the receiver table. Confirm receiver resolution, task context and the owner policy that forbids converting a focus press.",
+      "entries": [
+        {
+          "absolute": [],
+          "address": "0x60737728",
+          "callees": [
+            "0x606b49c5",
+            "0x606b951b",
+            "0x606b970e",
+            "0x606b97d6",
+            "0x606bc2c2",
+            "0x606dab2d",
+            "0x60736d9f"
+          ],
+          "confirmed": {},
+          "direct": {},
+          "first_sites": [],
+          "instructions": 28,
+          "literal_pointers": 1,
+          "returns": [
+            "ret [d2,a2],24"
+          ],
+          "role": "AEL setter in the shooting receiver table",
+          "sha256": "d199c5fdc6821e23618a0f28f348f496e5de5eee36e23674459b9475471e5f17",
+          "window": [
+            "0x60737728",
+            "0x60737794"
+          ]
+        },
+        {
+          "absolute": [],
+          "address": "0x60737115",
+          "callees": [
+            "0x606b49c5",
+            "0x606b951b",
+            "0x606b970e",
+            "0x606b97d6",
+            "0x606bc2c2",
+            "0x606dabf5",
+            "0x60736d9f"
+          ],
+          "confirmed": {},
+          "direct": {},
+          "first_sites": [],
+          "instructions": 28,
+          "literal_pointers": 1,
+          "returns": [
+            "ret [d2,a2],24"
+          ],
+          "role": "AFL setter in the shooting receiver table",
+          "sha256": "bb2312a098b14c1f9efe89d706a22ac13bac657c7a1915c470d4d308008391f2",
+          "window": [
+            "0x60737115",
+            "0x60737181"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_integration/afl_assignments/README.md",
+        "research/penf_snap_integration/COEXISTENCE.md",
+        "research/penf_snap_integration/afl_assignments/SPEC.md"
+      ],
+      "hardware": "Posts shooting events. Effects beyond the event constructors are not modeled.",
+      "job": "Apply an AEL or AFL transition in stock.",
+      "outcome": "candidate",
+      "strings": [
+        "AELock"
+      ]
+    },
+    "need_mount_snapshot": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Returns a live descriptor pointer, not a copy. Confirm which descriptor bytes form the 16-byte identity, a lock against remount and a physical mapping to real lens IDs.",
+      "entries": [
+        {
+          "absolute": [
+            "0xa1c40090",
+            "0xa1c492d4"
+          ],
+          "address": "0x60160fb1",
+          "callees": [
+            "0x60158fe1"
+          ],
+          "confirmed": {
+            "call entry,[d2],8": 4
+          },
+          "direct": {
+            "call 8008": 155
+          },
+          "first_sites": [
+            "0x60159624",
+            "0x60159f83",
+            "0x6015a0a1",
+            "0x6015a210"
+          ],
+          "instructions": 19,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2],8"
+          ],
+          "role": "presence-checked lens descriptor getter",
+          "sha256": "35a7803b0ab77b894b574b56a4e5e546d767ee3aa9d83a61021ca18b1e925808",
+          "window": [
+            "0x60160fb1",
+            "0x60160fdf"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/check_focus_native.py",
+        "research/penf_snap_focus/LUMIX-STOCK-PATHS.md",
+        "research/penf_snap_focus/calibration_loading/README.md"
+      ],
+      "hardware": "Reads RAM descriptors only in this window.",
+      "job": "Copy a coherent 16-byte identity of the mounted lens for profile lookup.",
+      "outcome": "candidate",
+      "strings": [
+        "LensID"
+      ]
+    },
+    "need_observation": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "evidence": [
+        "research/penf_snap_integration/code_space/README.md",
+        "research/penf_snap_integration/code_space/budget.py"
+      ],
+      "examined": [],
+      "job": "Receive a role number from a guarded trampoline at a stock landmark.",
+      "outcome": "not found",
+      "searched": [
+        "The target is Snap code. The 30 landmarks in budget.py are hook sites without approved windows, not stock callees."
+      ],
+      "strings": []
+    },
+    "need_ordered_dispatch": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "evidence": [
+        "research/penf_snap_integration/BOUNDARIES.md",
+        "research/penf_snap_focus/fn_release/README.md"
+      ],
+      "examined": [
+        {
+          "absolute": [],
+          "address": "0x60069429",
+          "callees": [
+            "0x600232c4",
+            "0x60031be2",
+            "0x60037dcb",
+            "0x6006906e",
+            "0x6006be0f",
+            "0x6006be1d",
+            "0x6006bfb5",
+            "0x6006c091"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],28": 4
+          },
+          "direct": {
+            "call f01c": 190
+          },
+          "first_sites": [
+            "0x6002308e",
+            "0x6006d388",
+            "0x6006d45b",
+            "0x6006d502"
+          ],
+          "instructions": 113,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],28"
+          ],
+          "role": "queue send",
+          "sha256": "43a6d887fe6220a0c4fc7ceff2a80c3b45cc6acf3c96620abf52b6161dcad3a6",
+          "window": [
+            "0x60069429",
+            "0x60069564"
+          ]
+        },
+        {
+          "absolute": [
+            "0x60040cba"
+          ],
+          "address": "0x6006d323",
+          "callees": [
+            "0x60023511",
+            "0x6002351f",
+            "0x60031be2",
+            "0x600367ef",
+            "0x60038284",
+            "0x600692c3",
+            "0x6006932d",
+            "0x60069429",
+            "0x60069ab9",
+            "0x6006be0f"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],72": 4
+          },
+          "direct": {
+            "call f048": 492
+          },
+          "first_sites": [
+            "0x6007633f",
+            "0x6007639f",
+            "0x60076496",
+            "0x6007661f"
+          ],
+          "instructions": 142,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],72"
+          ],
+          "role": "synchronous queue request",
+          "sha256": "738e9fbfeb8f0c9c15bec8cf43abc5a47e11b8763eb4ff6a9fe417ecc658c843",
+          "window": [
+            "0x6006d323",
+            "0x6006d4c2"
+          ]
+        }
+      ],
+      "job": "Deliver an accepted input edge to the Snap controller in order.",
+      "outcome": "not found",
+      "searched": [
+        "Queue primitives need a queue identifier and a receiving task. Snap has neither and no stock queue delivers to Snap code."
+      ],
+      "strings": [
+        "PostEventToCA"
+      ]
+    },
+    "need_photo_and_assignment": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "The lookup maps an application key to an action. Confirm photo mode, the physical key identity and freshness in the input task.",
+      "entries": [
+        {
+          "absolute": [],
+          "address": "0x60b961b6",
+          "callees": [
+            "0x60b9620c",
+            "0x60b9622f",
+            "0x60b9624d",
+            "0x60b96269",
+            "0x60b96320",
+            "0x60b9647a"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3],12": 4
+          },
+          "direct": {
+            "call c00c": 43
+          },
+          "first_sites": [
+            "0x60b96160",
+            "0x60b994c8",
+            "0x60b9955f",
+            "0x60b9dc97"
+          ],
+          "instructions": 24,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3],12"
+          ],
+          "role": "key assignment to action lookup",
+          "sha256": "c8118e234cc87793f0f0503aa9fc66b81d3929286615cf1a2bd344200e8295c4",
+          "window": [
+            "0x60b961b6",
+            "0x60b961f0"
+          ]
+        },
+        {
+          "absolute": [],
+          "address": "0x607359ef",
+          "callees": [
+            "0x6075f551"
+          ],
+          "confirmed": {},
+          "direct": {},
+          "first_sites": [],
+          "instructions": 13,
+          "literal_pointers": 1,
+          "returns": [
+            "ret [a2],8"
+          ],
+          "role": "current setting getter",
+          "sha256": "7a255ed76ec76d354bc6408332a2cbc663fd7cbecc450632c3d8a552654d60f4",
+          "window": [
+            "0x607359ef",
+            "0x60735a11"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/menu_trace/FN-ENTRY.md",
+        "research/penf_snap_integration/coexistence_stock/README.md"
+      ],
+      "hardware": "Reads settings and key tables only in these windows.",
+      "job": "Check still-photo mode and the pressed key's assignment.",
+      "outcome": "candidate",
+      "strings": [
+        "KeyAssignment"
+      ]
+    },
+    "need_position_request": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Takes a request object, not the adapter's distance in d0, and blocks its caller. Confirm a safe calling task, the object layout and a stop contract.",
+      "entries": [
+        {
+          "absolute": [
+            "0x60040f36"
+          ],
+          "address": "0x6017bb6f",
+          "callees": [
+            "0x60069138",
+            "0x6017bc8b"
+          ],
+          "confirmed": {
+            "call entry,[a2],16": 3
+          },
+          "direct": {
+            "call 2010": 3
+          },
+          "first_sites": [
+            "0x6017c712",
+            "0x60ab0b71",
+            "0x60ab121e"
+          ],
+          "instructions": 15,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [a2],16"
+          ],
+          "role": "synchronous lens request with kernel wait",
+          "sha256": "9ab4f2a8f2715cb631daefe9515604eb127b1cdd6ffc255e08b5a5a3fd44ad35",
+          "window": [
+            "0x6017bb6f",
+            "0x6017bb96"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/SF-006.md",
+        "research/penf_snap_integration/BOUNDARIES.md"
+      ],
+      "hardware": "Reaches lens packet programming (register 0x9bb00044 in SF-006) and blocks in the kernel wait at 0x60069138. Not modeled past those boundaries.",
+      "job": "Submit an absolute focus distance request to the lens.",
+      "outcome": "candidate",
+      "strings": [
+        "LENS_FOCUS_MODE_DST_ABS"
+      ]
+    },
+    "need_press_owner": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "evidence": [
+        "research/penf_snap_integration/afl_assignments/README.md",
+        "research/penf_snap_integration/afl_assignments/SPEC.md"
+      ],
+      "examined": [
+        {
+          "absolute": [],
+          "address": "0x60ba5562",
+          "callees": [
+            "0x60ba54f4",
+            "0x60ba56d3"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3],12": 4
+          },
+          "direct": {
+            "call c00c": 16
+          },
+          "first_sites": [
+            "0x60ba516e",
+            "0x60ba5351",
+            "0x60ba544b",
+            "0x60ba6233"
+          ],
+          "instructions": 14,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3],12"
+          ],
+          "role": "held-key registry writer",
+          "sha256": "a9389a617460bb57e5f2d5a98e1fd9df39560e786d23c2ac8b29c7135f7d842b",
+          "window": [
+            "0x60ba5562",
+            "0x60ba5586"
+          ]
+        },
+        {
+          "absolute": [],
+          "address": "0x60ba55e8",
+          "callees": [
+            "0x60b961b6",
+            "0x60b98c81"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],24": 3
+          },
+          "direct": {
+            "call f018": 3
+          },
+          "first_sites": [
+            "0x60ba51f4",
+            "0x60ba537e",
+            "0x60ba547b"
+          ],
+          "instructions": 26,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],24"
+          ],
+          "role": "release match",
+          "sha256": "8d70d72d5866f4b55d42544a08cccabb87f84dc204319fbda5b7a02c091aa47d",
+          "window": [
+            "0x60ba55e8",
+            "0x60ba5626"
+          ]
+        }
+      ],
+      "job": "Tell which owner holds a lock button press.",
+      "outcome": "not found",
+      "searched": [
+        "Both entries change the held-key registry at 0x619a8d24. The AFL specification forbids editing it. No side-effect-free owner query was found."
+      ],
+      "strings": []
+    },
+    "need_reconcile": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Covers the AEL level only. Confirm a fresh reading in the caller's task and an AFL counterpart. No FOCUS_CLEAR entry was found.",
+      "entries": [
+        {
+          "absolute": [],
+          "address": "0x607375fc",
+          "callees": [
+            "0x606b49ec",
+            "0x606b951b",
+            "0x606b977b",
+            "0x606b97b8",
+            "0x606bc2c2",
+            "0x606d45e1",
+            "0x60736d9f"
+          ],
+          "confirmed": {},
+          "direct": {},
+          "first_sites": [],
+          "instructions": 26,
+          "literal_pointers": 1,
+          "returns": [
+            "ret [d2,a2],16"
+          ],
+          "role": "AEL level getter in the shooting receiver table",
+          "sha256": "5a166c31945f55b4a45029e372c6d494eb1d30babdf601a7cd18a87380cee5a9",
+          "window": [
+            "0x607375fc",
+            "0x60737662"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_integration/afl_assignments/README.md"
+      ],
+      "hardware": "Reads shooting state only in this window.",
+      "job": "Reconcile Snap lock state with stock when uncertain.",
+      "outcome": "candidate",
+      "strings": []
+    },
+    "need_selection_event": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "evidence": [
+        "research/penf_snap_integration/coexistence_stock/README.md",
+        "research/penf_snap_focus/RENDERING.md"
+      ],
+      "examined": [
+        {
+          "absolute": [
+            "0xa1c588ba"
+          ],
+          "address": "0x600424dc",
+          "callees": [
+            "0x602edef7",
+            "0x602edf31",
+            "0x602ee081",
+            "0x602ee182",
+            "0x602f024a"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2],16": 4
+          },
+          "direct": {
+            "call e010": 54
+          },
+          "first_sites": [
+            "0x600424d4",
+            "0x60075aaf",
+            "0x60075aef",
+            "0x60075b03"
+          ],
+          "instructions": 31,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2],16"
+          ],
+          "role": "raw input delivery",
+          "sha256": "d42ed6ba16bf887b152a38e750968a0bf02de6770dc50dccf928ad5df530cc0d",
+          "window": [
+            "0x600424dc",
+            "0x60042546"
+          ]
+        },
+        {
+          "absolute": [],
+          "address": "0x60bb6521",
+          "callees": [
+            "0x60b98c5b",
+            "0x60b99272",
+            "0x60b99291",
+            "0x60bb821a",
+            "0x60bb85b4",
+            "0x60bb8e2d"
+          ],
+          "confirmed": {},
+          "direct": {},
+          "first_sites": [],
+          "instructions": 134,
+          "literal_pointers": 1,
+          "returns": [
+            "ret [d2,d3,a2,a3],52"
+          ],
+          "role": "application event callback",
+          "sha256": "859421314692797ef741b36e98402add574ab37e1c42646a2d2a246970705e9a",
+          "window": [
+            "0x60bb6521",
+            "0x60bb668d"
+          ]
+        }
+      ],
+      "job": "Signal a preset selection to the Snap display and controller.",
+      "outcome": "not found",
+      "searched": [
+        "Both deliver stock events. No event identifier or receiver exists for a Snap selection, and RENDERING.md warns that injected events alter stock."
+      ],
+      "strings": [
+        "PostEventToCA"
+      ]
+    },
+    "need_serial_owner": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "evidence": [
+        "research/penf_snap_focus/LUMIX-STOCK-PATHS.md",
+        "research/penf_snap_focus/SF-007.md"
+      ],
+      "examined": [
+        {
+          "absolute": [
+            "0x6184e044",
+            "0x6184e05c",
+            "0x6184e05e",
+            "0x6184e060",
+            "0x6184e0b8"
+          ],
+          "address": "0x60170610",
+          "callees": [
+            "(a1)",
+            "0x60086c0b",
+            "0x60086c54",
+            "0x60159013",
+            "0x6015c90f",
+            "0x6015d0ac",
+            "0x6015e628",
+            "0x6015ed8b",
+            "0x60160fb1",
+            "0x601637f2",
+            "0x6016d6ac",
+            "0x60170baa",
+            "0x60170cb1",
+            "0x60175f48",
+            "0x60175ff2",
+            "0x601760d9",
+            "0x6017615f",
+            "0x601805af"
+          ],
+          "confirmed": {
+            "call entry,[d2,d3,a2,a3],24": 4
+          },
+          "direct": {
+            "call f018": 11
+          },
+          "first_sites": [
+            "0x6015c376",
+            "0x6015c579",
+            "0x6015c717",
+            "0x6015c83a"
+          ],
+          "instructions": 531,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,d3,a2,a3],24"
+          ],
+          "role": "type 3 request queue",
+          "sha256": "173ce7e40d56744b2716de1d71a23f6cd6328197e86574605fc6f14f745699cb",
+          "window": [
+            "0x60170610",
+            "0x60170baa"
+          ]
+        },
+        {
+          "absolute": [
+            "0x6184e044",
+            "0x6184e5f8",
+            "0x6184e604"
+          ],
+          "address": "0x60180e67",
+          "callees": [
+            "0x600241b5",
+            "0x60086c0b",
+            "0x60086c54",
+            "0x6016d6ac",
+            "0x6017cda8",
+            "0x601811b0"
+          ],
+          "confirmed": {
+            "call entry,[d2,a2],16": 3
+          },
+          "direct": {
+            "call a010": 3
+          },
+          "first_sites": [
+            "0x60171e8a",
+            "0x60171fbf",
+            "0x60175fdd"
+          ],
+          "instructions": 35,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2,a2],16"
+          ],
+          "role": "transport submission",
+          "sha256": "1c3ce4af1178dec8f231e094c7f953a6d9e822f9c0277661fa6f33573795a719",
+          "window": [
+            "0x60180e67",
+            "0x60180ede"
+          ]
+        }
+      ],
+      "job": "Own the serial lens transport for one focus attempt.",
+      "outcome": "not found",
+      "searched": [
+        "The queue and submission arbitrate internally (conflict statuses 6505 and 6508, pending record 0x6184e5f8). No entry grants or reports ownership to a caller."
+      ],
+      "strings": []
+    },
+    "need_ui_tick": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Measure the counter frequency and wrap, and add a deadline comparison. The adapter expects a yes/no answer, not a raw count.",
+      "entries": [
+        {
+          "absolute": [],
+          "address": "0x60022ee7",
+          "callees": [
+            "0x60022eef"
+          ],
+          "confirmed": {
+            "call entry,[],4": 4
+          },
+          "direct": {
+            "call 0004": 397
+          },
+          "first_sites": [
+            "0x6002240a",
+            "0x60022484",
+            "0x600224cc",
+            "0x60022687"
+          ],
+          "instructions": 2,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [],4"
+          ],
+          "role": "free-running counter read wrapper",
+          "sha256": "5cc2351de60c5acd7e89e32274f2d55694db391f7d1fa8921870dea71c81d7f4",
+          "window": [
+            "0x60022ee7",
+            "0x60022eef"
+          ]
+        },
+        {
+          "absolute": [
+            "0x98900074"
+          ],
+          "address": "0x60022eef",
+          "callees": [],
+          "confirmed": {
+            "call entry,[],0": 4
+          },
+          "direct": {
+            "call 0000": 5
+          },
+          "first_sites": [
+            "0x60022ee7",
+            "0x6008788a",
+            "0x60087ab6",
+            "0x60087b47"
+          ],
+          "instructions": 4,
+          "literal_pointers": 0,
+          "returns": [
+            "retf [],0"
+          ],
+          "role": "counter read, 0x3fffffff minus register 0x98900074",
+          "sha256": "af548852a1a551a01aea71514768791ae98ce2a25254817b154741b4a4605757",
+          "window": [
+            "0x60022eef",
+            "0x60022f00"
+          ]
+        }
+      ],
+      "evidence": [
+        "research/penf_snap_focus/SF-008.md",
+        "research/penf_snap_integration/afl_assignments/NOTICE.md"
+      ],
+      "hardware": "Reads MMIO register 0x98900074. Frequency, wrap and continuity across sleep are unknown. Not modeled past the read.",
+      "job": "Report whether the UI clock can time a notice.",
+      "outcome": "candidate",
+      "strings": [
+        "1tick lsb"
+      ]
+    },
+    "need_unlock": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "confirm": "Takes the token from the save in d0. The adapter does not keep that token yet. Confirm pairing and cross-core behaviour.",
+      "entries": [
+        {
+          "absolute": [
+            "0x8ff003fc"
+          ],
+          "address": "0x60086c54",
+          "callees": [
+            "0x600317b3",
+            "0x60039214",
+            "0x6006d590"
+          ],
+          "confirmed": {
+            "call entry,[d2],8": 4
+          },
+          "direct": {
+            "call 8008": 549
+          },
+          "first_sites": [
+            "0x600227bf",
+            "0x600228b2",
+            "0x60022a51",
+            "0x60022ab1"
+          ],
+          "instructions": 13,
+          "literal_pointers": 0,
+          "returns": [
+            "ret [d2],8"
+          ],
+          "role": "interrupt and dispatch state restore",
+          "sha256": "d3651fb630c67645b485f1cd05299eecaa5b5f1c724139446ccc62d09db84428",
+          "window": [
+            "0x60086c54",
+            "0x60086c88"
+          ]
+        }
+      ],
+      "evidence": [
+        "tools/penf_compact_ownership_probe.py",
+        "research/penf_snap_focus/fn_release/README.md"
+      ],
+      "hardware": "Reads the shared flag word 0x8ff003fc and calls dispatch and interrupt services. Exclusion against the other core is not established.",
+      "job": "Release the serialization taken by need_lock_and_snapshot.",
+      "outcome": "candidate",
+      "strings": []
+    },
+    "need_withdraw_and_forget": {
+      "adapter_frames": [
+        "[d2,d3,a2,a3],20"
+      ],
+      "evidence": [
+        "research/penf_snap_integration/afl_assignments/SPEC.md"
+      ],
+      "examined": [],
+      "job": "Withdraw Snap and forget a rejected edge.",
+      "outcome": "not found",
+      "searched": [
+        "Withdrawal is a Snap-side rule in the AFL specification. No stock address is tied to it."
+      ],
+      "strings": []
+    }
+  },
+  "objdump_sha256": "d484706475c1293874fde767b0cd5fa9a7bc2e1e5847f2ce324a2f34541dd289",
+  "physical_tests": 0,
+  "resolved": {
+    "file_client_60ab6162": "0x60ab6162"
+  },
+  "scope": "Olympus PEN-F E122 stock 3.1 build 3101 main block, static analysis only",
+  "source_sha256": "faed0b0480efc2aa536795441d5b335cc8e8b2372257736bfa91f0c880036afc",
+  "strings": {
+    "1tick lsb": {
+      "first": [
+        "0x6113be39"
+      ],
+      "literal_refs": 1,
+      "matches": 1,
+      "strings": 1
+    },
+    "AELock": {
+      "first": [
+        "0x60406d94",
+        "0x60406dad",
+        "0x609cd6be",
+        "0x609cd797"
+      ],
+      "literal_refs": 19,
+      "matches": 18,
+      "strings": 18
+    },
+    "ASK_LD_PLS": {
+      "first": [
+        "0x601b7213",
+        "0x601b7771"
+      ],
+      "literal_refs": 2,
+      "matches": 2,
+      "strings": 2
+    },
+    "DFS_E_DETECTED_EOF": {
+      "first": [
+        "0x605f47df"
+      ],
+      "literal_refs": 1,
+      "matches": 1,
+      "strings": 1
+    },
+    "File:%s": {
+      "first": [
+        "0x60d90ce3"
+      ],
+      "literal_refs": 1,
+      "matches": 1,
+      "strings": 1
+    },
+    "KeyAssignment": {
+      "first": [
+        "0x60f811b8",
+        "0x60f811f5",
+        "0x60f8121c",
+        "0x60f81249"
+      ],
+      "literal_refs": 82,
+      "matches": 87,
+      "strings": 44
+    },
+    "LENS_FOCUS_MODE_DST_ABS": {
+      "first": [
+        "0x601b7130",
+        "0x601b7a0d"
+      ],
+      "literal_refs": 2,
+      "matches": 2,
+      "strings": 2
+    },
+    "LensID": {
+      "first": [
+        "0x601bdbed"
+      ],
+      "literal_refs": 1,
+      "matches": 1,
+      "strings": 1
+    },
+    "OlySemaphoreWait": {
+      "first": [
+        "0x600933da",
+        "0x600937ca",
+        "0x60093e16",
+        "0x60094394"
+      ],
+      "literal_refs": 6,
+      "matches": 6,
+      "strings": 6
+    },
+    "PostEventToCA": {
+      "first": [
+        "0x60f3b61a",
+        "0x60faf891",
+        "0x60fb06b4",
+        "0x60fb06e1"
+      ],
+      "literal_refs": 6,
+      "matches": 5,
+      "strings": 5
+    },
+    "ShowPanel": {
+      "first": [
+        "0x60faf8c0",
+        "0x60fb078b",
+        "0x60fb07c9"
+      ],
+      "literal_refs": 3,
+      "matches": 3,
+      "strings": 3
+    },
+    "chk_lens_stop": {
+      "first": [
+        "0x605ec2ce",
+        "0x605ec34c",
+        "0x605ec393",
+        "0x605ec3f0"
+      ],
+      "literal_refs": 6,
+      "matches": 4,
+      "strings": 4
+    },
+    "fread_err": {
+      "first": [
+        "0x60d4becc",
+        "0x60d4f3c6"
+      ],
+      "literal_refs": 2,
+      "matches": 2,
+      "strings": 2
+    },
+    "mutex.owner": {
+      "first": [
+        "0x60d5c370"
+      ],
+      "literal_refs": 1,
+      "matches": 1,
+      "strings": 1
+    },
+    "take_idle": {
+      "first": [
+        "0x60332820"
+      ],
+      "literal_refs": 1,
+      "matches": 1,
+      "strings": 1
+    }
+  }
+}

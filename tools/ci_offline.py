@@ -38,6 +38,7 @@ def exclusions():
     print("SKIP code_space/lens_layouts.py --compare (GNU MN10300 simulator required)")
     print("SKIP code_space/native_sizes.py --build ... --compare (GNU MN10300 binutils required)")
     print("SKIP code_space/native_adapters.py --compare (pinned GNU binutils and simulator required)")
+    print("SKIP code_space/symbols.py --compare (stock 3101 and pinned GNU objdump required)")
     print("SKIP menu_trace/overlay.py --gnu and --compare (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --native (stock 3101 and GNU MN10300 required)")
     print("SKIP verify.py --controller-only (GNU MN10300 required even without stock)")
@@ -109,6 +110,7 @@ def variants():
 def code_space():
     python("-S", LAB / "code_space/test_evidence.py", "-v")
     python("-S", LAB / "code_space/test_lens_layouts.py", "-v")
+    python("-S", LAB / "code_space/test_symbols.py", "-v")
 
 
 def rendering():

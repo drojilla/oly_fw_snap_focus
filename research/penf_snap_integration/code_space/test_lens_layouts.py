@@ -55,7 +55,7 @@ class LensLayouts(unittest.TestCase):
 class NativeSizes(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        pin = "aeca902c050781e8007809bf250093c05f0f1a827cb7fa5048827381cc3dfeab"
+        pin = "af898367822aefdf0e995558666f0c39406e6e8500d3b5a45f766219e7a14286"
         cls.gnu = json.loads(native.checked(native.SAVED, pin))
         cls.rows = json.loads(study.SAVED.read_bytes())["layouts"]
 
@@ -139,6 +139,8 @@ class NativeAdapters(unittest.TestCase):
         self.assertEqual(report["tools"], native.TOOLS)
         self.assertEqual(report["assembler_flags"], native.AS)
         self.assertEqual(report["partial_flags"], self.probe.PARTIAL_LD)
+        self.assertEqual(report["bound_flags"], self.probe.BOUND_LD)
+        self.assertEqual(report["stock_targets"], {"file_client_60ab6162": "0x60ab6162"})
         self.assertEqual(report["replay_flags"], native.LD)
         self.assertEqual(report["engine_sha256"], study.verify.ENGINE_SHA256)
         self.assertEqual(set(report["objects"]), set(self.probe.ASSEMBLY))
@@ -149,11 +151,14 @@ class NativeAdapters(unittest.TestCase):
         units = self.report["units"]
         counts = {name: u["external_calls"] for name, u in units.items() if u["external_calls"]}
         self.assertEqual(counts, self.probe.dependencies())
-        self.assertEqual(sum(sum(row.values()) for row in counts.values()), 52)
-        self.assertEqual(len({name for row in counts.values() for name in row}), 23)
+        self.assertEqual(sum(sum(row.values()) for row in counts.values()), 51)
+        self.assertEqual(len({name for row in counts.values() for name in row}), 22)
+        stock = {name: u["stock_calls"] for name, u in units.items() if u["stock_calls"]}
+        self.assertEqual(stock, {"reader": {"file_client_60ab6162": 1}})
         for key, sites in counts.items():
             self.assertTrue(units[key]["partial"])
-            self.assertGreaterEqual(units[key]["bridge"], 7*sum(sites.values()))
+            self.assertGreaterEqual(units[key]["bridge"], 7*(sum(sites.values())
+                                    + sum(units[key]["stock_calls"].values())))
         for link in self.report["links"].values():
             expected = {"calibrationr"}
             for name, unit in units.items():
@@ -162,6 +167,34 @@ class NativeAdapters(unittest.TestCase):
                 if unit["rodata"]:
                     expected.add(name + "r")
             self.assertEqual(set(link["mapped"]), expected)
+
+    def test_bound_stock_call_encodings_and_section_ends(self):
+        from struct import pack
+        bounds, _ = study.link.study()
+        start = int(bounds["1"]["start"], 16)
+        for count, link in self.report["links"].items():
+            bound = link["bound_link"]
+            self.assertEqual(bound["sections"], "matched")
+            self.assertEqual(bound["unbound_sites"], 51)
+            (site,) = bound["sites"]["file_client_60ab6162"]
+            address = int(site["site"], 16)
+            # Section 1 holds the reader after the table, so the site moves 44 bytes per lens.
+            self.assertEqual(address - start, 726 + (int(count) - 2) * 44)
+            self.assertEqual(bytes.fromhex(site["encoding"]),
+                             b"\xdd" + pack("<i", 0x60AB6162 - address) + bytes((0xF0, 0x20)))
+            self.assertEqual(set(bound["sites"]), {"file_client_60ab6162"})
+
+    def test_replay_matches_round_60_byte_for_byte(self):
+        # Digests of the round 60 cases and mapped regions. Binding a stock name
+        # must not change any replayed routine, mapped byte or decision record.
+        pins = {"1": "64c35548ab9584e90054f2e6cf67898fe16aac292c9806a973002a5f96f8cb72",
+                "2": "8643ab5ae75b96f069728fc96c42e025d393dcd39e414b89f4c74132952ef0e9",
+                "3": "4bce97bfbfadd78c52d62cc517a0555d45f68d580a51a9d33855dfe7d9658a26",
+                "4": "7f1efd058f9f6706aa861def4bb8b52a33893d8d9446b2d8cdc2f12119067040"}
+        for count, link in self.report["links"].items():
+            canonical = json.dumps(dict(cases=link["cases"], mapped=link["mapped"]),
+                                   sort_keys=True, separators=(",", ":")).encode()
+            self.assertEqual(study.digest(canonical), pins[count])
 
     def test_measured_assets_and_fixed_alignment(self):
         assets = self.probe.assets()

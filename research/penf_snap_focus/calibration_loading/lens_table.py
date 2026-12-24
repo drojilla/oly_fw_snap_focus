@@ -14,7 +14,7 @@ from calibration_loading import make_sd_profile as sd
 from snap_focus_calibration import Calibration, LensProfile, valid_preset
 
 LAYOUTS = LAB / "code_space/lens_layouts.json"
-LAYOUT_HASH = "0ac4819539abb77de19ea5f156701e75555265f5ae80af6d29ff62977f36901c"
+LAYOUT_HASH = "579765c7469d5e4f099cc8aafef5004c2f7cfc54a9f35cda7e90556f7069e6de"
 TEST = "PEN-F E122 3101 synthetic test rows"
 OBSERVED = "PEN-F E122 3101 observed preview"
 

@@ -2,10 +2,27 @@
   "assembler_flags": [
     "--fatal-warnings"
   ],
+  "bound_flags": [
+    "--no-relax",
+    "--fatal-warnings",
+    "--unresolved-symbols=ignore-all"
+  ],
   "engine_sha256": "12ee0657e433c47f403cf0ecf4b35a36d46edba906a1014ca5cbecba3b52a267",
   "links": {
     "1": {
       "assets_object": "6d8a67f440ae57fa1106f8d2da4fbcd3fd539fee22a66cf636119cbd6962441c",
+      "bound_link": {
+        "sections": "matched",
+        "sites": {
+          "file_client_60ab6162": [
+            {
+              "encoding": "dd68b48e00f020",
+              "site": "0x601cacfa"
+            }
+          ]
+        },
+        "unbound_sites": 51
+      },
       "calibration": {
         "bridge": 0,
         "bss": 0,
@@ -14,6 +31,7 @@
         "partial": false,
         "previous_raw": 60,
         "rodata": 60,
+        "stock_calls": {},
         "text": 0
       },
       "cases": {
@@ -58,6 +76,18 @@
     },
     "2": {
       "assets_object": "98a7f6afbf73e5a739986274f18f6b54395a645518272aa04b84b9a6c98a0953",
+      "bound_link": {
+        "sections": "matched",
+        "sites": {
+          "file_client_60ab6162": [
+            {
+              "encoding": "dd3cb48e00f020",
+              "site": "0x601cad26"
+            }
+          ]
+        },
+        "unbound_sites": 51
+      },
       "calibration": {
         "bridge": 0,
         "bss": 0,
@@ -66,6 +96,7 @@
         "partial": false,
         "previous_raw": 104,
         "rodata": 104,
+        "stock_calls": {},
         "text": 0
       },
       "cases": {
@@ -135,6 +166,18 @@
     },
     "3": {
       "assets_object": "e13ade1048c35d9291e36b69ef72ff266eaf56559b6d4f76858abdeb9b201d09",
+      "bound_link": {
+        "sections": "matched",
+        "sites": {
+          "file_client_60ab6162": [
+            {
+              "encoding": "dd10b48e00f020",
+              "site": "0x601cad52"
+            }
+          ]
+        },
+        "unbound_sites": 51
+      },
       "calibration": {
         "bridge": 0,
         "bss": 0,
@@ -143,6 +186,7 @@
         "partial": false,
         "previous_raw": 148,
         "rodata": 148,
+        "stock_calls": {},
         "text": 0
       },
       "cases": {
@@ -187,6 +231,18 @@
     },
     "4": {
       "assets_object": "565afafea436529e3ae3b2dc2e03aac62c4023508f780fd41b4c66f31c872d23",
+      "bound_link": {
+        "sections": "matched",
+        "sites": {
+          "file_client_60ab6162": [
+            {
+              "encoding": "dde4b38e00f020",
+              "site": "0x601cad7e"
+            }
+          ]
+        },
+        "unbound_sites": 51
+      },
       "calibration": {
         "bridge": 0,
         "bss": 0,
@@ -195,6 +251,7 @@
         "partial": false,
         "previous_raw": 192,
         "rodata": 192,
+        "stock_calls": {},
         "text": 0
       },
       "cases": {
@@ -267,18 +324,23 @@
     "research/penf_snap_focus/snap_focus_notices.py": "93b1e8886d49bfe682c86cf300a93a92b3db61ca7e31f24e6f868379d6e2e8ec",
     "research/penf_snap_focus/snap_focus_ui.py": "7c3aca1369205e3bd21c53c2a591f62be78b84889e420016087f1f91253718af",
     "research/penf_snap_integration/code_space/adapter_cases.py": "75d869a2ebebed34173c5a1b93be532506cac1f52e8e81fc9aa84585663ef493",
-    "research/penf_snap_integration/code_space/adapters.s": "98cbf141bc8ab7ea74586e3af10049b508ebb3bd63c62f5af16a14bd5fbcef13",
+    "research/penf_snap_integration/code_space/adapters.s": "8bb1302e0dcb7350697150c99a38a8fa1e9e4b76f4b1f787da4c423204abf576",
     "research/penf_snap_integration/code_space/binutils_check.py": "c6e6f7b14ac80ab5e83672ae29b6c14e482def9d3f61be0c8d1de1698a86920a",
     "research/penf_snap_integration/code_space/budget.py": "7c0521af52466099e51041f4bc655b184b518a9b235ee138f4c9ceed7cbad873",
     "research/penf_snap_integration/code_space/lens_layouts.py": "b756a9e6459a6ceec2689f8009bc5a70004bdb3a09405331962c800d262b684f",
     "research/penf_snap_integration/code_space/link_layout.py": "0ae55ad3092e58faa84f6d8519143d57ca438997fb6fddda1452d323892348d0",
-    "research/penf_snap_integration/code_space/native_adapters.py": "ae586753d2afb5ef6894d6749aa6afdd8b710d53619f0fdeb66e599dcc4ce4d2",
+    "research/penf_snap_integration/code_space/native_adapters.py": "a78be5317c77d4e754c6863e6dc62871836319e321222a8943064f987e50dcd5",
     "research/penf_snap_integration/code_space/native_sizes.py": "73b05615fbd540ac4a4355c3a923a7fe0b219c358d597fcc2993190214837378",
     "research/penf_snap_integration/code_space/presentation.s": "13be000a3365e1b4725aa47c3f7c5b480396ee7b4f739ba6f60cab51bee33170",
     "research/penf_snap_integration/code_space/profiles.s": "68b5740f4d32dd93a68a8bd98908343d0def46d069f9569f7cd49ca7fe102510",
+    "research/penf_snap_integration/code_space/symbols.json": "219b5950f188af4931367c8236ad64646e2a1989ff0f431381720b252baaeb75",
+    "research/penf_snap_integration/code_space/symbols.py": "faed0b0480efc2aa536795441d5b335cc8e8b2372257736bfa91f0c880036afc",
     "research/penf_snap_integration/protocol.py": "3cb4baa9e902b00df5f57297ff52e3a3ccf27184880335e7c31a45c65bcc81dc",
     "research/penf_snap_integration/reference.py": "0148097815e25b533d5871ad5d8feb6e228636386fc983b39c959e65f3229823",
     "research/penf_snap_integration/traces.py": "907149d5a9832ad1e4a2c9255d2bf61839b63f7b6d4c685b6e30cc4b24aa5fba"
+  },
+  "stock_targets": {
+    "file_client_60ab6162": "0x60ab6162"
   },
   "study_sha256": "ffe4d6a8538b77209fa2d47f9c70f6fa656d89f0a7eb3d71c09a547fb7d205dd",
   "tools": {
@@ -298,6 +360,7 @@
       "partial": false,
       "previous_raw": 1825,
       "rodata": 0,
+      "stock_calls": {},
       "text": 1825
     },
     "display": {
@@ -312,6 +375,7 @@
       "partial": true,
       "previous_raw": 306,
       "rodata": 0,
+      "stock_calls": {},
       "text": 270
     },
     "experimental": {
@@ -322,6 +386,7 @@
       "partial": false,
       "previous_raw": 34,
       "rodata": 34,
+      "stock_calls": {},
       "text": 0
     },
     "guards": {
@@ -337,6 +402,7 @@
       "partial": true,
       "previous_raw": 243,
       "rodata": 0,
+      "stock_calls": {},
       "text": 117
     },
     "heading": {
@@ -347,6 +413,7 @@
       "partial": false,
       "previous_raw": 10,
       "rodata": 10,
+      "stock_calls": {},
       "text": 0
     },
     "identity": {
@@ -359,6 +426,7 @@
       "partial": true,
       "previous_raw": 127,
       "rodata": 0,
+      "stock_calls": {},
       "text": 126
     },
     "input": {
@@ -372,6 +440,7 @@
       "partial": true,
       "previous_raw": 302,
       "rodata": 0,
+      "stock_calls": {},
       "text": 86
     },
     "labels": {
@@ -382,6 +451,7 @@
       "partial": false,
       "previous_raw": 116,
       "rodata": 116,
+      "stock_calls": {},
       "text": 0
     },
     "lens": {
@@ -398,6 +468,7 @@
       "partial": true,
       "previous_raw": 516,
       "rodata": 0,
+      "stock_calls": {},
       "text": 261
     },
     "local_1": {
@@ -410,6 +481,7 @@
       "partial": true,
       "previous_raw": 440,
       "rodata": 0,
+      "stock_calls": {},
       "text": 176
     },
     "local_2": {
@@ -422,6 +494,7 @@
       "partial": true,
       "previous_raw": 120,
       "rodata": 0,
+      "stock_calls": {},
       "text": 48
     },
     "local_4": {
@@ -434,6 +507,7 @@
       "partial": true,
       "previous_raw": 240,
       "rodata": 0,
+      "stock_calls": {},
       "text": 96
     },
     "local_5": {
@@ -446,6 +520,7 @@
       "partial": true,
       "previous_raw": 400,
       "rodata": 0,
+      "stock_calls": {},
       "text": 160
     },
     "lock_keys": {
@@ -456,6 +531,7 @@
       "partial": false,
       "previous_raw": 72,
       "rodata": 72,
+      "stock_calls": {},
       "text": 0
     },
     "locks": {
@@ -470,6 +546,7 @@
       "partial": true,
       "previous_raw": 464,
       "rodata": 24,
+      "stock_calls": {},
       "text": 272
     },
     "messages": {
@@ -480,6 +557,7 @@
       "partial": false,
       "previous_raw": 244,
       "rodata": 244,
+      "stock_calls": {},
       "text": 0
     },
     "notice": {
@@ -492,6 +570,7 @@
       "partial": true,
       "previous_raw": 189,
       "rodata": 0,
+      "stock_calls": {},
       "text": 165
     },
     "notice_icons": {
@@ -502,6 +581,7 @@
       "partial": false,
       "previous_raw": 64,
       "rodata": 64,
+      "stock_calls": {},
       "text": 0
     },
     "offsets": {
@@ -512,6 +592,7 @@
       "partial": false,
       "previous_raw": 16,
       "rodata": 16,
+      "stock_calls": {},
       "text": 0
     },
     "other_states": {
@@ -522,6 +603,7 @@
       "partial": false,
       "previous_raw": 84,
       "rodata": 84,
+      "stock_calls": {},
       "text": 0
     },
     "parser": {
@@ -532,6 +614,7 @@
       "partial": false,
       "previous_raw": 460,
       "rodata": 12,
+      "stock_calls": {},
       "text": 369
     },
     "path": {
@@ -542,6 +625,7 @@
       "partial": false,
       "previous_raw": 16,
       "rodata": 15,
+      "stock_calls": {},
       "text": 0
     },
     "reader": {
@@ -549,13 +633,15 @@
       "bss": 0,
       "data": 0,
       "external_calls": {
-        "file_client_60ab6162": 1,
         "need_copy_and_eof": 1,
         "need_idle_worker": 1
       },
       "partial": true,
       "previous_raw": 284,
       "rodata": 0,
+      "stock_calls": {
+        "file_client_60ab6162": 1
+      },
       "text": 229
     },
     "worker_and_policy": {
@@ -566,6 +652,7 @@
       "partial": true,
       "previous_raw": 206,
       "rodata": 0,
+      "stock_calls": {},
       "text": 191
     }
   }

@@ -33,11 +33,14 @@ without a printer or camera.
 | `afl_assignments` | 14 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [English notices across 34 stock menu IDs](../../research/penf_snap_integration/afl_assignments/NOTICE.md#stock-inventory) |
 | `calibration_loading` | 38 | [Per-lens calibration loading, absent rows and damaged profiles](../../research/penf_snap_focus/calibration_loading/README.md) and [profile and table tests](../../research/penf_snap_focus/calibration_loading/test_profiles.py) |
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
-| `code_space` | 27 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [linked BIN and SD fixtures](../../research/penf_snap_integration/code_space/README.md#detached-links-on-gnu-mn10300), [distance labels, English notices and TEST coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22) and [lens layouts and saved GNU object sizes](../../research/penf_snap_integration/code_space/test_lens_layouts.py) |
+| `code_space` | 37 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [linked BIN and SD fixtures](../../research/penf_snap_integration/code_space/README.md#detached-links-on-gnu-mn10300), [distance labels, English notices and TEST coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22), [lens layouts and saved GNU object sizes](../../research/penf_snap_integration/code_space/test_lens_layouts.py) and [stock entry points for the adapter names](../../research/penf_snap_integration/code_space/test_symbols.py) |
 
 The [round 60 native comparison](../../research/penf_snap_integration/ROUND-60.md)
 requires pinned binutils and GNU libsim. CI independently checks its
 source pins, call counts, asset hashes, estimates and per-section margins.
+The [round 63 symbol probe](../../research/penf_snap_integration/ROUND-63.md)
+requires stock 3101 and the pinned objdump. CI checks its saved
+classification, the bound call encodings and the unchanged replay digests.
 
 The [menu checks](../../research/penf_snap_focus/MENU-STUDY.md#reproduce-the-overlay-checks)
 include an input-free test that rejects a changed overlay transcript.

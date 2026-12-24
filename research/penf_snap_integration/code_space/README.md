@@ -5,6 +5,8 @@ fits the partial budget.** [Round 60](../ROUND-60.md) measures 5,216
 aligned bytes. Another 1,608 bytes remain estimates. Section 1 has
 616 bytes left before those estimates and 48 afterwards. Section 5
 has only 16 after estimates. The release margin is unknown.
+[Round 63](../ROUND-63.md) binds only the stock file client. The other
+22 external names stay unbound and unpriced.
 
 **Zero bytes are qualified for use.** The isolated controller handles
 supplied observations. Acquiring coherent settings and proving that
@@ -413,9 +415,11 @@ its full size. The [layout rows](lens_layouts.json) name this comparison
 The [assembler sources](profiles.s) implement CRC-32, ordered identity
 checks, strict and tolerant row handling and whole-profile selection.
 [The UI](presentation.s) uses the measured English catalogue. [Adapter
-code](adapters.s) also contains 52 call sites for 23 unresolved symbols.
-The [link probe](native_adapters.py) keeps them undefined in GNU
-relocatable links. The [differential replay](adapter_cases.py) maps only
+code](adapters.s) also contains 52 call sites for 23 external names.
+[Round 63](#stock-entry-points-for-the-external-names) binds one site
+to the stock file client. The [link probe](native_adapters.py) keeps the
+other 51 sites and 22 names undefined in GNU relocatable links. The
+[differential replay](adapter_cases.py) maps only
 the routines with closed dependencies and their data. No external
 call site or stock instruction runs in that replay. All four measured
 layouts link. With the estimates included, only the four-lens layout
@@ -427,6 +431,24 @@ to the 17 mm recovers 44 bytes in section 1 only. A deficit in section 5
 would remain. Each lens still requires independent acceptance. The SD
 file can carry up to four experimental profiles regardless of the BIN
 count. **No release margin or stock placement is established.**
+
+### Stock entry points for the external names
+
+[Round 63](../ROUND-63.md) classifies all 23 names by static analysis of
+stock main. [The symbol probe](symbols.py) records windows, hashes,
+frames, callers and literal pointers in [symbols.json](symbols.json).
+**1 resolved, 13 candidates and 9 not found.** Only the file client at
+`0x60ab6162` meets every condition. Its three confirmed callers and both
+returns use `[d2,d3,a2,a3],32`, which the adapter already encodes.
+
+The link probe reads that resolution and defines the absolute name in
+each layout script. A final GNU link applies the relocation. The probe
+compares the bound site with the partial relocation and reads nothing
+else from that link. All sections keep their measured ends, and the
+replay equals round 60 byte for byte. The candidates use other frames
+or argument shapes, so each needs its own marshalling before a link.
+No candidate or missing service is priced. The client stops at the
+file task request `0x6006d323`. Card transfer and EOF remain unmodeled.
 
 ### Earlier estimates and object subset
 
@@ -485,6 +507,8 @@ one lens.
 ```sh
 space=research/penf_snap_integration/code_space
 python3 -B -S "$space/test_lens_layouts.py" -v
+python3 -B -S "$space/test_symbols.py" -v
+python3 -B -S "$space/symbols.py" --build toolchains/mn103-binutils-build --compare
 python3 -B -S "$space/native_sizes.py" --build toolchains/mn103-binutils-build --compare
 python3 -B -S "$space/native_adapters.py" --build toolchains/mn103-binutils-build --compare
 python3 -B -S "$space/lens_layouts.py" --compare
@@ -570,6 +594,7 @@ python3 -B -S research/penf_snap_integration/code_space/test_evidence.py -v
 python3 -B tools/ci_offline.py code_space
 python3 -B -S research/penf_snap_integration/code_space/link_layout.py --compare
 python3 -B -S research/penf_snap_integration/code_space/probe.py --compare
+python3 -B -S research/penf_snap_integration/code_space/symbols.py --build toolchains/mn103-binutils-build --compare
 python3 -B tools/ci_offline.py
 sh research/penf_snap_focus/run_focus_checks.sh --offline
 python3 -B research/penf_snap_integration/verify.py

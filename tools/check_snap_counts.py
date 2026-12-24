@@ -96,6 +96,16 @@ def main():
     check(HERE / "ROUND-60.md", f"{calls:,} simulator calls",
           f"{sum(sweep['pairs'].values()):,} distinct pairs",
           f"{two['margin_with_estimates']} bytes overall")
+    stock = json.loads((space / "symbols.json").read_text())
+    outcomes = stock["counts"]
+    unbound = {row["bound_link"]["unbound_sites"] for row in adapters["links"].values()}
+    if len(unbound) != 1:
+        raise SystemExit("Unbound call sites differ between lens layouts")
+    check(HERE / "ROUND-63.md", f"{outcomes['resolved']} resolved",
+          f"{outcomes['candidate']} candidates", f"{outcomes['not found']} not found",
+          f"{unbound.pop()} unbound call sites", f"{two['measured']:,} measured bytes",
+          f"{two['estimated']:,} estimated bytes", f"{two['margin_with_estimates']} bytes overall",
+          f"{len(stock['strings'])} searched fragments")
     print(f"Published counts match discovery, generated histories, browser checks and {BASELINE.name}.")
 
 
