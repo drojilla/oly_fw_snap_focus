@@ -38,6 +38,8 @@ still need review.
 
 [Round 66](../penf_snap_integration/ROUND-66.md) writes the closed state contract for both Snap-side names. `need_withdraw_and_forget` has a measurable core (`Locks.reject`, pure lock state); `need_observation` has none and stays blocked on the controller-event sink. No bytes measured; +392 (2 lenses) / +436 (1 lens), still not proven.
 
+[Round 67](../penf_snap_integration/ROUND-67.md) attempts the `need_withdraw_and_forget` core (`Locks.reject`) and stops: the held/focus_keys lock-state layout is not implied by the model or any measured region, so measuring would invent one. No bytes measured; +392 (2 lenses) / +436 (1 lens), still not proven.
+
 **The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
 Review an isolated, command-free opening and verified closure with the
 Lumix 14 mm II before phases 0 and 1. The [queries](physical/PHASE3-AT-REST-QUERIES.md)

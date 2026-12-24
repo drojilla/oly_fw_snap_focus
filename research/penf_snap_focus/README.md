@@ -44,6 +44,7 @@ checks lock handling and recovery in the simulation.
 - [Round 64](../penf_snap_integration/ROUND-64.md) makes the notice paint read-only and stages the reader buffer: 5,272 measured bytes, 1,568 estimated, +392 overall, margin still not proven.
 - [Round 65](../penf_snap_integration/ROUND-65.md) triages the nine not-found names: 2 Snap-side, 7 blocked. No bytes measured; +392 overall, margin still not proven.
 - [Round 66](../penf_snap_integration/ROUND-66.md) defines the closed state contract for both Snap-side names: `need_withdraw_and_forget` has a measurable core (`Locks.reject`), `need_observation` stays blocked on the controller event. No bytes measured; +392 overall, margin still not proven.
+- [Round 67](../penf_snap_integration/ROUND-67.md) attempts the `Locks.reject` measurement and stops: the held/focus_keys layout is not implied by the model, so measuring it would invent a state layout. No bytes measured; +392 overall, margin still not proven.
 - [Round 60](../penf_snap_integration/ROUND-60.md) compares the native profile and UI decisions with Python and prices unresolved calls separately.
 - [Round 59](../penf_snap_integration/ROUND-59.md) checks both pages in Chromium and keeps the Ready zone visible at 0.3 m.
 - [Round 58](../penf_snap_integration/ROUND-58.md) checks effective SD and BIN pulse windows and four phase 4 parser arguments.
