@@ -22,14 +22,17 @@ measures 2,526 bytes and exceeds the 1,888-byte interior by 638 bytes.
 The [GNU binutils ELF check](../penf_snap_integration/code_space/README.md#gnu-binutils-elf-check)
 passed for both layouts and the separate table variant.
 
-[Round 60](../penf_snap_integration/ROUND-60.md) accounts for 5,216 measured bytes
-and 1,608 estimated bytes with two synthetic BIN profiles. The measured
-objects leave 616 bytes free in section 1 and 48 bytes after estimates.
+[Round 60](../penf_snap_integration/ROUND-60.md) first accounted for the two
+synthetic BIN profiles; with [round 64](../penf_snap_integration/ROUND-64.md) the
+tally is 5,272 measured bytes and 1,568 estimated bytes. The measured
+objects leave 600 bytes free in section 1 and 48 bytes after estimates.
 Section 5 has 16 bytes left after estimates. **No placement is qualified.**
 The card transfer, stock adapters, residency, RAM, stack and restoration
 still need review.
 
 [Round 63](../penf_snap_integration/ROUND-63.md) binds only the stock file client at `0x60ab6162`. Thirteen names have candidate entries and nine have none. The byte figures are unchanged and the margin is not proven.
+
+[Round 64](../penf_snap_integration/ROUND-64.md) makes the notice paint read-only and gives the reader a staging buffer: 5,272 measured bytes, 1,568 estimated, +392 overall. The margin is still not proven and narrowed 16 bytes.
 
 **The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
 Review an isolated, command-free opening and verified closure with the

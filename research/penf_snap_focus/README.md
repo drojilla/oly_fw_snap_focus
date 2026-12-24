@@ -41,6 +41,7 @@ checks lock handling and recovery in the simulation.
 ## Recent checks
 
 - [Round 63](../penf_snap_integration/ROUND-63.md) classifies the 23 external adapter names: 1 resolved, 13 candidates and 9 not found.
+- [Round 64](../penf_snap_integration/ROUND-64.md) makes the notice paint read-only and stages the reader buffer: 5,272 measured bytes, 1,568 estimated, +392 overall, margin still not proven.
 - [Round 60](../penf_snap_integration/ROUND-60.md) compares the native profile and UI decisions with Python and prices unresolved calls separately.
 - [Round 59](../penf_snap_integration/ROUND-59.md) checks both pages in Chromium and keeps the Ready zone visible at 0.3 m.
 - [Round 58](../penf_snap_integration/ROUND-58.md) checks effective SD and BIN pulse windows and four phase 4 parser arguments.

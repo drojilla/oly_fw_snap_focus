@@ -37,6 +37,7 @@ MN10300 execution and virtual controls leave physical focus unverified.
 - [Calibration loading](research/penf_snap_focus/calibration_loading/README.md) shows stock access to Mode key `0x83b4` and a runtime SD read request whose reported size can exceed its buffer.
 - [Round 60](research/penf_snap_integration/ROUND-60.md) measures 5,216 aligned bytes for two synthetic BIN records with SD option A. Another 1,608 bytes remain estimates. No placement is qualified.
 - [Round 63](research/penf_snap_integration/ROUND-63.md) binds only the stock file client. 22 adapter names stay unbound and unpriced. The margin is not proven.
+- [Round 64](research/penf_snap_integration/ROUND-64.md) makes the notice paint read-only and stages the reader buffer, measuring 5,272 bytes with 1,568 still estimated and a +392 overall margin. The 22 external adapters stay unpriced and the margin is not proven.
 - The [offline CI guide](docs/tooling/OFFLINE_CHECKS.md) lists reproducible checks without private inputs and separates local browser layout tests.
 
 ## Initial upstream review

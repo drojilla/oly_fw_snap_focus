@@ -54,6 +54,7 @@ Each built-in (BIN) profile requires its own calibration and acceptance on camer
 - [x] Study [stock code space](research/penf_snap_integration/code_space/README.md) for Snap without HSL.
 - [x] Measure the [detached MN10300 profile and UI routines](research/penf_snap_integration/ROUND-60.md) and compare their decisions with Python.
 - [x] Classify the [round 60 external names](research/penf_snap_integration/ROUND-63.md) against stock 3101: 1 resolved, 13 candidates, 9 not found.
+- [x] Measure the [Snap-side native pieces](research/penf_snap_integration/ROUND-64.md) that need no stock contract (notice read-only paint, reader staging): 5,272 measured bytes, +392 overall, margin still not proven.
 - [ ] Qualify stock section ownership, remaining adapter sizes, guards, stack and volatile RAM before placement.
 - [ ] Qualify [SD calibration staging](research/penf_snap_focus/calibration_loading/README.md) for later lenses, including identity, CRC, transfer length, card changes and code space.
 - [ ] For v2, restore SD profile signature verification if a suitable stock verifier is found or enough code space becomes available. [Snap v1](research/penf_snap_integration/PLAN.md#round-forty-four-digest-changes) assumes the owner's card and detects accidental corruption only.
@@ -75,7 +76,7 @@ holds up to four profiles (**SNAP TEST**). Review the other lenses in order.
 - [ ] M.Zuiko Digital 25 mm f/1.8 on SD. If the Lumix encounters problems in testing, the 25 mm takes its BIN slot after independent acceptance.
 
 The [two-record layout with SD option A](research/penf_snap_integration/code_space/README.md#one-to-four-built-in-lenses)
-leaves 616 bytes in section 1 before the remaining estimates and 48
+leaves 600 bytes in section 1 before the remaining estimates and 48
 after them. Section 5 has only 16 bytes after estimates. The release
 margin remains unknown. If section 1 rules out two profiles, keep only
 the 17 mm in the BIN. Removing a record saves 44 bytes in section 1
