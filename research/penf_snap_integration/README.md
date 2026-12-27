@@ -20,6 +20,8 @@ artifact, firmware hook or path to persistent camera settings.
 - [Triage of the nine not-found adapter names](ROUND-65.md)
 - [Closed state contracts for the two Snap-side not-found pieces](ROUND-66.md)
 - [Why Locks.reject cannot be measured without inventing a lock-state layout](ROUND-67.md)
+- [The measured 17 mm and 14 mm BIN tables, encoded and sized](ROUND-68.md)
+- [The measured Olympus 25 mm f/1.8 table, encoded as a single-lens SD profile (SNAP TEST)](ROUND-69.md)
 - [Lens-drive gap map: A3 distance is commandable, the measured step is confirmation only](../penf_snap_focus/SF-013.md)
 - [Guide to MF locks](USER-GUIDE.md) and [LCD/EVF preview](afl_assignments/NOTICE.md#try-the-virtual-label)
 - [AEL/AFL findings](afl_assignments/README.md) · [Notice and languages](afl_assignments/NOTICE.md) · [Lock rules R1–R4](CONTROLLER.md#per-key-state-machine)

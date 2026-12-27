@@ -42,6 +42,8 @@ still need review.
 
 [Round 68](../penf_snap_integration/ROUND-68.md) encodes the first real measured BIN tables: the 17 mm across all seven Snap distances and the 14 mm near distances, with the 14 mm far distances collapsed to one hyperfocal step (142, ±22). The two-lens table is 104 bytes, unchanged from the synthetic layout; +392 (2 lenses) holds, still not proven. The stock qualify() two-per-direction floor rejects the one-per-direction field protocol and is left unmodified.
 
+[Round 69](../penf_snap_integration/ROUND-69.md) encodes the measured Olympus 25 mm f/1.8 table as a single-lens SD profile (SNAP TEST): 60 bytes across all seven Snap distances, independently calibrated with no far collapse. The 25 mm ships on the SD/SNAP-TEST path; BIN promotion is deferred to the user (a third BIN record would still fit at +348). +392 (2 lenses) is unchanged and still not proven; the pinned qualify() floor is left unmodified.
+
 **The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
 Review an isolated, command-free opening and verified closure with the
 Lumix 14 mm II before phases 0 and 1. The [queries](physical/PHASE3-AT-REST-QUERIES.md)
