@@ -1,0 +1,28 @@
+{
+  "_note": "Measured Focus Step Count from EXIF (Olympus MakerNote), 2026-12-27. Two shots per distance: one approaching focus from infinity (far), one from macro (near); within a pair the higher step = near-approach, lower = far-approach. Mapping to distance is by step order (reliable, monotonic), which matches the user's shoot order far->near. EXIF Focus Distance is unreliable and ignored. Steps are raw drive units; endpoints inf/near are the lens's Focus Step Infinity/Near.",
+  "lenses": {
+    "olympus-17mm-f1.8": {
+      "exif_lens_model": "OLYMPUS M.17mm F1.8",
+      "step_infinity": 861, "step_near": 1606, "source": "BIN",
+      "pairs_mm": {
+        "300":  [1478, 1475],
+        "500":  [1208, 1213],
+        "1000": [1030, 1036],
+        "2000": [942, 942],
+        "3000": [916, 916],
+        "5000": [889, 887],
+        "INF":  [855, 854]
+      }
+    },
+    "lumix-14mm-f2.5-ii": {
+      "exif_lens_model": "LUMIX G 14/F2.5 II",
+      "step_infinity": 112, "step_near": 409, "source": "BIN",
+      "pairs_mm": {
+        "300":  [283, 282],
+        "500":  [214, 211],
+        "1000": [173, 174]
+      },
+      "_far_collapse": "At >=2000 mm the 14mm focus throw collapses: all of 2/3/5/INF measured within step 120..152 (inf=112), indistinguishable (hyperfocal 3.27 m at f/2.5). Far distances must be handled by a design decision (collapse 2/3/5/INF to a single near-hyperfocal step), NOT by pretending distinct steps. Measured far pairs, unassigned: [123,120],[136,132],[141,143],[145,142],[142,152]."
+    }
+  }
+}

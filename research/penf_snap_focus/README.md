@@ -80,7 +80,7 @@ and [how to verify the published counts](OFFLINE-PLAN.md#verify-the-published-co
 Run `python3 -B tools/ci_offline.py` for the [full CI suite](../../docs/tooling/OFFLINE_CHECKS.md),
 including four [variant tests](../penf_snap_integration/variants/test_evidence.py),
 18 [calibration loading tests](calibration_loading/test_evidence.py),
-20 [profile and table tests](calibration_loading/test_profiles.py),
+26 [profile and table tests](calibration_loading/test_profiles.py),
 12 [code space tests](../penf_snap_integration/code_space/test_evidence.py),
 17 [lens layout, native size and adapter tests](../penf_snap_integration/code_space/test_lens_layouts.py), 8 [stock symbol tests](../penf_snap_integration/code_space/test_symbols.py) and
 seven [printable chart tests](physical/test_focus_chart.py).

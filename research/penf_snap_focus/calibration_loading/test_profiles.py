@@ -4,6 +4,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
 from pathlib import Path
+from statistics import median
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -14,7 +15,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from analyze_focus_measurements import summarize
 from calibration_loading import file_cases as cases, lens_table as table, make_sd_profile as sd
-from snap_focus_calibration import LensProfile, mount_profile, preset_mask
+import measured_bin_calibration as measured
+from snap_focus_calibration import LensProfile, mount_profile, preset_mask, qualify
 from snap_focus_model import prepare_a3
 
 KEYS = [i.hex() for i in cases.IDS]
@@ -356,6 +358,75 @@ class Commands(unittest.TestCase):
             self.run_cli(table, "replace", KEYS[1], "--table", self.preview, "--profile",
                          self.card, "--observed", "--output", next_table)
         self.assertTrue(table.load_table(next_table)[1])
+
+
+class MeasuredBinTables(unittest.TestCase):
+    """Round-trip the 2026-12-27 measured 17 mm and 14 mm BIN tables."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.document = measured.load_measurements()
+        cls.profiles = measured.build_profiles(cls.document)
+        cls.by_lens = {p.lens_id: p for p in cls.profiles}
+
+    def rows(self, lens_key):
+        profile = self.by_lens[measured.IDENTITIES[lens_key]]
+        return {row.preset_mm: row for row in profile.rows}
+
+    def test_stock_qualify_rejects_the_single_shot_field_protocol(self):
+        # One shot per direction cannot pass the stock >=2/direction floor, so the
+        # pinned qualify() is left unmodified and single_shot_qualify() mirrors it.
+        identity = measured.IDENTITIES["olympus-17mm-f1.8"]
+        samples = measured.observations(
+            identity, "300", self.document["lenses"]["olympus-17mm-f1.8"]["pairs_mm"]["300"])
+        with self.assertRaisesRegex(ValueError, "Insufficient"):
+            qualify(samples, identity, 300, repeats_per_direction=2, max_pulse_deviation=8)
+        row = measured.single_shot_qualify(samples, identity, 300)
+        self.assertEqual((row.nominal_pulse, row.observed_deviation), (1476, 2))
+
+    def test_tables_match_the_measured_medians(self):
+        for key in measured.IDENTITIES:
+            entry = self.document["lenses"][key]
+            rows = self.rows(key)
+            for slot, pair in entry["pairs_mm"].items():
+                self.assertEqual(rows[measured.SLOT_MM[slot]].nominal_pulse, round(median(pair)))
+
+    def test_round_trip_through_the_wire_encoder(self):
+        data, _ = sd.encode(self.profiles, synthetic=True)
+        self.assertEqual(len(data), 104)
+        reread = sd.read_sd(data, synthetic=True)
+        expected = sorted(self.profiles, key=lambda profile: profile.lens_id)
+        for before, after in zip(expected, reread, strict=True):
+            self.assertEqual(before.rows, after.rows)
+
+    def test_steps_within_travel_and_near_monotonic(self):
+        for key in measured.IDENTITIES:
+            entry = self.document["lenses"][key]
+            low = entry["step_infinity"] - measured.INFINITY_OVERSHOOT_STEPS
+            high = entry["step_near"]
+            rows = self.rows(key)
+            for row in rows.values():
+                self.assertTrue(low <= row.nominal_pulse <= high, (key, row))
+            finite = sorted(mm for mm in rows if mm is not None)
+            steps = [rows[mm].nominal_pulse for mm in finite]
+            # Farther distance drives to a lower (collapsed far zone: equal) step.
+            self.assertEqual(steps, sorted(steps, reverse=True))
+            near = [rows[mm].nominal_pulse for mm in (300, 500, 1000)]
+            self.assertEqual(near, sorted(set(near), reverse=True))  # strictly decreasing
+
+    def test_14mm_far_distances_collapse_to_one_step(self):
+        rows = self.rows("lumix-14mm-f2.5-ii")
+        far = {(rows[mm].nominal_pulse, rows[mm].observed_deviation) for mm in measured.FAR_PRESETS}
+        self.assertEqual(far, {(142, 22)})
+        distinct_far_17mm = {self.rows("olympus-17mm-f1.8")[mm].nominal_pulse
+                             for mm in measured.FAR_PRESETS}
+        self.assertEqual(len(distinct_far_17mm), 4)
+
+    def test_encoded_footprint_matches_the_measured_two_lens_layout(self):
+        tables = measured.encode_tables(self.profiles)
+        layout = json.loads(measured.LAYOUTS.read_text())["layouts"]["2"]
+        self.assertEqual(tables["combined"]["bytes"], layout["table_bytes"])
+        self.assertEqual(layout["native_sd_a"]["margin_with_estimates"], 392)
 
 
 if __name__ == "__main__":

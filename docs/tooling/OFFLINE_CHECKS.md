@@ -17,8 +17,8 @@ discovers 314 tests across 22 modules with Pillow, including nine rendering
 tests. It also runs the first six evidence suites below (56 tests).
 Discovery skips the nested suites. The nine CI steps below cover
 90 tests in `test_evidence.py` files, six diagnostic queue tests,
-20 profile and table tests and 25 lens layout, native size and adapter tests
-(141 tests counting each suite once).
+26 profile and table tests and 25 lens layout, native size and adapter tests
+(147 tests counting each suite once).
 The `physical` step runs seven
 [printable chart tests](../../research/penf_snap_focus/physical/test_focus_chart.py)
 without a printer or camera.
@@ -31,7 +31,7 @@ without a printer or camera.
 | `clutch_source` | 16 | [MF sources and lens loss](../../research/penf_snap_focus/clutch_source/README.md) and [diagnostic queue tests](../../research/penf_snap_focus/clutch_source/test_focus_queue.py) |
 | `coexistence_stock` | 11 | [Stock focus and shooting services](../../research/penf_snap_integration/coexistence_stock/README.md) |
 | `afl_assignments` | 14 | [AEL/AFL assignments, sleep and two keys](../../research/penf_snap_integration/afl_assignments/README.md) and [English notices across 34 stock menu IDs](../../research/penf_snap_integration/afl_assignments/NOTICE.md#stock-inventory) |
-| `calibration_loading` | 38 | [Per-lens calibration loading, absent rows and damaged profiles](../../research/penf_snap_focus/calibration_loading/README.md) and [profile and table tests](../../research/penf_snap_focus/calibration_loading/test_profiles.py) |
+| `calibration_loading` | 44 | [Per-lens calibration loading, absent rows and damaged profiles](../../research/penf_snap_focus/calibration_loading/README.md) and [profile, table and measured 2026-12-27 BIN tests](../../research/penf_snap_focus/calibration_loading/test_profiles.py) |
 | `variants` | 4 | [Stock-only variant assessment](../../research/penf_snap_integration/variants/README.md) |
 | `code_space` | 37 | [Controller sizing and integration pin](../../research/penf_snap_integration/code_space/README.md#reproduction), [linked BIN and SD fixtures](../../research/penf_snap_integration/code_space/README.md#detached-links-on-gnu-mn10300), [distance labels, English notices and TEST coverage](../../research/penf_snap_integration/code_space/README.md#owner-language-policy-of-2026-12-22), [lens layouts and saved GNU object sizes](../../research/penf_snap_integration/code_space/test_lens_layouts.py) and [stock entry points for the adapter names](../../research/penf_snap_integration/code_space/test_symbols.py) |
 
