@@ -12,7 +12,7 @@ No preset has optical acceptance. No Snap firmware has been built.
 - [x] SF-006: Identify [A3 positioning and lens transport](research/penf_snap_focus/SF-006.md) in stock code.
 - [x] SF-007: Establish whether focus distance or position feedback exists. See [offline findings](research/penf_snap_focus/SF-007.md).
 - [x] SF-008: Exercise the [provisional positioning contract](research/penf_snap_focus/SF-008.md) with modeled inputs.
-- [ ] Establish safe travel limits, independent stop and fresh position feedback on the first-generation 17 mm f/1.8.
+- [x] SF-013: [Lens-drive gap map](research/penf_snap_focus/SF-013.md) — the measured step is not directly commandable (command is A3 distance in 5 mm units); motion, independent stop, pulse-to-distance calibration and the EXIF-step identity stay NEEDS-PHYSICAL.
 - [x] SF-009: Build the [offline controller and calibration model](research/penf_snap_focus/SF-009.md) for the M.Zuiko Digital 17 mm f/1.8.
 - [x] Compare [Snap readiness and restart](research/penf_snap_integration/readiness/PLAN.md) across the desktop models and the isolated GNU controller.
 - [x] Verify [missing sequence handling and setup lock ownership](research/penf_snap_integration/PLAN.md#round-nineteen-digest-changes) offline, including immediate reuse of the next real ID.

@@ -1535,7 +1535,7 @@ histories replace a confirmed selection with 295, 305, 495, 505,
 
 **Bounded execution on PEN-F E122 stock 3101 and synthetic state.**
 The [focus sweep](../penf_snap_focus/SF-006.md#a3-preset-coverage) checks
-14 B0/B1 packets. Only `encoding` and `a3_presets` changed in the
+14 B0/B1 packets. The [lens-drive gap map](../penf_snap_focus/SF-013.md) records that the set-to-step path is commanded by A3 distance and that every drive/confirm external name (need_position_request, need_fresh_query, need_independent_stop) is candidate or not found. Only `encoding` and `a3_presets` changed in the
 1,105-case report. Of the 215 [stock observations](BOUNDARIES.md),
 only the 28-case synchronous A3 group changed. The 40 D1 controls
 retain their previous digest. In the 786 integration regressions only
