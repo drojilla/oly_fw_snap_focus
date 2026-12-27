@@ -41,6 +41,7 @@ MN10300 execution and virtual controls leave physical focus unverified.
 - [Round 65](research/penf_snap_integration/ROUND-65.md) triages the nine not-found names into 2 Snap-side and 7 blocked. Neither Snap-side name has a closed contract yet, so nothing was measured; the margin is unchanged at +392 and still not proven.
 - [Round 66](research/penf_snap_integration/ROUND-66.md) writes the closed state contract for the two Snap-side names. `need_withdraw_and_forget` has a measurable core in `Locks.reject`; `need_observation` has none and stays blocked on the controller-event sink. Nothing measured; the margin is unchanged at +392 and still not proven.
 - [Round 67](research/penf_snap_integration/ROUND-67.md) attempts to measure the `Locks.reject` core and stops: a bounded packed encoding of the held table and focus_keys is not implied by the model or by any measured packed region, so measuring would invent a layout. Nothing measured; the margin is unchanged at +392 and still not proven.
+- [Round 68](research/penf_snap_integration/ROUND-68.md) encodes the real measured 2026-12-27 BIN tables for the 17 mm (all seven distances) and 14 mm (three near distances plus a documented hyperfocal collapse of the far distances). The two-lens table is 104 bytes with no byte moved; the margin stays +392 and is still not proven.
 - The [offline CI guide](docs/tooling/OFFLINE_CHECKS.md) lists reproducible checks without private inputs and separates local browser layout tests.
 
 ## Initial upstream review

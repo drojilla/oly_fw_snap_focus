@@ -40,6 +40,8 @@ still need review.
 
 [Round 67](../penf_snap_integration/ROUND-67.md) attempts the `need_withdraw_and_forget` core (`Locks.reject`) and stops: the held/focus_keys lock-state layout is not implied by the model or any measured region, so measuring would invent one. No bytes measured; +392 (2 lenses) / +436 (1 lens), still not proven.
 
+[Round 68](../penf_snap_integration/ROUND-68.md) encodes the first real measured BIN tables: the 17 mm across all seven Snap distances and the 14 mm near distances, with the 14 mm far distances collapsed to one hyperfocal step (142, ±22). The two-lens table is 104 bytes, unchanged from the synthetic layout; +392 (2 lenses) holds, still not proven. The stock qualify() two-per-direction floor rejects the one-per-direction field protocol and is left unmodified.
+
 **The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
 Review an isolated, command-free opening and verified closure with the
 Lumix 14 mm II before phases 0 and 1. The [queries](physical/PHASE3-AT-REST-QUERIES.md)
