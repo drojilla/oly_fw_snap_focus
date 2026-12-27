@@ -44,7 +44,9 @@ still need review.
 
 [Round 69](../penf_snap_integration/ROUND-69.md) encodes the measured Olympus 25 mm f/1.8 table as a single-lens SD profile (SNAP TEST): 60 bytes across all seven Snap distances, independently calibrated with no far collapse. The 25 mm ships on the SD/SNAP-TEST path; BIN promotion is deferred to the user (a third BIN record would still fit at +348). +392 (2 lenses) is unchanged and still not proven; the pinned qualify() floor is left unmodified.
 
-**The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
+**[Round 70](../penf_snap_integration/ROUND-70.md) adds an offline BIN/SD lens-roster tool (`lens_roster.py`: list the lenses in a roster, size it, and swap a built-in slot) and a non-technical lens-profile guide. It only reads and rewrites host-side JSON, moving no byte; +392 (2 lenses) is unchanged and still not proven.
+
+The first proposed check is [phase 2](physical/PHASE2-SHELL-OPEN-CLOSE.md).**
 Review an isolated, command-free opening and verified closure with the
 Lumix 14 mm II before phases 0 and 1. The [queries](physical/PHASE3-AT-REST-QUERIES.md)
 and [proposed movements](physical/PHASE4-LUMIX-FIRST-MOVES.md) need
