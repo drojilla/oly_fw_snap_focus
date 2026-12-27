@@ -42,9 +42,11 @@ values are MODELLED from the real measured pairs by `single_shot_qualify`
 | INF | 242 | ±2 | 244, 241 |
 
 Clean and strictly monotonic: the step falls as the distance grows, with no far
-collapse. The INF shots (244/241) land 8 steps beyond the catalogue infinity
-hard stop (234); the stored infinity target is the measured median 242, within
-mechanical play (`INFINITY_OVERSHOOT_STEPS` = 8).
+collapse. The step decreases toward infinity, so 234 is the low endpoint. The
+INF shots (244/241) sit 8 steps toward near of that catalogue endpoint
+(infinity landed slightly near, not past the stop); the stored infinity target
+is the measured median 242, within mechanical play (`INFINITY_OVERSHOOT_STEPS`
+= 8, which also covers overshoot below 234).
 
 Encoded size (one 44-byte record; the CRC depends on the placeholder identity,
 see below): single-lens SD file **60 bytes**, CRC-32 `d3e44803` (MODELLED).

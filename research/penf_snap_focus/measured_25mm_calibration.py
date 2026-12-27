@@ -59,10 +59,14 @@ LENS_KEY = "olympus-25mm-f1.8"
 # Slot order "300".."5000","INF" mapped to the firmware presets in mm (None = INF).
 SLOT_MM = {("INF" if mm is None else str(mm)): mm for mm in PRESETS_MM}
 
-# Measured near-pair spreads are at most 4 steps; accept up to 8 (documented, as round 68).
+# Measured near-pair deviation from nominal is at most 4 steps (full pair spread up
+# to 8, e.g. 2000 mm 310..318); accept up to 8 (documented, as round 68).
 NEAR_TOLERANCE = 8
-# Focus can land a few steps past the infinity hard stop. The 25 mm INF nominal
-# (242) sits 8 steps past the catalogue infinity endpoint (234); allow 8.
+# Evidence for the test, not enforced by the builder. On this lens the step
+# decreases toward infinity, so the 234 endpoint is the low bound. The measured
+# INF nominal (242) sits 8 steps toward near of that endpoint (infinity landed
+# slightly near); the allowance also covers up to 8 steps of overshoot past it
+# (below 234).
 INFINITY_OVERSHOOT_STEPS = 8
 
 # Synthetic placeholder identity (single lens). Real identity is NEEDS-PHYSICAL.
