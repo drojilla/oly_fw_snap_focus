@@ -128,6 +128,30 @@ class SizeCommand(unittest.TestCase):
         self.assertIn("round-trip encode->read_sd rows match: True", out)
         self.assertIn("margin_with_estimates=392 bytes", out)
 
+    def test_round_trip_decodes_to_the_original_input_rows(self):
+        # The reported match is not a tautology: decode the encoded file and
+        # compare it to the independently loaded input, not to the encoder output.
+        _, profiles, _ = roster.load_roster(EXAMPLE)
+        data, _ = sd.encode(profiles, synthetic=True)
+        decoded = sd.read_sd(data, synthetic=True)
+        expected = [profile.rows for profile in sorted(profiles, key=lambda p: p.lens_id)]
+        self.assertEqual([profile.rows for profile in decoded], expected)
+
+    def test_all_null_presets_roster_fails_closed_without_a_traceback(self):
+        with TemporaryDirectory() as directory:
+            null_lens = {"identity": KEYS[0],
+                         "presets": {slot: None for slot in
+                                     ("300", "500", "1000", "2000", "3000", "5000", "inf")}}
+            path = write_json(directory, "null.json", {"source": "BIN", "lenses": [null_lens]})
+            # list surfaces the empty lens; size cannot encode it and must fail closed.
+            code, out, err = run("list", str(path))
+            self.assertEqual(code, 0)
+            self.assertIn("NOT MOUNTABLE", out)
+            code, out, err = run("size", str(path))
+            self.assertEqual(code, 2)
+            self.assertTrue(err.startswith("error:"))
+            self.assertNotIn("Traceback", err)
+
     def test_size_matches_the_encoder_for_each_count(self):
         with TemporaryDirectory() as directory:
             for count in range(1, roster.MAX_LENSES + 1):
@@ -238,6 +262,11 @@ class FailClosed(unittest.TestCase):
             code, _, err = run("swap", str(EXAMPLE), "zzz", str(SWAP_LENS), str(out_path))
             self.assertEqual(code, 2)
             self.assertIn("0-based index or a 32-hex identity", err)
+            # A 32-char selector that is not hexadecimal is a malformed identity,
+            # not an unknown slot.
+            code, _, err = run("swap", str(EXAMPLE), "z" * 32, str(SWAP_LENS), str(out_path))
+            self.assertEqual(code, 2)
+            self.assertIn("Invalid identity format", err)
 
     def test_invalid_pulse_window_in_a_lens_is_rejected(self):
         with TemporaryDirectory() as directory:

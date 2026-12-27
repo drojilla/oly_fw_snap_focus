@@ -41,6 +41,7 @@ import argparse
 from dataclasses import replace
 import json
 from pathlib import Path
+import re
 import sys
 
 HERE = Path(__file__).resolve().parent
@@ -166,6 +167,8 @@ def do_list(args):
 def _resolve_slot(selector, profiles):
     """Return the index named by a 0-based integer or a 32-hex identity."""
     if type(selector) is str and len(selector) == 32:
+        if not re.fullmatch("[0-9a-fA-F]{32}", selector):
+            raise RosterError("Invalid identity format: expected 32 hexadecimal digits")
         for index, profile in enumerate(profiles):
             if profile.lens_id == selector.lower():
                 return index
@@ -210,10 +213,10 @@ def do_swap(args):
     replaced = profiles[index]
     profiles = list(profiles)
     profiles[index] = new_profile
-    if len(profiles) > MAX_LENSES:
-        raise RosterError(f"A roster may hold at most {MAX_LENSES} lenses")
-    # Encode the whole roster so an invalid outcome fails before writing.
-    sd.encode(profiles, synthetic=True)
+    # A swap replaces one slot, so the count never grows; load_roster already
+    # caps the roster at MAX_LENSES. Encode the whole roster so an invalid
+    # outcome fails closed before anything is written.
+    _encode(profiles, args.roster)
     labels = {key: value for key, value in labels.items() if key != replaced.lens_id}
     labels.update(new_labels)
     out = {
@@ -253,22 +256,37 @@ def _write_new_json(path, document):
         raise RosterError(f"{path}: {exc}") from exc
 
 
+def _encode(profiles, path):
+    """Encode a roster and read it back, failing closed on any wire error."""
+    try:
+        data, _ = sd.encode(profiles, synthetic=True)
+        reread = sd.read_sd(data, synthetic=True)
+    except (ValueError, OSError) as exc:
+        raise RosterError(f"{path}: {exc}") from exc
+    return data, reread
+
+
 def _layout_margin(count):
     """Reuse the modelled native_sd_a margin for this lens count, if present."""
     if not LAYOUTS.is_file():
         return None
-    layouts = json.loads(LAYOUTS.read_text(encoding="utf-8"))["layouts"]
-    row = layouts.get(str(count))
-    if row is None:
-        return None
-    return row["table_bytes"], row["native_sd_a"]["margin_with_estimates"]
+    try:
+        layouts = json.loads(LAYOUTS.read_text(encoding="utf-8"))["layouts"]
+        row = layouts.get(str(count))
+        if row is None:
+            return None
+        return row["table_bytes"], row["native_sd_a"]["margin_with_estimates"]
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        raise RosterError(f"{LAYOUTS}: modelled layout table is unreadable ({exc})") from exc
 
 
 def do_size(args):
     source, profiles, _ = load_roster(args.roster)
-    data, mounted = sd.encode(profiles, synthetic=True)
-    reread = sd.read_sd(data, synthetic=True)
-    ok = tuple(p.rows for p in reread) == tuple(p.rows for p in mounted)
+    data, reread = _encode(profiles, args.roster)
+    # Prove the decode against the ORIGINAL input (sorted the way the encoder
+    # orders records), not against the encoder's own re-decode of its output.
+    expected = [profile.rows for profile in sorted(profiles, key=lambda p: p.lens_id)]
+    ok = [profile.rows for profile in reread] == expected
     count = len(profiles)
     print(f"roster {args.roster}: source={source}  lenses={count}/{MAX_LENSES}")
     print(f"record size: {RECORD_BYTES} bytes (fixed <16s14H>)")
