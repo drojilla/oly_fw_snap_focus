@@ -17,7 +17,7 @@ camera with the same processor.
 | Other camera features | [Silent burst and Pro Capture](features/om-5/BURST.md) · [Panasonic aperture rings](features/pen-f/APERTURE_RING.md) · [External flash](features/FLASH.md) · [Published firmware hacks](features/HISTORICAL_HACKS.md) |
 | Modification techniques | [Code placement](safety/CODE_SPACE.md) · [Validation](safety/VALIDATION.md) · [Resource graphics](tooling/pen-f/RESOURCES.md) · [MN103 native-call harness](tooling/EMULATOR.md) · [Interactive om-emu](tooling/OM_EMU.md) · [PEN-F editor probe](tooling/pen-f/OM_EMU.md) |
 | Source builds | [PEN-F HSL](../patches/hsl/pen-f/README.md) · [IDA/MN103 setup and automation](tooling/ida/README.md) |
-| Owner guides | [Snap Focus user guide (English, draft)](focus/pen-f/guides/snap-focus-user-guide.en.md) |
+| Owner guides | Snap Focus user guide (draft): [English](focus/pen-f/guides/snap-focus-user-guide.en.md) · [Español](focus/pen-f/guides/snap-focus-user-guide.es.md) · [日本語](focus/pen-f/guides/snap-focus-user-guide.ja.md) |
 
 For address-level PEN-F 3101 work, use the [startup function map](boot/pen-f/FUNCTION_MAP.md),
 [settings and structure reference](color/pen-f/STRUCTURES.md), and

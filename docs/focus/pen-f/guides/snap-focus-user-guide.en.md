@@ -2,6 +2,8 @@
 
 **Olympus PEN-F E122 · Stock 3.1 build 3101 · English guide, draft of 2026-12-26**
 
+**Languages:** English · [Español](snap-focus-user-guide.es.md) · [日本語](snap-focus-user-guide.ja.md)
+
 > **Draft preview — not yet available on any camera.** This guide describes the
 > *planned* Snap Focus experience. No Snap firmware has been built, installed or
 > tested on a camera, and no distance has passed an optical test yet. Lens
@@ -10,7 +12,7 @@
 > intended behaviour; details may change once camera testing begins. The
 > engineering status lives in
 > [SNAP-FOCUS-STATUS.md](../../../../research/penf_snap_focus/SNAP-FOCUS-STATUS.md).
-> This is the English guide; Spanish and Japanese versions will follow.
+> This is the English guide; the Spanish and Japanese versions are linked above.
 
 ## What Snap Focus is and when to use it
 
