@@ -1,0 +1,21 @@
+{
+  "roster": "example 25 mm swap replacement (synthetic placeholder identity)",
+  "source": "BIN",
+  "labels": {
+    "00000000000000000000000000000003": "Olympus 25 mm f/1.8, seven presets (synthetic id)"
+  },
+  "lenses": [
+    {
+      "identity": "00000000000000000000000000000003",
+      "presets": {
+        "300": {"source": "synthetic", "pulse": 320, "tolerance": 8},
+        "500": {"source": "synthetic", "pulse": 300, "tolerance": 8},
+        "1000": {"source": "synthetic", "pulse": 270, "tolerance": 8},
+        "2000": {"source": "synthetic", "pulse": 255, "tolerance": 8},
+        "3000": {"source": "synthetic", "pulse": 248, "tolerance": 8},
+        "5000": {"source": "synthetic", "pulse": 244, "tolerance": 8},
+        "inf": {"source": "synthetic", "pulse": 242, "tolerance": 8}
+      }
+    }
+  ]
+}

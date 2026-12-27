@@ -1,0 +1,34 @@
+{
+  "roster": "example BIN default (synthetic placeholder identities)",
+  "source": "BIN",
+  "labels": {
+    "00000000000000000000000000000001": "Olympus 17 mm f/1.8 (synthetic id)",
+    "00000000000000000000000000000002": "Lumix 14 mm f/2.5 II, far collapse (synthetic id)"
+  },
+  "lenses": [
+    {
+      "identity": "00000000000000000000000000000001",
+      "presets": {
+        "300": {"source": "synthetic", "pulse": 880, "tolerance": 3},
+        "500": {"source": "synthetic", "pulse": 872, "tolerance": 3},
+        "1000": {"source": "synthetic", "pulse": 865, "tolerance": 3},
+        "2000": {"source": "synthetic", "pulse": 860, "tolerance": 3},
+        "3000": {"source": "synthetic", "pulse": 857, "tolerance": 3},
+        "5000": {"source": "synthetic", "pulse": 855, "tolerance": 3},
+        "inf": {"source": "synthetic", "pulse": 854, "tolerance": 3}
+      }
+    },
+    {
+      "identity": "00000000000000000000000000000002",
+      "presets": {
+        "300": {"source": "synthetic", "pulse": 360, "tolerance": 3},
+        "500": {"source": "synthetic", "pulse": 300, "tolerance": 3},
+        "1000": {"source": "synthetic", "pulse": 220, "tolerance": 3},
+        "2000": {"source": "synthetic", "pulse": 136, "tolerance": 8},
+        "3000": {"source": "synthetic", "pulse": 136, "tolerance": 8},
+        "5000": {"source": "synthetic", "pulse": 136, "tolerance": 8},
+        "inf": {"source": "synthetic", "pulse": 136, "tolerance": 8}
+      }
+    }
+  ]
+}

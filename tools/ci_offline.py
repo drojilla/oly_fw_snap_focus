@@ -88,6 +88,7 @@ def storage():
 def calibration_loading():
     python("-S", FOCUS / "calibration_loading/test_evidence.py", "-v")
     python("-S", FOCUS / "calibration_loading/test_profiles.py", "-v")
+    python("-S", FOCUS / "calibration_loading/test_lens_roster.py", "-v")
 
 
 def clutch_source():
