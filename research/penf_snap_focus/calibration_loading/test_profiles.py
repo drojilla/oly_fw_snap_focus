@@ -16,6 +16,7 @@ sys.path.insert(0, str(HERE.parent))
 from analyze_focus_measurements import summarize
 from calibration_loading import file_cases as cases, lens_table as table, make_sd_profile as sd
 import measured_bin_calibration as measured
+import measured_25mm_calibration as measured25
 from snap_focus_calibration import LensProfile, mount_profile, preset_mask, qualify
 from snap_focus_model import prepare_a3
 
@@ -427,6 +428,57 @@ class MeasuredBinTables(unittest.TestCase):
         layout = json.loads(measured.LAYOUTS.read_text())["layouts"]["2"]
         self.assertEqual(tables["combined"]["bytes"], layout["table_bytes"])
         self.assertEqual(layout["native_sd_a"]["margin_with_estimates"], 392)
+
+
+class Measured25mmSd(unittest.TestCase):
+    """Round-trip the 2026-12-27 measured Olympus 25 mm SD profile (SNAP TEST)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.document = measured25.load_measurements()
+        cls.profile = measured25.build_profile(cls.document)
+        cls.entry = cls.document[measured25.LENS_KEY]
+        cls.rows = {row.preset_mm: row for row in cls.profile.rows}
+
+    def test_stock_qualify_rejects_the_single_shot_field_protocol(self):
+        # One shot per direction cannot pass the stock >=2/direction floor, so the
+        # pinned qualify() is left unmodified and single_shot_qualify() mirrors it.
+        identity = measured25.IDENTITY
+        samples = measured25.observations(identity, "300", self.entry["pairs_mm"]["300"])
+        with self.assertRaisesRegex(ValueError, "Insufficient"):
+            qualify(samples, identity, 300, repeats_per_direction=2, max_pulse_deviation=8)
+        row = measured25.single_shot_qualify(samples, identity, 300)
+        self.assertEqual((row.nominal_pulse, row.observed_deviation), (817, 2))
+
+    def test_all_seven_presets_independently_calibrated(self):
+        # No far collapse on the 25 mm: seven rows, each its own measured step.
+        self.assertEqual(len(self.profile.rows), len(measured25.PRESETS_MM))
+        self.assertEqual(sorted(self.rows, key=lambda mm: measured25.PRESETS_MM.index(mm)),
+                         list(measured25.PRESETS_MM))
+
+    def test_tables_match_the_measured_medians(self):
+        for slot, pair in self.entry["pairs_mm"].items():
+            self.assertEqual(self.rows[measured25.SLOT_MM[slot]].nominal_pulse,
+                             round(median(pair)))
+
+    def test_round_trip_and_single_lens_size(self):
+        data, sizes = measured25.encode_profile(self.profile)
+        self.assertEqual(sizes["record_bytes"], sd.wire.RECORD.size)
+        self.assertEqual(sizes["record_bytes"], 44)
+        self.assertEqual(len(data),
+                         sd.wire.HEADER.size + sd.wire.RECORD.size + sd.wire.CHECK.size)
+        (reread,) = sd.read_sd(data, synthetic=True)
+        self.assertEqual(reread.rows, self.profile.rows)
+
+    def test_steps_within_travel_and_strictly_monotonic(self):
+        low = self.entry["step_infinity"] - measured25.INFINITY_OVERSHOOT_STEPS
+        high = self.entry["step_near"]
+        for row in self.profile.rows:
+            self.assertTrue(low <= row.nominal_pulse <= high, row)
+        finite = sorted(mm for mm in self.rows if mm is not None)
+        steps = [self.rows[mm].nominal_pulse for mm in finite] + [self.rows[None].nominal_pulse]
+        # Near -> far drives to a strictly lower step (no collapse on the 25 mm).
+        self.assertEqual(steps, sorted(set(steps), reverse=True))
 
 
 if __name__ == "__main__":

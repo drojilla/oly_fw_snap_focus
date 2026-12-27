@@ -1,0 +1,18 @@
+{
+  "_note": "Measured 2026-12-27 from Olympus MakerNote Focus Step Count, 2 shots/distance (near+far approach). EXIF Focus Distance ignored. Intended SD-profile lens (SNAP TEST). Within a pair the larger step is near, the smaller is far.",
+  "olympus-25mm-f1.8": {
+    "exif_lens_model": "OLYMPUS M.25mm F1.8",
+    "step_infinity": 234,
+    "step_near": 992,
+    "source": "SD",
+    "pairs_mm": {
+      "300":  [815, 819],
+      "500":  [572, 566],
+      "1000": [397, 400],
+      "2000": [310, 318],
+      "3000": [288, 291],
+      "5000": [279, 272],
+      "INF":  [241, 244]
+    }
+  }
+}
