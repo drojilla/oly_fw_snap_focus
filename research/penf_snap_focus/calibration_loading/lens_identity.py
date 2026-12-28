@@ -1,0 +1,57 @@
+"""Real PEN-F E122 3101 lens identity and the 16-byte Snap key derived from it.
+
+Static analysis in ../LUMIX-STOCK-PATHS.md#identity-and-the-panasonic-branch shows
+the stock firmware parses a mounted lens into three identity fields: a two- or
+four-byte reference, six ID bytes (the first four index the maker table at
+0x601b1b78 and byte 0 selects the Panasonic branch at 0x60163a11) and a 32-byte
+name. The diagnostic ``lens data lens 001`` (LENS_INFO_CHARACTER) returns exactly
+these fields; for the owner's Lumix 14 mm II they were read on 2026-12-28.
+
+Snap v1 keys calibration rows by an exact 16-byte identity (calibration_file.RECORD
+is ``<16s14H>``). That width is this file format's own container, not a stock
+constant, so it is filled from the real firmware fields by a fixed convention:
+
+    reference (4 bytes, big-endian) + six ID bytes + six zero bytes
+
+Every non-pad byte is model-level identity read at mount; the unit-specific serial
+number is never stored. The Snap mount path must derive the same 16 bytes from the
+same read to match a stored row.
+"""
+
+from struct import pack
+
+ID_BYTES = 6
+KEY_BYTES = 16
+_PAD = KEY_BYTES - 4 - ID_BYTES
+
+
+def sd_identity(reference, id_bytes):
+    """The 16-byte Snap SD/BIN key for a lens with this reference and ID.
+
+    ``reference`` is the ``ref`` field and ``id_bytes`` the six ``id`` bytes of
+    ``lens data lens 001``. The result is the exact key a record is stored under
+    and the mount path compares, so it never changes for a given lens model.
+    """
+    if type(reference) is not int or not 0 <= reference <= 0xFFFFFFFF:
+        raise ValueError("Lens reference must be an unsigned 32-bit integer")
+    if type(id_bytes) is not bytes or len(id_bytes) != ID_BYTES:
+        raise ValueError("Lens ID must be exactly six bytes")
+    key = pack(">I", reference) + id_bytes + bytes(_PAD)
+    if key in (bytes(KEY_BYTES), b"\xff" * KEY_BYTES):
+        raise ValueError("Degenerate all-zero or all-ones identity")
+    return key
+
+
+# Panasonic Lumix G 14 mm f/2.5 II (H-H014A), read by `lens data lens 001` on the
+# owner's PEN-F 3101. The serial number is unit-specific and deliberately omitted.
+LUMIX_14MM_F2_5_II = {
+    "name": "LUMIX G 14/F2.5 II",
+    "reference": 24100,
+    "id_bytes": bytes((2, 0, 10, 10, 0, 12)),
+    "firmware_version": 1120,
+}
+
+
+def lumix_14mm_key():
+    """The reconciled 16-byte identity of the Lumix 14 mm II, from real fields."""
+    return sd_identity(LUMIX_14MM_F2_5_II["reference"], LUMIX_14MM_F2_5_II["id_bytes"])

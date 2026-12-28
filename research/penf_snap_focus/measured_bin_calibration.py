@@ -44,7 +44,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from calibration_loading import file_cases, make_sd_profile as sd
+from calibration_loading import file_cases, lens_identity, make_sd_profile as sd
 from snap_focus_calibration import (
     Calibration, LensProfile, Observation, PRESETS_MM, valid_identity, valid_preset)
 
@@ -60,10 +60,13 @@ NEAR_TOLERANCE = 8
 # steps (17 mm INF nominal 854 vs catalogue infinity endpoint 861); allow 8.
 INFINITY_OVERSHOOT_STEPS = 8
 
-# Synthetic placeholder identities, in measured-file order (17 mm, then 14 mm).
+# Measured-file order (17 mm, then 14 mm). The 14 mm identity is the real one
+# reconciled from the diagnostic-shell CHARACTER read (lens_identity). The 17 mm
+# identity has not been read from the camera yet (NEEDS-PHYSICAL); it stays
+# synthetic until a `lens data lens 001` read of that lens supplies its fields.
 IDENTITIES = {
     "olympus-17mm-f1.8": file_cases.IDS[0].hex(),
-    "lumix-14mm-f2.5-ii": file_cases.IDS[1].hex(),
+    "lumix-14mm-f2.5-ii": lens_identity.lumix_14mm_key().hex(),
 }
 
 

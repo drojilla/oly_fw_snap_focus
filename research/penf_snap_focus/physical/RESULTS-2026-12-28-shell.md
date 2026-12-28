@@ -120,12 +120,21 @@ table `transcmp[0..64]` (a curve from `0x59` up to `0xff` and back), `CCIb=0`,
 Model-level, not unit-specific. So the 16-byte key reconciliation uses the
 `CHARACTER` block only.
 
-Open, `NEEDS-PHYSICAL`-adjacent but now offline-workable: the SD record identity
-is 16 bytes (`<16s14H>`), but the real `name` is 32 bytes, so the stock 16-byte
-match key is **not** the whole name — reconciling which of `id` / `ref` / a `name`
-prefix the stock firmware keys lens recognition on is the next offline step,
-before the synthetic lens identities in the profiles can be replaced with the real
-model identity. Testing the A3-move-plus-fresh-query path still needs a movement
-step and explicit approval.
+Reconciled offline (done): static analysis in
+[LUMIX-STOCK-PATHS](../LUMIX-STOCK-PATHS.md#identity-and-the-panasonic-branch)
+shows the stock firmware parses a mounted lens into a 2–4 byte reference, six ID
+bytes (first four index the maker table, byte 0 selects the Panasonic branch) and
+a 32-byte name — exactly the `ref`, `id` and `name` fields `lens data lens 001`
+returns. The Snap SD record identity is 16 bytes (`<16s14H>`), a container wider
+than the firmware's own key, so
+[`lens_identity.sd_identity`](../calibration_loading/lens_identity.py) fills it by
+a fixed convention: `reference` (4 bytes, big-endian) + the six ID bytes + six
+zero bytes. For the Lumix 14 mm II that is
+`00005e2402000a0a000c000000000000`, now the real BIN key in
+[`measured_bin_calibration`](../measured_bin_calibration.py) in place of the
+synthetic placeholder; the serial number is not stored. The 17 mm identity has not
+been read from the camera yet, so its profile stays synthetic until a
+`lens data lens 001` read of that lens supplies its fields. Testing the
+A3-move-plus-fresh-query path still needs a movement step and explicit approval.
 
 Closed after the session with the [phase-2 double check](PHASE2-SHELL-OPEN-CLOSE.md#d--close-and-verify-twice).
