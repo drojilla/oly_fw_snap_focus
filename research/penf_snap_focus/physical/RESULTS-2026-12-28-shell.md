@@ -75,10 +75,50 @@ command-distance → read-back-pulse confirmation loop is **not available over t
 channel**; Snap confirmation stays `NEEDS-PHYSICAL` and, on this evidence, likely
 open-loop.
 
-Not killed by this: commanding by A3 distance still exists (unproven it moves),
-and lens **identity** (the 16-byte token a BIN needs) is a separate unknown — it
-is **not** in this focus block, and the command that reads it is not yet known.
-Finding it, or testing the A3-move-plus-fresh-query path, needs a new command or
-a movement step and explicit approval, outside this read-only phase.
+Not killed by this: commanding by A3 distance still exists (unproven it moves).
+
+## Lens identity is readable: `lens data lens 001` (LENS_INFO_CHARACTER)
+
+The lens identity is **not** in the focus block, but it is readable through the
+`lens` command tree, all of it read-only `display` subcommands:
+
+```
+help -> lens -> lens data -> lens data lens -> lens data lens 001
+```
+
+`lens` with no argument prints its subcommand list (`data`, `confdata`, `info`,
+`dbginfo`, ... are the `display` reads; the `set`/`aperture`/`ctrl`/`mfaf`/
+`mfcd`/`reset`/`lensmem`/`flash`/`timing` subcommands write or move and are out
+of scope). `lens data lens` lists the `lens_info` field table (index 000..255:
+`000 STATE`, `001 CHARACTER`, `004 MAKERNOTE`, ..., `255 ALL_DATA`).
+
+Index `001` (`LENS_INFO_CHARACTER`) returned, for the Lumix G 14 mm f/2.5 II
+(H-H014A), the model identity:
+
+| Field | Value |
+| --- | --- |
+| ref | 24100 |
+| id | 2 0 10 10 0 12 |
+| name | `LUMIX G 14/F2.5 II` |
+| name(HEX) | `4c 55 4d 49 58 20 47 20 31 34 2f 46 32 2e 35 20 49 49` then `00` to 32 bytes |
+| zm_enc_div / fc_enc_div | 1 / c |
+| zm_prm_num | 8 |
+| dis_fc_enc_num | 19 |
+| dis_zm_enc_num / dis_zm_num | 0 / 0 |
+| focal_length_w / focal_length_t | e / e |
+| serial_number | `<redacted — unit-specific>` |
+| firm_version | 1120 |
+
+`ref`, `id`, `name` and `firm_version` are model-level (identical for any copy of
+this lens). `serial_number` identifies the individual unit and is redacted here on
+purpose; this repository is public.
+
+Open, `NEEDS-PHYSICAL`-adjacent but now offline-workable: the SD record identity
+is 16 bytes (`<16s14H>`), but the real `name` is 32 bytes, so the stock 16-byte
+match key is **not** the whole name — reconciling which of `id` / `ref` / a `name`
+prefix the stock firmware keys lens recognition on is the next offline step,
+before the synthetic lens identities in the profiles can be replaced with the real
+model identity. Testing the A3-move-plus-fresh-query path still needs a movement
+step and explicit approval.
 
 Closed after the session with the [phase-2 double check](PHASE2-SHELL-OPEN-CLOSE.md#d--close-and-verify-twice).
