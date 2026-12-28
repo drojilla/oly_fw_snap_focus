@@ -14,8 +14,15 @@ constant, so it is filled from the real firmware fields by a fixed convention:
     reference (4 bytes, big-endian) + six ID bytes + six zero bytes
 
 Every non-pad byte is model-level identity read at mount; the unit-specific serial
-number is never stored. The Snap mount path must derive the same 16 bytes from the
-same read to match a stored row.
+number is never stored. The reference is included, not only the ID bytes, because
+LUMIX-STOCK-PATHS.md reports no unique H-H014A ID and no prefix split between
+products was found, so the six ID bytes may not distinguish two Panasonic models
+on their own; the reference (0x5e24 here) disambiguates them.
+
+Two parts of this layout are this file format's convention, correct only if the
+Snap mount path derives its 16 bytes the same way: the big-endian reference order
+(the MN10300 is little-endian) and the zero padding. The mount code is not written
+yet; it must match this derivation.
 """
 
 from struct import pack

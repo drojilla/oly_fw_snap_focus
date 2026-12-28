@@ -28,10 +28,11 @@ so selecting any far distance drives to the hyperfocal plane.
 
 Identities
 ----------
-Real firmware lens identities are not yet captured, so the records are placed
-under the synthetic test identities ``file_cases.IDS``. The encoded footprint
-is identity-value independent (fixed 44-byte records), so this measures the
-real tables' true size.
+The 14 mm record is keyed by its real firmware identity, reconciled from the
+diagnostic-shell read (``lens_identity``). The 17 mm identity is not captured
+yet, so its record stays under a synthetic test identity (``file_cases.IDS``).
+The encoded footprint is identity-value independent (fixed 44-byte records), so
+this measures the real tables' true size either way.
 """
 
 import argparse
@@ -179,7 +180,8 @@ def _describe(document, profiles):
     names = {identity: key for key, identity in IDENTITIES.items()}
     for profile in profiles:
         entry = document["lenses"][names[profile.lens_id]]
-        print(f"{names[profile.lens_id]}  (synthetic id {profile.lens_id})  "
+        kind = "synthetic" if bytes.fromhex(profile.lens_id) in file_cases.IDS else "real"
+        print(f"{names[profile.lens_id]}  ({kind} id {profile.lens_id})  "
               f"inf={entry['step_infinity']} near={entry['step_near']}")
         for row in profile.rows:
             slot = "INF" if row.preset_mm is None else f"{row.preset_mm} mm"
@@ -210,8 +212,8 @@ def main():
               f"controller measured={native['measured']} bytes, estimated={native['estimated']} bytes")
         print(f"overall margin with estimates={native['margin_with_estimates']} bytes "
               f"(smallest section {min(s['margin_with_estimates'] for s in native['sections'].values())})")
-    print("Synthetic placeholder identities. Real pulse/tolerance values. "
-          "No camera, firmware or placement.")
+    print("Real 14 mm identity, synthetic 17 mm placeholder. Real pulse/tolerance "
+          "values. No camera, firmware or placement.")
 
 
 if __name__ == "__main__":
