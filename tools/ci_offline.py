@@ -120,6 +120,7 @@ def rendering():
 
 def physical():
     python("-S", FOCUS / "physical/test_focus_chart.py", "-v")
+    python("-S", FOCUS / "physical/test_verify_silent_client.py", "-v")
 
 
 def focus():

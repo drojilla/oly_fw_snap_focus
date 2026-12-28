@@ -78,7 +78,9 @@ motion or perform storage operations through the shell.
        option negotiation automatically. Stock handling of IAC is unknown.
        Exclude clients with automatic negotiation. If in doubt, verify
        zero outgoing payload in a capture against a local test fixture
-       before approval. Stop if that cannot be established.
+       before approval; [verify_silent_client.py](verify_silent_client.py)
+       runs that loopback check without a camera. Stop if that cannot be
+       established.
        Open the approved TCP port 23 connection and record any greeting
        or prompt. **Send nothing, including Enter or `help`.**
        No challenge was found in the inspected command path. Assume
