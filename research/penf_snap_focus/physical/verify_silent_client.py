@@ -11,8 +11,10 @@ sends and, optionally, feeds it a scripted greeting to check it still stays
 silent after receiving data (an IAC-on-data client fails here too). It binds
 only to the loopback host and never touches a camera or any other network.
 
-A pass here means the client sent nothing on this machine; it cannot promise
-the same against unknown firmware, only remove the client itself as a cause.
+A pass here means the client sent nothing on this machine during the
+observation window; it cannot promise the same against unknown firmware, nor
+rule out a client that stays quiet in-window and negotiates later. It only
+removes the client itself as a cause within what was observed.
 """
 
 from __future__ import annotations
@@ -31,10 +33,14 @@ class Observation:
     connected: bool
     sent_by_client: bytes
     greeting_bytes: int
+    window: float
+    reset: bool = False
 
     @property
     def silent(self) -> bool:
-        return self.connected and self.sent_by_client == b""
+        # A reset can drop bytes the client sent before they are read, so it
+        # cannot certify silence: fail closed.
+        return self.connected and not self.reset and self.sent_by_client == b""
 
 
 def _render(template: list[str], host: str, port: int) -> list[str]:
@@ -49,6 +55,7 @@ def observe_client(
     seconds: float = 3.0,
     greeting: bytes = b"",
     host: str = "127.0.0.1",
+    connect_timeout: float = 10.0,
 ) -> Observation:
     """Run the client against a loopback fixture and report what it sent.
 
@@ -57,13 +64,17 @@ def observe_client(
     one connection, sends greeting (if any), then reads for seconds, collecting
     every byte the client sends. The client's own stdin is closed so that an
     interactive reader forwards nothing, mirroring an operator who types nothing.
+
+    connect_timeout bounds the wait for the client to connect; it is kept
+    separate from and larger than the observation window so a slow interpreter
+    start under load is not mistaken for a client that never connects.
     """
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         listener.bind((host, 0))
         listener.listen(1)
         port = listener.getsockname()[1]
-        listener.settimeout(max(seconds, 1.0))
+        listener.settimeout(connect_timeout)
 
         client = subprocess.Popen(
             _render(argv_template, host, port),
@@ -75,13 +86,15 @@ def observe_client(
             try:
                 conn, _ = listener.accept()
             except socket.timeout:
-                return Observation(connected=False, sent_by_client=b"", greeting_bytes=0)
+                return Observation(connected=False, sent_by_client=b"",
+                                   greeting_bytes=0, window=seconds)
             with conn:
                 if greeting:
                     conn.sendall(greeting)
                 conn.setblocking(False)
-                received = _drain(conn, seconds)
-            return Observation(connected=True, sent_by_client=received, greeting_bytes=len(greeting))
+                received, reset = _drain(conn, seconds)
+            return Observation(connected=True, sent_by_client=received,
+                               greeting_bytes=len(greeting), window=seconds, reset=reset)
         finally:
             client.terminate()
             try:
@@ -93,11 +106,12 @@ def observe_client(
         listener.close()
 
 
-def _drain(conn: socket.socket, seconds: float) -> bytes:
+def _drain(conn: socket.socket, seconds: float) -> tuple[bytes, bool]:
     sel = selectors.DefaultSelector()
     sel.register(conn, selectors.EVENT_READ)
     deadline = _clock() + seconds
     chunks: list[bytes] = []
+    reset = False
     try:
         while True:
             remaining = deadline - _clock()
@@ -110,13 +124,14 @@ def _drain(conn: socket.socket, seconds: float) -> bytes:
             except (BlockingIOError, InterruptedError):
                 continue
             except ConnectionResetError:
+                reset = True
                 break
             if not chunk:
                 break
             chunks.append(chunk)
     finally:
         sel.close()
-    return b"".join(chunks)
+    return b"".join(chunks), reset
 
 
 def _clock() -> float:
@@ -128,9 +143,13 @@ def _clock() -> float:
 def _format(observation: Observation) -> str:
     if not observation.connected:
         return "NO CONNECTION: the client never reached the fixture."
+    if observation.reset:
+        return ("UNRELIABLE: the connection was reset before the window closed; "
+                "bytes the client sent may have been dropped. Cannot certify silence.")
     if observation.silent:
         detail = " after a greeting" if observation.greeting_bytes else ""
-        return f"PASS: client sent 0 bytes{detail}."
+        return (f"PASS: client sent 0 bytes in {observation.window:g}s{detail}. "
+                "This window cannot catch negotiation sent later.")
     dump = observation.sent_by_client.hex(" ")
     return (f"FAIL: client sent {len(observation.sent_by_client)} byte(s): {dump}\n"
             "A raw client must send nothing. telnet and PuTTY send IAC "
@@ -147,7 +166,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="optional bytes the fixture sends to the client, as hex")
     args = parser.parse_args(argv)
 
-    greeting = bytes.fromhex(args.greeting_hex) if args.greeting_hex else b""
+    try:
+        greeting = bytes.fromhex(args.greeting_hex) if args.greeting_hex else b""
+    except ValueError:
+        parser.error("--greeting-hex must be valid hex with an even number of digits")
+
     observation = observe_client(shlex.split(args.client), seconds=args.seconds, greeting=greeting)
     print(_format(observation))
     return 0 if observation.silent else 1
