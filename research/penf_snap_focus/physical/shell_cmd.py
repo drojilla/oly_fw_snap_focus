@@ -22,8 +22,10 @@ def _reader(conn):
     return sel
 
 
-def read_until(sel, conn, marker, deadline):
-    buf = b""
+def read_until(sel, conn, marker, deadline, prefix=b""):
+    buf = prefix
+    if marker in buf:
+        return buf, True, False
     while True:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -84,20 +86,28 @@ def main(argv=None):
         print(f"NO CONNECTION to {args.host}:{args.port} ({exc})")
         return 1
 
+    # The socket stays blocking: the selector only gates when to read, and
+    # sendall on a non-blocking socket could raise BlockingIOError mid-send.
     start = time.monotonic()
-    conn.setblocking(False)
     sel = _reader(conn)
     try:
         banner, got, dead = read_until(sel, conn, PROMPT, start + args.prompt_wait)
         if not got and not dead:
-            # Prompt may only appear after a line: prime once with a bare CRLF.
+            # The prompt may only appear after a line: prime once with a bare
+            # CRLF (an empty command), then keep searching the same buffer.
             conn.sendall(b"\r\n")
-            banner2, got, dead = read_until(sel, conn, PROMPT, time.monotonic() + args.prompt_wait)
-            banner += banner2
+            banner, got, dead = read_until(sel, conn, PROMPT,
+                                           time.monotonic() + args.prompt_wait, prefix=banner)
         print(f"prompt seen: {got}   banner={banner!r}")
         if dead:
-            print("peer closed before prompt")
+            print("peer closed before the prompt")
             return 1
+        if not got:
+            # Sending the command now would go to a mute/backlog-1 shell and
+            # poison the next reconnect; refuse and report instead.
+            print("prompt never seen; command NOT sent. Space the next "
+                  "connection ~30 s and retry.")
+            return 2
 
         conn.sendall(args.command.encode("ascii") + b"\r\n")
         print(f"sent CRLF: {args.command!r}")
@@ -111,6 +121,8 @@ def main(argv=None):
           + (" RESET" if reset else "") + (" PEER-CLOSED" if closed else ""))
     for offset, chunk in events:
         print(f"  +{offset:5.2f}s  {chunk.hex(' ')}  {chunk!r}")
+    if reset or not data:
+        return 1
     return 0
 
 

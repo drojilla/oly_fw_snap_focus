@@ -4,6 +4,7 @@ import contextlib
 import io
 import socket
 import threading
+import time
 import unittest
 
 if __package__:
@@ -40,6 +41,7 @@ def fixture(behavior):
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server.bind(("127.0.0.1", 0))
     server.listen(1)
+    server.settimeout(5)
 
     def run():
         try:
@@ -83,7 +85,7 @@ def _never_prompts(conn):
 class ShellCmdTests(unittest.TestCase):
     def run_main(self, port, **extra):
         argv = ["--host", "127.0.0.1", "--port", str(port),
-                "--seconds", "3", "--prompt-wait", "2"]
+                "--seconds", "1", "--prompt-wait", "1"]
         for key, value in extra.items():
             argv += [f"--{key.replace('_', '-')}", str(value)]
         out = io.StringIO()
@@ -105,12 +107,31 @@ class ShellCmdTests(unittest.TestCase):
         self.assertIn("prompt seen: True", text)
         self.assertIn("b0 ad 00 00", text)
 
-    def test_reports_a_missing_prompt_without_hanging(self):
+    def test_a_missing_prompt_refuses_to_send_and_exits_nonzero(self):
         with fixture(_never_prompts) as port:
             code, text = self.run_main(port)
-        self.assertEqual(code, 0)
+        self.assertEqual(code, 2)
         self.assertIn("prompt seen: False", text)
-        self.assertIn("reply bytes=0", text)
+        self.assertIn("command NOT sent", text)
+        self.assertNotIn("sent CRLF", text)
+
+    def test_a_prompt_split_across_reads_is_still_matched(self):
+        near, far = socket.socketpair()
+        sel = shell_cmd._reader(near)
+        try:
+            far.sendall(b"US")
+            _, got, _ = shell_cmd.read_until(sel, near, shell_cmd.PROMPT,
+                                             time.monotonic() + 0.3)
+            self.assertFalse(got)
+            far.sendall(b"R> ")
+            banner, got, _ = shell_cmd.read_until(sel, near, shell_cmd.PROMPT,
+                                                  time.monotonic() + 0.3, prefix=b"US")
+            self.assertTrue(got)
+            self.assertIn(b"USR>", banner)
+        finally:
+            sel.close()
+            near.close()
+            far.close()
 
     def test_a_closed_port_is_reported_as_no_connection(self):
         spare = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
