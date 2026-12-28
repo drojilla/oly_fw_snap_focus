@@ -11,6 +11,8 @@ any action. No camera procedure is authorized here. Keep a private
    disconnected. Use the [chart generator](focus_chart.py) and
    [review the results](READING-RESULTS.md) for the original 17 mm.
 3. [Phase 3 · queries at rest](PHASE3-AT-REST-QUERIES.md) requires verified
-   closure and separate approval for every Lumix query.
+   closure and separate approval for every Lumix query. The shell client is
+   [shell_cmd.py](shell_cmd.py); the first reached-shell read is recorded in
+   [RESULTS-2026-12-28-shell.md](RESULTS-2026-12-28-shell.md).
 4. [Phase 4 · proposed Lumix movements](PHASE4-LUMIX-FIRST-MOVES.md)
    remains blocked. Never transfer findings or approval to another lens.
