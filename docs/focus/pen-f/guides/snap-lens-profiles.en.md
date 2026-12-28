@@ -2,8 +2,7 @@
 
 **Olympus PEN-F E122 · Stock 3.1 build 3101 · English guide, draft of 2026-12-27**
 
-**Languages:** English (Spanish and Japanese versions will follow, as with the
-[Snap Focus user guide](snap-focus-user-guide.en.md))
+**Languages:** English · [Español](snap-lens-profiles.es.md) · [日本語](snap-lens-profiles.ja.md)
 
 > **Draft preview — nothing here is proven on a camera.** No Snap firmware has
 > been built, installed or tested on a camera. The lens tables below use
