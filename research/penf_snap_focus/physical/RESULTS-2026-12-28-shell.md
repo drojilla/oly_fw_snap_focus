@@ -113,6 +113,13 @@ Index `001` (`LENS_INFO_CHARACTER`) returned, for the Lumix G 14 mm f/2.5 II
 this lens). `serial_number` identifies the individual unit and is redacted here on
 purpose; this repository is public.
 
+Index `004` (`LENS_INFO_MAKERNOTE`) was read too: it is **not** identity but the
+lens optical-compensation data written to the EXIF MakerNote — a transmittance
+table `transcmp[0..64]` (a curve from `0x59` up to `0xff` and back), `CCIb=0`,
+`CCIg=0x3f3`, `CCIr=0x4f3` (colour-compensation indices) and `out_e[0..11]=0`.
+Model-level, not unit-specific. So the 16-byte key reconciliation uses the
+`CHARACTER` block only.
+
 Open, `NEEDS-PHYSICAL`-adjacent but now offline-workable: the SD record identity
 is 16 bytes (`<16s14H>`), but the real `name` is 32 bytes, so the stock 16-byte
 match key is **not** the whole name — reconciling which of `id` / `ref` / a `name`
