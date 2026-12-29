@@ -56,3 +56,6 @@ generated/
 .env.*
 *.key
 *.pem
+
+# Agent git worktrees (never committed; pruned after integration)
+.claude/worktrees/

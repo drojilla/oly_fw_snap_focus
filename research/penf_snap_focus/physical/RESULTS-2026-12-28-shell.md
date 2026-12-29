@@ -139,7 +139,9 @@ The Olympus 17 mm f/1.8 was read the same way on 2026-12-29: `ref = 34100`,
 `02`), `name = OLYMPUS M.17mm F1.8`, `firm_version = 1100`, serial redacted. Its
 reconciled key is `000085340000100a0000000000000000`, now also the real BIN key.
 Both measured profiles are keyed by real identities; the 17 mm `000` (STATE) read
-failed on a short cooldown and is not needed for identity.
+failed on a short cooldown and is not needed for identity. Both captured prefixes
+match the stock maker branch the static analysis predicted — see
+[Captured lens identity fields vs the stock maker branch](../IDENTITY-FIELDS.md).
 
 Testing the A3-move-plus-fresh-query path still needs a movement step and explicit
 approval.

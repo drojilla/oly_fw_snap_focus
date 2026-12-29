@@ -31,6 +31,7 @@ checks lock handling and recovery in the simulation.
 - [Snap preference storage and reproduction](STORAGE.md)
 - [Distance after shutdown and the proposed 0.3 m and 0.5 m presets](PERSISTENCE-AND-PRESETS.md)
 - [Per-lens calibration storage, SD loading and promotion](calibration_loading/README.md)
+- [Captured lens identity fields vs the stock maker branch](IDENTITY-FIELDS.md)
 - [Snap on stock 3101, component scope and physical acceptance](../penf_snap_integration/variants/README.md)
 - [Stock 3101 code space, controller sizing and English text budget](../penf_snap_integration/code_space/README.md)
 - [Physical test index](physical/README.md) · [Test plan](physical/TEST-PLAN.md) · [Printable A4 charts](physical/focus_chart.py) · [Reading the results](physical/READING-RESULTS.md)
