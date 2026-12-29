@@ -5,7 +5,8 @@ the stock firmware parses a mounted lens into three identity fields: a two- or
 four-byte reference, six ID bytes (the first four index the maker table at
 0x601b1b78 and byte 0 selects the Panasonic branch at 0x60163a11) and a 32-byte
 name. The diagnostic ``lens data lens 001`` (LENS_INFO_CHARACTER) returns exactly
-these fields; for the owner's Lumix 14 mm II they were read on 2026-12-28.
+these fields; they were read on the owner's Lumix 14 mm II (2026-12-28) and
+Olympus 17 mm f/1.8 (2026-12-29).
 
 Snap v1 keys calibration rows by an exact 16-byte identity (calibration_file.RECORD
 is ``<16s14H>``). That width is this file format's own container, not a stock
@@ -49,8 +50,9 @@ def sd_identity(reference, id_bytes):
     return key
 
 
-# Panasonic Lumix G 14 mm f/2.5 II (H-H014A), read by `lens data lens 001` on the
-# owner's PEN-F 3101. The serial number is unit-specific and deliberately omitted.
+# Both lenses were read by `lens data lens 001` on the owner's PEN-F 3101. The
+# serial numbers are unit-specific and deliberately omitted. Byte 0 of the ID is
+# the maker prefix: 0x02 is the Panasonic branch, 0x00 the Olympus branch.
 LUMIX_14MM_F2_5_II = {
     "name": "LUMIX G 14/F2.5 II",
     "reference": 24100,
@@ -58,7 +60,23 @@ LUMIX_14MM_F2_5_II = {
     "firmware_version": 1120,
 }
 
+OLYMPUS_17MM_F1_8 = {
+    "name": "OLYMPUS M.17mm F1.8",
+    "reference": 34100,
+    "id_bytes": bytes((0, 0, 16, 10, 0, 0)),
+    "firmware_version": 1100,
+}
+
+
+def _key(fields):
+    return sd_identity(fields["reference"], fields["id_bytes"])
+
 
 def lumix_14mm_key():
     """The reconciled 16-byte identity of the Lumix 14 mm II, from real fields."""
-    return sd_identity(LUMIX_14MM_F2_5_II["reference"], LUMIX_14MM_F2_5_II["id_bytes"])
+    return _key(LUMIX_14MM_F2_5_II)
+
+
+def olympus_17mm_key():
+    """The reconciled 16-byte identity of the Olympus 17 mm f/1.8, from real fields."""
+    return _key(OLYMPUS_17MM_F1_8)

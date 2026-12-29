@@ -28,11 +28,10 @@ so selecting any far distance drives to the hyperfocal plane.
 
 Identities
 ----------
-The 14 mm record is keyed by its real firmware identity, reconciled from the
-diagnostic-shell read (``lens_identity``). The 17 mm identity is not captured
-yet, so its record stays under a synthetic test identity (``file_cases.IDS``).
-The encoded footprint is identity-value independent (fixed 44-byte records), so
-this measures the real tables' true size either way.
+Both records are keyed by their real firmware identities, reconciled from each
+lens's diagnostic-shell read (``lens_identity``). The encoded footprint is
+identity-value independent (fixed 44-byte records), so this measures the real
+tables' true size either way.
 """
 
 import argparse
@@ -61,12 +60,10 @@ NEAR_TOLERANCE = 8
 # steps (17 mm INF nominal 854 vs catalogue infinity endpoint 861); allow 8.
 INFINITY_OVERSHOOT_STEPS = 8
 
-# Measured-file order (17 mm, then 14 mm). The 14 mm identity is the real one
-# reconciled from the diagnostic-shell CHARACTER read (lens_identity). The 17 mm
-# identity has not been read from the camera yet (NEEDS-PHYSICAL); it stays
-# synthetic until a `lens data lens 001` read of that lens supplies its fields.
+# Measured-file order (17 mm, then 14 mm). Both identities are the real ones
+# reconciled from each lens's diagnostic-shell CHARACTER read (lens_identity).
 IDENTITIES = {
-    "olympus-17mm-f1.8": file_cases.IDS[0].hex(),
+    "olympus-17mm-f1.8": lens_identity.olympus_17mm_key().hex(),
     "lumix-14mm-f2.5-ii": lens_identity.lumix_14mm_key().hex(),
 }
 
@@ -212,8 +209,8 @@ def main():
               f"controller measured={native['measured']} bytes, estimated={native['estimated']} bytes")
         print(f"overall margin with estimates={native['margin_with_estimates']} bytes "
               f"(smallest section {min(s['margin_with_estimates'] for s in native['sections'].values())})")
-    print("Real 14 mm identity, synthetic 17 mm placeholder. Real pulse/tolerance "
-          "values. No camera, firmware or placement.")
+    print("Real 14 mm and 17 mm identities. Real pulse/tolerance values. "
+          "No camera, firmware or placement.")
 
 
 if __name__ == "__main__":

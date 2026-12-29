@@ -132,9 +132,16 @@ a fixed convention: `reference` (4 bytes, big-endian) + the six ID bytes + six
 zero bytes. For the Lumix 14 mm II that is
 `00005e2402000a0a000c000000000000`, now the real BIN key in
 [`measured_bin_calibration`](../measured_bin_calibration.py) in place of the
-synthetic placeholder; the serial number is not stored. The 17 mm identity has not
-been read from the camera yet, so its profile stays synthetic until a
-`lens data lens 001` read of that lens supplies its fields. Testing the
-A3-move-plus-fresh-query path still needs a movement step and explicit approval.
+synthetic placeholder; the serial number is not stored.
+
+The Olympus 17 mm f/1.8 was read the same way on 2026-12-29: `ref = 34100`,
+`id = 0 0 16 10 0 0` (maker prefix `00 00`, the Olympus branch, not Panasonic's
+`02`), `name = OLYMPUS M.17mm F1.8`, `firm_version = 1100`, serial redacted. Its
+reconciled key is `000085340000100a0000000000000000`, now also the real BIN key.
+Both measured profiles are keyed by real identities; the 17 mm `000` (STATE) read
+failed on a short cooldown and is not needed for identity.
+
+Testing the A3-move-plus-fresh-query path still needs a movement step and explicit
+approval.
 
 Closed after the session with the [phase-2 double check](PHASE2-SHELL-OPEN-CLOSE.md#d--close-and-verify-twice).

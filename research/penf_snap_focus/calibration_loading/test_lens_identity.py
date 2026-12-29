@@ -20,6 +20,14 @@ class SdIdentity(unittest.TestCase):
         self.assertEqual(li.lumix_14mm_key(),
                          li.sd_identity(24100, bytes((2, 0, 10, 10, 0, 12))))
 
+    def test_olympus_17mm_key_matches_the_character_read(self):
+        self.assertEqual(li.olympus_17mm_key(), li.sd_identity(34100, bytes((0, 0, 16, 10, 0, 0))))
+        self.assertEqual(li.olympus_17mm_key().hex(), "000085340000100a0000000000000000")
+
+    def test_the_two_lenses_have_distinct_keys(self):
+        self.assertNotEqual(li.lumix_14mm_key(), li.olympus_17mm_key())
+        self.assertTrue(wire._valid_id(li.olympus_17mm_key()))
+
     def test_key_is_a_valid_non_reserved_identity(self):
         self.assertTrue(wire._valid_id(li.lumix_14mm_key()))
 
@@ -38,7 +46,8 @@ class SdIdentity(unittest.TestCase):
                 li.sd_identity(bad, bytes((2, 0, 10, 10, 0, 12)))
 
     def test_serial_number_is_not_stored(self):
-        self.assertNotIn("serial", {key.lower() for key in li.LUMIX_14MM_F2_5_II})
+        for fields in (li.LUMIX_14MM_F2_5_II, li.OLYMPUS_17MM_F1_8):
+            self.assertNotIn("serial", {key.lower() for key in fields})
 
 
 if __name__ == "__main__":
