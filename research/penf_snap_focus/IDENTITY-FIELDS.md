@@ -1,6 +1,6 @@
 # Captured lens identity fields vs the stock maker branch
 
-**STATIC cross-check.** Two lens identities were read from the diagnostic shell
+**STATIC cross-check.** Four lens identities were read from the diagnostic shell
 (`lens data lens 001`, LENS_INFO_CHARACTER) and reconciled into the 16-byte Snap
 key by [`lens_identity`](calibration_loading/lens_identity.py). This note checks
 those real reads against the stock identity-parsing path that
@@ -31,12 +31,20 @@ Byte 0 of the ID selects the maker branch:
 | --- | --- | --- | --- | --- |
 | Lumix G 14/F2.5 II | 24100 | `02 00 0a 0a 00 0c` | `02 00` | Panasonic, `0x60163a11` → `M_DATA_PANA` |
 | Olympus M.17mm F1.8 | 34100 | `00 00 10 0a 00 00` | `00 00` | two zero ID bytes, `0x601639e1` |
+| Olympus M.25mm F1.8 | 6034100 | `00 00 16 0a 00 00` | `00 00` | two zero ID bytes, `0x601639e1` |
+| Olympus M.45mm F1.8 | 34100 | `00 00 0b 0a 00 00` | `00 00` | two zero ID bytes, `0x601639e1` |
 
-Both real prefixes match the branch the static analysis predicted from the byte 0
-test, and both names arrived as 32-byte fields, as the `+0x246` copy expects.
-This raises the earlier `NEEDS-PHYSICAL` doubt over whether the firmware reads
-these identity bytes at all: it does, and the observed prefixes drive the
+All four real prefixes match the branch the static analysis predicted from the
+byte 0 test, and every name arrived as a 32-byte field, as the `+0x246` copy
+expects. This raises the earlier `NEEDS-PHYSICAL` doubt over whether the firmware
+reads these identity bytes at all: it does, and the observed prefixes drive the
 documented maker split.
+
+The 17 mm and 45 mm report the **same reference 34100** and differ only in ID
+byte 2 (`0x10` vs `0x0b`). So the reference is not unique across models either: it
+is the ID bytes that separate them, which is why the stock table at `0x601b1b78`
+keys on four ID bytes and not on the reference. The Snap key carries both fields,
+so each of the four reads still maps to a distinct key.
 
 ## What stays a file-format convention
 

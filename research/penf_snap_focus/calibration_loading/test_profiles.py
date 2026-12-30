@@ -461,13 +461,18 @@ class Measured25mmSd(unittest.TestCase):
             self.assertEqual(self.rows[measured25.SLOT_MM[slot]].nominal_pulse,
                              round(median(pair)))
 
+    def test_identity_is_the_reconciled_real_25mm_key(self):
+        from calibration_loading import lens_identity
+        self.assertEqual(measured25.IDENTITY, lens_identity.olympus_25mm_key().hex())
+        self.assertEqual(measured25.IDENTITY, "005c12b40000160a0000000000000000")
+
     def test_round_trip_and_single_lens_size(self):
         data, sizes = measured25.encode_profile(self.profile)
         self.assertEqual(sizes["record_bytes"], sd.wire.RECORD.size)
         self.assertEqual(sizes["record_bytes"], 44)
         self.assertEqual(len(data),
                          sd.wire.HEADER.size + sd.wire.RECORD.size + sd.wire.CHECK.size)
-        (reread,) = sd.read_sd(data, synthetic=True)
+        (reread,) = sd.read_sd(data, synthetic=False)
         self.assertEqual(reread.rows, self.profile.rows)
 
     def test_steps_within_travel_and_strictly_monotonic(self):

@@ -9,9 +9,9 @@ structure without reinventing it: ``Observation``/``Calibration``/``LensProfile`
 Placement
 ---------
 The 25 mm is the decided single-lens **SD profile (SNAP TEST)** lens: it is not
-promoted into the built-in BIN table in this round. BIN promotion is the user's
-later call; the SD/SNAP-TEST path is what ships now. The module prints the SD
-file size so the BIN byte headroom can be weighed.
+promoted into the built-in BIN table. BIN promotion was declined by the user
+(2026-12-30); it stays an SD/SNAP-TEST lens. The module prints the SD file size
+so the BIN byte headroom can be weighed.
 
 Field protocol vs. the stock engine
 -----------------------------------
@@ -34,10 +34,11 @@ independently measured, so each preset is its own calibrated row.
 
 Identities
 ----------
-The real firmware 16-byte lens identity is not yet captured (NEEDS-PHYSICAL), so
-the record is placed under the synthetic test identity ``file_cases.IDS[0]``. The
-encoded footprint is identity-value independent (fixed 44-byte records), so this
-measures the real table's true size.
+The real firmware 16-byte lens identity was read by ``lens data lens 001`` on the
+owner's PEN-F (2026-12-30) and lives in ``calibration_loading.lens_identity``; the
+record is keyed by ``lens_identity.olympus_25mm_key()``. The encoded footprint is
+identity-value independent (fixed 44-byte records), so this measures the real
+table's true size.
 """
 
 import argparse
@@ -49,7 +50,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from calibration_loading import file_cases, make_sd_profile as sd
+from calibration_loading import lens_identity, make_sd_profile as sd
 from snap_focus_calibration import (
     Calibration, LensProfile, Observation, PRESETS_MM, valid_identity, valid_preset)
 
@@ -69,8 +70,8 @@ NEAR_TOLERANCE = 8
 # (below 234).
 INFINITY_OVERSHOOT_STEPS = 8
 
-# Synthetic placeholder identity (single lens). Real identity is NEEDS-PHYSICAL.
-IDENTITY = file_cases.IDS[0].hex()
+# Real Olympus 25 mm f/1.8 identity, read by `lens data lens 001` (2026-12-30).
+IDENTITY = lens_identity.olympus_25mm_key().hex()
 
 
 def load_measurements(path=MEASURED):
@@ -136,7 +137,7 @@ def build_profile(document=None):
 def encode_profile(profile=None):
     """Encode the single-lens SD envelope with its exact byte size and CRC."""
     profile = profile or build_profile()
-    data, _ = sd.encode([profile], synthetic=True)
+    data, _ = sd.encode([profile], synthetic=False)
     crc, = sd.wire.CHECK.unpack(data[-sd.wire.CHECK.size:])
     return data, dict(record_bytes=sd.wire.RECORD.size, file_bytes=len(data),
                       crc32=f"{crc:08x}")
@@ -144,7 +145,7 @@ def encode_profile(profile=None):
 
 def _describe(document, profile):
     entry = document[LENS_KEY]
-    print(f"{LENS_KEY}  (synthetic id {profile.lens_id})  "
+    print(f"{LENS_KEY}  (real id {profile.lens_id})  "
           f"inf={entry['step_infinity']} near={entry['step_near']}  source=SD/SNAP-TEST")
     for row in profile.rows:
         slot = "INF" if row.preset_mm is None else f"{row.preset_mm} mm"
@@ -164,12 +165,12 @@ def main():
     print(f"single-lens SD file: {sizes['file_bytes']} bytes "
           f"(header {sd.wire.HEADER.size} + record {sd.wire.RECORD.size} + CRC "
           f"{sd.wire.CHECK.size}) CRC-32={sizes['crc32']}")
-    reread = sd.read_sd(data, synthetic=True)
+    reread = sd.read_sd(data, synthetic=False)
     (mounted,) = reread
     ok = mounted.rows == profile.rows
     print(f"round-trip read_sd rows == input rows: {ok}")
-    print("Synthetic placeholder identity. Real pulse/tolerance values. "
-          "No camera, firmware or placement.")
+    print("Real lens identity and pulse/tolerance values. "
+          "No camera, firmware or BIN promotion.")
 
 
 if __name__ == "__main__":

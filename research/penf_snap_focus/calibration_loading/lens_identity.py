@@ -5,8 +5,8 @@ the stock firmware parses a mounted lens into three identity fields: a two- or
 four-byte reference, six ID bytes (the first four index the maker table at
 0x601b1b78 and byte 0 selects the Panasonic branch at 0x60163a11) and a 32-byte
 name. The diagnostic ``lens data lens 001`` (LENS_INFO_CHARACTER) returns exactly
-these fields; they were read on the owner's Lumix 14 mm II (2026-12-28) and
-Olympus 17 mm f/1.8 (2026-12-29).
+these fields; they were read on the owner's Lumix 14 mm II (2026-12-28), Olympus
+17 mm f/1.8 (2026-12-29) and Olympus 25 mm / 45 mm f/1.8 (2026-12-30).
 
 Snap v1 keys calibration rows by an exact 16-byte identity (calibration_file.RECORD
 is ``<16s14H>``). That width is this file format's own container, not a stock
@@ -18,7 +18,10 @@ Every non-pad byte is model-level identity read at mount; the unit-specific seri
 number is never stored. The reference is included, not only the ID bytes, because
 LUMIX-STOCK-PATHS.md reports no unique H-H014A ID and no prefix split between
 products was found, so the six ID bytes may not distinguish two Panasonic models
-on their own; the reference (0x5e24 here) disambiguates them.
+on their own; the reference (0x5e24 here) disambiguates them. The converse also
+holds: the Olympus 17 mm and 45 mm both report reference 34100 and are told apart
+only by ID byte 2 (0x10 vs 0x0b), so neither field is unique across models on its
+own. The key carries both, so every read lens so far maps to a distinct key.
 
 Two parts of this layout are this file format's convention, correct only if the
 Snap mount path derives its 16 bytes the same way: the big-endian reference order
@@ -67,6 +70,20 @@ OLYMPUS_17MM_F1_8 = {
     "firmware_version": 1100,
 }
 
+OLYMPUS_25MM_F1_8 = {
+    "name": "OLYMPUS M.25mm F1.8",
+    "reference": 6034100,
+    "id_bytes": bytes((0, 0, 22, 10, 0, 0)),
+    "firmware_version": 1101,
+}
+
+OLYMPUS_45MM_F1_8 = {
+    "name": "OLYMPUS M.45mm F1.8",
+    "reference": 34100,
+    "id_bytes": bytes((0, 0, 11, 10, 0, 0)),
+    "firmware_version": 1201,
+}
+
 
 def _key(fields):
     return sd_identity(fields["reference"], fields["id_bytes"])
@@ -80,3 +97,13 @@ def lumix_14mm_key():
 def olympus_17mm_key():
     """The reconciled 16-byte identity of the Olympus 17 mm f/1.8, from real fields."""
     return _key(OLYMPUS_17MM_F1_8)
+
+
+def olympus_25mm_key():
+    """The reconciled 16-byte identity of the Olympus 25 mm f/1.8, from real fields."""
+    return _key(OLYMPUS_25MM_F1_8)
+
+
+def olympus_45mm_key():
+    """The reconciled 16-byte identity of the Olympus 45 mm f/1.8, from real fields."""
+    return _key(OLYMPUS_45MM_F1_8)

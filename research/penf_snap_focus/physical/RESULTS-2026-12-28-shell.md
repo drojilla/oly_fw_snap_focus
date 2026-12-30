@@ -138,9 +138,20 @@ The Olympus 17 mm f/1.8 was read the same way on 2026-12-29: `ref = 34100`,
 `id = 0 0 16 10 0 0` (maker prefix `00 00`, the Olympus branch, not Panasonic's
 `02`), `name = OLYMPUS M.17mm F1.8`, `firm_version = 1100`, serial redacted. Its
 reconciled key is `000085340000100a0000000000000000`, now also the real BIN key.
-Both measured profiles are keyed by real identities; the 17 mm `000` (STATE) read
-failed on a short cooldown and is not needed for identity. Both captured prefixes
-match the stock maker branch the static analysis predicted — see
+
+The Olympus 25 mm f/1.8 and 45 mm f/1.8 were read the same way on 2026-12-30.
+25 mm: `ref = 6034100`, `id = 0 0 22 10 0 0`, `name = OLYMPUS M.25mm F1.8`,
+`firm_version = 1101`, serial redacted, key `005c12b40000160a0000000000000000`.
+45 mm: `ref = 34100`, `id = 0 0 11 10 0 0`, `name = OLYMPUS M.45mm F1.8`,
+`firm_version = 1201`, serial redacted, key `0000853400000b0a0000000000000000`.
+The 25 mm is reconciled into its SD/SNAP-TEST profile (not promoted to BIN); the
+45 mm identity is recorded only (its BIN drop stands). The 45 mm shares `ref =
+34100` with the 17 mm and is separated by ID byte 2 (`0x10` vs `0x0b`), so the
+reference alone does not disambiguate models — the Snap key carries both fields.
+
+All four measured identities are real; the 17 mm `000` (STATE) read failed on a
+short cooldown and is not needed for identity. Every captured prefix matches the
+stock maker branch the static analysis predicted — see
 [Captured lens identity fields vs the stock maker branch](../IDENTITY-FIELDS.md).
 
 Testing the A3-move-plus-fresh-query path still needs a movement step and explicit
