@@ -124,6 +124,7 @@ def physical():
     python("-S", FOCUS / "physical/test_focus_chart.py", "-v")
     python("-S", FOCUS / "physical/test_verify_silent_client.py", "-v")
     python("-S", FOCUS / "physical/test_shell_cmd.py", "-v")
+    python("-S", FOCUS / "physical/test_phase4_lumix_move.py", "-v")
 
 
 def focus():

@@ -63,6 +63,11 @@ below by five for the A3 field. The sentinel `FFFFFFFF` maps to `ffff`.
 2. Obtain approval for this exact step. Only if all requirements are met,
    paste the reviewed line unchanged and press Enter **once**. Never
    resend on silence. Do not type values by hand or send other commands.
+   The guarded host helper [`phase4_lumix_move.py`](phase4_lumix_move.py)
+   enforces exactly this: it previews with `--step <id>` and sends one
+   whitelisted line only with `--approved-step <id> --host <addr>`, once
+   per run, refusing hand-typed values, a `0x` prefix and any unreviewed
+   line. The helper does not clear a step or relax any safeguard above.
 3. Observe for 10 seconds, stopping immediately on any anomaly. Capture
    output as it arrives, movement, noise, time to last movement and
    stable detail. The 10 seconds are an observation window. A shorter
